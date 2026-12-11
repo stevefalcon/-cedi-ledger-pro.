@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const start=html.indexOf('function parseQuickPalmSale(');
 const end=html.indexOf('function quickParseNotebook()',start);
 assert.ok(start>=0&&end>start,'quick sale parser must exist in the application');
@@ -230,7 +230,7 @@ assert.match(coconutBranch,/const harvested=sum\(harvests/,'coconut available qu
 assert.doesNotMatch(coconutBranch,/b\.purchases|palmPurchase|purchaseValue/,'coconut accounting must not create or rely on purchased inventory');
 assert.match(metricsSource,/harvest costs per usable nut/,'coconut cost estimates must be based on farm harvest costs');
 
-assert.match(fs.readFileSync(path.join(__dirname,'../server.js'),'utf8'),/coconutHarvest.*coconutCashSale.*coconutCredit.*coconutPayment/s,'AI import must recognise harvests, coconut sales, credit sales and repayments');
+assert.match(fs.readFileSync(path.join(__dirname,'server.js'),'utf8'),/coconutHarvest.*coconutCashSale.*coconutCredit.*coconutPayment/s,'AI import must recognise harvests, coconut sales, credit sales and repayments');
 assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../server.js'),'utf8'),/coconutPurchase/,'AI import must not classify farm-grown coconuts as purchased stock');
 console.log('Cedi Ledger Pro accounting-boundary checks passed: MoMo separation, personal savings/loans, palm-only purchases and harvest-based coconut accounting.');
 
