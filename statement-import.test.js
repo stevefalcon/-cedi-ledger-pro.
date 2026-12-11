@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
-const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
+const server=fs.readFileSync(path.join(__dirname,'./server.js'),'utf8');
 
 // The entire application script must remain syntactically valid.
 const anchor=html.indexOf('function quickParseNotebook');
@@ -197,7 +197,7 @@ assert.ok(html.includes('<script src="import-date.js"></script>'),'strict date p
 assert.ok(html.includes("window.PocketFinanceImportDate?.parse(absInLine[0])"),'local note imports must use strict Ghana date parsing');
 assert.ok(html.includes("invalidDateContext?'':(curDate||ref)"),'invalid date headers must not cause following rows to inherit the reference date');
 assert.ok(html.includes("window.PocketFinanceImportDate?.parse(x.date)"),'AI-provided statement dates must be normalized before staging');
-const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
+const sw=fs.readFileSync(path.join(__dirname,'./sw.js'),'utf8');
 assert.ok(sw.includes("'./import-date.js'"),'strict date parser must be available offline');
 
 assert.ok(html.includes("===key"),'transaction IDs must be compared exactly');
