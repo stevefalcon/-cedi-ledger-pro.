@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const pkg=require('../package.json');
+const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
+const readme=fs.readFileSync(path.join(__dirname,'../README.md'),'utf8');
+const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../public/manifest.webmanifest'),'utf8'));
+const capacitor=JSON.parse(fs.readFileSync(path.join(__dirname,'../capacitor.config.json'),'utf8'));
+const version=pkg.version;
+assert.match(version,/^\d+\.\d+\.\d+$/);
+assert.ok(html.includes("const APP_VERSION='"+version+"';"),'UI version must match package version');
+assert.ok(html.includes('<title>Cedi Ledger Pro v'+version+'</title>'),'Browser title must match package version');
+for(const file of ['business-intelligence.js','financial-planning.js','ledger-core.js','business-dashboard.js','personal-dashboard.js','statement-import-engine.js']){
+  assert.ok(html.includes(file+'?v='+version),'Cache-busted '+file+' must match package version');
+}
+assert.ok(sw.includes("'./business-intelligence.js'"),'Business intelligence module must be precached for offline use');
+assert.ok(sw.includes('cedi-ledger-pro-shell-v'+version.replace(/\./g,'-')),'Service-worker cache key must be versioned for this release');
+assert.ok(readme.includes('Cedi Ledger Pro v'+version),'README must identify the current release');
+assert.equal(manifest.name,'Cedi Ledger Pro','PWA display name must use the product identity');
+assert.equal(capacitor.appName,'Cedi Ledger Pro','Android display name must use the product identity');
+assert.equal(capacitor.appId,'com.pocketfinance.app','Android application ID must remain stable for existing installations');
+console.log('Cedi Ledger Pro release-version consistency passed.');

@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const start=html.indexOf('function stockExpiryStatus(');
+const end=html.indexOf('function stock(v)',start);
+assert.ok(start>=0&&end>start,'stock expiry helper must be defined before the stock view');
+const stockExpiryStatus=new Function('today',html.slice(start,end)+';return stockExpiryStatus;')('2026-12-08');
+assert.equal(stockExpiryStatus('2026-12-07'),'expired','past expiry dates must be flagged as expired');
+assert.equal(stockExpiryStatus('2026-12-08'),'soon','items expiring today must be flagged');
+assert.equal(stockExpiryStatus('2026-12-20'),'soon','items expiring within 30 days must be flagged');
+assert.equal(stockExpiryStatus('2027-01-10'),'ok','items more than 30 days away must not be flagged');
+assert.equal(stockExpiryStatus('2026-02-30'),'none','impossible expiry dates must not be classified as valid');
+assert.match(html,/Barcode is already assigned to/,'duplicate barcodes must be rejected before saving');
+assert.match(html,/Stock quantity and low-stock threshold cannot be negative/,'negative stock and thresholds must be rejected');
+assert.match(html,/Expired · /,'expired inventory must be visibly distinguished from upcoming expiry');
+console.log('Cedi Ledger Pro stock-control tests passed: expiry status, invalid dates, duplicate barcode prevention and non-negative quantities.');

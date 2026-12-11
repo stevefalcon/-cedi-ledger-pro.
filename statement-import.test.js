@@ -1,0 +1,250 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
+
+// The entire application script must remain syntactically valid.
+const anchor=html.indexOf('function quickParseNotebook');
+const scriptStart=html.lastIndexOf('<script',anchor);
+const bodyStart=html.indexOf('>',scriptStart)+1;
+const bodyEnd=html.indexOf('</script>',anchor);
+assert.ok(scriptStart>=0&&bodyEnd>bodyStart);
+assert.doesNotThrow(()=>new Function(html.slice(bodyStart,bodyEnd)));
+
+// Unknown transactions must not silently become income.
+assert.ok(html.includes("return 'Unclassified — review';"));
+assert.ok(html.includes("'Unclassified — review'"));
+const categoryStart=html.indexOf('function momoCategory(');
+const categoryEnd=html.indexOf('/* Re-run the matcher',categoryStart);
+const momoCategory=new Function('isBluePenguinText','smartCategory',html.slice(categoryStart,categoryEnd)+'; return momoCategory;')(
+  value=>String(value||'').toLowerCase().includes('blue penguin'),
+  (text,income)=>income?'Unclassified — review':'Unclassified — review'
+);
+assert.equal(momoCategory('PAYMENT',true,'Fidelity Bosea Loan'),'Loan received');
+assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'Internal Transfer');
+assert.equal(momoCategory('PAYMENT',false,'MTNONLINEAIRTIMEVENDOR'),'Airtime');
+assert.equal(momoCategory('PAYMENT',false,'MTN data bundle purchase'),'Data bundles');
+assert.equal(momoCategory('CASH_IN',true,'cash in from agent'),'Cash deposit');
+assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Cash withdrawal');
+assert.equal(momoCategory('DEBT_REPAYMENT',false,'loan repayment'),'Debt repayment');
+assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings / investments');
+assert.equal(momoCategory('PAYMENT',true,'unknown sender'),'Unclassified — review');
+
+assert.equal(momoCategory('PAYMENT',true,'Blue Penguin'),'Other');
+
+// Generic personal imports use the same distinct data/airtime categories as MoMo rows.
+const smartStart=html.indexOf('function smartCategory(');
+const smartEnd=html.indexOf('function guessCategoryOffline',smartStart);
+const smartCategory=new Function('db','pKey','classifyPersonalTransaction','isBluePenguinText','CATEGORY_KEYWORDS',html.slice(smartStart,smartEnd)+';return smartCategory')(
+  {merchantMem:{},rules:{}},
+  value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,''),
+  ()=>null,
+  value=>/blue\\s*penguin/i.test(String(value||'')),
+  []
+);
+assert.equal(smartCategory('MTN data bundle purchase',false),'Data bundles');
+assert.equal(smartCategory('MTNONLINEAIRTIMEVENDOR',false),'Airtime');
+assert.equal(smartCategory('MTN internet bundle',false),'Data bundles');
+
+
+// SikaNest-style capture methods must feed the common review queue before posting.
+assert.ok(html.includes('Quick capture — like SikaNest'));
+assert.ok(html.includes('onclick="openSmsParse()"'));
+assert.ok(html.includes('onclick="pickReceipt()"')||html.includes('onclick="closeModal();pickReceipt()"'));
+const smsStart=html.indexOf('function openSmsParse(){');
+const smsEnd=html.indexOf('function smsRead(){',smsStart);
+assert.ok(smsStart>=0&&smsEnd>smsStart);
+const smsCode=html.slice(smsStart,smsEnd);
+assert.ok(smsCode.includes("stagedTextRecords=dedupeStagedRecords(staged)"),'pasted alerts must enter the shared staged import preview');
+assert.ok(smsCode.includes("account:''"),'alerts must not be assigned to a guessed default wallet');
+assert.ok(smsCode.includes('originalTransactionType:x.type'),'the original alert direction must be preserved');
+assert.ok(smsCode.includes('sourceText:raw'),'the original pasted alert must be retained for audit');
+assert.ok(smsCode.includes('transactionFee:r2(x.fee||0)'),'fees must be retained as separate metadata');
+assert.ok(smsCode.includes("closeModal();persist();render();renderStagedPreview()"),'pasted alerts must be staged, not posted directly');
+assert.ok(!smsCode.includes('postTx('),'pasted alerts must not bypass the review and confirmation step');
+const smsParserStart=html.indexOf('function parseSmsText(txt){');
+const smsParserEnd=html.indexOf('let smsParsed=[];',smsParserStart);
+assert.ok(html.slice(smsParserStart,smsParserEnd).includes(":'';"),'alerts without a source date must require a date instead of silently using today');
+
+// Wrapped counterparty text must be inspected as part of the complete MoMo source row.
+// Partial statement extraction must be disclosed and explicitly confirmed before saving.
+const importStart=html.indexOf('function readBulkText(){');
+const importEnd=html.indexOf('function confirmBulkText()',importStart);
+assert.ok(importStart>=0&&importEnd>importStart);
+const importCode=html.slice(importStart,importEnd);
+assert.ok(!importCode.includes('if(isBluePenguinText(m[0]))'),'Blue Penguin MoMo rows must not be diverted into an exclusion archive');
+assert.ok(importCode.includes('const cpSource=[m[3],tail]'));
+assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
+assert.ok(importCode.includes('marketValueProvided:true'),'explicitly parsed IC Wealth portfolio values must pass the required validation gate');
+assert.ok(importCode.includes('stagedImportDiagnostics.blocking=true'),'unresolved investment extraction errors must still block unsafe records');
+assert.ok(importCode.includes('stagedImportDiagnostics.partialExtraction=true'),'incomplete MoMo extraction must be recorded as a partial import, not a batch-wide blocker');
+assert.ok(html.includes('if(stagedImportDiagnostics.partialExtraction&&!confirm('),'partial imports must require explicit confirmation and disclose missing source rows');
+assert.ok(html.includes("status:stagedImportDiagnostics.partialExtraction?'Partially imported':'Imported'"),'partial import status must be retained in import history');
+assert.ok(html.includes('recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0)'),'missing extraction count must be retained for later reconciliation');
+assert.ok(importCode.includes('if(!matchedMomo&&!looksLikeMomoStatement)'));
+assert.ok(importCode.includes("category==='Unclassified — review'"));
+assert.ok(html.includes("!x.duplicateWarning&&!x.error"),'unclassified transactions may be saved, but duplicate or invalid review flags must still block posting');
+assert.ok(html.includes('const importedWalletRows=ready.filter(x=>x.kind===\'transaction\')'),'all valid wallet statement rows must be persisted before category and sub-ledger processing');
+assert.ok(html.includes("category:'Unclassified — review',suggestedCategory"),'wallet source rows must first be retained in the raw transaction ledger');
+assert.ok(html.includes('record.category=source.category||\'Unclassified — review\';'),'classification must happen only after all wallet rows have been recorded');
+assert.ok(html.includes('afterTxSaved(record)'),'loan and investment modes must be synchronized after source transaction capture');
+assert.ok(html.includes('syncLoanTransaction(t)'),'loan disbursements and repayments must be posted to the Loans mode');
+assert.ok(html.includes('syncInvestmentTransactionFromWallet(t)'),'investment-related wallet movements must be posted to Savings & Investments');
+assert.ok(html.includes('principalUnknown:true'),'a repayment with no identified original loan must be retained without inventing principal');
+assert.ok(html.includes('unappliedAmount:r2(amt-cut)'),'repayment amounts beyond a known balance must remain visible for review');
+assert.ok(html.includes('sourceWalletTransactionId:t.id'),'MoMo investment sub-ledger entries must link back to their source wallet transaction');
+assert.ok(html.includes('matchingLedgerRows'),'IC Wealth and MoMo representations of the same investment movement must not create duplicate investment entries');
+assert.ok(html.includes('afterTxSaved(t);'),'manual category corrections must synchronize linked loan and investment ledgers');
+assert.ok(html.includes('function syncAllPersonalTransactionLedgers(){'),'existing saved transactions must be backfilled into their dedicated modes');
+assert.ok(html.includes('function debts(v){\n  syncAllPersonalTransactionLedgers();'),'opening Loans & Debts must reconcile existing loan transactions');
+assert.ok(html.includes('function savings(v){\n  syncAllPersonalTransactionLedgers();'),'opening Savings & Investments must reconcile existing investment transactions');
+
+// IC Wealth share-sale records use the existing execution/settlement model.
+// No wallet credit is posted merely because a trade was executed.
+assert.ok(importCode.includes("kind:'investmentTrade'"));
+assert.ok(importCode.includes("settledCash:explicitlyCredited?net:0"));
+assert.ok(importCode.includes("status:'Executed - Unsettled'"));
+assert.ok(html.includes("if(x.kind==='investmentTrade')"));
+assert.ok(html.includes("db.investmentTrades.push(trade)"));
+assert.ok(html.includes("source:'IC Wealth statement'"));
+assert.ok(html.includes("function investmentTradeExpectedCash(t)"));
+assert.ok(html.includes("const category=isTransFlow?'Unclassified — review':momoCategory(m[4],isIncome,m[2]+' '+cp+' '+tail,cp);"),'Blue Penguin MoMo movements must enter the ordinary transaction category flow');
+assert.ok(!html.includes('archiveBluePenguin({...x'),'Blue Penguin rows must not be archived instead of recorded');
+assert.ok(html.includes('parsedRows<expectedRows'),'MoMo completeness must compare every source row, including Blue Penguin transactions');
+assert.ok(html.includes('statementBalanceBefore:before'));
+assert.ok(html.includes('statementBalanceAfter:x.statementBalanceAfter'));
+assert.ok(html.includes("needsReview:recordKind==='transaction'"));
+assert.ok(html.includes("'Savings / investments','Loan received'"));
+assert.ok(html.includes("if(x.kind==='investmentHolding')"));
+assert.ok(html.includes("if(x.kind==='investmentPortfolioSnapshot')"));
+assert.ok(html.includes("portfolio.snapshotDate=x.date"));
+assert.ok(html.includes("if(portfolio.snapshotDate!==x.date)"));
+assert.ok(html.includes('if(portfolio.holdingsAsOf!==x.date)portfolio.holdings=[]'));
+assert.ok(html.includes("portfolio.holdingsAsOf=x.date"));
+assert.ok(html.includes("holdingsCalculatedValue=r2(sum(portfolio.holdings"));
+assert.ok(html.includes('if(p)return p;p={id:id(),name,...o}'));
+assert.ok(html.includes('if(!hasImportedICLFHistory)ICLF_TXS.forEach'));
+assert.ok(html.includes('Load legacy sample history (Sep–Oct 2026)'));
+assert.ok(importCode.includes("kind:'palmProduction'"));
+assert.ok(importCode.includes("investmentSection==='IC TradeLive Equities'&&equityTicker"));
+assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
+assert.ok(importCode.includes("kind:'palmCost'"));
+assert.ok(importCode.includes('purchaseTotal=explicitPurchaseTotal'));
+assert.ok(importCode.includes('purchaseUnit? r2(qty*Number(purchaseUnit[1]'));
+assert.ok(importCode.includes("paymentStatus:/\\bunpaid\\b/i"));
+assert.ok(html.includes("paymentStatus:x.paymentStatus||"));
+assert.ok(html.includes("'Unspecified'"));
+
+assert.ok(importCode.includes("deposit|prepayment"));
+assert.ok(importCode.includes("total credit|total owed|total outstanding"));
+// Exercise the linked loan ledger, not just the importer source text.
+const loanStart=html.indexOf('function syncLoanTransaction(t){');
+const loanEnd=html.indexOf('\nfunction syncInvestmentTransactionFromWallet',loanStart);
+assert.ok(loanStart>=0&&loanEnd>loanStart);
+let generatedId=0;
+const makeLoanSync=(db)=>new Function('db','pName','pKey','id','r2','today',html.slice(loanStart,loanEnd)+';return syncLoanTransaction;')(
+  db,value=>String(value||'').trim(),value=>String(value||'').trim().toLowerCase(),()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,'2026-12-08'
+);
+const loanDb={debts:[]},syncLoan=makeLoanSync(loanDb);
+const disbursement={id:'momo-loan-1',date:'2026-11-06',type:'Income',category:'Loan received',amount:830,sourceCounterparty:'Fidelity Bosea'};
+syncLoan(disbursement);
+assert.equal(loanDb.debts.length,1);
+assert.equal(loanDb.debts[0].principal,830);
+assert.equal(loanDb.debts[0].balance,830);
+const repayment={id:'momo-repay-1',date:'2026-11-07',type:'Expense',category:'Debt repayment',amount:100,sourceCounterparty:'Fidelity Bosea'};
+syncLoan(repayment);
+assert.equal(loanDb.debts[0].balance,730);
+assert.equal(loanDb.debts[0].payments.length,1);
+assert.equal(loanDb.debts[0].payments[0].transactionId,'momo-repay-1');
+syncLoan(repayment);
+assert.equal(loanDb.debts[0].payments.length,1,'reprocessing a transaction must not double-apply its repayment');
+const unmatchedDb={debts:[]},syncUnmatched=makeLoanSync(unmatchedDb);
+syncUnmatched({id:'momo-repay-2',date:'2026-11-08',type:'Expense',category:'Debt repayment',amount:75,sourceCounterparty:'QWIKLOAN-PERSONAL'});
+assert.equal(unmatchedDb.debts[0].principalUnknown,true);
+assert.equal(unmatchedDb.debts[0].balance,0);
+assert.equal(unmatchedDb.debts[0].payments[0].unappliedAmount,75,'repayment with no principal record must be saved without inventing a loan balance');
+
+// MoMo investment movements must create a linked Investments-mode event.
+const invStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
+const invEnd=html.indexOf('\nfunction postTx(t)',invStart);
+assert.ok(invStart>=0&&invEnd>invStart);
+const invDb={savings:[],investmentTxs:[]};
+const syncWalletInvestment=new Function('db','id','r2',html.slice(invStart,invEnd)+';return syncInvestmentTransactionFromWallet;')(
+  invDb,()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100
+);
+const momoInvestment={id:'momo-ic-1',date:'2026-11-07',type:'Expense',category:'Savings / investments',amount:2000,sourceCounterparty:'IC Liquidity Fund',sourceEngine:'MTN MoMo',txId:'93318489742'};
+syncWalletInvestment(momoInvestment);
+assert.equal(invDb.investmentTxs.length,1);
+assert.equal(invDb.investmentTxs[0].kind,'Deposit');
+assert.equal(invDb.investmentTxs[0].amount,2000);
+assert.equal(momoInvestment.investmentTransactionId,invDb.investmentTxs[0].id);
+syncWalletInvestment(momoInvestment);
+assert.equal(invDb.investmentTxs.length,1,'reprocessing a wallet movement must not duplicate its investment entry');
+console.log('Statement import regression tests passed: safe MoMo classification, Blue Penguin transaction inclusion, partial MoMo import handling and IC Wealth unsettled trade handling.');
+
+assert.ok(html.includes('<script src="import-date.js"></script>'),'strict date parser must load before the main app script');
+assert.ok(html.includes("window.PocketFinanceImportDate?.parse(absInLine[0])"),'local note imports must use strict Ghana date parsing');
+assert.ok(html.includes("invalidDateContext?'':(curDate||ref)"),'invalid date headers must not cause following rows to inherit the reference date');
+assert.ok(html.includes("window.PocketFinanceImportDate?.parse(x.date)"),'AI-provided statement dates must be normalized before staging');
+const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
+assert.ok(sw.includes("'./import-date.js'"),'strict date parser must be available offline');
+
+assert.ok(html.includes("===key"),'transaction IDs must be compared exactly');
+assert.ok(html.includes("x.record?.txId"),'archived excluded transaction IDs must prevent duplicate re-imports');
+assert.ok(!html.includes("(t.notes||'').includes(txId)"),'substring transaction ID matching must not suppress valid rows');
+assert.ok(html.includes("if(x.kind==='investment')return !!String(x.platform||'').trim()"));
+assert.ok(html.includes("invKind:x.invKind||''"),'missing investment movement types must not default to Deposit');
+assert.ok(html.includes("status:x.status||'Pending'"),'missing trade execution status must remain pending');
+assert.ok(server.includes("invKind must be exactly Deposit, Withdrawal, Interest / Gain, or Fee"));
+
+const duplicateStart=html.indexOf('function isDuplicateTxId(txId){');
+const duplicateEnd=html.indexOf('\n}\n',duplicateStart)+2;
+assert.ok(duplicateStart>=0&&duplicateEnd>duplicateStart);
+const duplicateCheck=new Function('db',html.slice(duplicateStart,duplicateEnd)+';return isDuplicateTxId;')({
+  importHistory:[],transactions:[{notes:'TxID: 1234567 | payment'}],
+  excludedRecords:[{record:{txId:'BP-1'}}]
+});
+assert.equal(duplicateCheck('123456'),false,'a transaction ID prefix must not suppress a different row');
+assert.equal(duplicateCheck('1234567'),true,'an exact imported transaction ID must be detected');
+assert.equal(duplicateCheck('BP-1'),true,'an archived excluded transaction ID must prevent repeated archiving');
+
+assert.ok(html.includes('Number(x.averageCost??x.avgCost??x.cost??0)<=0'),'holdings without a stated average cost must be flagged for review');
+assert.ok(html.includes('Number(x.averageCost||0)>0'),'holdings without a verified cost basis must not be imported as zero-cost shares');
+
+assert.ok(html.includes('marketValueProvided:x.marketValue!=null||x.value!=null||x.amount!=null'),'portfolio snapshots must preserve whether a market value was actually supplied');
+assert.ok(html.includes('x.marketValueProvided===true'),'a missing portfolio market value must not be imported as zero');
+
+assert.ok(server.includes('For investmentTrade status use exactly Pending, Executed - Unsettled, Partially Settled, Fully Settled, or Cancelled'));
+assert.ok(html.includes("['Pending','Executed - Unsettled','Partially Settled','Fully Settled','Cancelled'].includes(x.status)"),'unknown trade statuses must be normalized conservatively');
+
+// Palm-oil sale imports must preserve an overpayment for review, never silently cap it.
+assert.ok(importCode.includes("paid=Number(paidMatch[1].replace(/,/g,''));paymentStatus=paid>total?'Overpayment — review'"),'palm-sale paid amount must remain exactly as stated');
+assert.ok(importCode.includes('needsReview:overpaid'),'overpayments must be blocked for review before posting');
+assert.ok(importCode.includes("lastPalmSaleItem.paid=Number(paidMatch[1].replace(/,/g,''))"),'follow-up payment lines must preserve the full stated amount');
+assert.ok(html.includes("stagedTextRecords['+i+'].paid=Number(this.value)||0"),'preview must allow correction of the paid amount');
+assert.ok(html.includes('Recorded payment exceeds sale total'),'overpayment warning must be visible to the user');
+
+
+// Pasted MoMo alerts must keep transaction fees and E-Levy as distinct values.
+assert.ok(html.includes("let amount=0,fee=0,levy=0;"));
+assert.ok(html.includes("statementLevy:r2(x.levy||0)"));
+assert.ok(html.includes("MoMo E-Levy — '+x.name"));
+assert.ok(html.includes("sourceTransactionType:'E_LEVY'"));
+assert.ok(html.includes("Transaction fee preserved separately"));
+assert.ok(html.includes("E-Levy preserved separately"));
+
+// Exercise the pasted-alert parser with a payment containing both fee types.
+
+const smsParserFactory=new Function('pName','momoCategory',html.slice(smsParserStart,smsParserEnd)+';return parseSmsText;');
+const parsedAlert=smsParserFactory(x=>x,(kind,income)=>income?'Income':'Expense')(
+  'Payment made to Kofi Mensah GHS 100.00 Transaction Fee GHS 1.00 E-Levy GHS 0.50 Transaction ID: ABC123456 on 2026-12-08'
+)[0];
+assert.ok(parsedAlert,'a valid pasted payment alert must be parsed');
+assert.equal(parsedAlert.amount,100,'the original payment amount must not include fees');
+assert.equal(parsedAlert.fee,1,'transaction fee must be extracted independently');
+assert.equal(parsedAlert.levy,0.5,'E-Levy must be extracted independently');
+assert.equal(parsedAlert.name,'Kofi Mensah','counterparty extraction must stop before currency amounts');
+assert.equal(parsedAlert.date,'2026-12-08','the source date must be retained');
+assert.equal(parsedAlert.txId,'ABC123456','the original transaction reference must be retained');

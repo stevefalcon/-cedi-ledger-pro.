@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict');
+const {validate,validDate}=require('../public/backup-validation.js');
+const good=()=>({
+  schemaVersion:5,
+  accounts:[{id:'wallet-1',name:'Personal MoMo',opening:100}],
+  transactions:[{id:'tx-1',date:'2026-11-01',type:'Expense',amount:20,account:'wallet-1'}],
+  business:{palm:{purchases:[],sales:[],costs:[],production:[],supplierAdvances:[]},coconut:{sales:[],costs:[],harvests:[]}},
+  debts:[],budgets:[],savings:[],investmentTxs:[],investmentTrades:[],importHistory:[]
+});
+assert.equal(validDate('2026-11-30'),true);
+assert.equal(validDate('2026-02-30'),false);
+assert.equal(validate(good()).valid,true,'a complete valid backup should pass');
+assert.equal(validate({...good(),schemaVersion:3}).valid,true,'older schema versions with migratable optional fields remain accepted');
+assert.equal(validate(null).valid,false,'non-object backup must fail');
+assert.equal(validate({accounts:[],transactions:[],business:{}}).valid,false,'account-less empty backup must not wipe a ledger');
+assert.ok(validate({...good(),transactions:[{id:'x',date:'2026-02-30',type:'Expense',amount:1}]}).errors.some(x=>x.includes('calendar date')));
+assert.ok(validate({...good(),transactions:[{id:'x',date:'2026-11-01',type:'Expense',amount:-1}]}).errors.some(x=>x.includes('negative amount')));
+assert.ok(validate({...good(),transactions:[{id:'x',date:'2026-11-01',type:'Transfer',amount:1}]}).errors.some(x=>x.includes('direction')));
+assert.ok(validate({...good(),transactions:[{id:'x',date:'2026-11-01',type:'Expense',amount:1},{id:'x',date:'2026-11-02',type:'Income',amount:2}]}).errors.some(x=>x.includes('Duplicate transaction ID')));
+assert.ok(validate({...good(),accounts:[{id:'w'},{id:'w'}]}).errors.some(x=>x.includes('Duplicate account ID')));
+assert.ok(validate({...good(),business:{palm:{sales:{}},coconut:{sales:[]}}}).errors.some(x=>x.includes('sales must be an array')));
+const orphan=validate({...good(),transactions:[{id:'x',date:'2026-11-01',type:'Expense',amount:1,account:'missing'}]});
+assert.equal(orphan.valid,true,'legacy account references are warnings, not automatic data loss');
+assert.ok(orphan.warnings.some(x=>x.includes('wallet ID')));
+assert.equal(validate({...good(),excludedRecords:[]}).valid,true,'excluded historical rows must remain backup-compatible');
+assert.ok(validate({...good(),excludedRecords:{}}).errors.some(x=>x.includes('excludedRecords must be an array')),'excluded-record archive must be validated as an array');
+assert.ok(validate({...good(),transactions:[]}).warnings.some(x=>x.includes('no wallet transactions')));
+console.log('Pocket Finance backup validation tests passed.');
+
+const arithmeticWarning=validate({...good(),business:{palm:{sales:[{date:'2026-11-01',customer:'A',quantity:2,unitPrice:10,total:25,paid:30,balance:0}],costs:[{date:'2026-11-01',amount:50,paid:60}]},coconut:{purchases:[{date:'2026-11-01',quantity:3,total:30}]}}});
+assert.equal(arithmeticWarning.valid,true,'legacy arithmetic anomalies must be reported without silently rewriting or discarding records');
+assert.ok(arithmeticWarning.warnings.some(x=>x.includes('payments above the stated total')));
+assert.ok(arithmeticWarning.warnings.some(x=>x.includes('quantity × unit price')));
+const negativeBalance=validate({...good(),business:{palm:{sales:[{date:'2026-11-01',customer:'A',total:25,paid:10,balance:-5}]},coconut:{sales:[],costs:[],harvests:[]}}});
+assert.equal(negativeBalance.valid,false,'negative balances must block a restore preflight');
+assert.ok(negativeBalance.errors.some(x=>x.includes('negative balance')));
+assert.ok(arithmeticWarning.warnings.some(x=>x.includes('Coconut purchase rows')),'own-farm coconut purchase rows must be flagged but preserved');

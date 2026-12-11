@@ -1,0 +1,32 @@
+'use strict';
+const assert=require('node:assert/strict');
+require('../public/business-intelligence.js');
+const core=globalThis.CediBusinessIntelligenceCore;
+assert.ok(core,'business intelligence calculation helpers must be exported');
+assert.deepEqual(core.monthBounds('2026-12'),{month:'2026-12',start:'2026-12-01',end:'2026-12-31'});
+assert.throws(()=>core.monthBounds('2026-13'),/valid reporting month/);
+assert.equal(core.reserveEstimate(1000,5),50);
+assert.equal(core.reserveEstimate(-100,5),0);
+assert.equal(core.reserveEstimate(1000,null),null);
+assert.throws(()=>core.reserveEstimate(100,101),/between 0 and 100/);
+const bounds=core.monthBounds('2026-12');
+const palm=core.ledgerSummary('palm',{
+ sales:[{date:'2026-12-02',total:1400,paid:1000,balance:400},{date:'2026-11-30',total:900,paid:900,balance:0}],
+ purchases:[{date:'2026-12-01',total:600}],
+ costs:[{date:'2026-12-03',category:'Production',amount:100},{date:'2026-12-04',category:'Transport',amount:50}]
+},{opening:200,closing:250,cogs:700,profit:700,quality:'Estimated'},bounds,5);
+assert.equal(palm.revenue,1400);
+assert.equal(palm.paidAgainstSales,1000);
+assert.equal(palm.receivables,400);
+assert.equal(palm.inputCost,750);
+assert.equal(palm.taxReserve,35);
+assert.equal(palm.costByCategory.Production,100);
+const coconut=core.ledgerSummary('coconut',{
+ sales:[{date:'2026-12-05',total:300,paid:100}],
+ purchases:[{date:'2026-12-05',total:9999}],
+ costs:[{date:'2026-12-06',amount:80}]
+},{opening:0,closing:20,cogs:60,profit:240,quality:'Estimated'},bounds,null);
+assert.equal(coconut.inputCost,80,'own-farm coconut ledger must not treat coconut harvests or purchases as purchased inventory');
+assert.equal(coconut.taxReserve,null);
+assert.equal(coconut.receivables,200);
+console.log('Cedi Ledger Pro business intelligence tests passed: monthly period bounds, separate ledger summaries, tax reserve validation and own-farm coconut cost treatment.');

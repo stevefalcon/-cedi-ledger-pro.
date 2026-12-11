@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const {parse}=require('../public/import-date.js');
+assert.equal(parse('2026-11-10'),'2026-11-10');
+assert.equal(parse('10/11/2026'),'2026-11-10','Ghana DD/MM/YYYY must not be interpreted as US MM/DD/YYYY');
+assert.equal(parse('10-11-2026'),'2026-11-10');
+assert.equal(parse('10-Nov-2026'),'2026-11-10');
+assert.equal(parse('10 November 2026'),'2026-11-10');
+assert.equal(parse('November 10, 2026'),'2026-11-10');
+assert.equal(parse('31/11/2026'),'','impossible dates must be rejected');
+assert.equal(parse('29/02/2025'),'','invalid leap days must be rejected');
+assert.equal(parse('29/02/2024'),'2024-02-29');
+assert.equal(parse('November 2026'),'','month-only dates must not be converted into a guessed day');
+assert.equal(parse('November-2026'),'','hyphenated month-only dates must not be converted into a guessed day');
+assert.equal(parse('2026-11'),'','year-month dates must not be converted into a guessed day');
+assert.equal(parse('11/2026'),'','month/year dates must not be converted into a guessed day');
+assert.equal(parse(''),'');
+console.log('Pocket Finance strict Ghana date parsing tests passed.');

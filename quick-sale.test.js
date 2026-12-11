@@ -1,0 +1,318 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const start=html.indexOf('function parseQuickPalmSale(');
+const end=html.indexOf('function quickParseNotebook()',start);
+assert.ok(start>=0&&end>start,'quick sale parser must exist in the application');
+const parseQuickPalmSale=new Function(html.slice(start,end)+'; return parseQuickPalmSale;')();
+
+const cases=[
+  ['I sold 2 gallons of oil to Maa Zalia at a unit price of 350',{customer:'Maa Zalia',quantity:2,unitPrice:350,total:700,paid:0,balance:700,paymentStatus:'Unspecified'}],
+  ['Sis Yaa 4 gal edible 1400 paid 1000',{customer:'Sis Yaa',quantity:4,unitPrice:350,total:1400,paid:1000,balance:400,paymentStatus:'Part-paid'}],
+  ['Sis Olivia 2 gal edible 700 credit 2 empty gallons',{customer:'Sis Olivia',quantity:2,unitPrice:350,total:700,paid:0,balance:700,paymentStatus:'Unpaid',containersDelivered:2}],
+  ['Sold 3 gallons at GH₵350 per gallon, fully paid',{quantity:3,unitPrice:350,total:1050,paid:1050,balance:0,paymentStatus:'Paid in full'}],
+  ['Maa Zalia 2 gallons at GH₵350 paid GH₵800',{error:true}],
+  ['Fuel 120 momo',null]
+];
+for(const [input,expected] of cases){
+  const actual=parseQuickPalmSale(input);
+  if(expected===null){assert.equal(actual,null,input);continue;}
+  if(expected.error){assert.match(actual.error,/exceeds the sale total/,input);continue;}
+  for(const [key,value] of Object.entries(expected))assert.equal(actual[key],value,input+' ('+key+')');
+}
+console.log('Cedi Ledger Pro quick palm sale tests passed: unit-price multiplication, customer extraction, unspecified/unpaid/partial/full payments, container count, overpayment rejection and non-sale fallback.');
+
+const importHelperStart=html.indexOf('function resolveBusinessWalletHint(');
+const importHelperEnd=html.indexOf('async function categorizeWithOpenAI()',importHelperStart);
+assert.ok(importHelperStart>=0&&importHelperEnd>importHelperStart,'business wallet and AI import account helpers must exist');
+const importHelpers=new Function('r2','money',html.slice(importHelperStart,importHelperEnd)+'; return {resolveBusinessWalletHint,inferPalmPurchasePaid,resolveAIImportAccount};')(
+  n=>Math.round((Number(n)||0)*100)/100,n=>'GH₵ '+Number(n).toFixed(2)
+);
+const importAccounts=[{id:'p',name:'Personal MoMo'},{id:'b',name:'Business MoMo'}];
+assert.equal(importHelpers.resolveBusinessWalletHint('Maa Zalia paid 100',importAccounts),null);
+assert.equal(importHelpers.resolveBusinessWalletHint('Maa Zalia paid 100 from Business MoMo',importAccounts)?.id,'b');
+assert.equal(importHelpers.resolveBusinessWalletHint('Maa Zalia paid 100 from MoMo',importAccounts),null);
+assert.equal(importHelpers.resolveBusinessWalletHint('cash sale',importAccounts),null);
+assert.equal(importHelpers.inferPalmPurchasePaid('Sofo Kwansah 40 baskets 800',800),0);
+assert.equal(importHelpers.inferPalmPurchasePaid('Sofo Kwansah 40 baskets 800 paid 500',800),500);
+assert.equal(importHelpers.inferPalmPurchasePaid('Sofo Kwansah 40 baskets 800 paid in full',800),800);
+assert.equal(importHelpers.resolveAIImportAccount('palmSale','',importAccounts,'p','p'),'');
+assert.equal(importHelpers.resolveAIImportAccount('palmSale','Business MoMo',importAccounts,'p','p'),'b');
+assert.equal(importHelpers.resolveAIImportAccount('transaction','',importAccounts,'b','p'),'','wallet must remain unassigned when the source does not name an account');
+assert.equal(importHelpers.resolveAIImportAccount('investment','',importAccounts,'b','p'),'','investment cash movements must not inherit an unspecified wallet');
+console.log('Pocket Finance account-separation tests passed: business wallet posting requires explicit selection and unpaid purchases remain unpaid.');
+const aiSaleStart=html.indexOf('function normalizeAISaleAmounts(');
+const aiSaleEnd=html.indexOf('async function categorizeWithOpenAI()',aiSaleStart);
+assert.ok(aiSaleStart>=0&&aiSaleEnd>aiSaleStart,'AI sale amount normalizer must exist');
+const normalizeAISaleAmounts=new Function('r2','money',html.slice(aiSaleStart,aiSaleEnd)+'; return normalizeAISaleAmounts;')(
+  n=>Math.round((Number(n)||0)*100)/100,
+  n=>'GH₵ '+Number(n).toFixed(2)
+);
+const aiSaleCases=[
+  [{quantity:2,unitPrice:350,total:700,amount:700},{total:700,mismatch:false,corrected:false}],
+  [{quantity:2,unitPrice:350,total:650,amount:650},{total:650,mismatch:true,corrected:false}],
+  [{quantity:2,unitPrice:350},{total:700,mismatch:false,corrected:false}],
+  [{quantity:2,unitPrice:350,amount:700},{total:700,mismatch:false,corrected:false}],
+  [{quantity:2,unitPrice:350,total:350,amount:350,description:'I sold 2 gallons of oil at a unit price of GH₵350'},{total:700,mismatch:false,corrected:true}],
+  [{quantity:2,unitPrice:350,total:350,amount:350,description:'2 gallons sold; total GH₵350'},{total:350,mismatch:true,corrected:false}]
+];
+for(const [input,expected] of aiSaleCases){
+  const actual=normalizeAISaleAmounts(input);
+  assert.equal(actual.total,expected.total);
+  assert.equal(actual.amount,expected.total);
+  assert.equal(actual.notes.includes('Stated total preserved.'),expected.mismatch);
+  assert.equal(actual.notes.includes('Corrected AI amount'),expected.corrected);
+}
+console.log('Pocket Finance AI sale import tests passed: explicit totals are preserved, mismatches are flagged, and missing totals are calculated.');
+const coconutStart=html.indexOf('function parseQuickCoconutSale(');
+const coconutEnd=html.indexOf('function quickParseNotebook()',coconutStart);
+assert.ok(coconutStart>=0&&coconutEnd>coconutStart,'quick coconut sale parser must exist in the application');
+const parseQuickCoconutSale=new Function(html.slice(coconutStart,coconutEnd)+'; return parseQuickCoconutSale;')();
+const coconutCases=[
+  ['I sold 20 coconuts to Maa Zalia at GH₵3 each',{customer:'Maa Zalia',quantity:20,unitPrice:3,total:60,paid:0,balance:60,paymentStatus:'Unspecified'}],
+  ['Maa Zalia sold 10 coconuts at 5 each paid 30',{customer:'Maa Zalia',quantity:10,unitPrice:5,total:50,paid:30,balance:20,paymentStatus:'Part-paid'}],
+  ['Sold 15 coconuts to Sis Yaa at 4 each on credit',{customer:'Sis Yaa',quantity:15,unitPrice:4,total:60,paid:0,balance:60,paymentStatus:'Unpaid'}],
+  ['Sold 10 coconuts to Maa Zalia at 3 each fully paid',{customer:'Maa Zalia',quantity:10,unitPrice:3,total:30,paid:30,balance:0,paymentStatus:'Paid in full'}],
+  ['Sold 2.5 coconuts to Sis Yaa at 3 each',{error:true}],
+  ['Sold 10 coconuts to Maa Zalia at 3 each paid 50',{error:true}],
+  ['Maa Zalia owes 15 coconut',null]
+];
+for(const [input,expected] of coconutCases){
+  const actual=parseQuickCoconutSale(input);
+  if(expected===null){assert.equal(actual,null,input);continue;}
+  if(expected.error){assert.ok(actual.error,input);continue;}
+  for(const [key,value] of Object.entries(expected))assert.equal(actual[key],value,input+' ('+key+')');
+}
+console.log('Cedi Ledger Pro quick coconut sale tests passed: quantity × unit price, customer extraction, unspecified/credit/partial/full payments, fractional quantity rejection and overpayment rejection.');
+
+const coconutCashParserStart=html.indexOf('function parseQuickCoconutCashSale(');
+const coconutCashParserEnd=html.indexOf('function quickParseNotebook()',coconutCashParserStart);
+assert.ok(coconutCashParserStart>=0&&coconutCashParserEnd>coconutCashParserStart,'quick coconut cash-sale parser must exist');
+const parseQuickCoconutCashSale=new Function('r2',html.slice(coconutStart,coconutCashParserEnd)+'; return parseQuickCoconutCashSale;')(n=>Math.round((Number(n)||0)*100)/100);
+assert.deepEqual(parseQuickCoconutCashSale('Nov 12 — cash/direct sales GH₵30','2026-11-12'),{kind:'coconutCashSale',date:'2026-11-12',customer:'Cash sales',quantity:0,amount:30,notes:'Nov 12 — cash/direct sales GH₵30'});
+assert.deepEqual(parseQuickCoconutCashSale('Cash sale: 10 coconuts to Maa Zalia at GH₵3 each','2026-11-12'),{kind:'coconutCashSale',date:'2026-11-12',customer:'Maa Zalia',quantity:10,amount:30,notes:'Cash sale: 10 coconuts to Maa Zalia at GH₵3 each'});
+assert.equal(parseQuickCoconutCashSale('Maa Zalia sold 10 coconuts on credit GH₵30','2026-11-12'),null,'credit sales must not be misclassified as cash sales');
+assert.equal(parseQuickCoconutCashSale('Cash/direct sales GH₵30; Maa Zalia paid GH₵10 toward an old debt','2026-11-12').amount,30,'a later unrelated amount must not replace the cash-sale total');
+assert.equal(parseQuickCoconutCashSale('Cash sale: 10 coconuts to Maa Zalia at GH₵3 each; unpaid','2026-11-12'),null,'explicit unpaid status must not be overwritten by cash-sale wording');
+assert.equal(parseQuickCoconutCashSale('Cash sale: 10 coconuts to Maa Zalia at GH₵3 each; paid GH₵10','2026-11-12'),null,'explicit part-payment must be preserved by the ordinary sale parser');
+const partPaidCashSale=parseQuickCoconutSale('Cash sale: 10 coconuts to Maa Zalia at GH₵3 each; paid GH₵10');
+assert.equal(partPaidCashSale.paymentStatus,'Part-paid','an explicit partial payment must override the generic cash-sale wording');
+assert.equal(partPaidCashSale.balance,20);
+
+assert.match(html,/const coconutCash=parseQuickCoconutCashSale\(raw,today\)/,'quick entry must route direct coconut cash sales into the coconut sales ledger');
+assert.match(html,/paymentStatus:'Paid in full'/,'quick-entry coconut cash sales must be recorded as paid');
+assert.match(html,/description:'Coconut cash sale: '\+coconutCash\.customer/,'quick-entry coconut cash sales must also update the selected business wallet');
+assert.match(html,/if\(section==='coconut'&&!isRepayment\)[\s\S]*?parseQuickCoconutCashSale\(line,date\)/,'offline text import must route coconut cash-sale lines into the Coconut ledger');
+assert.ok(html.includes("x.error?'<b class=\"negative\">"),'import preview must visibly flag malformed coconut cash-sale rows');
+assert.match(html,/customer:x\.customer\|\|x\.person\|\|\'Cash sales\'/,'cash sale import must preserve a named customer when supplied');
+console.log('Pocket Finance coconut cash-sale import tests passed: direct cash totals, named cash customers, quantity preservation and credit-sale exclusion.');
+
+
+const seedStart=html.indexOf('function seedRecords(d){');
+const seedEnd=html.indexOf('function sampleData()',seedStart);
+assert.ok(seedStart>=0&&seedEnd>seedStart,'opening business records must be seedable');
+const seedRecords=new Function('id','r2',html.slice(seedStart,seedEnd)+'; return seedRecords;')(
+  (()=>{let n=0;return()=>String(++n)})(),
+  n=>Math.round((Number(n)||0)*100)/100
+);
+const seeded={business:{palm:{},coconut:{}},suppliers:[],containers:{},collections:[]};
+seedRecords(seeded);
+const sofoPurchase=seeded.business.palm.purchases.find(x=>x.supplier==='Sofo Kwansah'&&x.date==='2026-10-22');
+assert.ok(sofoPurchase,'Sofo Kwansah 22 October purchase must be present');
+assert.equal(sofoPurchase.total,1040);
+assert.equal(sofoPurchase.advanceUsed,600);
+assert.equal(sofoPurchase.paid,0,'GH₵440 was not paid in cash');
+assert.equal(sofoPurchase.balance,440,'the unpaid supplier balance must remain payable');
+
+const ledgerStart=html.indexOf('function defaultLedger(t){');
+const ledgerEnd=html.indexOf('function ledgerOf',ledgerStart);
+assert.ok(ledgerStart>=0&&ledgerEnd>ledgerStart,'MoMo ledger classification must exist');
+const defaultLedger=new Function('db','wsOf',html.slice(ledgerStart,ledgerEnd)+'; return defaultLedger;')(
+  {accounts:[{id:'personal',name:'Personal MoMo'},{id:'business',name:'Business MoMo'}]},
+  a=>a.ws||(/business/i.test(a.name)?'business':'personal')
+);
+assert.equal(defaultLedger({src:'stmt',category:'Business income',description:'MoMo payment: Maa Zalia'}),'personal','statement credits must not be treated as business receipts by default');
+assert.equal(defaultLedger({src:'stmt',category:'Business income',description:'MoMo payment: Maa Zalia',account:'business'}),'business','an explicitly selected Business MoMo wallet must use the Business ledger');
+assert.equal(defaultLedger({src:'stmt',category:'Other',description:'MoMo payment: Maa Zalia'}),'personal','customer-name similarity must not change a MoMo entry into business activity');
+assert.equal(defaultLedger({category:'Savings / investments',account:'business'}),'personal','investment activity belongs to personal finance');
+assert.equal(defaultLedger({category:'Other',account:'personal'}),'personal','Personal MoMo wallet activity remains personal');
+assert.equal(defaultLedger({category:'Other',account:'business'}),'business','an explicitly selected Business MoMo wallet may be assigned to Business');
+assert.match(html,/ledgerOf\(t\)==='business'&&t\.type==='Income'/,'MoMo-to-customer invoice matching must require explicit Business classification');
+console.log('Cedi Ledger Pro MoMo separation tests passed: personal default, savings/investments, wallet choice and explicit business-only matching.');
+
+const statementBlock=html.slice(html.indexOf('function readBulkText(){'),html.indexOf('function autoLoadRecords()',html.indexOf('function readBulkText(){')));
+assert.match(statementBlock,/seenStatementIds=new Set\(\)/,'MoMo imports must deduplicate transaction IDs inside a single batch');
+assert.match(statementBlock,/seenStatementKeys=new Set\(\)/,'MoMo imports without IDs must use a fallback duplicate key');
+assert.match(statementBlock,/isDuplicateStatement\(date,txType,amount,description,txId\)/,'statement transactions must pass through duplicate checking');
+assert.match(statementBlock,/src:'stmt',notes:/,'imported MoMo rows must retain their statement source marker');
+assert.match(html,/src:x\.src==='stmt'\?'stmt':undefined/,'confirming an import must preserve its statement source marker');
+assert.doesNotMatch(statementBlock,/MoMoBoost advance \(covered a shortfall\)/,'balance differences must not invent loan advances');
+assert.doesNotMatch(statementBlock,/Unexplained wallet credit/,'balance differences must not invent income');
+assert.match(html,/pKey\(d\.person\)===k/,'automatic loan matching must require exact normalized counterparty names');
+assert.match(html,/startsWith\('TxID: '\+fee\[1\]\+' '\)/,'MoMo fee entries must inherit the parent transaction\'s ledger');
+console.log('Cedi Ledger Pro statement-import tests passed: source preservation, duplicate controls, no inferred loans/credits and exact loan counterparty matching.');
+
+const loanFnStart=html.indexOf('function syncLoanTransaction(t){');
+const loanFnEnd=html.indexOf('const walletOpts=',loanFnStart);
+assert.ok(loanFnStart>=0&&loanFnEnd>loanFnStart,'loan reconciliation function must exist');
+const makeAfterTxSaved=(db)=>new Function('db','pName','pKey','r2','id','today',html.slice(loanFnStart,loanFnEnd)+'; return afterTxSaved;')(
+  db,
+  (n,c)=>String(n).replace(/^(?:Loan received|Loan repayment received|Debt repayment|Loan receivable|Loan repayment|Repayment received|Loan given):\\s*/i,'').trim()||'Unlabelled',
+  n=>String(n).toLowerCase().replace(/[^a-z]/g,''),
+  n=>Math.round((Number(n)||0)*100)/100,
+  (()=>{let i=0;return()=>String(++i)})(),
+  '2026-11-24'
+);
+const owedToMe={id:'d1',direction:'Owed to me',person:'Ama Serwaa',principal:100,balance:100,since:'2026-01-01'};
+const lentDb={debts:[{...owedToMe}]};
+const lentTx={category:'Loan receivable',type:'Expense',description:'Loan given: Ama Serwaa',amount:40,date:'2026-11-24'};
+makeAfterTxSaved(lentDb)(lentTx);
+assert.equal(lentDb.debts[0].balance,140,'money lent must increase the correct Owed to me balance');
+assert.equal(lentTx.debtLink.delta,40,'loan disbursement must be linked for reversal');
+const repaymentDb={debts:[{...owedToMe}]};
+const repaymentTx={category:'Loan repayment received',type:'Income',description:'Loan repayment received: Ama Serwaa',amount:30,date:'2026-11-24'};
+makeAfterTxSaved(repaymentDb)(repaymentTx);
+assert.equal(repaymentDb.debts[0].balance,70,'repayment received must reduce the correct Owed to me balance');
+assert.equal(repaymentTx.debtLink.delta,-30,'received repayment must be linked for reversal');
+const borrowedDb={debts:[]};
+const borrowedTx={category:'Loan received',type:'Income',description:'Loan received: Kofi Mensah',amount:200,date:'2026-11-24'};
+makeAfterTxSaved(borrowedDb)(borrowedTx);
+assert.equal(borrowedDb.debts[0].direction,'I owe','borrowed money must create a liability');
+const loanPayDb={debts:[{id:'d2',direction:'I owe',person:'Kofi Mensah',principal:200,balance:200,since:'2026-01-01'}]};
+const loanPayTx={category:'Debt repayment',type:'Expense',description:'Debt repayment: Kofi Mensah',amount:50,date:'2026-11-24'};
+makeAfterTxSaved(loanPayDb)(loanPayTx);
+assert.equal(loanPayDb.debts[0].balance,150,'repayment of borrowed money must reduce the liability');
+const totalsStart=html.indexOf('function txTotal(');
+assert.match(html.slice(totalsStart,html.indexOf('function businessMetrics',totalsStart)),/Loan receivable.*Loan repayment received/,'loan principal movements must be excluded from ordinary income and expense totals');
+assert.match(html,/category:d\.direction==='I owe'\?'Debt repayment':'Loan repayment received'/,'manual repayments must classify money received from borrowers as loan principal returned');
+assert.match(html,/category:'Loan receivable'/,'manual lending must be recorded as a receivable, not an ordinary expense');
+console.log('Cedi Ledger Pro loan accounting tests passed: lending, repayment received, borrowing, repayment paid and principal reporting.');
+
+assert.match(html,/\['Savings \/ investments','Trading \/ investment income','Debt repayment','Loan received','Loan receivable','Loan repayment received'\]\.includes\(c\)/,'all personal loan movements must default to Personal ledger');
+assert.match(html,/const skip=\['Internal Transfer','Loan received','Savings \/ investments','Debt repayment','Loan receivable','Loan repayment received'\]/,'cash forecast must not treat lending as ordinary spending');
+assert.match(html,/const excluded=\['Internal Transfer','Loan received','Debt repayment','Savings \/ investments','Loan receivable','Loan repayment received'\]/,'operating cash flow must exclude loan principal movements');
+assert.match(html,/Money lent to others/,'statements must report loans given separately');
+assert.match(html,/Loan principal collected/,'statements must report principal received separately');
+const categoryStart=html.indexOf('const EXPENSE_CATS=[');
+const categoryEnd=html.indexOf('];',categoryStart);
+const categorySource=html.slice(categoryStart,categoryEnd);
+assert.match(categorySource,/'Loan receivable'/,'loan receivable must be an available transaction category');
+assert.match(categorySource,/'Loan repayment received'/,'loan repayment received must be an available transaction category');
+console.log('Cedi Ledger Pro loan reporting tests passed: personal classification, cash forecast, operating cash flow and category options.');
+
+assert.match(html,/MOMO_HISTORY\.filter\(r=>!\/-GAP\$\|-BOOST\$\//,'bundled history must not stage balance-gap loan estimates as real transactions');
+assert.match(html,/const excluded=\['Internal Transfer','Loan received','Debt repayment','Savings \/ investments','Loan receivable','Loan repayment received'\];\s*const inPeriod=/,'Excel operating cash flow must exclude loan principal movements');
+assert.match(html,/Loan receivable','Loan repayment received','Charges & Fees'\]\.includes\(t\.category\)/,'safe-to-spend must exclude money lent and principal returned');
+console.log('Cedi Ledger Pro final loan flow checks passed: synthetic history filter, Excel cash flow and safe-to-spend.');
+
+
+// Accounting boundary regression checks: MoMo, palm oil and farm-grown coconut
+// must remain distinct unless a user explicitly assigns a transaction elsewhere.
+const ledgerStart2=html.indexOf('function defaultLedger(t){');
+const ledgerEnd2=html.indexOf('function ledgerOf',ledgerStart2);
+assert.ok(ledgerStart2>=0&&ledgerEnd2>ledgerStart2,'ledger defaults must be defined');
+const ledgerSource=html.slice(ledgerStart2,ledgerEnd2);
+assert.match(ledgerSource,/if\(t\.src==='stmt'\).*?'personal'/s,'MoMo statement activity must default to Personal unless its wallet is explicitly mapped');
+assert.match(ledgerSource,/Savings \/ investments.*Debt repayment.*Loan received.*Loan receivable.*Loan repayment received/s,'savings and loan principal movements must remain personal by default');
+
+// Coconut operations are harvest-and-sale based. They must not use a purchased-stock ledger.
+const metricsStart=html.indexOf('function businessMetrics(k){');
+const metricsEnd=html.indexOf('function businessProfit',metricsStart);
+assert.ok(metricsStart>=0&&metricsEnd>metricsStart,'business metrics must exist');
+const metricsSource=html.slice(metricsStart,metricsEnd);
+const coconutMetricsBranchStart=metricsSource.indexOf('}else{');
+const coconutMetricsBranchEnd=metricsSource.indexOf('const inventoryLabel',coconutMetricsBranchStart);
+const coconutBranch=metricsSource.slice(coconutMetricsBranchStart,coconutMetricsBranchEnd);
+assert.match(coconutBranch,/const harvests=b\.harvests\|\|\[\]/,'coconut costing must start from recorded farm harvests');
+assert.match(coconutBranch,/const harvested=sum\(harvests/,'coconut available quantity must derive from harvested coconuts');
+assert.doesNotMatch(coconutBranch,/b\.purchases|palmPurchase|purchaseValue/,'coconut accounting must not create or rely on purchased inventory');
+assert.match(metricsSource,/harvest costs per usable nut/,'coconut cost estimates must be based on farm harvest costs');
+
+assert.match(fs.readFileSync(path.join(__dirname,'../server.js'),'utf8'),/coconutHarvest.*coconutCashSale.*coconutCredit.*coconutPayment/s,'AI import must recognise harvests, coconut sales, credit sales and repayments');
+assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../server.js'),'utf8'),/coconutPurchase/,'AI import must not classify farm-grown coconuts as purchased stock');
+console.log('Cedi Ledger Pro accounting-boundary checks passed: MoMo separation, personal savings/loans, palm-only purchases and harvest-based coconut accounting.');
+
+
+// Prevent a coconut purchase action from creating a palm-fruit purchase.
+const openBizStart=html.indexOf('function openBiz(k,kind){');
+const openBizEnd=html.indexOf('function openCoconutHarvest(){',openBizStart);
+assert.ok(openBizStart>=0&&openBizEnd>openBizStart,'business entry form must exist');
+const openBizSource=html.slice(openBizStart,openBizEnd);
+assert.match(openBizSource,/if\(c&&purchase\)\{notify\('Coconuts are recorded through farm harvests, not purchases\./,'coconut purchase attempts must be blocked with a clear instruction to record harvest');
+assert.match(openBizSource,/if\(purchase\)[\s\S]*?db\.business\.palm\.purchases\.push\(rec\)/,'palm fruit purchase workflow must remain assigned to the palm business only');
+assert.match(openBizSource,/db\.business\[k\]\.sales\.push\(rec\)/,'palm and coconut sales must be saved to their selected business ledger');
+console.log('Cedi Ledger Pro coconut purchase guard tests passed: farm-grown coconut cannot be entered as purchased stock.');
+
+
+// AI-import coconut credit and repayment rows may identify the counterparty as
+// either person or customer; both forms must validate and save consistently.
+const importStart=html.indexOf('function confirmBulkText(){');
+const importEnd=html.indexOf('async function handleUniversalFile',importStart);
+assert.ok(importStart>=0&&importEnd>importStart,'bulk import confirmation function must exist');
+const importSource=html.slice(importStart,importEnd);
+assert.match(importSource,/x\.person\|\|x\.customer/,'coconut credit and repayment imports must accept person or customer as the name field');
+assert.match(importSource,/addCoconutCredit\(customer,x\.amount,x\.date,x\.quantity\|\|0,x\.notes\)/,'coconut credit imports must preserve quantity and full sale value');
+assert.match(importSource,/applyCustomerPayment\(customer,x\.amount,x\.date,x\.account\|\|'',x\.paymentMethod\|\|'Imported payment',x\.txId\|\|''\)/,'coconut repayments must be applied to the named customer account with an import reference');
+assert.match(importSource,/if\(applied\+0\.001>=Number\(x\.amount\|\|0\)\)n\+\+/,'repayment import count must increase only when the full payment was allocated');
+console.log('Cedi Ledger Pro coconut import tests passed: customer/person fallback, quantity retention and repayment allocation.');
+
+const sigStart=html.indexOf('function importRecordSignature(x){');
+const sigEnd=html.indexOf('function dedupeStagedRecords',sigStart);
+assert.ok(sigStart>=0&&sigEnd>sigStart,'business import signature must exist');
+const importRecordSignature=new Function(html.slice(sigStart,sigEnd)+'; return importRecordSignature;')();
+const creditA={kind:'coconutCredit',date:'2026-11-13',person:'Maa Zalia',amount:15,quantity:0,notes:'Additional coconuts on credit'};
+const creditB={kind:'coconutCredit',date:'2026-11-13',customer:'maa zalia',total:15,quantity:0,notes:'Bought more coconuts'};
+assert.equal(importRecordSignature(creditA),importRecordSignature(creditB),'customer/person aliases and paraphrased notes must not defeat duplicate matching');
+const dedupeStart=html.indexOf('function dedupeStagedRecords(records){');
+const dedupeEnd=html.indexOf('function isDuplicateBusinessRecord',dedupeStart);
+const dedupeStagedRecords=new Function('importRecordSignature',html.slice(dedupeStart,dedupeEnd)+'; return dedupeStagedRecords;')(importRecordSignature);
+const repeatedCredits=dedupeStagedRecords([creditA,creditB]);
+assert.equal(repeatedCredits.length,2,'repeated coconut credit events without source IDs must remain visible');
+assert.equal(repeatedCredits[1].needsReview,true,'the possible duplicate must require explicit human review');
+const duplicateFnStart=html.indexOf('function isDuplicateBusinessRecord(x){');
+const duplicateFnEnd=html.indexOf('function isDuplicateTxId',duplicateFnStart);
+const isDuplicateBusinessRecord=new Function('db','canon','r2','importRecordSignature',html.slice(duplicateFnStart,duplicateFnEnd)+'; return isDuplicateBusinessRecord;')(
+  {business:{palm:{},coconut:{sales:[{id:'c1',date:'2026-11-13',customer:'Maa Zalia',total:15,paid:10,balance:5,quantity:0,product:'Coconuts',notes:'Original entry',paymentHistory:[]} ]}}},
+  n=>String(n||'').trim().toLowerCase().replace(/\\s+/g,' '),
+  n=>Math.round((Number(n)||0)*100)/100,
+  importRecordSignature
+);
+assert.equal(isDuplicateBusinessRecord(creditB),true,'re-pasting an existing coconut credit under person/customer aliases must be skipped');
+assert.match(html,/stagedCreditByCustomer/,'same-import coconut credit sales must be included when validating repayments');
+assert.match(html,/stagedPaymentByCustomer/,'multiple staged repayments must not exceed the combined outstanding balance');
+assert.match(html,/Set each missing date in the preview before importing; no records were saved/,'undated source rows must remain staged rather than being silently discarded');
+assert.match(html,/sourceTxId/,'imported customer repayment references must be retained for future duplicate detection');
+console.log('Cedi Ledger Pro smart-import regression tests passed: normalized business duplicate matching, staged credit/payment allocation, and safe undated-row handling.');
+
+
+// Dashboard and usability safeguards: workspace reports, personal budget scope,
+// customer account history, and mobile-friendly table scrolling.
+assert.match(html,/function personalBudgetBars\(personalTx,month\)/,'personal budget progress must use only personal transactions');
+assert.match(html,/function dashboardAlerts\(P,B,pDue,pDebt,bDue\)/,'dashboard must show relevant balances and low-stock alerts');
+assert.match(html,/dashboardAlerts\(P,B,pDue,pDebt,bDue\)/,'dashboard must render actionable alerts');
+assert.match(html,/Personal Financial Report/,'reports must provide a dedicated personal financial report');
+assert.match(html,/Business Financial Report/,'reports must provide a dedicated business financial report');
+assert.match(html,/Palm Oil Business/,'business reporting must distinguish palm oil');
+assert.match(html,/Coconut Farm Business/,'business reporting must distinguish coconut farming');
+assert.match(html,/function openCustomerHistory\(name\)/,'customer book must expose a detailed account history');
+assert.match(html,/paymentHistory\|\|\[\]/,'customer history must show recorded payment allocations');
+assert.match(html,/sum\(txs\(\)\.filter\(t=>t\.type==='Expense'/,'budget spending must respect the selected workspace');
+assert.match(html,/db\.accounts\.find\(a=>a\.id===t\.account\)\?\.name/,'transaction search must include wallet names');
+assert.match(html,/\.tablewrap table\{min-width:620px\}/,'wide tables must scroll cleanly on mobile rather than compressing text');
+console.log('Cedi Ledger Pro dashboard, reporting, customer-history and mobile-usability checks passed.');
+
+assert.match(html,/Income and spending trend/,'insights must include a readable income-versus-spending trend');
+assert.match(html,/Where spending goes/,'insights must show top expense categories');
+assert.match(html,/Monthly totals/,'monthly trend chart must identify its period');
+console.log('Cedi Ledger Pro visual reporting checks passed.');
+
+
+// Imported own-farm harvests must preserve explicitly recorded spoilage/loss.
+assert.match(html,/spoiled:Number\(x\.spoiled\|\|0\)/,'coconut harvest import must preserve spoiled quantity');
+const duplicateCheckStart=html.indexOf('function isDuplicateBusinessRecord(x){');
+const duplicateCheckEnd=html.indexOf('function isDuplicateTxId',duplicateCheckStart);
+assert.ok(duplicateCheckStart>=0&&duplicateCheckEnd>duplicateCheckStart,'business duplicate detection must exist');
+assert.match(html.slice(duplicateCheckStart,duplicateCheckEnd),/\['coconutCashSale',db\.business\?\.coconut\?\.sales\]/,'coconut cash-sale imports must be checked against existing sales to prevent duplicates');
+console.log('Pocket Finance import-integrity regression checks passed: coconut spoilage retention and coconut cash-sale duplicate detection.');

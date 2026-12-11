@@ -1,0 +1,9 @@
+{
+  "appId": "com.pocketfinance.app",
+  "appName": "Cedi Ledger Pro",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
