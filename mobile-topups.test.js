@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-const dashboard=fs.readFileSync(path.join(__dirname,'../public/personal-dashboard.js'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'./index.html'),'utf8');
+const dashboard=fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8');
 
 const start=html.indexOf('function smartCategory(');
 const end=html.indexOf('function guessCategoryOffline(',start);
@@ -23,7 +23,7 @@ assert.match(html,/openTxQuickFilter\('data'\)/);
 assert.match(html,/'Airtime',\s*'Data bundles'/);
 assert.match(html,/function filterTx\(\)[\s\S]*?t\.description\+' '\+t\.category/);
 
-const engine=require('../public/statement-import-engine');
+const engine=require('./statement-import-engine');
 assert.equal(engine.classifyMomo('PAYMENT','out','MTN data bundle purchase','MTN'),'Data bundles');
 assert.equal(engine.classifyMomo('PAYMENT','out','MTNONLINEAIRTIMEVENDOR','MTN Airtime'),'Airtime');
 console.log('mobile top-up tests passed: data bundles and airtime remain separately classifiable and searchable');
