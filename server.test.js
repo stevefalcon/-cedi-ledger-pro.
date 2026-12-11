@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {createServer}=require('../server');
+const {createServer}=require('./server');
 (async()=>{
   process.env.AI_GATE_TOKEN='test-token-'+'x'.repeat(40);
   process.env.GEMINI_API_KEY='test-gemini-key';
@@ -12,7 +12,7 @@ const {createServer}=require('../server');
   const base='http://127.0.0.1:'+server.address().port;
   async function post(body,token=process.env.AI_GATE_TOKEN,origin='',proto=''){const headers={'Content-Type':'application/json','X-Cedi-AI-Token':token};if(origin)headers.Origin=origin;if(proto)headers['X-Forwarded-Proto']=proto;return fetch(base+'/api/ai',{method:'POST',headers,body:JSON.stringify(body)});}
   try{
-    let health=await fetch(base+'/api/health');let healthJson=await health.json();assert.equal(health.status,200);assert.deepEqual(healthJson,{ok:true,service:'cedi-ledger-pro',version:require('../package.json').version});assert.equal(health.headers.get('cache-control'),'no-store');
+    let health=await fetch(base+'/api/health');let healthJson=await health.json();assert.equal(health.status,200);assert.deepEqual(healthJson,{ok:true,service:'cedi-ledger-pro',version:require('./package.json').version});assert.equal(health.headers.get('cache-control'),'no-store');
     let r=await post({task:'ping'});let j=await r.json();assert.equal(r.status,200);assert.equal(j.configured,true);assert.equal(j.provider,'Gemini');assert.equal(j.model,'gemini-3.5-flash-lite');
     assert.equal(r.headers.get('x-content-type-options'),'nosniff');
     assert.equal(r.headers.get('x-frame-options'),'DENY');
