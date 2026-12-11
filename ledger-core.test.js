@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const core=require('../public/ledger-core.js');
+const core=require('./ledger-core.js');
 const stock=core.palmStock({
  purchases:[{quantity:128}],
  production:[{baskets:76,litres:4,edible:2,nonEdible:2},{baskets:0,litres:4,edible:4,nonEdible:0}],
