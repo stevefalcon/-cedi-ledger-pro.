@@ -3684,7 +3684,7 @@ function importRecords(v){
   </div>
   <div class="card" style="margin-top:16px">
     <div class="cardtitle"><h3>Upload Statement File (PDF, Excel, CSV, Photo, JSON Backup)</h3></div>
-    <input type="file" id="universalFile" accept=".csv,.json,.cedi,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" onchange="handleUniversalFile(event)">
+    <input type="file" id="universalFile" accept=".txt,.csv,.tsv,.log,.md,.json,.cedi,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" onchange="handleUniversalFile(event)">
     <div id="csvPreview" class="small muted" style="margin-top:10px"></div>
     <div class="field" style="margin-top:12px"><label>Extracted text</label><textarea id="extractedText" rows="7" placeholder="Extracted text from PDF/Excel/CSV/photo OCR will appear here..."></textarea></div>
     <button class="btn primary" onclick="readExtractedText()">Read extracted text</button>
