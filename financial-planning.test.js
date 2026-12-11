@@ -59,5 +59,5 @@ assert.match(moduleSource,/forecastSeen=new Set\(\)/,'legacy bills and new recur
 assert.match(moduleSource,/today’s spending is shown separately and is not deducted twice/,'daily allowance must not double-count expenses already reflected in current wallet balances');
 assert.match(moduleSource,/Existing budgets are never overwritten/,'budget builder must preserve existing monthly budgets');
 assert.match(moduleSource,/Record the actual payment separately/,'marking a schedule paid must not fabricate a ledger transaction');
-assert.ok(pkg.scripts.test.includes('test/financial-planning.test.js'),'financial planning regression tests must run in npm test');
+assert.ok(pkg.scripts.test.includes('node financial-planning.test.js'),'financial planning regression tests must run in npm test');
 console.log('Financial planning tests passed.');
