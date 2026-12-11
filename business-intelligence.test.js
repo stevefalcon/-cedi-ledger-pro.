@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-require('../public/business-intelligence.js');
+require('./business-intelligence.js');
 const core=globalThis.CediBusinessIntelligenceCore;
 assert.ok(core,'business intelligence calculation helpers must be exported');
 assert.deepEqual(core.monthBounds('2026-12'),{month:'2026-12',start:'2026-12-01',end:'2026-12-31'});
