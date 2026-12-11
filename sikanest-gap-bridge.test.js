@@ -2,9 +2,9 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-const pkg=require('../package.json');
-const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'./index.html'),'utf8');
+const pkg=require('./package.json');
+const sw=fs.readFileSync(path.join(__dirname,'./sw.js'),'utf8');
 assert.match(pkg.version,/^\d+\.\d+\.\d+$/);
 assert.match(html,/onclick="qaVoice\(\)"[^>]*>🎤 Speak transaction/,'the import capture voice button must invoke actual speech recognition rather than opening the typing form');
 assert.match(html,/function qaVoice\(\)/,'transaction voice recognition must remain available');
