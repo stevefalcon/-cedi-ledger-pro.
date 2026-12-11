@@ -39,7 +39,7 @@ const TASKS = {
 };
 function createServer(options = {}) {
   const fetchImpl = options.fetchImpl || global.fetch;
-  const root = options.publicDir || path.join(__dirname, 'public');
+  const root = options.publicDir || process.env.PUBLIC_DIR || __dirname;
   const limits = new Map();
   function allowedOrigin(req) {
     const origin = req.headers.origin;
