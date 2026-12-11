@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'./index.html'),'utf8');
 assert.match(html,/<div class="workspace-bar" id="workspaceBar"/,'Persistent workspace navigation must be present');
 for(const mode of ['all','personal','business']){
   assert.ok(html.includes('data-workspace="'+mode+'"'),'Workspace selector must expose '+mode);
@@ -28,8 +28,8 @@ for(const destination of ['dashboard','transactions','palm','coconut','customers
 assert.ok(html.includes("const visible=WS==='business';"),'Business quick navigation must appear only in the Business workspace');
 assert.ok(html.includes('updatePersonalQuickNav();'),'Workspace and page changes must refresh shortcut visibility and active state');
 
-const personalDashboard=fs.readFileSync(path.join(__dirname,'../public/personal-dashboard.js'),'utf8');
-const businessDashboard=fs.readFileSync(path.join(__dirname,'../public/business-dashboard.js'),'utf8');
+const personalDashboard=fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8');
+const businessDashboard=fs.readFileSync(path.join(__dirname,'./business-dashboard.js'),'utf8');
 for(const destination of ["openTxQuickFilter(\\'\\')","go(\\'savings\\')","go(\\'debts\\')","openTxQuickFilter(\\'momo\\')","openTxQuickFilter(\\'airtime\\')","openTxQuickFilter(\\'data\\')"]){
   assert.ok(personalDashboard.includes(destination),'Personal dashboard shortcut must open '+destination);
 }
@@ -73,8 +73,8 @@ assert.ok(html.includes("openRecordDetail('account'"),'Wallet cards must open th
 assert.ok(html.includes('Repayment / collection history'),'Loan details must show recorded repayments and collections');
 assert.ok(html.includes("openTxQuickFilter('airtime')")&&html.includes("openTxQuickFilter('data')"),'Airtime and data shortcuts must open filtered transaction records');
 
-const personalDashShortcutSource=fs.readFileSync(path.join(__dirname,'../public/personal-dashboard.js'),'utf8');
-const businessDashShortcutSource=fs.readFileSync(path.join(__dirname,'../public/business-dashboard.js'),'utf8');
+const personalDashShortcutSource=fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8');
+const businessDashShortcutSource=fs.readFileSync(path.join(__dirname,'./business-dashboard.js'),'utf8');
 for(const marker of ['All transactions','Investments','Loans & debts','MoMo records','Airtime records','Data bundle purchases']){
   assert.ok(personalDashShortcutSource.includes(marker),'Personal dashboard must visibly expose '+marker);
 }
@@ -89,7 +89,7 @@ assert.ok(businessDashShortcutSource.includes("recordType:'business-sale'"),'Rec
 assert.ok(businessDashShortcutSource.includes('biz-combined-business-grid'),'Combined dashboard must show separate Palm Oil and Coconut summaries');
 assert.ok(!businessDashShortcutSource.includes('const businessMarkup=v.innerHTML'),'Combined dashboard must not duplicate the full Business dashboard');
 
-const globalNavigation=fs.readFileSync(path.join(__dirname,'../public/global-navigation.js'),'utf8');
+const globalNavigation=fs.readFileSync(path.join(__dirname,'./global-navigation.js'),'utf8');
 assert.ok(html.includes('global-navigation.js?v=2.26.1'),'Global interaction layer must load after dashboard modules');
 assert.ok(globalNavigation.includes('history.pushState'),'In-app navigation must create browser history entries');
 assert.ok(globalNavigation.includes("window.addEventListener('popstate'"),'Android/browser Back must restore the previous screen');
@@ -99,7 +99,7 @@ assert.ok(globalNavigation.includes('min-height:44px'),'Mobile navigation contro
 
 assert.doesNotThrow(()=>new Function(globalNavigation),'Global navigation enhancement must remain valid JavaScript');
 
-const globalInteractions=fs.readFileSync(path.join(__dirname,'../public/global-interactions.js'),'utf8');
+const globalInteractions=fs.readFileSync(path.join(__dirname,'./global-interactions.js'),'utf8');
 assert.ok(html.includes('global-interactions.js?v=1.0.0'),'Global drill-down interaction layer must load after navigation');
 assert.ok(globalInteractions.includes('data-clp-go'),'Global interaction layer must route tappable summary cards');
 assert.ok(globalInteractions.includes('data-clp-tx-filter'),'Global interaction layer must open filtered transaction lists');
