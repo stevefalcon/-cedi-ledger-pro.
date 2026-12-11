@@ -96,6 +96,67 @@
     }
   });
 
+
+  const sidebar=document.getElementById('sidebar');
+  const navGroups=[];
+  if(sidebar){
+    Array.from(sidebar.querySelectorAll('.navlabel')).forEach((label,index)=>{
+      const nav=label.nextElementSibling;
+      if(!nav||!nav.classList.contains('nav'))return;
+      const section=document.createElement('section');
+      section.className='nav-section'+(index===0?' is-open':'');
+      const heading=document.createElement('button');
+      heading.type='button';
+      heading.className='nav-section-toggle';
+      heading.setAttribute('aria-expanded',index===0?'true':'false');
+      heading.innerHTML='<span>'+label.textContent+'</span><span class="nav-section-chevron" aria-hidden="true">⌄</span>';
+      label.replaceWith(section);
+      section.append(heading,nav);
+      navGroups.push({section,heading,nav});
+      if(index!==0)nav.hidden=true;
+      heading.addEventListener('click',()=>{
+        const open=heading.getAttribute('aria-expanded')!=='true';
+        heading.setAttribute('aria-expanded',String(open));
+        section.classList.toggle('is-open',open);
+        nav.hidden=!open;
+      });
+    });
+  }
+  const syncNavigationState=()=>{
+    document.querySelectorAll('.sidebar [data-page]').forEach(button=>{
+      const active=button.dataset.page===currentPage;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-current',active?'page':'false');
+      if(active){
+        const group=navGroups.find(x=>x.section===button.closest('.nav-section'));
+        if(group){group.heading.setAttribute('aria-expanded','true');group.heading.classList.add('is-current');group.section.classList.add('is-open');group.nav.hidden=false;}
+      }
+    });
+    document.querySelectorAll('#tabbar [data-go]').forEach(button=>{
+      const active=button.dataset.go===currentPage||(button.dataset.go==='more'&&!['dashboard','debts','savings'].includes(currentPage));
+      button.classList.toggle('on',active);
+      button.setAttribute('aria-current',active?'page':'false');
+    });
+  };
+  syncNavigationState();
+  const nativeGoForSync=window.go;
+  if(typeof nativeGoForSync==='function'&&!nativeGoForSync.__cediNavSync){
+    const wrappedGo=function(){const result=nativeGoForSync.apply(this,arguments);syncNavigationState();return result;};
+    wrappedGo.__cediNavSync=true;
+    window.go=wrappedGo;
+  }
+  const navStyle=document.createElement('style');
+  navStyle.textContent=`
+    .nav-section{margin:0 0 7px}
+    .nav-section-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:transparent;color:#91a9bc;padding:12px 12px 7px;font-size:10px;font-weight:850;letter-spacing:1.15px;text-align:left;text-transform:uppercase;cursor:pointer}
+    .nav-section-toggle:hover,.nav-section-toggle:focus-visible{color:#fff}
+    .nav-section-chevron{font-size:15px;transition:transform .16s}
+    .nav-section-toggle[aria-expanded="true"] .nav-section-chevron{transform:rotate(180deg)}
+    .nav-section-toggle.is-current{color:#e6c66a}
+    .nav-section .nav[hidden]{display:none}
+  `;
+  document.head.appendChild(navStyle);
+
   const style=document.createElement('style');
   style.id='cedi-global-interaction-style';
   style.textContent=[
