@@ -2,11 +2,11 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const pkg=require('../package.json');
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
+const pkg=require('./package.json');
+const html=fs.readFileSync(path.join(__dirname,'./index.html'),'utf8');
+const sw=fs.readFileSync(path.join(__dirname,'./sw.js'),'utf8');
 const readme=fs.readFileSync(path.join(__dirname,'../README.md'),'utf8');
-const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'../public/manifest.webmanifest'),'utf8'));
+const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,'./manifest.webmanifest'),'utf8'));
 const capacitor=JSON.parse(fs.readFileSync(path.join(__dirname,'../capacitor.config.json'),'utf8'));
 const version=pkg.version;
 assert.match(version,/^\d+\.\d+\.\d+$/);
