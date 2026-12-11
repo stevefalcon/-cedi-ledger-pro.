@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {calculate}=require('../public/finance-integrity.js');
+const {calculate}=require('./finance-integrity.js');
 const db={
  accounts:[{id:'wallet'}],
  transactions:[
