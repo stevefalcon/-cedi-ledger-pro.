@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../public/momo-reconciliation.js'),'utf8');
+const source=fs.readFileSync(require('node:path').join(__dirname,'./momo-reconciliation.js'),'utf8');
 const context={window:{},document:{getElementById:()=>null},setTimeout:()=>{},console};
 vm.runInNewContext(source,context);
 const calculate=context.window.calculateMomoReconciliation;
