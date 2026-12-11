@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {parse}=require('../public/import-date.js');
+const {parse}=require('./import-date.js');
 assert.equal(parse('2026-11-10'),'2026-11-10');
 assert.equal(parse('10/11/2026'),'2026-11-10','Ghana DD/MM/YYYY must not be interpreted as US MM/DD/YYYY');
 assert.equal(parse('10-11-2026'),'2026-11-10');
