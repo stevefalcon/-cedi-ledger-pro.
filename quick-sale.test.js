@@ -231,7 +231,7 @@ assert.doesNotMatch(coconutBranch,/b\.purchases|palmPurchase|purchaseValue/,'coc
 assert.match(metricsSource,/harvest costs per usable nut/,'coconut cost estimates must be based on farm harvest costs');
 
 assert.match(fs.readFileSync(path.join(__dirname,'server.js'),'utf8'),/coconutHarvest.*coconutCashSale.*coconutCredit.*coconutPayment/s,'AI import must recognise harvests, coconut sales, credit sales and repayments');
-assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../server.js'),'utf8'),/coconutPurchase/,'AI import must not classify farm-grown coconuts as purchased stock');
+assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'server.js'),'utf8'),/coconutPurchase/,'AI import must not classify farm-grown coconuts as purchased stock');
 console.log('Cedi Ledger Pro accounting-boundary checks passed: MoMo separation, personal savings/loans, palm-only purchases and harvest-based coconut accounting.');
 
 
