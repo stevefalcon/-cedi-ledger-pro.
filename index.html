@@ -4564,35 +4564,56 @@ function confirmBulkText(){
 }
 
 async function handleUniversalFile(e){
-  let f=e.target.files[0];if(!f)return;
-  let out=document.getElementById('csvPreview');
-  if(out) out.textContent='Reading file…';
+  const f=e&&e.target&&e.target.files&&e.target.files[0];
+  if(!f)return;
+  const out=document.getElementById('csvPreview');
+  if(out)out.textContent='Reading '+(f.name||'file')+'…';
   try{
-    let name=f.name.toLowerCase(),text='';
+    const name=String(f.name||'').toLowerCase();
+    let text='';
     if(name.endsWith('.json')||name.endsWith('.cedi')){restoreBackup(e);return;}
-    else if(name.endsWith('.csv')){text=await f.text();}
-    else if(name.endsWith('.xlsx')||name.endsWith('.xls')){
+    if(/\.(csv|txt|tsv|log|md)$/i.test(name)){
+      text=await f.text();
+      if(name.endsWith('.tsv'))text=text.replace(/\t/g,' | ');
+    }else if(/\.(xlsx|xls)$/i.test(name)){
       await loadScriptOnce('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','__cediXLSX');
-      let wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-      text=wb.SheetNames.map(n=>'SHEET: '+n+'\n'+XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).map(r=>r.filter(Boolean).join(' | ')).join('\n')).join('\n\n');
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      text=wb.SheetNames.map(n=>'SHEET: '+n+'\n'+XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).map(row=>row.filter(v=>v!==''&&v!==null&&v!==undefined).join(' | ')).join('\n')).join('\n\n');
     }else if(name.endsWith('.pdf')){
       await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','__cediPDF');
       pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      let pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,pages=[];
-      for(let i=1;i<=pdf.numPages;i++){let pg=await pdf.getPage(i),c=await pg.getTextContent(),pageText=c.items.map(x=>x.str).join(' ');
-        if(pageText.trim().length<30){await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','__cediOCR');const viewport=pg.getViewport({scale:1.8}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.width=viewport.width;canvas.height=viewport.height;await pg.render({canvasContext:ctx,viewport}).promise;const ocr=await Tesseract.recognize(canvas,'eng');pageText=ocr.data.text||pageText;}pages.push(pageText);}
+      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,pages=[];
+      for(let i=1;i<=pdf.numPages;i++){
+        const pg=await pdf.getPage(i),content=await pg.getTextContent();
+        let pageText=content.items.map(x=>x.str).join(' ');
+        if(pageText.trim().length<30){
+          await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','__cediOCR');
+          const viewport=pg.getViewport({scale:1.8}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+          if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
+          canvas.width=viewport.width;canvas.height=viewport.height;
+          await pg.render({canvasContext:ctx,viewport}).promise;
+          const ocr=await Tesseract.recognize(canvas,'eng');pageText=ocr.data.text||pageText;
+        }
+        pages.push(pageText);
+      }
       text=pages.join('\n');
     }else if(/\.(png|jpe?g|webp|bmp|tiff?)$/i.test(name)){
       await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','__cediOCR');
       const result=await Tesseract.recognize(f,'eng');text=result.data.text||'';
+    }else{
+      throw new Error('Unsupported file type. Use TXT, CSV, TSV, Excel, PDF, JPG, PNG, WebP, TIFF, or a Cedi JSON backup.');
     }
+    text=String(text||'').replace(/\u0000/g,'').trim();
+    if(!text)throw new Error('No readable text was extracted. If this is a photo or scanned PDF, try a clearer image with the full page visible.');
     stagedImportSource={type:name.split('.').pop()||'file',fileName:f.name,fileSizeBytes:Number(f.size||0),contentFingerprint:importFingerprint(text),extractedCharacters:text.length};
-    let extText=document.getElementById('extractedText');
-    if(extText) extText.value=text;
-    if(out) out.innerHTML=`<b>File read successfully.</b> ${text.length.toLocaleString()} characters extracted.`;
-    let bulk=document.getElementById('bulkText');
-    if(bulk) bulk.value=text;
-  }catch(err){if(out) out.textContent='Error reading file: '+err.message;}
+    const extText=document.getElementById('extractedText');
+    if(extText)extText.value=text;
+    if(out)out.textContent='File read successfully. '+text.length.toLocaleString()+' characters extracted. Review the extracted text, then select Read extracted text.';
+    const bulk=document.getElementById('bulkText');
+    if(bulk)bulk.value=text;
+  }catch(err){
+    if(out)out.textContent='Could not read '+(f.name||'file')+': '+(err&&err.message?err.message:'Unknown file error')+'. Your existing records were not changed.';
+  }
 }
 
 async function loadScriptOnce(src,marker){
