@@ -46,7 +46,7 @@ jobs:
           p = Path('android/app/build.gradle')
           s = p.read_text()
           import re
-          s, count = re.subn(r'versionCode\\s+\\d+', 'versionCode ${{ github.run_number }}', s, count=1)
+          s, count = re.subn(r'versionCode\s+\d+', 'versionCode ${{ github.run_number }}', s, count=1)
           if count != 1:
               raise SystemExit('Could not find Android versionCode in app/build.gradle')
           p.write_text(s)
