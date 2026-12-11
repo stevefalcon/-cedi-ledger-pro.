@@ -34,6 +34,11 @@ jobs:
             keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
       - run: npm install
+      - name: Prepare Capacitor web assets
+        run: |
+          mkdir -p www
+          cp index.html *.js *.css *.webmanifest *.svg www/ 2>/dev/null || true
+          test -f www/index.html
       - name: Generate and sync Android project
         run: |
           npx cap add android
