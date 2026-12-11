@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'./index.html'),'utf8');
 
 // Portfolio names are user data. Broad crypto/provider keyword filtering must never delete them.
 assert.ok(!html.includes("!/crypto|binance|bybit|usdt|btc/i.test((s.name||'')+(s.provider||'')+(s.type||''))"));
