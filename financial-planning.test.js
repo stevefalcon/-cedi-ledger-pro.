@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const appVersion=require('../package.json').version;
-require('../public/financial-planning.js');
+const appVersion=require('./package.json').version;
+require('./financial-planning.js');
 const core=globalThis.PocketFinancePlanningCore;
 assert.ok(core,'planning calculation helpers must be exported for deterministic tests');
 
@@ -40,10 +40,10 @@ assert.deepEqual(weekly.map(x=>x.date),['2026-12-01','2026-12-08','2026-12-15','
 const yearly=core.recurringOccurrences([{id:'r3',name:'Annual renewal',amount:120,frequency:'yearly',nextDue:'2026-02-28',anchorDay:28}], '2026-01-01','2027-03-01');
 assert.deepEqual(yearly.map(x=>x.date),['2026-02-28','2027-02-28']);
 
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-const pkg=JSON.parse(fs.readFileSync(path.join(__dirname,'../package.json'),'utf8'));
-const moduleSource=fs.readFileSync(path.join(__dirname,'../public/financial-planning.js'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'./index.html'),'utf8');
+const sw=fs.readFileSync(path.join(__dirname,'./sw.js'),'utf8');
+const pkg=JSON.parse(fs.readFileSync(path.join(__dirname,'package.json'),'utf8'));
+const moduleSource=fs.readFileSync(path.join(__dirname,'./financial-planning.js'),'utf8');
 assert.match(html,/data-page="planning"/,'financial planning must be reachable from the navigation');
 assert.match(html,/planning:financialPlanning/,'the planning page must be registered with the app router');
 assert.match(html,/personalBudgetTransactions\(\)/,'budget calculations must use personal transactions, not mixed business wallet activity');
