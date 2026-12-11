@@ -2,15 +2,15 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
-const js=fs.readFileSync(path.join(__dirname,'../public/enhancements.js'),'utf8');
-const sw=fs.readFileSync(path.join(__dirname,'../public/sw.js'),'utf8');
-const appVersion=require('../package.json').version;
+const html=fs.readFileSync(path.join(__dirname,'./index.html'),'utf8');
+const js=fs.readFileSync(path.join(__dirname,'./enhancements.js'),'utf8');
+const sw=fs.readFileSync(path.join(__dirname,'./sw.js'),'utf8');
+const appVersion=require('./package.json').version;
 const version=appVersion.replace(/\./g,'-');
-const integrity=fs.readFileSync(path.join(__dirname,'../public/integrity-controls.js'),'utf8');
-const biz=fs.readFileSync(path.join(__dirname,'../public/business-dashboard.js'),'utf8');
-const personal=fs.readFileSync(path.join(__dirname,'../public/personal-dashboard.js'),'utf8');
-globalThis.PocketLedgerCore=require('../public/ledger-core.js');
+const integrity=fs.readFileSync(path.join(__dirname,'./integrity-controls.js'),'utf8');
+const biz=fs.readFileSync(path.join(__dirname,'./business-dashboard.js'),'utf8');
+const personal=fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8');
+globalThis.PocketLedgerCore=require('./ledger-core.js');
 assert.match(html,/<script src="enhancements\.js"><\/script>/,'enhancement script must load after the main app');
 assert.match(html,/id="globalSearch"/,'global search control must be present');
 assert.match(html,/id="notificationBadge"/,'notification control must be present');
@@ -83,7 +83,7 @@ assert.match(personal,/setWS\(/,'personal dashboard selector must switch and per
 
 assert.ok(html.includes('business-dashboard.js?v='+appVersion),'business dashboard must use a cache-busted asset URL');
 assert.ok(html.includes('personal-dashboard.js?v='+appVersion),'personal dashboard must use a cache-busted asset URL');
-const capacitorConfig=JSON.parse(fs.readFileSync(path.join(__dirname,'../capacitor.config.json'),'utf8'));
+const capacitorConfig=JSON.parse(fs.readFileSync(path.join(__dirname,'capacitor.config.json'),'utf8'));
 const androidWorkflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/android-apk.yml'),'utf8');
 assert.equal(capacitorConfig.appId,'com.pocketfinance.app','new APK package ID must allow safe side-by-side installation beside the previous APK');
 assert.match(androidWorkflow,/pocket-finance-android-debug-keystore-v1/,'Android builds must reuse a stable debug signing key for future updates');
@@ -300,7 +300,7 @@ assert.match(html,/function dash\(v\)\{\s*v\.innerHTML=.*Dashboard is loading/s,
 assert.ok(html.includes('business-dashboard.js?v='+appVersion),'business dashboard must use the current cache-busted release');
 assert.ok(html.includes('personal-dashboard.js?v='+appVersion),'personal dashboard must use the current cache-busted release');
 assert.doesNotMatch(biz,/Today's allowance|Safe to spend each day|Set your payday|Customer book|What's coming|Susu|Stock|Insights|Today's sales/,'business dashboard must not contain old dashboard widgets');
-const personalDashboard=fs.readFileSync(path.join(__dirname,'../public/personal-dashboard.js'),'utf8');
+const personalDashboard=fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8');
 assert.doesNotMatch(personalDashboard,/Today's allowance|Safe to spend each day|Set your payday|Customer book|What's coming|Susu|Stock|Insights|Today's sales/,'personal dashboard must not contain old dashboard widgets');
 
 assert.match(html,/const PERSONAL_CATS=\[/,'personal transaction categories must be explicitly separated from business categories');
@@ -310,8 +310,8 @@ assert.match(html,/Use the Palm oil or Coconut business entry forms for business
 assert.match(html,/Financial section/,'wallets must be assignable to a Personal or Business section');
 assert.match(html,/Unassigned — source did not specify an account/,'statement imports must not guess a default wallet');
 assert.match(html,/account:x\.account\|\|''/,'import confirmation must preserve an unassigned account when the source does not identify one');
-assert.match(fs.readFileSync(path.join(__dirname,'../public/personal-dashboard.js'),'utf8'),/t\.ws==='personal'\|\|\(!t\.ws&&ids\.has\(t\.account\)\)/,'personal dashboard must include explicitly personal transactions without requiring a wallet');
-assert.match(fs.readFileSync(path.join(__dirname,'../public/business-dashboard.js'),'utf8'),/t\.ws==='personal'\|\|\(!t\.ws&&ids\.has\(t\.account\)\)/,'combined dashboard personal totals must exclude business transactions');
+assert.match(fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8'),/t\.ws==='personal'\|\|\(!t\.ws&&ids\.has\(t\.account\)\)/,'personal dashboard must include explicitly personal transactions without requiring a wallet');
+assert.match(fs.readFileSync(path.join(__dirname,'./business-dashboard.js'),'utf8'),/t\.ws==='personal'\|\|\(!t\.ws&&ids\.has\(t\.account\)\)/,'combined dashboard personal totals must exclude business transactions');
 console.log('Pocket Finance personal/business ledger separation regression checks passed.');
 
 assert.match(html,/Production — milling/,'palm oil costs must have a distinct milling category');
