@@ -3053,7 +3053,33 @@ function receiveFromCustomer(name){
 function invoiceHtml(title,name,lines,note){
   db.invNo=(db.invNo||0)+1;persist();
   const tot=sum(lines,l=>l.total),paid=sum(lines,l=>l.paid||0);
-  return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title} ${db.invNo}</title><style>body{font:15px system-ui,sans-serif;margin:24px;color:#111}h1{margin:0}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:8px 4px;border-bottom:1px solid #ddd;text-align:left}.n{text-align:right}.t{font-weight:800}</style><h1>${title}</h1><p>No. ${String(db.invNo).padStart(4,'0')} · ${today}<br>For: <b>${esc(name)}</b><br>From: ${esc(db.profile&&db.profile.name||'')}</p><table><tr><th>Date</th><th>Item</th><th class=n>Qty</th><th class=n>Price</th><th class=n>Total</th></tr>${lines.map(l=>`<tr><td>${esc(l.date||'')}</td><td>${esc(l.item)}</td><td class=n>${l.qty||''}</td><td class=n>${l.price?money(l.price):''}</td><td class=n>${money(l.total)}</td></tr>`).join('')}<tr class=t><td colspan=4>Total</td><td class=n>${money(tot)}</td></tr>${paid?`<tr><td colspan=4>Paid</td><td class=n>${money(paid)}</td></tr><tr class=t><td colspan=4>Balance due</td><td class=n>${money(tot-paid)}</td></tr>`:''}</table><p>${esc(note||'Thank you for your business.')}</p><script>setTimeout(function(){print()},400)<\/script>`;
+  return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title} ${db.invNo}</title><style>body{font:15px system-ui,sans-serif;margin:24px;color:#111}h1{margin:0}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:8px 4px;border-bottom:1px solid #ddd;text-align:left}.n{text-align:right}.t{font-weight:800}
+/* Cedi Ledger Pro mobile interaction and visual consistency pass */
+:focus-visible{outline:3px solid rgba(14,122,85,.42);outline-offset:2px}
+button,a,[role="button"],summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(max-width:700px){
+  .sidebar .nav button{min-height:46px;padding:12px 13px;border-radius:12px;font-size:13px}
+  .sidebar .nav{gap:5px}
+  .navlabel{padding-top:15px}
+  .workspace-bar{box-shadow:0 3px 12px rgba(16,42,67,.045)}
+  .workspace-quick-nav button{min-height:40px}
+  .content{padding-top:18px}
+  .pagehead{gap:12px}
+  .pagehead .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .pagehead .actions .btn{min-height:44px}
+  .card,.personal-panel,.biz-compact-card,.biz-combined-section{scroll-margin-top:132px}
+  .personal-stat-card,.personal-tool,.biz-home-tile,.biz-compact-metrics>button,.biz-combined-stats>button{min-height:76px}
+  .personal-primary-actions button,.personal-tools-grid button,.biz-compact-actions button{min-height:48px}
+  .tabbar{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:rgba(255,255,255,.96);border-top:1px solid rgba(20,50,40,.1);box-shadow:0 -5px 22px rgba(16,42,67,.08)}
+  .tabbar button:not(.fab){min-height:48px;padding:7px 2px}
+  .tabbar .fab{width:60px;height:60px}
+  .btn,.chip,.qtabs button,.qseg button{min-height:40px}
+  input,select,textarea{scroll-margin-bottom:120px}
+}
+@media(hover:none){
+  .btn:active,.chip:active,.tabbar button:active,.nav button:active,.personal-tool:active,.personal-stat-card:active{filter:brightness(.96);transform:scale(.985)}
+}
+</style><h1>${title}</h1><p>No. ${String(db.invNo).padStart(4,'0')} · ${today}<br>For: <b>${esc(name)}</b><br>From: ${esc(db.profile&&db.profile.name||'')}</p><table><tr><th>Date</th><th>Item</th><th class=n>Qty</th><th class=n>Price</th><th class=n>Total</th></tr>${lines.map(l=>`<tr><td>${esc(l.date||'')}</td><td>${esc(l.item)}</td><td class=n>${l.qty||''}</td><td class=n>${l.price?money(l.price):''}</td><td class=n>${money(l.total)}</td></tr>`).join('')}<tr class=t><td colspan=4>Total</td><td class=n>${money(tot)}</td></tr>${paid?`<tr><td colspan=4>Paid</td><td class=n>${money(paid)}</td></tr><tr class=t><td colspan=4>Balance due</td><td class=n>${money(tot-paid)}</td></tr>`:''}</table><p>${esc(note||'Thank you for your business.')}</p><script>setTimeout(function(){print()},400)<\/script>`;
 }
 function printDoc(html){const w=window.open('','_blank');if(!w){notify('Allow pop-ups to print or save as PDF.');return;}w.document.write(html);w.document.close();}
 function openInvoice(name){
