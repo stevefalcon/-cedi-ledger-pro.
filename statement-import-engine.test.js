@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const engine=require('../public/statement-import-engine');
+const engine=require('./statement-import-engine');
 assert.equal(engine.classifyMomo('PAYMENT','out','MTNONLINEAIRTIMEVENDOR','MTN Airtime'),'Airtime');
 assert.equal(engine.classifyMomo('PAYMENT','out','MTN data bundle purchase','MTN'),'Data bundles');
 assert.equal(engine.classifyMomo('CASH_IN','in','cash in from customer','Customer'),'Cash deposit');
