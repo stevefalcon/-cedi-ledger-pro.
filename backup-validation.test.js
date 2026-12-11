@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {validate,validDate}=require('../public/backup-validation.js');
+const {validate,validDate}=require('./backup-validation.js');
 const good=()=>({
   schemaVersion:5,
   accounts:[{id:'wallet-1',name:'Personal MoMo',opening:100}],
