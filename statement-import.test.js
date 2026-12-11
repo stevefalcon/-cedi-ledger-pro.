@@ -35,10 +35,11 @@ assert.equal(momoCategory('PAYMENT',true,'unknown sender'),'Unclassified — rev
 assert.equal(momoCategory('PAYMENT',true,'Blue Penguin'),'Other');
 
 // Coconut cash-sale summaries commonly use plain "40 Cedis" rather than a currency prefix.
-const coconutStart=html.indexOf('function parseQuickCoconutCashSale(');
+const coconutDependencyStart=html.indexOf('function parseQuickCoconutSale(');
+const coconutStart=html.indexOf('function parseQuickCoconutCashSale(',coconutDependencyStart);
 const coconutEnd=html.indexOf('function extractPersonalLoanPerson(',coconutStart);
-assert.ok(coconutStart>=0&&coconutEnd>coconutStart);
-const parseCash=new Function(html.slice(coconutStart,coconutEnd)+';return parseQuickCoconutCashSale;')();
+assert.ok(coconutDependencyStart>=0&&coconutStart>coconutDependencyStart&&coconutEnd>coconutStart);
+const parseCash=new Function(html.slice(coconutDependencyStart,coconutEnd)+';return parseQuickCoconutCashSale;')();
 assert.equal(parseCash('December 7, 2026: 40 Cedis cash sales.','2026-12-07').amount,40);
 assert.equal(parseCash('Cash sales GH₵40','2026-12-07').amount,40);
 assert.ok(parseCash('Cash sales recorded; amount missing','2026-12-07').error);
