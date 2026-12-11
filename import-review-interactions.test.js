@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'./index.html'),'utf8');
 const start=html.indexOf('function renderStagedPreview(){');
 const end=html.indexOf('function importRecordSignature(',start);
 assert.ok(start>=0&&end>start,'Staged import review renderer must exist');
@@ -26,7 +26,7 @@ for(const name of new Set(handlers))assert.ok(declared.has(name),'Settings actio
 assert.match(settings,/onclick="clearAll\(\)"/,'Financial reset must remain an explicit, deliberate action');
 assert.match(settings,/onclick="backup\(\)"/,'Backup action must remain available');
 
-const interactions=fs.readFileSync(path.join(__dirname,'../public/global-interactions.js'),'utf8');
+const interactions=fs.readFileSync(path.join(__dirname,'./global-interactions.js'),'utf8');
 assert.match(html,/global-interactions\.js/,'Main app must load the global interaction controller');
 assert.match(interactions,/document\.addEventListener\('click'/,'Pointer taps must activate record rows');
 assert.match(interactions,/document\.addEventListener\('keydown'/,'Keyboard activation must be supported');
