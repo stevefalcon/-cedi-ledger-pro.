@@ -84,7 +84,7 @@ assert.match(personal,/setWS\(/,'personal dashboard selector must switch and per
 assert.ok(html.includes('business-dashboard.js?v='+appVersion),'business dashboard must use a cache-busted asset URL');
 assert.ok(html.includes('personal-dashboard.js?v='+appVersion),'personal dashboard must use a cache-busted asset URL');
 const capacitorConfig=JSON.parse(fs.readFileSync(path.join(__dirname,'capacitor.config.json'),'utf8'));
-const androidWorkflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/android-apk.yml'),'utf8');
+const androidWorkflow=fs.readFileSync(path.join(__dirname,'.github/workflows/android-apk.yml'),'utf8');
 assert.equal(capacitorConfig.appId,'com.pocketfinance.app','new APK package ID must allow safe side-by-side installation beside the previous APK');
 assert.match(androidWorkflow,/pocket-finance-android-debug-keystore-v1/,'Android builds must reuse a stable debug signing key for future updates');
 assert.match(androidWorkflow,/keytool -genkeypair/,'the first APK build must create a stable debug signing key before Gradle runs');
