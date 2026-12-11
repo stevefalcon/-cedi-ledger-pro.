@@ -1,5 +1,5 @@
 const CACHE='cedi-ledger-pro-shell-v2-26-0-business-intelligence';
-const FILES=['./','./index.html','./manifest.webmanifest','./icons/icon.svg','./enhancements.js','./integrity-controls.js','./momo-reconciliation.js','./statement-import-engine.js','./finance-integrity.js','./backup-validation.js','./import-date.js','./business-dashboard.js','./personal-dashboard.js','./financial-planning.js','./business-intelligence.js'];
+const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./enhancements.js','./integrity-controls.js','./momo-reconciliation.js','./statement-import-engine.js','./finance-integrity.js','./backup-validation.js','./import-date.js','./business-dashboard.js','./personal-dashboard.js','./financial-planning.js','./business-intelligence.js'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(
