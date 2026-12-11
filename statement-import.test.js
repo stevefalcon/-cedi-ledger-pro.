@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const server=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
 
 // The entire application script must remain syntactically valid.
@@ -33,6 +33,15 @@ assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings / invest
 assert.equal(momoCategory('PAYMENT',true,'unknown sender'),'Unclassified — review');
 
 assert.equal(momoCategory('PAYMENT',true,'Blue Penguin'),'Other');
+
+// Coconut cash-sale summaries commonly use plain "40 Cedis" rather than a currency prefix.
+const coconutStart=html.indexOf('function parseQuickCoconutCashSale(');
+const coconutEnd=html.indexOf('function extractPersonalLoanPerson(',coconutStart);
+assert.ok(coconutStart>=0&&coconutEnd>coconutStart);
+const parseCash=new Function(html.slice(coconutStart,coconutEnd)+';return parseQuickCoconutCashSale;')();
+assert.equal(parseCash('December 7, 2026: 40 Cedis cash sales.','2026-12-07').amount,40);
+assert.equal(parseCash('Cash sales GH₵40','2026-12-07').amount,40);
+assert.ok(parseCash('Cash sales recorded; amount missing','2026-12-07').error);
 
 // Generic personal imports use the same distinct data/airtime categories as MoMo rows.
 const smartStart=html.indexOf('function smartCategory(');
