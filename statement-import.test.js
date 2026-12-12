@@ -363,3 +363,7 @@ assert.ok(html.includes("cellFormula:false,cellHTML:false,cellStyles:false,WTF:f
 assert.ok(html.includes("node_modules/pdfjs-dist/build/pdf.mjs"),'PDF parsing must use the pinned local PDF.js module');
 assert.ok(html.includes("isEvalSupported:false,enableScripting:false,useWasm:false"),'PDF parsing must disable dynamic evaluation, document scripting and optional wasm loading');
 assert.ok(!html.includes("xlsx@0.18.5")&&!html.includes("pdf.js/3.11.174"),'vulnerable CDN parser versions must not remain in the import path');
+
+assert.ok(html.includes('larger than 30 MB'),'file import must reject oversized uploads before parsing');
+assert.ok(html.includes('more than 250 pages'),'PDF import must reject excessive page counts');
+assert.ok(html.includes('tesseract.js@5.1.1'),'OCR fallback must use a fixed library version');
