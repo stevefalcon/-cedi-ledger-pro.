@@ -4044,7 +4044,7 @@ function readBulkText(){
     /* Absolute dates: ISO, DD/MM/YYYY, "DD Month YYYY" and "Month DD, YYYY" (the common
        narrative-recap style, e.g. "October 10, 2026") — the last of these was previously
        NOT matched at all, so every date in a day-by-day recap silently fell back to today. */
-     let dateRx=/(20\\d{2}-\\d{2}-\\d{2}|20\\d{2}[\\/-]\\d{1,2}|\\d{1,2}[\\/-]20\\d{2}|\\d{1,2}[\\/-]\\d{1,2}[\\/-]20\\d{2}|\\d{1,2}[-\\s]+[A-Za-z]+[-\\s]+20\\d{2}|[A-Za-z]+\\s+\\d{1,2},?\\s+20\\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[-\\/\\s]+20\\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+\\d{1,2}|\\d{1,2}\\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?))/i;
+     let dateRx=/(20\d{2}-\d{2}-\d{2}|20\d{2}[\/-]\d{1,2}|\d{1,2}[\/-]20\d{2}|\d{1,2}[\/-]\d{1,2}[\/-]20\d{2}|\d{1,2}[-\s]+[A-Za-z]+[-\s]+20\d{2}|[A-Za-z]+\s+\d{1,2},?\s+20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[-\/\s]+20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}|\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?))/i;
     let txIdRx=/\b(60\d{6,}|87\d{6,}|93\d{6,}|23\d{8,})\b/;
 
     let curDate=null,invalidDateContext=false;
@@ -4074,7 +4074,7 @@ function readBulkText(){
       let date;
       if(absInLine){
         date=window.PocketFinanceImportDate?.parse(absInLine[0])||'';
-        if(!date){const md=absInLine[0].match(/^([A-Za-z]+)\\s+(\\d{1,2})$|^(\\d{1,2})\\s+([A-Za-z]+)$/);if(md){const mn=(md[1]||md[4]).slice(0,3).toLowerCase(),day=Number(md[2]||md[3]),mo={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12}[mn],yr=Number(String(ref||today).slice(0,4));if(mo&&day>=1&&day<=31)date=yr+'-'+String(mo).padStart(2,'0')+'-'+String(day).padStart(2,'0');}}
+        if(!date){const md=absInLine[0].match(/^([A-Za-z]+)\s+(\d{1,2})$|^(\d{1,2})\s+([A-Za-z]+)$/);if(md){const mn=(md[1]||md[4]).slice(0,3).toLowerCase(),day=Number(md[2]||md[3]),mo={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12}[mn],yr=Number(String(ref||today).slice(0,4));if(mo&&day>=1&&day<=31)date=yr+'-'+String(mo).padStart(2,'0')+'-'+String(day).padStart(2,'0');}}
         curDate=date||null;invalidDateContext=!date;
       }else if(relMatch){
         const o=relMatch[2]?+relMatch[2]:/yesterday/i.test(relMatch[1])?1:/today/i.test(relMatch[1])?0:30;
@@ -4108,7 +4108,7 @@ function readBulkText(){
         }
       }
       if(!(amount>0)){
-        const moneyContext=!!section||/\\b(?:income|earned|worked|received|sent|paid|payment|sale|sales|sold|cash|credit|owe|owing|debt|purchase|purchased|bought|cost|expense|spent|transport|milling|processing|labou?r|food|water|fuel|freight|graduation|medical|medicine|yam|coconut|palm|fruit)\\b/i.test(lower);
+        const moneyContext=!!section||/\b(?:income|earned|worked|received|sent|paid|payment|sale|sales|sold|cash|credit|owe|owing|debt|purchase|purchased|bought|cost|expense|spent|transport|milling|processing|labou?r|food|water|fuel|freight|graduation|medical|medicine|yam|coconut|palm|fruit)\b/i.test(lower);
         const engine=window.PocketFinanceStatementEngine;
         if(moneyContext&&engine?.extractBareNotebookAmount)amount=engine.extractBareNotebookAmount(line,{datePattern:dateRx});
       }
