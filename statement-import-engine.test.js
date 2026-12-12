@@ -1,4 +1,7 @@
 'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
 const engine=require('./statement-import-engine');
 assert.equal(engine.classifyMomo('PAYMENT','out','MTNONLINEAIRTIMEVENDOR','MTN Airtime'),'Airtime');
@@ -98,4 +101,5 @@ assert.equal(engine.isCoconutRepayment('Kofi repaid GH₵50'),true);
 assert.equal(engine.isCoconutRepayment('Kofi paid GH₵50 toward outstanding balance'),true);
 assert.equal(engine.isCoconutRepayment('Kofi paid GH₵50'),false);
 assert.equal(engine.isCoconutRepayment('Kofi paid GH₵50',true),true);
+assert.match(html,/statement-import-engine\\.js\\?v=2\\.26\\.0&rev=notebook-import-v3/,'updated importer logic must bypass previously cached script assets');
 console.log('statement-import-engine tests passed');
