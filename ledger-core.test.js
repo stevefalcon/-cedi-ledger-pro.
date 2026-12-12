@@ -28,6 +28,20 @@ period.step(-1);assert.equal(period.selected(),'2026-11','shared period reverses
 
 const unprocessed=core.palmStock({purchases:[{quantity:12}],production:[],sales:[]});
 assert.equal(unprocessed.rawFruitBaskets,12,'unprocessed purchased fruit remains raw stock when no production batch is recorded');
+const borrowedStock=core.palmStock({
+ production:[{litres:23,edible:16,nonEdible:7}],
+ sales:[{quantity:28,product:'Edible oil'}],
+ stockMovements:[
+  {date:'2026-11-07',direction:'in',movement:'Oil borrowed',counterparty:'Yaw',quantity:7},
+  {date:'2026-12-07',direction:'out',movement:'Borrowed oil returned',counterparty:'Yaw',quantity:5}
+ ]
+});
+assert.equal(borrowedStock.borrowedIn,7,'borrowed oil is added to available physical stock');
+assert.equal(borrowedStock.borrowedReturned,5,'oil returned to the lender is removed from physical stock');
+assert.equal(borrowedStock.borrowedOutstanding,2,'outstanding borrowed oil remains a separate liability in gallons');
+assert.equal(borrowedStock.netPhysicalStock,-3,'23 produced + 7 borrowed - 5 returned - 28 sold reconciles to a 3-gallon deficit');
+assert.equal(borrowedStock.stockShortfall,3,'negative physical stock is reported as a shortfall, not silently clamped to zero');
+
 
 const badBalance=core.saleBalance({total:350,paid:100,balance:200});
 assert.equal(badBalance.inconsistent,true,'conflicting saved balances must not be treated as confirmed');
