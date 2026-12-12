@@ -336,3 +336,10 @@ assert.equal(legacyDuplicate({kind:'palmCustomerPayment',customer:'Sis Hannah',d
 assert.equal(legacyDuplicate({kind:'palmContainerReturn',customer:'Sis Hannah',date:'2026-12-07',quantity:1}),true,'legacy container return must not increase returned count twice');
 assert.equal(legacyDuplicate({kind:'palmContainerReturn',customer:'Sis Hannah',date:'2026-12-08',quantity:1}),false,'a later legitimate container return must remain importable');
 console.log('Business import recovery tests passed: legacy customer receipts and container returns are protected from re-import.');
+
+assert.equal(legacyDuplicate({kind:'coconutPayment',customer:'Maa Zalia',date:'2026-12-08',amount:75}),true,'legacy coconut repayment must not be allocated twice');
+legacyDb.business.coconut.sales.push({customer:'Maa Zalia',paymentHistory:[{date:'2026-12-09',amount:50,sourceTxId:'fid-coco-002'}]});
+assert.equal(legacyDuplicate({kind:'coconutPayment',customer:'Maa Zalia',date:'2026-12-09',amount:50,txId:'FID-COCO-002'}),true,'coconut repayment IDs must match case-insensitively');
+legacyDb.business.palm.supplierAdvances.push({date:'2026-11-05',supplier:'Sofo Kwansah',amount:500,type:'Advance deposited'});
+assert.equal(legacyDuplicate({kind:'palmSupplierAdvance',date:'2026-11-05',supplier:'Sofo Kwansah',amount:500,type:'Advance deposited'}),true,'supplier advance must not be credited twice');
+console.log('Coconut repayment and supplier advance re-import tests passed.');
