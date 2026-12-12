@@ -39,7 +39,8 @@ const layout=engine.reconstructPdfText([
 assert.match(layout,/Date \| Description \| Credit/);
 assert.match(layout,/2026-11-01 \| Contribution \| 352\.95/);
 assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);
-\nconst icFixture=[
+
+const icFixture=[
 'IC Securities (Ghana) LTD','Report Date: 30th November 2026','ICLF Transactions',
 '1 02/11/2026 Contribution Monday 2 November, 2026(Tradelive) 352.95 0.00',
 '2 04/11/2026 Withdrawal Wednesday 4 November, 2026 0.00 355.00',
