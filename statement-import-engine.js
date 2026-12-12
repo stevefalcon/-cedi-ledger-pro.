@@ -54,7 +54,7 @@
     const tolerance=Number(options.rowTolerance)||2.5;
     const rows=[];
     (Array.isArray(items)?items:[]).forEach((item,index)=>{
-      const value=String(item&&item.str||'').replace(/\\s+/g,' ').trim();
+      const value=String(item&&item.str||'').replace(/\s+/g,' ').trim();
       if(!value)return;
       const transform=Array.isArray(item.transform)?item.transform:[];
       const x=Number(transform[4]||0),y=Number(transform[5]||0);
@@ -69,14 +69,13 @@
       row.items.forEach(item=>{
         if(previous){
           const gap=item.x-(previous.x+previous.width);
-          // A wide gap is a column boundary; a narrow gap is ordinary word spacing.
           out+=(gap>22?' | ':gap>3?' ':'');
         }
         out+=item.text;
         previous=item;
       });
       return out.trim();
-    }).filter(Boolean).join('\\n');
+    }).filter(Boolean).join('\n');
   }
   root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
