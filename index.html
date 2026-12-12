@@ -3889,6 +3889,7 @@ function renderStagedPreview(){
       <button class="btn dark" onclick="categorizeWithOpenAI()">✨ AI Categorize (Gemini)</button>
     </div>
     ${stagedImportDiagnostics.warnings.map(w=>'<div class="notice negative small">'+esc(w)+'</div>').join('')}
+    ${unmatchedPreview?'<div class="notice"><b>Unparsed source lines — not saved</b>'+unmatchedPreview+'</div>':''}
     ${preview||'No new entries detected.'}
     <div class="notice small">Review dates, amounts, counterparties and payment status. The displayed total is a mixed-entry reference only, not a cash balance. Valid MoMo movements with unknown categories can be saved as Unclassified and corrected later. The original transaction type, F_ID, transaction fee and E-Levy are preserved separately. If extraction is incomplete, valid recognised rows can be saved as a clearly labelled partial import; missing rows are never invented. Unresolved business/investment errors still require correction.</div><button class="btn primary" ${(stagedTextRecords.length||stagedExcludedRecords.length)&&!stagedImportDiagnostics.blocking?'':'disabled'} onclick="confirmBulkText()">Confirm and save ${stagedTextRecords.length} entries</button>`;
 }
