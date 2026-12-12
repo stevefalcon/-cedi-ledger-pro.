@@ -4586,13 +4586,15 @@ function confirmBulkText(){
   const rejected=stagedTextRecords.length-ready.length;
   if(!ready.length){notify('No valid new records remain. Check amounts, quantities, customer balances and duplicates.');return;}
   let n=0;
-  let txIds=[];
+  const acceptedImportFingerprints=[];
+  const txIds=[];
   const excludedArchived=0;
   // Phase 1: persist every valid source wallet movement as an original transaction row.
   // Phase 2: apply its category and project loan/investment events into their own ledgers.
   const importedWalletRows=ready.filter(x=>x.kind==='transaction');
   const savedWalletRows=importedWalletRows.map(x=>{
     if(x.txId)txIds.push(x.txId);
+    acceptedImportFingerprints.push(importRecordFingerprint(x));
     const suggestedCategory=x.category||'Unclassified — review';
     const record={id:id(),type:x.type,date:x.date,description:x.description,category:'Unclassified — review',suggestedCategory,amount:x.amount,account:x.account||'',ws:x.ws||'personal',notes:x.notes,src:x.src==='stmt'?'stmt':undefined,isTransFlow:!!x.isTransFlow,statementBalanceBefore:x.statementBalanceBefore,statementBalanceAfter:x.statementBalanceAfter,statementFee:x.statementFee,statementLevy:x.statementLevy,statementTime:x.statementTime,txId:x.txId||'',importStatus:'Unclassified',sourceEngine:x.sourceEngine||(x.src==='stmt'?'MTN MoMo':'Text import'),sourceTransactionType:x.sourceTransactionType||'',sourceDirection:x.sourceDirection||'',sourceCounterparty:x.sourceCounterparty||'',statementRaw:x.statementRaw||''};
     db.transactions.push(record);
@@ -4605,7 +4607,7 @@ function confirmBulkText(){
     n++;
   });
   ready.filter(x=>x.kind!=='transaction').forEach(x=>{
-    if(x.txId) txIds.push(x.txId);
+    const acceptedBefore=n;
     if(x.kind==='investmentTrade'){
       const platform=String(x.platform||'IC Wealth').trim();
       let portfolio;
@@ -4751,10 +4753,11 @@ function confirmBulkText(){
       if(window.PocketFinanceStatementEngine){const inv=window.PocketFinanceStatementEngine.findMatchingInvestmentMovement(savedWallet,db.investmentTxs,db.savings);if(inv){savedWallet.investmentTransactionId=inv.id;inv.walletTransactionId=savedWallet.id;savedWallet.economicEventType='investment_transfer';}}
       n++;
     }
+    if(n>acceptedBefore){acceptedImportFingerprints.push(importRecordFingerprint(x));if(x.txId)txIds.push(x.txId);}
   });
   db.importHistory=db.importHistory||[];
   const sourceMeta=stagedImportSource||{type:'pasted-text',fileName:'Pasted text',contentFingerprint:importFingerprint(val('bulkText')),extractedCharacters:String(val('bulkText')||'').length};
-  db.importHistory.unshift({id:id(),date:today,source:'Smart Import',count:n,excludedCount:excludedArchived,txIds,recordFingerprints:ready.filter(x=>!x.txId).map(importRecordFingerprint),status:stagedImportDiagnostics.partialExtraction?'Partially imported':'Imported',recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceEngines:[...new Set(ready.map(x=>x.sourceEngine||(x.kind==='investment'||x.kind==='investmentTrade'||x.kind==='investmentHolding'||x.kind==='investmentPortfolioSnapshot'?'IC Wealth':x.src==='stmt'?'MTN MoMo':'Manual / AI import')))],sourceDocument:{...sourceMeta,importedAt:new Date().toISOString(),recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceFingerprint:sourceMeta.contentFingerprint||importFingerprint(val('bulkText'))}});
+  db.importHistory.unshift({id:id(),date:today,source:'Smart Import',count:n,excludedCount:excludedArchived,txIds,recordFingerprints:acceptedImportFingerprints,status:stagedImportDiagnostics.partialExtraction?'Partially imported':'Imported',recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceEngines:[...new Set(ready.map(x=>x.sourceEngine||(x.kind==='investment'||x.kind==='investmentTrade'||x.kind==='investmentHolding'||x.kind==='investmentPortfolioSnapshot'?'IC Wealth':x.src==='stmt'?'MTN MoMo':'Manual / AI import')))],sourceDocument:{...sourceMeta,importedAt:new Date().toISOString(),recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceFingerprint:sourceMeta.contentFingerprint||importFingerprint(val('bulkText'))}});
   audit('Statement / file import confirmed',{count:n,transactionIds:txIds.length,skippedInvalidOrDuplicate:rejected});
   persist();
   stagedTextRecords=[];stagedExcludedRecords=[];
