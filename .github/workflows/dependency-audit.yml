@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 20
       - name: Resolve dependencies and create reproducible lockfile
-        run: npm install --package-lock-only --ignore-scripts
+        run: |\n          npm install --ignore-scripts\n          npm explain tar || true\n          npm ls tar --all || true
       - name: Run npm security audit
         run: |
           npm audit --json > npm-audit.json || true
