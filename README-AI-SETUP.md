@@ -14,7 +14,7 @@ SECURITY AND PRIVACY
 
 SETUP
 -----
-1. Deploy this Node.js 20+ service on a private HTTPS host. The same service serves the PWA and /api/ai endpoint.
+1. Deploy this Node.js 22+ service on a private HTTPS host. The same service serves the PWA and /api/ai endpoint.
 2. Add GEMINI_API_KEY using your host's environment-variable/secret settings. Do not put it in index.html, GitHub, or chat.
 3. Set GEMINI_MODEL to gemini-3.5-flash-lite (default). The backend calls the Gemini Interactions API and disables server-side interaction storage for submitted prompts.
 4. Generate AI_GATE_TOKEN with at least 32 random characters and add it as a server secret. Never use your Gemini API key as this token.
