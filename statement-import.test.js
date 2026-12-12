@@ -136,8 +136,8 @@ assert.ok(html.includes('function savings(v){\n  syncAllPersonalTransactionLedge
 // IC Wealth share-sale records use the existing execution/settlement model.
 // No wallet credit is posted merely because a trade was executed.
 assert.ok(importCode.includes("kind:'investmentTrade'"));
-assert.ok(importCode.includes("settledCash:explicitlyCredited?net:0"));
-assert.ok(importCode.includes("status:'Executed - Unsettled'"));
+assert.ok(importCode.includes("settledCash:explicitlySettled?net:0"));
+assert.ok(importCode.includes("status:explicitlySettled")&&importCode.includes("'Executed - Unsettled'"));
 assert.ok(html.includes("if(x.kind==='investmentTrade')"));
 assert.ok(html.includes("db.investmentTrades.push(trade)"));
 assert.ok(html.includes("source:'IC Wealth statement'"));
