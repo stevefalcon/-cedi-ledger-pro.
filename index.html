@@ -4649,7 +4649,7 @@ async function handleUniversalFile(e){
       const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,pages=[];
       for(let i=1;i<=pdf.numPages;i++){
         const pg=await pdf.getPage(i),content=await pg.getTextContent();
-        let pageText=content.items.map(x=>x.str).join(' ');
+        let pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(content.items)||content.items.map(x=>x.str).join('\\n');
         if(pageText.trim().length<30){
           await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','__cediOCR');
           const viewport=pg.getViewport({scale:1.8}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
