@@ -32,10 +32,22 @@
     text=text.replace(/\b(?:20\d{2}|\d{8,})\b/g,' ')
       .replace(/\b\d+(?:\.\d+)?\s*(?:baskets?|coconuts?|nuts?|gallons?|gals?|litres?|liters?|containers?|shares?|units?)\b/gi,' ')
       .replace(/\b(?:qty|quantity|phone|account|ref(?:erence)?|id)\s*[:#-]?\s*\d+[\w-]*/gi,' ');
+    const rhs=text.match(/=\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([0-9][0-9,]*(?:\.\d{1,2})?)(?![\w.])/i);
+    if(rhs){const n=Number(rhs[1].replace(/,/g,''));if(Number.isFinite(n)&&n>0)return round(n);}
+    const labelled=text.match(/\b(?:total|amount|cost|cash sales?|received|paid|earned|income|expense|spent)\b[^0-9]{0,24}([0-9][0-9,]*(?:\.\d{1,2})?)(?![\w.])/i);
+    if(labelled){const n=Number(labelled[1].replace(/,/g,''));if(Number.isFinite(n)&&n>0)return round(n);}
     const matches=[...text.matchAll(/(?:^|[^\w.])([0-9][0-9,]*(?:\.\d{1,2})?)(?![\w.])/g)];
     if(!matches.length)return 0;
     const amount=Number(matches[matches.length-1][1].replace(/,/g,''));
     return Number.isFinite(amount)&&amount>0?round(amount):0;
+  }
+  function extractPaidNotebookAmount(source){
+    const text=String(source||'');
+    const explicit=text.match(/\bpaid\s*(?:an?\s+initial\s+)?(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+    if(explicit)return round(Number(explicit[1].replace(/,/g,'')));
+    const components=[...text.matchAll(/([\d,]+(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^,;)]{0,35}\bpaid\b/gi)];
+    const paid=components.filter(m=>!/\bunpaid\b/i.test(m[0]));
+    return paid.length?round(paid.reduce((n,m)=>n+Number(m[1].replace(/,/g,'')),0)):0;
   }
   function parseCoconutCashAmount(source){
     const line=String(source||'');
