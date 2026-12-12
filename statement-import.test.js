@@ -367,3 +367,9 @@ assert.ok(!html.includes("xlsx@0.18.5")&&!html.includes("pdf.js/3.11.174"),'vuln
 assert.ok(html.includes('larger than 30 MB'),'file import must reject oversized uploads before parsing');
 assert.ok(html.includes('more than 250 pages'),'PDF import must reject excessive page counts');
 assert.ok(html.includes('tesseract.js@5.1.1'),'OCR fallback must use a fixed library version');
+
+assert.ok(html.includes("isin:isinMatch?.[1]?.toUpperCase()"),'IC Wealth holding imports must retain the source ISIN');
+assert.ok(html.includes("marketValue:r2(marketValue)"),'holding imports must preserve the source market value instead of recalculating it');
+assert.ok(html.includes("x.marketValue??(x.qty*x.price)"),'holding cards must display the reported market value when present');
+assert.ok(html.includes("status:explicitlySettled&&Math.abs(net-expectedNet)<=0.02?'Fully Settled'"),'TradeLive trades with explicit full cash settlement must not remain unsettled');
+assert.ok(html.includes("cash\\s+(?:credited|debited)"),'TradeLive cash credits and debits must be recognized as trade settlement evidence');
