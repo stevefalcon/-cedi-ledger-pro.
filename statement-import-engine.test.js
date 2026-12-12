@@ -39,4 +39,45 @@ const layout=engine.reconstructPdfText([
 assert.match(layout,/Date \| Description \| Credit/);
 assert.match(layout,/2026-11-01 \| Contribution \| 352\.95/);
 assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);
-\nconsole.log('statement-import-engine tests passed');
+\nconst icFixture=[
+'IC Securities (Ghana) LTD','Report Date: 30th November 2026','ICLF Transactions',
+'1 02/11/2026 Contribution Monday 2 November, 2026(Tradelive) 352.95 0.00',
+'2 04/11/2026 Withdrawal Wednesday 4 November, 2026 0.00 355.00',
+'3 09/11/2026 Contribution Monday 9 November, 2026(Momo) 2,000.00 0.00',
+'4 13/11/2026 Withdrawal Friday 13 November, 2026 0.00 500.00',
+'5 16/11/2026 Withdrawal Monday 16 November, 2026 0.00 400.00',
+'6 16/11/2026 Withdrawal Monday 16 November, 2026 0.00 500.00',
+'7 16/11/2026 Withdrawal Monday 16 November, 2026 0.00 350.00',
+'8 18/11/2026 Contribution Wednesday 18 November, 2026(Momo) 500.00 0.00',
+'9 18/11/2026 Withdrawal Wednesday 18 November, 2026 0.00 250.00',
+'10 20/11/2026 Contribution Friday 20 November, 2026(Tradelive) 219.82 0.00',
+'11 23/11/2026 Contribution Monday 23 November, 2026(Momo) 70.00 0.00',
+'12 23/11/2026 Withdrawal Monday 23 November, 2026 0.00 250.00',
+'13 24/11/2026 Withdrawal Tuesday 24 November, 2026 0.00 72.87',
+'14 24/11/2026 Contribution Tuesday 24 November, 2026(Momo) 500.00 0.00',
+'15 24/11/2026 Withdrawal Tuesday 24 November, 2026 0.00 400.00',
+'16 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 200.00',
+'17 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 70.00',
+'18 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 200.00',
+'Total portfolio value GHS 1,794.33','IC Liquidity (IC Liquidity Fund) 5,744.54 5,649.51 5.86 2.2688 100.89','GHS Cash 0.71 0.71',
+'MTNGH (TradeLive Portfolio) GHEMTN051541 138 6.62 6.51 651.00','CAL (TradeLive Portfolio) GH0000000649 158 0.81 0.74 116.92',
+'GCB (TradeLive Portfolio) GH0000000094 3 39.42 39.78 79.56','ETI (TradeLive Portfolio) TG0000000132 65 2.16 1.22 79.30',
+'GOIL (TradeLive Portfolio) GH0000000722 20 7.74 5.60 112.00','ADB (TradeLive Portfolio) GHEADB043726 4 5.05 5.30 21.20',
+'SIC (TradeLive Portfolio) GH0000000730 39 5.33 4.13 161.07','IIL (TradeLive Portfolio) GH0000001258 143 0.65 0.53 75.79',
+'KASA (TradeLive Portfolio) GHEKCPI00011 203 1.31 1.62 328.86','EGH (TradeLive Portfolio) GH0000000680 1 33.67 34.00 34.00',
+'CLYD (TradeLive Portfolio) GH0000000573 4 3.47 3.57 14.28','ACCESS (TradeLive Portfolio) GHEABG043772 1 31.90 18.75 18.75'
+].join('\n');
+const ic=engine.normalizeICWealthStatementText(icFixture);
+assert.equal(ic.matched,true);
+assert.equal(ic.diagnostics.holdings,12);
+assert.equal(ic.diagnostics.contributions,6);
+assert.equal(ic.diagnostics.withdrawals,12);
+assert.equal(ic.diagnostics.contributionTotal,3642.77);
+assert.equal(ic.diagnostics.withdrawalTotal,3547.87);
+assert.match(ic.text,/IC Wealth Liquidity Fund market value GH₵100\.89/);
+assert.match(ic.text,/IC TradeLive Cash cash balance GH₵0\.71/);
+assert.match(ic.text,/IC Wealth portfolio value GH₵1794\.33/);
+assert.match(ic.text,/MTNGH qty 138 average cost GH₵6\.62 market price GH₵6\.51 market value GH₵651/);
+assert.equal(engine.normalizeICWealthStatementText('ordinary bank statement').matched,false);
+
+console.log('statement-import-engine tests passed');
