@@ -61,8 +61,8 @@ const icFixture=[
 '4 05/01/2025 Funding for IC Liquidity Fund - MemoPost 0.00 25.00',
 '5 06/01/2025 Bought 2 GOIL at 1.20 for a consideration of 2.40 and total charges of 0.10 0.00 2.50',
 '6 07/01/2025 Bought 3 GCB at 2.00 for a consideration of 6.00 and total charges of 0.20 0.00 6.20',
-'7 08/01/2025 Sold 1 MTNGH at 3.00 for a consideration of 3.00 and total charges of 2.90 0.00',
-'0.10'
+'7 08/01/2025 Sold 1 MTNGH at 3.00 for a consideration of 3.00 and total charges of',
+'2.90 0.00','0.10'
 ].join('\n');
 const ic=engine.normalizeICWealthStatementText(icFixture);
 assert.equal(ic.matched,true);
