@@ -1,6 +1,6 @@
-# Cedi Ledger Pro v2.26.0
+# Cedi Ledger Pro v2.26.1
 
-## v2.26.0 business reporting and planning
+## v2.26.1 business reporting and planning
 
 - Adds selected-month performance summaries for Palm Oil and Coconut as separate ledgers, including revenue, inventory-based estimated profit, cost of goods sold, recorded payments against sales and customer receivables.
 - Adds independently configurable planning reserve percentages for each business. Estimates apply only to positive estimated profit and are not statutory Ghana tax rates, tax calculations or tax advice.
@@ -9,7 +9,7 @@
 - Strengthens stock controls with explicit expired-versus-expiring-soon labels, duplicate-barcode prevention and rejection of negative stock quantities or thresholds.
 
 
-This repository contains the current Cedi Ledger Pro web and Android source (v2.26.0).
+This repository contains the current Cedi Ledger Pro web and Android source (v2.26.1).
 
 ## Run locally or on a Node.js host
 
@@ -88,7 +88,7 @@ The integrity review module is cached for offline use. Existing import workflows
 - The planning module is precached for offline use and covered by deterministic calculation and integration regression tests.
 
 
-## v2.24.0–v2.26.0 statement-import integrity
+## v2.24.0–v2.26.1 statement-import integrity
 
 - MTN MoMo and IC Wealth statement imports retain valid source transactions before categorisation. Unknown categories remain reviewable instead of being dropped.
 - Source transaction type, direction, F_ID, timestamp, counterparty, reference, balances and separately stated fees/levies are retained where supplied by the statement.
