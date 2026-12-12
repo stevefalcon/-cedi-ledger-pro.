@@ -46,6 +46,24 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Prefer Google Maven Central mirror for build reliability
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for name in ('android/settings.gradle', 'android/build.gradle'):
+              p = Path(name)
+              if not p.exists():
+                  continue
+              s = p.read_text()
+              s = s.replace('repositories {', "repositories {\\n        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }")
+              p.write_text(s)
+          PY
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: cedi-ledger-pro-gradle-${{ runner.os }}-capacitor8
       - name: Set incrementing Android versionCode and release versionName
         run: |
           python3 - <<'PY'
@@ -66,7 +84,12 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then exit 0; fi
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "Gradle dependency resolution failed; retrying after backoff (attempt $attempt)."
+            sleep $((attempt * 20))
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: cedi-ledger-pro-android-${{ github.run_number }}
