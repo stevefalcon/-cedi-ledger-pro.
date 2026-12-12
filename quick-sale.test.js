@@ -329,7 +329,7 @@ const makeDuplicateChecker=(database)=>new Function('db','canon','r2','importRec
 );
 const legacyDb={importHistory:[],transactions:[],excludedRecords:[],investmentTrades:[],investmentTxs:[],savings:[],suppliers:[],business:{palm:{sales:[
   {customer:'Sis Hannah',paymentHistory:[{date:'2026-12-08',amount:1000,method:'Imported customer payment'}],containerReturnHistory:[{date:'2026-12-07',quantity:1}]}
-],purchases:[],costs:[],production:[],supplierAdvances:[]},coconut:{sales:[],harvests:[],costs:[]}}};
+],purchases:[],costs:[],production:[],supplierAdvances:[]},coconut:{sales:[{customer:'Maa Zalia',paymentHistory:[{date:'2026-12-08',amount:75,sourceTxId:''}]}],harvests:[],costs:[]}}};
 const legacyDuplicate=makeDuplicateChecker(legacyDb);
 assert.equal(legacyDuplicate({kind:'palmCustomerPayment',customer:'Sis Hannah',date:'2026-12-08',amount:1000}),true,'legacy customer receipt must not be applied twice');
 assert.equal(legacyDuplicate({kind:'palmCustomerPayment',customer:'Sis Hannah',date:'2026-12-09',amount:1000}),false,'different-date customer receipt must remain importable');
