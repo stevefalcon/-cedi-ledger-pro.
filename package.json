@@ -13,10 +13,10 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@capacitor/android": "7.4.3",
-    "@capacitor/core": "7.4.3"
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.4.3"
+    "@capacitor/cli": "7.6.11"
   }
 }
