@@ -1,8 +1,8 @@
 {
   "name": "pocket-finance-ai",
-  "version": "2.26.0",
+  "version": "2.26.1",
   "private": true,
-  "description": "Cedi Ledger Pro 2.26.0 with period-based business reporting and tax-reserve planning",
+  "description": "Cedi Ledger Pro 2.26.1 with period-based business reporting and tax-reserve planning",
   "scripts": {
     "start": "node server.js",
     "test": "node --check business-dashboard.js && node --check personal-dashboard.js && node --check business-intelligence.js && node --check financial-planning.js && node --check enhancements.js && node --check finance-integrity.js && node --check ledger-core.js && node --check momo-reconciliation.js && node --check statement-import-engine.js && node --check backup-validation.js && node --check import-date.js && node --check global-navigation.js && node --check global-interactions.js && node version-consistency.test.js && node navigation.test.js && node import-date.test.js && node server.test.js && node quick-sale.test.js && node enhancements.test.js && node financial-planning.test.js && node reconciliation.test.js && node blue-penguin.test.js && node statement-import.test.js && node statement-import-engine.test.js && node import-safety.test.js && node finance-integrity.test.js && node backup-validation.test.js && node ledger-core.test.js && node sikanest-gap-bridge.test.js && node business-intelligence.test.js && node stock-controls.test.js && node mobile-topups.test.js && node report-drilldown.test.js && node import-review-interactions.test.js && node global-interactions-runtime.test.js",
