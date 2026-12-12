@@ -89,4 +89,13 @@ assert.equal(engine.parseCoconutCashAmount('Cash sales Dec 7 — 40'),40);
 assert.equal(engine.parseCoconutCashAmount('Cash sales Nov 26 GH₵250'),250);
 
 assert.equal(engine.parseCoconutCashAmount('Nov 12 — cash/direct sales 30'),30);
+
+// Only explicit repayments (or paid entries under an active-credit heading) reduce customer balances.
+assert.equal(engine.isCoconutRepayment('Kofi payment for 2 baskets GH₵100'),false);
+assert.equal(engine.isCoconutRepayment('Kofi payment pending GH₵100'),false);
+assert.equal(engine.isCoconutRepayment('Kofi payment received GH₵50'),true);
+assert.equal(engine.isCoconutRepayment('Kofi repaid GH₵50'),true);
+assert.equal(engine.isCoconutRepayment('Kofi paid GH₵50 toward outstanding balance'),true);
+assert.equal(engine.isCoconutRepayment('Kofi paid GH₵50'),false);
+assert.equal(engine.isCoconutRepayment('Kofi paid GH₵50',true),true);
 console.log('statement-import-engine tests passed');
