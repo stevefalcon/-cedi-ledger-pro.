@@ -60,8 +60,8 @@
           add('warning','Investment holdings',p.name+' / '+h.sym,'Reported holding value differs from quantity × unit price.',round(qty*price),round(reported));
         }
       });
-      const calculatedPortfolioValue=round(holdings.reduce((total,h)=>total+num(h.qty)*num(h.price),0));
-      if(holdings.length&&p.marketValue!==undefined&&p.marketValue!==null&&!near(calculatedPortfolioValue,num(p.marketValue),0.05))add('warning','Investment portfolio snapshot',p.name,'Portfolio market value differs from the sum of imported security holdings. Check for omitted, duplicated or stale holdings.','Sum of quantity × market price',round(p.marketValue)+' reported vs '+calculatedPortfolioValue+' calculated');
+      const calculatedPortfolioValue=round(holdings.reduce((total,h)=>total+(h.marketValue!==undefined&&h.marketValue!==null?num(h.marketValue):num(h.qty)*num(h.price)),0));
+      if(holdings.length&&p.marketValue!==undefined&&p.marketValue!==null&&!near(calculatedPortfolioValue,num(p.marketValue),0.05))add('warning','Investment portfolio snapshot',p.name,'Portfolio market value differs from the sum of imported security holdings. Check for omitted, duplicated or stale holdings.','Sum of reported holding market values (or quantity × market price)',round(p.marketValue)+' reported vs '+calculatedPortfolioValue+' calculated');
     });
     const tradeReferences=new Map();
     trades.forEach(t=>{
