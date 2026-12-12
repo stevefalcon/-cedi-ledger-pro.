@@ -22,3 +22,5 @@ assert.equal(manifest.name,'Cedi Ledger Pro','PWA display name must use the prod
 assert.equal(capacitor.appName,'Cedi Ledger Pro','Android display name must use the product identity');
 assert.equal(capacitor.appId,'com.pocketfinance.app','Android application ID must remain stable for existing installations');
 console.log('Cedi Ledger Pro release-version consistency passed.');
+
+assert.ok(html.includes('Your sign-in password and App PIN do not encrypt saved financial records.'),'security settings must clearly distinguish app login from at-rest data encryption');
