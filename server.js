@@ -76,7 +76,9 @@ function createServer(options = {}) {
     const expected=process.env.AI_GATE_TOKEN || '';
     if (expected.length < 32) return send(res,503,{ok:false,error:'Backend access token is not configured. Set AI_GATE_TOKEN on the server.'});
     if (!safeEqual(req.headers['x-cedi-ai-token'],expected)) return send(res,401,{ok:false,error:'Backend access token is incorrect.'});
-    const forwarded=String(req.headers['x-forwarded-for']||'').split(',').map(x=>x.trim()).filter(Boolean);\n    // Reverse proxies append the connecting client address to the right of any supplied values.\n    const ip=forwarded.at(-1)||req.socket.remoteAddress||'unknown';
+    const forwarded=String(req.headers['x-forwarded-for']||'').split(',').map(x=>x.trim()).filter(Boolean);
+    // Reverse proxies append the connecting client address to the right of any supplied values.
+    const ip=forwarded.at(-1)||req.socket.remoteAddress||'unknown';
     if (!rateAllowed(ip)) return send(res,429,{ok:false,error:'AI request limit reached. Wait a few minutes and try again.'});
     let raw='';
     for await (const chunk of req) { raw+=chunk; if (raw.length > 1_500_000) { res.writeHead(413); return res.end('Request too large.'); } }
