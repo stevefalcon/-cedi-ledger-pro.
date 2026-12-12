@@ -43,11 +43,15 @@
   }
   function extractPaidNotebookAmount(source){
     const text=String(source||'');
-    const explicit=text.match(/\bpaid\s*(?:an?\s+initial\s+)?(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([\d,]+(?:\.\d{1,2})?)/i);
-    if(explicit)return round(Number(explicit[1].replace(/,/g,'')));
-    const components=[...text.matchAll(/([\d,]+(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^,;)]{0,35}\bpaid\b/gi)];
-    const paid=components.filter(m=>!/\bunpaid\b/i.test(m[0]));
-    return paid.length?round(paid.reduce((n,m)=>n+Number(m[1].replace(/,/g,'')),0)):0;
+    const patterns=[
+      /\(\s*([\d,]+(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^)]{0,40}\bpaid\b/gi,
+      /(?:^|[;,])\s*([\d,]+(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^,;)]{0,35}\bpaid\b/gi,
+      /^\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([\d,]+(?:\.\d{1,2})?)[^,;)]{0,35}\bpaid\b/i
+    ];
+    const matches=patterns.flatMap(rx=>[...text.matchAll(rx)]).filter(m=>!/\bunpaid\b/i.test(m[0]));
+    if(!matches.length)return 0;
+    const unique=[...new Set(matches.map(m=>Number(m[1].replace(/,/g,''))))];
+    return round(unique.reduce((n,v)=>n+v,0));
   }
   function parseCoconutCashAmount(source){
     const line=String(source||'');
