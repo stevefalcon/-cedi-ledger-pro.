@@ -357,3 +357,9 @@ assert.equal(receiptDb.transactions[0].amount,90);
 assert.equal(receiptDb.transactions[0].account,'wallet-1');
 assert.equal(receiptAudits.length,1);
 console.log('Palm customer receipt runtime tests passed: no partial overpayment, oldest-sale allocation, source reference and one wallet posting.');
+
+assert.ok(html.includes("node_modules/xlsx/dist/xlsx.full.min.js"),'spreadsheet parsing must use the pinned local SheetJS build');
+assert.ok(html.includes("cellFormula:false,cellHTML:false,cellStyles:false,WTF:false"),'spreadsheet parsing must disable formulas, embedded HTML and permissive parser recovery');
+assert.ok(html.includes("node_modules/pdfjs-dist/build/pdf.mjs"),'PDF parsing must use the pinned local PDF.js module');
+assert.ok(html.includes("isEvalSupported:false,enableScripting:false,useWasm:false"),'PDF parsing must disable dynamic evaluation, document scripting and optional wasm loading');
+assert.ok(!html.includes("xlsx@0.18.5")&&!html.includes("pdf.js/3.11.174"),'vulnerable CDN parser versions must not remain in the import path');
