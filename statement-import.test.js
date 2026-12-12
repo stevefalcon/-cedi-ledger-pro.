@@ -151,7 +151,7 @@ assert.ok(html.includes("needsReview:recordKind==='transaction'"));
 assert.ok(html.includes("'Savings / investments','Loan received'"));
 assert.ok(html.includes("if(x.kind==='investmentHolding')"));
 assert.ok(html.includes("if(x.kind==='investmentPortfolioSnapshot')"));
-assert.ok(html.includes("marketValueProvided:x.marketValue!=null||x.value!=null||x.amount!=null"),'AI snapshots must explicitly record when market value is supplied');
+assert.ok(html.includes("marketValueProvided:x.marketValueProvided??(x.marketValue!=null||x.value!=null||x.amount!=null)"),'AI snapshots must explicitly record when market value is supplied');
 assert.ok(html.includes("portfolio.snapshotDate=x.date"));
 assert.ok(html.includes("if(portfolio.snapshotDate!==x.date)"));
 assert.ok(html.includes('if(portfolio.holdingsAsOf!==x.date)portfolio.holdings=[]'));
