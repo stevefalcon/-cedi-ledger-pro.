@@ -4584,7 +4584,7 @@ function confirmBulkText(){
     if(x.kind==='transaction'||x.kind==='investment')return amount>0;
     return amount>0||qty>0;
   });
-  const rejected=stagedTextRecords.length-ready.length;
+  let rejected=stagedTextRecords.length-ready.length;
   if(!ready.length){notify('No valid new records remain. Check amounts, quantities, customer balances and duplicates.');return;}
   let n=0;
   const acceptedImportFingerprints=[];
@@ -4668,7 +4668,7 @@ function confirmBulkText(){
       const purchaseTotal=r2(x.total||x.amount),cashPaid=r2(x.paid||0),advanceUsed=r2(x.advanceUsed||0);
       const availableAdvance=Number(supplier?.advanceBalance||0);
       if(advanceUsed>availableAdvance+0.001){
-        stagedImportDiagnostics.warnings.push('Supplier advance allocation exceeds the recorded available balance for '+supplierName+': '+money(advanceUsed)+' applied against '+money(availableAdvance)+' available. No purchase was saved and no supplier balance was changed. Import or reconcile the supplier advance first.');
+        stagedImportDiagnostics.warnings.push('Supplier advance allocation exceeds the recorded available balance for '+supplierName+': '+money(advanceUsed)+' applied against '+money(availableAdvance)+' available. No purchase was saved and no supplier balance was changed. Import or reconcile the supplier advance first.');\n        rejected++;
       }else{
         if(!supplier){supplier={id:id(),name:supplierName,advanceBalance:0,phone:''};db.suppliers.push(supplier);}
         supplier.advanceBalance=r2(availableAdvance-advanceUsed);
@@ -4702,7 +4702,7 @@ function confirmBulkText(){
     }else if(x.kind==='palmCustomerPayment'){
       const result=applyBusinessCustomerReceipt('palm',x.customer,x.amount,x.date,x.account||'',x.paymentMethod||'Imported payment; method unspecified','',x.txId||'');
       if(result.applied+0.001>=Number(x.amount||0))n++;
-      else stagedImportDiagnostics.warnings.push('Palm customer payment was not fully allocated for '+x.customer+': '+(result.error||'unallocated amount '+money(result.remaining)));
+      else{rejected++;stagedImportDiagnostics.warnings.push('Palm customer payment was not fully allocated for '+x.customer+': '+(result.error||'unallocated amount '+money(result.remaining)));}
     }else if(x.kind==='palmContainerReturn'){
       let left=Number(x.quantity||0);
       const sales=(db.business.palm.sales||[]).filter(v=>canon(v.customer||v.person)===canon(x.customer)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -4719,7 +4719,7 @@ function confirmBulkText(){
       }
       db.containers=db.containers||{purchasedCount:0,returnedCount:0};
       db.containers.returnedCount=(db.containers.returnedCount||0)+Number(x.quantity||0);
-      if(left>0.001)stagedImportDiagnostics.warnings.push('Some returned containers could not be allocated to '+x.customer+'. Unallocated: '+left);
+      if(left>0.001){rejected++;stagedImportDiagnostics.warnings.push('Some returned containers could not be allocated to '+x.customer+'. Unallocated: '+left);}
       else n++;
     }else if(x.kind==='palmSale'){
       const quantity=Number(x.quantity||0),unitPrice=Number(x.unitPrice||0),total=r2(Number(x.total||0)>0?x.total:(unitPrice>0?quantity*unitPrice:x.amount)),paid=r2(x.paid||0),delivered=x.containersDelivered||0,returned=x.containersReturned||0;
