@@ -40,6 +40,16 @@ jobs:
             }));
           }
           NODE
+      - name: Fail the check if vulnerabilities remain
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities || {};
+          const total = counts.total || 0;
+          console.log('Final vulnerability count:', total);
+          if (total > 0) process.exit(1);
+          NODE
       - uses: actions/upload-artifact@v4
         with:
           name: cedi-ledger-pro-npm-audit
