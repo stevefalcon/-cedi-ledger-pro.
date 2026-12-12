@@ -38,6 +38,9 @@ jobs:
         run: |
           mkdir -p www
           cp index.html *.js *.css *.webmanifest *.svg www/ 2>/dev/null || true
+          mkdir -p www/node_modules/xlsx/dist www/node_modules/pdfjs-dist/build
+          cp node_modules/xlsx/dist/xlsx.full.min.js www/node_modules/xlsx/dist/
+          cp node_modules/pdfjs-dist/build/pdf.mjs node_modules/pdfjs-dist/build/pdf.worker.mjs www/node_modules/pdfjs-dist/build/
           test -f www/index.html
       - name: Generate and sync Android project
         run: |
