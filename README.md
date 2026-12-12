@@ -12,6 +12,7 @@
 - Limits file imports to 30 MB and PDFs to 250 pages, pins the OCR fallback version, and precaches local parser assets for offline imports.
 - Restricts backend static delivery to an explicit asset allowlist, blocks private files and symlink escapes, validates AI request bodies by byte size, and applies an upstream timeout.
 - Uses Capacitor 8.7.1, Node.js 22 and a committed npm lockfile. The enforced dependency audit currently reports zero known npm vulnerabilities.
+- Corrects IC Wealth statement normalization: ICLF and TradeLive movements stay separate, share trades retain settlement evidence, the three asset-class snapshots are imported without a duplicate aggregate total, and reported holding values/ISINs are preserved for reconciliation.
 
 
 This repository contains the current Cedi Ledger Pro web and Android source (v2.26.1).
