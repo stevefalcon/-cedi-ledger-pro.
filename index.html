@@ -4060,7 +4060,7 @@ function readBulkText(){
       // requiring every single line to re-state "coconut"/"palm".
       if(/\bpersonal\s+(?:income|expenses?|finance|ledger)|\bpersonal\s+transactions\b/i.test(line)){section='personal';investmentSection='';currentPerson='';}
       else if(/\bcoconut/i.test(line)){section='coconut';investmentSection='';currentPerson='';}
-      else if(/\bpalm\b/i.test(line)&&/business|ledger|\boil\b|fruit/i.test(line)){section='palm';investmentSection='';currentPerson='';}
+      else if((/\bpalm\b/i.test(line)&&/business|ledger|\boil\b|fruit/i.test(line))||/\b(?:oil ledger|oil business|oil records|raw material purchases|production batches|borrowed oil|customer sales.*empty containers)\b/i.test(line)){section='palm';investmentSection='';currentPerson='';}
       if(/ic wealth|ic securities/i.test(line))investmentSection='IC Wealth';
       if(/ic liquidity|\biclf\b|liquidity fund/i.test(line))investmentSection='IC Wealth Liquidity Fund';
       if(/tradelive\s*(?:equities|shares|portfolio)?/i.test(line)||/equities holdings|equity holdings|equities portfolio/i.test(line))investmentSection='IC TradeLive Equities';
