@@ -6,7 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const APP_VERSION = require('./package.json').version;
 const PUBLIC_ASSETS = new Set([
-  'index.html', 'manifest.webmanifest', 'icon.svg', 'sw.js',
+  'index.html', 'manifest.webmanifest', 'icon.svg', 'sw.js', 'integrity-controls.js',
   'import-date.js', 'financial-planning.js', 'enhancements.js',
   'ledger-core.js', 'momo-reconciliation.js', 'finance-integrity.js',
   'backup-validation.js', 'business-dashboard.js', 'personal-dashboard.js',
