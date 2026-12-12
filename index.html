@@ -4776,13 +4776,13 @@ async function handleUniversalFile(e){
       text=await f.text();
       if(name.endsWith('.tsv'))text=text.replace(/\t/g,' | ');
     }else if(/\.(xlsx|xls)$/i.test(name)){
-      await loadScriptOnce('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','__cediXLSX');
-      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      await loadScriptOnce('node_modules/xlsx/dist/xlsx.full.min.js','__cediXLSX');
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellFormula:false,cellHTML:false,cellStyles:false,WTF:false});
       text=wb.SheetNames.map(n=>'SHEET: '+n+'\n'+XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''}).map(row=>row.filter(v=>v!==''&&v!==null&&v!==undefined).join(' | ')).join('\n')).join('\n\n');
     }else if(name.endsWith('.pdf')){
-      await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','__cediPDF');
-      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,pages=[];
+      const pdfjsLib=await import('./node_modules/pdfjs-dist/build/pdf.mjs');
+      pdfjsLib.GlobalWorkerOptions.workerSrc='./node_modules/pdfjs-dist/build/pdf.worker.mjs';
+      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,enableScripting:false,useWasm:false}).promise,pages=[];
       for(let i=1;i<=pdf.numPages;i++){
         const pg=await pdf.getPage(i),content=await pg.getTextContent();
         let pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(content.items)||content.items.map(x=>x.str).join('\n');
