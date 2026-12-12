@@ -4274,6 +4274,20 @@ function readBulkText(){
         return;
       }
 
+      // Split personal notebook lines that bundle several separately priced items.
+      // Only split when each component explicitly states its own cedis amount and a
+      // trailing em-dash total is present; never treat the stated total as another item.
+      if(!section&&!investmentSection&&/(?:cedis|ghc)\b/i.test(line)&&/—|–/.test(line)){
+        const divider=Math.max(line.lastIndexOf('—'),line.lastIndexOf('–'));
+        const detail=line.slice(0,divider);
+        const componentRx=/([^,;()—–]+?)\s*\(?\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:cedis|ghc)\b/gi;
+        const components=[...detail.matchAll(componentRx)].map(m=>({description:m[1].replace(dateRx,'').replace(/^[\s:;,.()-]+|[\s:;,.()-]+$/g,'').trim(),amount:Number(m[2].replace(/,/g,''))})).filter(x=>x.description&&x.amount>0);
+        if(components.length>=2){
+          components.forEach((part,i)=>items.push({kind:'transaction',date,description:part.description,amount:part.amount,type:/\b(?:earned|received|income|sold|revenue)\b/i.test(part.description)?'Income':'Expense',category:guessCategoryOffline(part.description,/earned|received|income|sold|revenue/i.test(part.description)),account:defaultAccId,accountName:defaultAccName,txId:txId?txId+'-ITEM-'+i:'',notes:line}));
+          return;
+        }
+      }
+
       if(amount){
         // "sold/sale/revenue/repaid/settled" and "paid ... toward the debt/balance" are
         // real cash coming IN; "bought/purchased ... on credit" is NOT (nothing was paid
