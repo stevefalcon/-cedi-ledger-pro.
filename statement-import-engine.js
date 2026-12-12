@@ -77,6 +77,50 @@
       return out.trim();
     }).filter(Boolean).join('\n');
   }
-  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText};
+  function normalizeICWealthStatementText(source){
+    const raw=String(source||'').replace(/\u00a0/g,' ');
+    if(!/IC Securities|IC Asset Managers/i.test(raw)||!/ICLF Transactions/i.test(raw))return {matched:false,text:raw};
+    const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const clean=x=>String(x||'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ').trim();
+    const month={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
+    let reportDate='';
+    const report=raw.match(/Report Date:\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3})[A-Za-z]*\s+(20\d{2})/i);
+    const period=raw.match(/Period:\s*\d{1,2}\/\d{1,2}\/(20\d{2})\s*[–-]\s*(\d{1,2})\/(\d{1,2})\/(20\d{2})/i);
+    if(report){const m=month[report[2].slice(0,3).toLowerCase()];if(m)reportDate=report[3]+'-'+m+'-'+String(report[1]).padStart(2,'0');}
+    if(!reportDate&&period)reportDate=period[4]+'-'+String(period[3]).padStart(2,'0')+'-'+String(period[2]).padStart(2,'0');
+    const out=['IC Wealth'];if(reportDate)out.push(reportDate);out.push('IC TradeLive Equities');
+    const tickers='MTNGH|CAL|GCB|ETI|GOIL|ADB|SIC|IIL|KASA|EGH|CLYD|ACCESS';
+    const holdingRx=new RegExp('^('+tickers+')\\s+\\(TradeLive Portfolio\\)\\s+[A-Z0-9]+\\s+([\\d,]+)\\s+([\\d,.]+)\\s+([\\d,.]+)\\s+([\\d,.]+)$','i');
+    let holdings=0,contributions=0,withdrawals=0,contributionTotal=0,withdrawalTotal=0;
+    for(const original of lines){
+      const line=clean(original),h=line.match(holdingRx);
+      if(h){
+        const qty=Number(h[2].replace(/,/g,'')),cost=Number(h[3].replace(/,/g,'')),price=Number(h[4].replace(/,/g,'')),value=Number(h[5].replace(/,/g,''));
+        if(qty>0&&cost>0&&price>0&&value>=0){out.push(h[1].toUpperCase()+' qty '+qty+' average cost GH₵'+cost+' market price GH₵'+price+' market value GH₵'+value);holdings++;}
+        continue;
+      }
+      if(/IC Liquidity\s*\(IC Liquidity Fund\)/i.test(line)){
+        const nums=[...line.matchAll(/\b([\d,]+\.\d{2,4})\b/g)].map(m=>Number(m[1].replace(/,/g,'')));
+        if(nums.length>=5)out.push('IC Wealth Liquidity Fund market value GH₵'+nums[nums.length-1]);
+        continue;
+      }
+      if(/^GHS Cash\b/i.test(line)){
+        const nums=[...line.matchAll(/\b([\d,]+\.\d{2})\b/g)].map(m=>Number(m[1].replace(/,/g,'')));
+        if(nums.length)out.push('IC TradeLive Cash cash balance GH₵'+nums[nums.length-1]);
+        continue;
+      }
+      const tx=line.match(/^\d+\s+(\d{2})\/(\d{2})\/(20\d{2})\s+(.+?)\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/);
+      if(tx){
+        const date=tx[3]+'-'+tx[2]+'-'+tx[1],credit=Number(tx[5].replace(/,/g,'')),debit=Number(tx[6].replace(/,/g,''));
+        if(credit>0&&debit===0){out.push(date+' IC Wealth Liquidity Fund Contribution GH₵'+credit);contributions++;contributionTotal+=credit;}
+        else if(debit>0&&credit===0){out.push(date+' IC Wealth Liquidity Fund Withdrawal GH₵'+debit);withdrawals++;withdrawalTotal+=debit;}
+      }
+    }
+    const totalMatch=raw.match(/Total portfolio value[\s\S]{0,160}?GHS\s*([\d,]+\.\d{2})/i);
+    if(totalMatch)out.push('IC Wealth portfolio value GH₵'+Number(totalMatch[1].replace(/,/g,'')));
+    const matched=holdings>0||contributions+withdrawals>0;
+    return {matched,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),reportDate}};
+  }
+  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,normalizeICWealthStatementText};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);
