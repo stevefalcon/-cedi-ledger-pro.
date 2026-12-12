@@ -23,7 +23,11 @@
   return {total:r2(total),paid:r2(paid),due:r2(Math.max(0,due)),overpaid,inconsistent,confirmed:!inconsistent};
  }
  function palmStock(b){
-  b=b||{};const purchases=arr(b.purchases),production=arr(b.production),sales=arr(b.sales);
+  b=b||{};const purchases=arr(b.purchases),production=arr(b.production),sales=arr(b.sales),stockMovements=arr(b.stockMovements);
+  const borrowedIn=stockMovements.filter(x=>x.direction==='in'||/borrowed|received/i.test(String(x.movement||''))).reduce((n,x)=>n+Math.max(0,num(x.quantity)),0);
+  const borrowedReturned=stockMovements.filter(x=>x.direction==='out'||/returned|replaced|paid back/i.test(String(x.movement||''))).reduce((n,x)=>n+Math.max(0,num(x.quantity)),0);
+  const borrowedOutstanding=Math.max(0,borrowedIn-borrowedReturned);
+  const stockNet=r2(production.reduce((n,x)=>n+Math.max(0,num(x.litres)||num(x.edible)+num(x.nonEdible)),0)+borrowedIn-borrowedReturned-sales.reduce((n,x)=>n+Math.max(0,num(x.quantity)),0));
   const bought=arr(purchases).reduce((n,x)=>n+Math.max(0,num(x.quantity)),0);
   const processed=production.reduce((n,x)=>n+Math.max(0,num(x.baskets)),0);
   const edibleMade=production.reduce((n,x)=>n+Math.max(0,num(x.edible)),0);
@@ -38,7 +42,7 @@
   const edibleRemaining=Math.max(0,edibleMade-edibleSold);
   const nonEdibleRemaining=Math.max(0,nonEdibleMade-nonEdibleSold);
   const unclassifiedRemaining=Math.max(0,unclassifiedMade-unclassifiedSold);
-  return {rawFruitBaskets:r2(rawRemaining),basketsPurchased:r2(bought),basketsProcessed:r2(processed),edibleGallons:r2(edibleRemaining),nonEdibleGallons:r2(nonEdibleRemaining),unclassifiedGallons:r2(unclassifiedRemaining),edibleMade:r2(edibleMade),nonEdibleMade:r2(nonEdibleMade),edibleSold:r2(edibleSold),nonEdibleSold:r2(nonEdibleSold),unclassifiedSold:r2(unclassifiedSold),stockDeficits:{edible:r2(Math.max(0,edibleSold-edibleMade)),nonEdible:r2(Math.max(0,nonEdibleSold-nonEdibleMade)),unclassified:r2(Math.max(0,unclassifiedSold-unclassifiedMade))},unitWarning:processed>bought+0.001||edibleSold>edibleMade+0.001||nonEdibleSold>nonEdibleMade+0.001||unclassifiedSold>unclassifiedMade+0.001||allSold>edibleMade+nonEdibleMade+unclassifiedMade+0.001};
+  return {rawFruitBaskets:r2(rawRemaining),basketsPurchased:r2(bought),basketsProcessed:r2(processed),edibleGallons:r2(edibleRemaining),nonEdibleGallons:r2(nonEdibleRemaining),unclassifiedGallons:r2(unclassifiedRemaining),edibleMade:r2(edibleMade),nonEdibleMade:r2(nonEdibleMade),edibleSold:r2(edibleSold),nonEdibleSold:r2(nonEdibleSold),unclassifiedSold:r2(unclassifiedSold),borrowedIn:r2(borrowedIn),borrowedReturned:r2(borrowedReturned),borrowedOutstanding:r2(borrowedOutstanding),netPhysicalStock:stockNet,stockShortfall:r2(Math.max(0,-stockNet)),stockDeficits:{edible:r2(Math.max(0,edibleSold-edibleMade)),nonEdible:r2(Math.max(0,nonEdibleSold-nonEdibleMade)),unclassified:r2(Math.max(0,unclassifiedSold-unclassifiedMade))},unitWarning:processed>bought+0.001||edibleSold>edibleMade+0.001||nonEdibleSold>nonEdibleMade+0.001||unclassifiedSold>unclassifiedMade+0.001||allSold>edibleMade+nonEdibleMade+unclassifiedMade+borrowedIn-borrowedReturned+0.001||stockNet< -0.001};
  }
  function matchCustomer(question,names,aliases){
   const q=norm(question),list=arr(names).map(name=>({name:String(name),key:norm(name)})).filter(x=>x.key);
