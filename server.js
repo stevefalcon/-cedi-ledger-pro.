@@ -1,4 +1,4 @@
-// Cedi Ledger Pro AI gateway. Node.js 20+; no third-party runtime dependencies.
+// Cedi Ledger Pro AI gateway. Node.js 22+; browser import parsers are locked dependencies.
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
@@ -82,10 +82,17 @@ function createServer(options = {}) {
     // Reverse proxies append the connecting client address to the right of any supplied values.
     const ip=forwarded.at(-1)||req.socket.remoteAddress||'unknown';
     if (!rateAllowed(ip)) return send(res,429,{ok:false,error:'AI request limit reached. Wait a few minutes and try again.'});
-    let raw='';
-    for await (const chunk of req) { raw+=chunk; if (raw.length > 1_500_000) { res.writeHead(413); return res.end('Request too large.'); } }
+    const chunks=[];let bodyBytes=0;
+    for await (const chunk of req) {
+      const part=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);bodyBytes+=part.length;
+      if(bodyBytes>1_500_000){res.writeHead(413,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});res.end('Request too large.');req.resume();return;}
+      chunks.push(part);
+    }
+    const raw=Buffer.concat(chunks).toString('utf8');
     let body; try { body=JSON.parse(raw||'{}'); } catch { return send(res,400,{ok:false,error:'Invalid JSON request.'}); }
+    if(!body||typeof body!=='object'||Array.isArray(body))return send(res,400,{ok:false,error:'Request body must be a JSON object.'});
     const task=String(body.task||''), p=body.payload||{};
+    if(!p||typeof p!=='object'||Array.isArray(p))return send(res,400,{ok:false,error:'Task payload must be a JSON object.'});
     if (task==='ping') return send(res,200,{ok:true,configured:!!process.env.GEMINI_API_KEY,provider:'Gemini',model:process.env.GEMINI_MODEL||'gemini-3.5-flash-lite',freeTierPreferred:true});
     if (!Object.prototype.hasOwnProperty.call(TASKS,task)) return send(res,400,{ok:false,error:'Unsupported AI task.'});
     if (!process.env.GEMINI_API_KEY) return send(res,503,{ok:false,error:'Gemini API key is not configured on the backend. Add GEMINI_API_KEY to the server environment.'});
@@ -109,7 +116,7 @@ function createServer(options = {}) {
     try {
       const model=process.env.GEMINI_MODEL||'gemini-3.5-flash-lite';
       const endpoint='https://generativelanguage.googleapis.com/v1beta/interactions';
-      const upstream=await fetchImpl(endpoint,{method:'POST',headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json','Api-Revision':'2026-05-20'},body:JSON.stringify({model,system_instruction:TASKS[task],input,store:false})});
+      const upstream=await fetchImpl(endpoint,{method:'POST',headers:{'x-goog-api-key':process.env.GEMINI_API_KEY,'Content-Type':'application/json','Api-Revision':'2026-05-20'},body:JSON.stringify({model,system_instruction:TASKS[task],input,store:false}),signal:AbortSignal.timeout(60_000)});
       const data=await upstream.json().catch(()=>({}));
       if (!upstream.ok) {
         const message=data.error&&data.error.message?data.error.message:'Gemini request failed.';
@@ -147,7 +154,7 @@ function createServer(options = {}) {
     // Serve only browser assets. The repository root also contains .env, server code,
     // tests, package metadata and deployment configuration, none of which are public.
     const relative=pathname.startsWith('/')?pathname.slice(1):pathname;
-    if (!relative || relative.includes('\\\\') || relative.split('/').some(part=>!part||part==='.'||part==='..'||part.startsWith('.')) || !PUBLIC_ASSETS.has(relative)) {
+    if (!relative || relative.includes(String.fromCharCode(92)) || relative.split('/').some(part=>!part||part==='.'||part==='..'||part.startsWith('.')) || !PUBLIC_ASSETS.has(relative)) {
       res.writeHead(404); return res.end('Not found');
     }
     const base=path.resolve(root);
