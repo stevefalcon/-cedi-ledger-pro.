@@ -3940,7 +3940,7 @@ function isDuplicatePersonalReceivable(x){
 }
 function isDuplicateBusinessRecord(x){
   if(x.txId&&isDuplicateTxId(x.txId))return true;
-  const persistedFingerprint=importRecordFingerprint(x);
+  const persistedFingerprint=x.txId?'tx:'+String(x.txId).trim().toLowerCase():'row:'+String(x.sourceEngine||x.src||'').trim().toLowerCase()+'|'+String(x.account||x.accountId||'').trim().toLowerCase()+'|'+importRecordSignature(x);
   if((db.importHistory||[]).some(h=>(h.recordFingerprints||[]).includes(persistedFingerprint)))return true;
   if(x.kind==='investmentTrade'){
     const platform=String(x.platform||'').trim().toLowerCase();
