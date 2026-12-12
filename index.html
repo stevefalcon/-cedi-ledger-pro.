@@ -4485,7 +4485,7 @@ async function categorizeWithOpenAI(){
     const result=await aiRequest('categorize',{rawText:raw,referenceDate:val('referenceDate')||today,categories:EXPENSE_CATS});
     const parsed=JSON.parse(String(result.output_text||'').replace(/```json|```/g,'').trim());
     if(!Array.isArray(parsed))throw new Error('The AI response was not a transaction list.');
-    const allowedKinds=new Set(['transaction','investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot','palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmContainerReturn','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement','personalReceivable']);
+    const allowedKinds=new Set(['transaction','investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot','palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmContainerReturn','palmCustomerPayment','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement','personalReceivable']);
     stagedExcludedRecords=[];
     const aiMomoRows=(raw.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}/g)||[]).length;
     if(aiMomoRows){const expectedRows=aiMomoRows,parsedRows=parsed.length;stagedImportDiagnostics.momoRows=expectedRows;stagedImportDiagnostics.momoParsedRows=parsedRows;if(parsedRows<expectedRows){stagedImportDiagnostics.partialExtraction=true;stagedImportDiagnostics.missingRows=expectedRows-parsedRows;stagedImportDiagnostics.warnings.push(`AI extracted ${parsedRows} records from ${expectedRows} dated MoMo rows. Valid recognised rows can be saved as a partial import; ${stagedImportDiagnostics.missingRows} row(s) remain unextracted. Use clearer or complete source text to capture them. No missing transaction will be invented.`);}}
@@ -4527,7 +4527,7 @@ function confirmBulkText(){
   const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return false;const x=new Date(String(d)+'T00:00:00');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===String(d);};
   const missingDates=stagedTextRecords.filter(x=>!validDate(x.date));
   if(missingDates.length){notify('Some staged entries have no exact date. Set each missing date in the preview before importing; no records were saved.');return;}
-  const orderedRecords=[...stagedTextRecords].sort((a,b)=>String(a.date).localeCompare(String(b.date))||((a.kind==='coconutCredit'?0:a.kind==='coconutPayment'?2:1)-(b.kind==='coconutCredit'?0:b.kind==='coconutPayment'?2:1)));
+  const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5};\n  const orderedRecords=[...stagedTextRecords].sort((a,b)=>String(a.date).localeCompare(String(b.date))||((importPriority[a.kind]??10)-(importPriority[b.kind]??10)));
   const stagedCreditByCustomer={};
   const stagedPaymentByCustomer={};
   const ready=orderedRecords.filter(x=>{
@@ -4664,33 +4664,17 @@ function confirmBulkText(){
     }else if(x.kind==='palmPurchase'){
       const supplierName=String(x.supplier||'Supplier').trim();
       let supplier=db.suppliers.find(v=>canon(v.name)===canon(supplierName));
-      if(!supplier){supplier={id:id(),name:supplierName,advanceBalance:0,phone:''};db.suppliers.push(supplier);}
       const purchaseTotal=r2(x.total||x.amount),cashPaid=r2(x.paid||0),advanceUsed=r2(x.advanceUsed||0);
-      const availableAdvance=Number(supplier.advanceBalance||0);
+      const availableAdvance=Number(supplier?.advanceBalance||0);
       if(advanceUsed>availableAdvance+0.001){
-        stagedImportDiagnostics.warnings.push('Supplier advance allocation exceeds the recorded available balance for '+supplierName+': '+money(advanceUsed)+' applied against '+money(availableAdvance)+' available. Verify opening advances before confirming this purchase.');
-        if(availableAdvance>0)supplier.advanceBalance=0;
-      }else supplier.advanceBalance=r2(availableAdvance-advanceUsed);
-      const purchaseId=id();
-      db.business.palm.purchases.push({id:purchaseId,date:x.date,supplier:supplierName,quantity:x.quantity,total:purchaseTotal,paid:cashPaid,advanceUsed,balance:r2(Math.max(0,purchaseTotal-cashPaid-advanceUsed)),paymentHistory:(cashPaid>0?[{id:id(),date:x.date,amount:cashPaid,method:x.paymentMethod||'Imported payment',legacy:true}]:[]),paymentStatus:x.paymentStatus|| (cashPaid+advanceUsed>=purchaseTotal?'Paid':cashPaid+advanceUsed>0?'Partially Paid':'Unspecified'),notes:x.notes});
-      if(advanceUsed>0)db.business.palm.supplierAdvances.push({id:id(),date:x.date,supplier:supplierName,amount:advanceUsed,type:'Applied to purchase',purchaseRef:purchaseId,notes:'Prepaid supplier advance applied during statement import',sourceTxId:x.txId||''});
-      n++;
-    }else if(x.kind==='palmCustomerPayment'){
-      let remaining=r2(x.amount);
-      const sales=db.business.palm.sales.filter(v=>canon(v.customer||v.person)===canon(x.customer)&&Number(v.balance??(Number(v.total||v.amount||0)-Number(v.paid||0)))>0).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-      const totalOutstanding=r2(sales.reduce((sum,sale)=>sum+Math.max(0,Number(sale.balance??(Number(sale.total||sale.amount||0)-Number(sale.paid||0)))),0));
-      if(remaining>totalOutstanding+0.001){
-        stagedImportDiagnostics.warnings.push('Palm customer payment exceeds the recorded outstanding balance for '+x.customer+': '+money(remaining)+' received against '+money(totalOutstanding)+' outstanding. No sales were changed; reconcile the customer balance before importing this payment.');
+        stagedImportDiagnostics.warnings.push('Supplier advance allocation exceeds the recorded available balance for '+supplierName+': '+money(advanceUsed)+' applied against '+money(availableAdvance)+' available. No purchase was saved and no supplier balance was changed. Import or reconcile the supplier advance first.');
       }else{
-        sales.forEach(sale=>{
-          if(remaining<=0)return;
-          const due=Math.max(0,Number(sale.balance??(Number(sale.total||sale.amount||0)-Number(sale.paid||0))));
-          const applied=r2(Math.min(due,remaining));if(!applied)return;
-          sale.paid=r2(Number(sale.paid||0)+applied);sale.balance=r2(Math.max(0,due-applied));
-          sale.paymentHistory=sale.paymentHistory||[];sale.paymentHistory.push({id:id(),date:x.date,amount:applied,method:'Imported customer payment',notes:x.notes||'',txId:x.txId||''});
-          remaining=r2(remaining-applied);
-        });
-        if(remaining<=0.001)n++;
+        if(!supplier){supplier={id:id(),name:supplierName,advanceBalance:0,phone:''};db.suppliers.push(supplier);}
+        supplier.advanceBalance=r2(availableAdvance-advanceUsed);
+        const purchaseId=id();
+        db.business.palm.purchases.push({id:purchaseId,date:x.date,supplier:supplierName,quantity:x.quantity,total:purchaseTotal,paid:cashPaid,advanceUsed,balance:r2(Math.max(0,purchaseTotal-cashPaid-advanceUsed)),paymentHistory:(cashPaid>0?[{id:id(),date:x.date,amount:cashPaid,method:x.paymentMethod||'Imported payment',legacy:true}]:[]),paymentStatus:x.paymentStatus|| (cashPaid+advanceUsed>=purchaseTotal?'Paid':cashPaid+advanceUsed>0?'Partially Paid':'Unspecified'),notes:x.notes});
+        if(advanceUsed>0)db.business.palm.supplierAdvances.push({id:id(),date:x.date,supplier:supplierName,amount:advanceUsed,type:'Applied to purchase',purchaseRef:purchaseId,notes:'Prepaid supplier advance applied during statement import',sourceTxId:x.txId||''});
+        n++;
       }
     }else if(x.kind==='palmSupplierAdvance'){
       const supplierName=String(x.supplier||'Supplier').trim();
@@ -4708,8 +4692,10 @@ function confirmBulkText(){
       db.business.palm.stockMovements=db.business.palm.stockMovements||[];
       db.business.palm.stockMovements.push({id:id(),date:x.date,movement:x.movement|| (x.direction==='in'?'Oil borrowed':'Borrowed oil returned'),direction:x.direction==='in'?'in':'out',counterparty:x.person||x.counterparty||'Unspecified lender',quantity:r2(x.quantity),unit:x.unit||'gallons',notes:x.notes||'',sourceTxId:x.txId||''});n++;
     }else if(x.kind==='coconutCashSale'){
-      db.business.coconut.sales.push({id:id(),date:x.date,customer:x.customer||x.person||'Cash sales',quantity:Number(x.quantity||0),total:r2(x.amount),product:'Coconuts',paid:r2(x.amount),balance:0,paymentHistory:[{id:id(),date:x.date,amount:r2(x.amount),method:'Cash sale',legacy:true}],notes:x.notes||x.description||'Direct coconut cash sale'});
-      if(x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut cash sale',category:'Business income',amount:r2(x.amount),account:x.account,notes:x.notes||'Imported cash sale'});n++;
+      const saleTotal=r2(x.amount),salePaid=r2(x.paid??x.amount);
+      db.business.coconut.sales.push({id:id(),date:x.date,customer:x.customer||x.person||'Cash sales',quantity:Number(x.quantity||0),total:saleTotal,product:'Coconuts',paid:salePaid,balance:r2(Math.max(0,saleTotal-salePaid)),paymentStatus:salePaid>=saleTotal?'Paid':salePaid>0?'Partially Paid':'Unspecified',paymentHistory:salePaid>0?[{id:id(),date:x.date,amount:salePaid,method:'Cash sale',legacy:true}]:[],notes:x.notes||x.description||'Direct coconut sale'});
+      if(salePaid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut cash sale',category:'Business income',amount:salePaid,account:x.account,notes:x.notes||'Imported cash sale'});
+      n++;
     }else if(x.kind==='personalReceivable'){
       recordPersonalReceivable({date:x.date,person:x.person,amount:x.amount,account:x.account,description:x.description,notes:x.notes,due:x.due});n++;
     }else if(x.kind==='palmCustomerPayment'){
