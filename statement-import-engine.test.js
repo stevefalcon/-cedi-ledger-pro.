@@ -69,6 +69,7 @@ assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);
 ].join('\n');
 const ic=engine.normalizeICWealthStatementText(icFixture);
 assert.equal(ic.matched,true);
+assert.equal(engine.normalizeICWealthStatementText(icFixture.replace('Report Date: 30th','Report Date: | 30th')).diagnostics.reportDate,'2026-11-30');
 assert.equal(ic.diagnostics.holdings,12);
 assert.equal(ic.diagnostics.contributions,6);
 assert.equal(ic.diagnostics.withdrawals,12);
