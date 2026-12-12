@@ -5660,7 +5660,7 @@ function buildMonthlyTrendRows(data,asAt){
 
 async function exportFullWorkbook(){
   try{
-    await loadScriptOnce('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','__cediXLSX');
+    await loadScriptOnce('node_modules/xlsx/dist/xlsx.full.min.js','__cediXLSX');
     const wb=XLSX.utils.book_new();
     const add=(name,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),name);
     add('Transactions',[['Date','Type','Description','Category','Wallet','Amount','Reference'],...db.transactions.map(t=>[t.date,t.type,t.description,t.category,db.accounts.find(a=>a.id===t.account)?.name||'',t.amount,t.notes||''])]);
