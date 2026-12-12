@@ -303,3 +303,5 @@ assert.equal(parsedAlert.levy,0.5,'E-Levy must be extracted independently');
 assert.equal(parsedAlert.name,'Kofi Mensah','counterparty extraction must stop before currency amounts');
 assert.equal(parsedAlert.date,'2026-12-08','the source date must be retained');
 assert.equal(parsedAlert.txId,'ABC123456','the original transaction reference must be retained');
+
+assert.ok(sw.includes('caches.match(event.request,{ignoreSearch:true})'),'offline cache must match versioned script URLs to their precached assets');
