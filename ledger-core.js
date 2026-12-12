@@ -24,8 +24,8 @@
  }
  function palmStock(b){
   b=b||{};const purchases=arr(b.purchases),production=arr(b.production),sales=arr(b.sales),stockMovements=arr(b.stockMovements);
-  const borrowedIn=stockMovements.filter(x=>x.direction==='in'||/borrowed|received/i.test(String(x.movement||''))).reduce((n,x)=>n+Math.max(0,num(x.quantity)),0);
-  const borrowedReturned=stockMovements.filter(x=>x.direction==='out'||/returned|replaced|paid back/i.test(String(x.movement||''))).reduce((n,x)=>n+Math.max(0,num(x.quantity)),0);
+  const borrowedIn=stockMovements.filter(x=>x.direction?x.direction==='in':/borrowed|received/i.test(String(x.movement||''))).reduce((n,x)=>n+Math.max(0,num(x.quantity)),0);
+  const borrowedReturned=stockMovements.filter(x=>x.direction?x.direction==='out':/returned|replaced|paid back/i.test(String(x.movement||''))).reduce((n,x)=>n+Math.max(0,num(x.quantity)),0);
   const borrowedOutstanding=Math.max(0,borrowedIn-borrowedReturned);
   const stockNet=r2(production.reduce((n,x)=>n+Math.max(0,num(x.litres)||num(x.edible)+num(x.nonEdible)),0)+borrowedIn-borrowedReturned-sales.reduce((n,x)=>n+Math.max(0,num(x.quantity)),0));
   const bought=arr(purchases).reduce((n,x)=>n+Math.max(0,num(x.quantity)),0);
