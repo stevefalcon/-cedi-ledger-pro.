@@ -5,6 +5,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const APP_VERSION = require('./package.json').version;
+const PUBLIC_ASSETS = new Set([
+  'index.html', 'manifest.webmanifest', 'icon.svg', 'sw.js',
+  'import-date.js', 'financial-planning.js', 'enhancements.js',
+  'ledger-core.js', 'momo-reconciliation.js', 'finance-integrity.js',
+  'backup-validation.js', 'business-dashboard.js', 'personal-dashboard.js',
+  'statement-import-engine.js', 'business-intelligence.js',
+  'global-navigation.js', 'global-interactions.js'
+]);
 
 function loadEnv(file = path.join(__dirname, '.env')) {
   if (!fs.existsSync(file)) return;
@@ -68,7 +76,7 @@ function createServer(options = {}) {
     const expected=process.env.AI_GATE_TOKEN || '';
     if (expected.length < 32) return send(res,503,{ok:false,error:'Backend access token is not configured. Set AI_GATE_TOKEN on the server.'});
     if (!safeEqual(req.headers['x-cedi-ai-token'],expected)) return send(res,401,{ok:false,error:'Backend access token is incorrect.'});
-    const ip=(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0].trim();
+    const forwarded=String(req.headers['x-forwarded-for']||'').split(',').map(x=>x.trim()).filter(Boolean);\n    // Reverse proxies append the connecting client address to the right of any supplied values.\n    const ip=forwarded.at(-1)||req.socket.remoteAddress||'unknown';
     if (!rateAllowed(ip)) return send(res,429,{ok:false,error:'AI request limit reached. Wait a few minutes and try again.'});
     let raw='';
     for await (const chunk of req) { raw+=chunk; if (raw.length > 1_500_000) { res.writeHead(413); return res.end('Request too large.'); } }
@@ -132,14 +140,24 @@ function createServer(options = {}) {
     let pathname;
     try { pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname); } catch { res.writeHead(400); return res.end('Bad request'); }
     if (pathname==='/') pathname='/index.html';
-    const file=path.resolve(root,'.'+pathname);
-    if (!file.startsWith(path.resolve(root)+path.sep) && file!==path.resolve(root,'index.html')) { res.writeHead(403); return res.end('Forbidden'); }
-    fs.readFile(file,(err,buf)=>{
-      if (err) { res.writeHead(404); return res.end('Not found'); }
-      const ext=path.extname(file), types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon'};
-      res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':ext==='.html'?'no-cache':'public, max-age=3600'});
-      if (req.method==='HEAD') return res.end();
-      res.end(buf);
+    // Serve only browser assets. The repository root also contains .env, server code,
+    // tests, package metadata and deployment configuration, none of which are public.
+    const relative=pathname.replace(/^\\/+/, '');
+    if (!relative || relative.includes('\\\\') || relative.split('/').some(part=>!part||part==='.'||part==='..'||part.startsWith('.')) || !PUBLIC_ASSETS.has(relative)) {
+      res.writeHead(404); return res.end('Not found');
+    }
+    const base=path.resolve(root);
+    const file=path.resolve(base,relative);
+    if (!file.startsWith(base+path.sep)) { res.writeHead(404); return res.end('Not found'); }
+    fs.realpath(file,(realErr,realFile)=>{
+      if (realErr || (realFile!==base && !realFile.startsWith(base+path.sep))) { res.writeHead(404); return res.end('Not found'); }
+      fs.readFile(realFile,(err,buf)=>{
+        if (err) { res.writeHead(404); return res.end('Not found'); }
+        const ext=path.extname(realFile), types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon'};
+        res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':ext==='.html'?'no-cache':'public, max-age=3600'});
+        if (req.method==='HEAD') return res.end();
+        res.end(buf);
+      });
     });
   });
 }
