@@ -4668,6 +4668,8 @@ async function handleUniversalFile(e){
       throw new Error('Unsupported file type. Use TXT, CSV, TSV, Excel, PDF, JPG, PNG, WebP, TIFF, or a Cedi JSON backup.');
     }
     text=String(text||'').replace(/\u0000/g,'').trim();
+    const icStatement=window.PocketFinanceStatementEngine?.normalizeICWealthStatementText(text);
+    if(icStatement?.matched)text=icStatement.text;
     if(!text)throw new Error('No readable text was extracted. If this is a photo or scanned PDF, try a clearer image with the full page visible.');
     stagedImportSource={type:name.split('.').pop()||'file',fileName:f.name,fileSizeBytes:Number(f.size||0),contentFingerprint:importFingerprint(text),extractedCharacters:text.length};
     const extText=document.getElementById('extractedText');
