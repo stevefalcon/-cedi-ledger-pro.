@@ -311,3 +311,11 @@ assert.equal(parsedAlert.date,'2026-12-08','the source date must be retained');
 assert.equal(parsedAlert.txId,'ABC123456','the original transaction reference must be retained');
 
 assert.ok(sw.includes('caches.match(event.request,{ignoreSearch:true})'),'offline cache must match versioned script URLs to their precached assets');
+
+assert.ok(html.includes("stagedCreditByCustomer[customer]=r2((stagedCreditByCustomer[customer]||0)+amount-paid)"),'coconut credit sales must contribute only their unpaid amount to staged customer balances');
+assert.ok(html.includes("paid,balance:r2(Math.max(0,total-paid))"),'coconut credit imports must preserve partial payments and outstanding balances');
+assert.ok(html.includes("if(salePaid>0&&x.account)db.transactions.push"),'coconut sale imports must post only the amount actually received to the selected wallet');
+assert.ok(server.includes('palmStockMovement, palmContainerReturn, palmCustomerPayment'),'AI prompt must permit all supported palm-oil movement types');
+assert.ok(server.includes('baskets, litres, movement, direction, unit, counterparty, due'),'AI prompt must preserve all palm production and stock movement fields');
+assert.ok(html.includes('No purchase was saved and no supplier balance was changed'),'invalid supplier advance allocation must not partially mutate purchase or supplier records');
+assert.equal((html.match(/else if\(x\.kind==='palmCustomerPayment'\)/g)||[]).length,1,'Palm customer payments must use one single allocation path');
