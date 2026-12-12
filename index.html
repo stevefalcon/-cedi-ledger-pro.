@@ -4110,7 +4110,7 @@ function readBulkText(){
       // IC Wealth share trades: retain the execution as a trade, not income/expense.
       // Settlement is recorded only when the source explicitly confirms cash/shares credited.
       const tradeSideMatch=lower.match(/\b(buy|bought|purchase|purchased|sell|sold)\b/);
-      const symbolMatch=line.match(/\b(MTNGH|GCB|GOIL|EGH|ACCESS|CLYD|KASA|SIC|FML|TOTAL|CAL|BOPP|UNIL|CMLT|GGBL)\b/i);
+      const symbolMatch=line.match(/\b(MTNGH|GCB|GOIL|ETI|ADB|IIL|EGH|ACCESS|CLYD|KASA|SIC|FML|TOTAL|CAL|BOPP|UNIL|CMLT|GGBL)\b/i);
       const tradeQtyMatch=line.match(/(?:shares?|units?)\s*[:=]?\s*([\d,.]+)|\b(?:buy|bought|purchase|purchased|sell|sold)\b[^0-9]{0,24}([\d,.]+)/i);
       const tradePriceMatch=line.match(/(?:@|at|price(?:\s+per\s+share)?\s*(?:of|is|:)?|unit\s*price\s*(?:of|is|:)? )\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)(?:\s*\/\s*share)?/i);
       const tradeFeeMatch=line.match(/(?:total\s*)?(?:fees|charges|commission|levy)[^0-9]{0,24}(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)/i);
@@ -4128,7 +4128,7 @@ function readBulkText(){
         if(net>0&&Math.abs(net-expectedNet)>0.02)items[items.length-1].needsReview=true;
         return;
       }
-      const equityTicker=line.match(/\b(MTNGH|GCB|GOIL|EGH|ACCESS|CLYD|KASA|SIC|FML|TOTAL|CAL|BOPP|UNIL|CMLT|GGBL)\b/i);
+      const equityTicker=line.match(/\b(MTNGH|GCB|GOIL|ETI|ADB|IIL|EGH|ACCESS|CLYD|KASA|SIC|FML|TOTAL|CAL|BOPP|UNIL|CMLT|GGBL)\b/i);
       if(investmentSection==='IC TradeLive Equities'&&equityTicker){
         const holdingQty=line.match(/(?:qty|quantity|shares|units)\s*[:=]?\s*([\d,]+(?:\.\d+)?)/i);
         const holdingCost=line.match(/(?:average cost|avg\.? cost|cost price)\s*[:=]?\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
@@ -5799,7 +5799,7 @@ function exportCSV(){
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.0"></script>
 <script src="personal-dashboard.js?v=2.26.0"></script>
-<script src="statement-import-engine.js?v=2.26.1-pdf-layout1"></script>
+<script src="statement-import-engine.js?v=2.26.2-ic-wealth-table1"></script>
 <script src="business-intelligence.js?v=2.26.0"></script>
 <script src="global-navigation.js?v=2.26.1"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
