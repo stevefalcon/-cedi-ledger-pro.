@@ -4187,7 +4187,7 @@ function readBulkText(){
       const tradeQtyMatch=line.match(/(?:shares?|units?)\s*[:=]?\s*([\d,.]+)|\b(?:buy|bought|purchase|purchased|sell|sold)\b[^0-9]{0,24}([\d,.]+)/i);
       const tradePriceMatch=line.match(/(?:@|at|price(?:\s+per\s+share)?\s*(?:of|is|:)?|unit\s*price\s*(?:of|is|:)? )\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)(?:\s*\/\s*share)?/i);
       const tradeFeeMatch=line.match(/(?:total\s*)?(?:fees|charges|commission|levy)[^0-9]{0,24}(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)/i);
-      const tradeNetMatch=line.match(/(?:net\s*(?:proceeds|consideration|amount|cash)|credited\s*(?:to\s*)?(?:tradelive|cash))[^0-9]{0,45}(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)/i);
+      const tradeNetMatch=line.match(/(?:net\s*(?:proceeds|consideration|amount|cash)|cash\s+(?:credited|debited)|(?:credited|debited)\s*(?:to\s*)?(?:tradelive|cash))[^0-9]{0,45}(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)/i);
       if(investmentSection&&tradeSideMatch&&symbolMatch&&tradeQtyMatch&&tradePriceMatch){
         const side=/sell|sold/.test(tradeSideMatch[1])?'Sell':'Buy';
         const quantity=Number((tradeQtyMatch[1]||tradeQtyMatch[2]).replace(/,/g,''));
@@ -4196,7 +4196,7 @@ function readBulkText(){
         const net=Number((tradeNetMatch||[])[1]?.replace(/,/g,'')||0);
         const gross=r2(quantity*unitPrice);
         const expectedNet=side==='Sell'?Math.max(0,r2(gross-fees)):r2(gross+fees);
-        const explicitlyCredited=/credited|settled|received into|cash credited/i.test(lower)&&net>0;
+        const explicitlySettled=/(?:credited|debited|settled|received into|cash credited|cash debited)/i.test(lower)&&net>0;
         items.push({kind:'investmentTrade',date,tradeDate:date,platform:'IC TradeLive Equities',symbol:symbolMatch[1].toUpperCase(),side,quantity,unitPrice,fees,amount:gross,expectedSettlementDate:'',status:'Executed - Unsettled',settledQty:explicitlyCredited?quantity:0,settledCash:explicitlyCredited?net:0,reference:(line.match(/(?:ref(?:erence)?|contract\s*note)\s*[:#]?\s*([A-Z0-9-]+)/i)||[])[1]||'',notes:line,txId});
         if(net>0&&Math.abs(net-expectedNet)>0.02)items[items.length-1].needsReview=true;
         return;
