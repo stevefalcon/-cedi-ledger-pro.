@@ -88,6 +88,13 @@ assert.equal(engine.normalizeICWealthStatementText('ordinary bank statement').ma
 
 assert.equal(engine.extractBareNotebookAmount('Kobi graduation Nov 20 — 230',{datePattern:/Nov 20/i}),230);
 assert.equal(engine.extractBareNotebookAmount('yam 5 + Kobi 150 — 155'),155);
+assert.equal(engine.extractBareNotebookAmount('yam 5 + Kobi 150 = 155'),155);
+assert.equal(engine.extractBareNotebookAmount('Oct 22 Sofo Kwansah 52 baskets @ GH₵20 = GH₵1,040'),1040);
+assert.equal(engine.extractPaidNotebookAmount('Batch 3: GH₵100 (40 food/water paid, 60 processing unpaid)'),40);
+assert.equal(engine.extractPaidNotebookAmount('Batch 6: GH₵50 (30 food/water paid, 20 production unpaid)'),30);
+assert.equal(engine.extractPaidNotebookAmount('GH₵85 (25 food/water paid, 60 processing unpaid)'),25);
+assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing paid'),60);
+assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing unpaid'),0);
 assert.equal(engine.parseCoconutCashAmount('Cash sales Dec 7 — 40'),40);
 assert.equal(engine.parseCoconutCashAmount('Cash sales Nov 26 GH₵250'),250);
 
