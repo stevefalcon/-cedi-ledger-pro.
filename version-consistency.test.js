@@ -24,3 +24,8 @@ assert.equal(capacitor.appId,'com.pocketfinance.app','Android application ID mus
 console.log('Cedi Ledger Pro release-version consistency passed.');
 
 assert.ok(html.includes('Your sign-in password and App PIN do not encrypt saved financial records.'),'security settings must clearly distinguish app login from at-rest data encryption');
+
+const androidWorkflow=fs.readFileSync(path.join(__dirname,'.github/workflows/android-apk.yml'),'utf8');
+assert.ok(androidWorkflow.includes("'versionCode ${{ github.run_number }}'"),'Android build number must be interpolated as a numeric Gradle value');
+assert.ok(!androidWorkflow.includes("'versionCode \${{ github.run_number }}'"),'Android build number must not be escaped into a Python octal sequence');
+assert.ok(androidWorkflow.includes('maven-central.storage-download.googleapis.com/maven2/'),'Android build must retain the Maven Central mirror fallback');
