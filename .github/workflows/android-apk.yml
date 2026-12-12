@@ -1,4 +1,7 @@
 name: Build Android APK
+concurrency:
+  group: cedi-ledger-android-${{ github.ref }}
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
@@ -55,7 +58,7 @@ jobs:
               if not p.exists():
                   continue
               s = p.read_text()
-              s = s.replace('repositories {', "repositories {\\n        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }")
+              s = s.replace('repositories {', "repositories {" + chr(10) + "        maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }")
               p.write_text(s)
           PY
       - uses: actions/cache@v4
