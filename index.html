@@ -1468,7 +1468,7 @@ function parseQuickCoconutCashSale(raw,date){
   const engine=(typeof window!=='undefined'&&window.PocketFinanceStatementEngine)||globalThis.PocketFinanceStatementEngine;
   const amount=parsed?.total||(explicitTotal?Number(explicitTotal[1].replace(/,/g,'')):0)||(cashAmount?Number(cashAmount[1].replace(/,/g,'')):0)||(moneyMatches.length?Number(moneyMatches[moneyMatches.length-1][1].replace(/,/g,'')):0)||(cediAmount?Number(cediAmount[1].replace(/,/g,'')):0)||(labelledCashAmount?Number(labelledCashAmount[1].replace(/,/g,'')):0)||(engine?.parseCoconutCashAmount?engine.parseCoconutCashAmount(line):0);
   if(!(amount>0))return {error:'Include the total amount for the coconut cash sale. No amount was guessed.'};
-  return {kind:'coconutCashSale',date,customer:parsed?.customer||'Cash sales',quantity:parsed?.quantity||0,amount:r2(amount),paid:r2(amount),paymentStatus:'Paid in full',notes:line};
+  return {kind:'coconutCashSale',date,customer:parsed?.customer||'Cash sales',quantity:parsed?.quantity||0,amount:r2(amount),notes:line};
 }
 
 function extractPersonalLoanPerson(raw){
