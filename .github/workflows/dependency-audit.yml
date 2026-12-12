@@ -1,4 +1,6 @@
 name: Dependency Security Audit
+permissions:
+  contents: write
 on:
   workflow_dispatch:
   push:
@@ -17,7 +19,8 @@ jobs:
           node-version: 22
       - name: Resolve dependencies and create reproducible lockfile
         run: |
-          npm install --ignore-scripts
+          npm install --package-lock-only --ignore-scripts
+          npm ci --ignore-scripts
           npm explain tar || true
           npm ls tar --all || true
       - name: Run npm security audit
@@ -53,6 +56,15 @@ jobs:
           console.log('Final vulnerability count:', total);
           if (total > 0) process.exit(1);
           NODE
+      - name: Commit audited dependency lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "build: lock audited dependencies"
+            git push
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: cedi-ledger-pro-npm-audit
