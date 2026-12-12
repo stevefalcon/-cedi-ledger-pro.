@@ -46,6 +46,38 @@
       return /ic wealth|ic liquidity|liquidity fund|tradelive/i.test([p&&p.name,p&&p.provider].join(' '));
     });
   }
-  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement};
+
+  // Rebuild PDF text as rows using the text item's actual page coordinates.
+  // Joining every PDF.js item with a space destroys table boundaries and merges
+  // holdings/transactions into unrelated text. Keep columns and row boundaries.
+  function reconstructPdfText(items, options={}){
+    const tolerance=Number(options.rowTolerance)||2.5;
+    const rows=[];
+    (Array.isArray(items)?items:[]).forEach((item,index)=>{
+      const value=String(item&&item.str||'').replace(/\\s+/g,' ').trim();
+      if(!value)return;
+      const transform=Array.isArray(item.transform)?item.transform:[];
+      const x=Number(transform[4]||0),y=Number(transform[5]||0);
+      let row=rows.find(r=>Math.abs(r.y-y)<=tolerance);
+      if(!row){row={y,items:[]};rows.push(row);}
+      row.items.push({x,y,text:value,index,width:Number(item.width||0),hasEOL:!!item.hasEOL});
+    });
+    rows.sort((a,b)=>b.y-a.y);
+    return rows.map(row=>{
+      row.items.sort((a,b)=>a.x-b.x||a.index-b.index);
+      let previous=null,out='';
+      row.items.forEach(item=>{
+        if(previous){
+          const gap=item.x-(previous.x+previous.width);
+          // A wide gap is a column boundary; a narrow gap is ordinary word spacing.
+          out+=(gap>22?' | ':gap>3?' ':'');
+        }
+        out+=item.text;
+        previous=item;
+      });
+      return out.trim();
+    }).filter(Boolean).join('\\n');
+  }
+  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);
