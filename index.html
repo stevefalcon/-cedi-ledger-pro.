@@ -4571,11 +4571,12 @@ function confirmBulkText(){
       const stagedPayments= sum(orderedRecords.filter(v=>v.kind==='palmCustomerPayment'&&canon(v.customer)===customer&&v!==x),v=>Number(v.amount||0));
       return !!customer&&amount>0&&amount<=existing+stagedSales-stagedPayments+0.001;
     }
-    if(x.kind==='palmPurchase')return !!String(x.supplier||'').trim()&&qty>0&&amount>0&&Number(x.paid||0)>=0&&(Number(x.paid||0)+Number(x.advanceUsed||0))<=amount;
+    if(x.kind==='palmStockMovement')return qty>0&&['in','out'].includes(String(x.direction||'').toLowerCase())&&!!String(x.person||x.counterparty||'').trim();
+    if(x.kind==='palmPurchase')return !!String(x.supplier||'').trim()&&qty>0&&amount>0&&Number(x.paid||0)>=0&&Number(x.advanceUsed||0)>=0&&(Number(x.paid||0)+Number(x.advanceUsed||0))<=amount;
     if(x.kind==='palmSupplierAdvance')return !!String(x.supplier||'').trim()&&amount>0;
     if(x.kind==='palmCost')return amount>0&&!!String(x.costCategory||x.category||'').trim()&&Number(x.paid||0)>=0&&Number(x.paid||0)<=amount;
     if(x.kind==='coconutCost')return amount>0&&!!String(x.costCategory||x.category||x.description||'').trim()&&Number(x.paid||0)>=0&&Number(x.paid||0)<=amount;
-    if(x.kind==='palmProduction')return Number(x.edible||0)>=0&&Number(x.nonEdible||0)>=0&&(Number(x.edible||0)+Number(x.nonEdible||0)>0);
+    if(x.kind==='palmProduction'){const baskets=Number(x.baskets||0),litres=Number(x.litres||0),edible=Number(x.edible||0),nonEdible=Number(x.nonEdible||0);return [baskets,litres,edible,nonEdible].every(v=>Number.isFinite(v)&&v>=0)&&[baskets,litres,edible,nonEdible].some(v=>v>0)&&(!litres||edible+nonEdible<=litres+0.001);}
     if(x.kind==='coconutCashSale')return amount>0&&Number(x.paid??amount)>=0&&Number(x.paid??amount)<=amount;
     if(x.kind==='personalReceivable')return !!String(x.person||'').trim()&&amount>0;
     if(x.kind==='investment')return !!String(x.platform||'').trim()&&['Deposit','Withdrawal','Interest / Gain','Fee'].includes(x.invKind)&&amount>0;
