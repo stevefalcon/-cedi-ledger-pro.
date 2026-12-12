@@ -248,7 +248,7 @@ assert.notEqual(fingerprintFn(sameSourceRow),fingerprintFn({...sameSourceRow,acc
 assert.ok(html.includes('recordFingerprints:acceptedImportFingerprints'),'successful import history must persist fingerprints only for rows actually accepted and posted');
 assert.ok(html.includes('acceptedImportFingerprints.push(importRecordFingerprint(x))'),'accepted non-wallet ledger rows must receive a fingerprint after successful posting');
 assert.ok(html.includes('if(n>acceptedBefore){acceptedImportFingerprints.push(importRecordFingerprint(x));if(x.txId)txIds.push(x.txId);}'),'rejected or partially allocated non-wallet rows must not be marked as imported');
-assert.ok(html.includes('const outstanding=r2(sum(sales,s=>Math.max(0,Number(s.balance??(Number(s.total||0)-Number(s.paid||0))))))'),'palm customer payments must be checked against the complete outstanding balance before changing sales');
+assert.ok(html.includes('const outstanding=r2(sum(sales(0,Number(s.balance??(Number(s.total||0)-Number(s.paid||0))))))'),'palm customer payments must be checked against the complete outstanding balance before changing sales');
 assert.ok(html.includes('if(amount>outstanding+0.001)return {applied:0,remaining:amount,error:'),'an overlarge palm customer payment must be rejected before partial allocation');
 assert.ok(html.includes('Payment exceeds the outstanding balance of ${money(outstanding)}.'),'rejected palm customer payments must explain that no sale balances were changed');
 assert.ok(html.includes('hasImportedRecordFingerprint(x)'),'later imports must check persisted fingerprints before posting');
