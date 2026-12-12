@@ -3922,8 +3922,10 @@ function importRecordSignature(x){
     Number(x.baskets||0).toFixed(3),Number(x.litres||0).toFixed(3),
     Number(x.edible||0).toFixed(3),Number(x.nonEdible||0).toFixed(3),
     norm(x.unit),norm(x.paymentMethod),Number(x.paid||0).toFixed(2),
-    Number(x.balance||0).toFixed(2),norm(x.due||x.dueDate),norm(x.description||x.notes)
+    Number(x.balance||0).toFixed(2),norm(x.due||x.dueDate)
   ];
+  const includeNotes=!['palmPurchase','palmStockMovement','palmSale','palmSupplierAdvance','coconutCredit','coconutCashSale','coconutHarvest','coconutCost','palmCost','palmProduction'].includes(x.kind);
+  if(includeNotes)fields.push(norm(x.description||x.notes));
   return fields.join('|');
 }
 function canonicalInvestmentPlatform(value){
