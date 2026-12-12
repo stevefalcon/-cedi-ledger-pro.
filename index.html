@@ -4181,7 +4181,7 @@ function readBulkText(){
 
       // A customer PAYING something toward their debt reduces what they owe (and is real
       // cash in) — different from a NEW credit purchase, which increases what they owe.
-      const isRepayment=(/\bpaid\b[^.]*\b(?:debt|balance|outstanding|owing)\b/i.test(line)||/\brepaid\b|\bpayment received\b|\brepayment\b/i.test(lower)||(/\bpayment\b/i.test(lower)&&!/payment pending|awaiting payment|not yet paid|\bunpaid\b/i.test(lower)));
+      const isRepayment=window.PocketFinanceStatementEngine?.isCoconutRepayment?window.PocketFinanceStatementEngine.isCoconutRepayment(line,coconutCreditSection):(/\b(?:repaid|repayment|payment received|received payment)\b/i.test(lower)||/\bpaid\b[^.]{0,50}\b(?:debt|balance|outstanding|owing|owed)\b/i.test(lower)||(coconutCreditSection&&/\b(?:paid|payment)\b/i.test(lower)&&!/payment pending|awaiting payment|not yet paid|\bunpaid\b/i.test(lower)));
       if(section==='coconut'&&!isRepayment){
         const coconutCash=parseQuickCoconutCashSale(line,date);
         if(coconutCash&&!coconutCash.error){items.push({...coconutCash,txId});return;}
