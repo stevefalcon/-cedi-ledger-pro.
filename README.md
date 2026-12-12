@@ -26,7 +26,7 @@ This repository contains the current Cedi Ledger Pro web and Android source (v2.
 
 The web application is served by `server.js` from an explicit allowlist of browser assets. Repository files, environment files, tests and configuration are not public. Spreadsheet and PDF parsers are installed from the audited lockfile and served locally. Keep API credentials on the server and never place them in browser code.
 
-See `README.txt` for the detailed application guide and `README-AI-SETUP.md` for Gemini backend setup. This is a local-first ledger; it does not provide cloud data synchronisation or direct bank/MoMo API connectivity.
+See `README.txt` for the detailed application guide and `README-AI-SETUP.md` for Gemini backend setup. This is a local-first ledger; it does not provide cloud data synchronisation or direct bank/MoMo API connectivity. Ledger records are not application-encrypted by default: account sign-in and the app PIN protect access to the interface but do not encrypt local storage. Enable active database encryption in Settings and keep its separate passphrase plus encrypted recovery file safe.
 
 ## v2.21 usability and notification improvements
 
