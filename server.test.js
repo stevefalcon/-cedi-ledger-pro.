@@ -7,13 +7,21 @@ const {createServer}=require('./server');
   delete process.env.OPENAI_API_KEY;
   let calls=0,lastBody=null,lastHeaders=null,lastUrl='';
   const fakeFetch=async(url,opts)=>{calls++;lastUrl=url;lastHeaders=opts.headers;lastBody=JSON.parse(opts.body);return {ok:true,status:200,json:async()=>({status:'completed',steps:[{type:'model_output',content:[{type:'text',text:'Gemini test response'}]}]})};};
-  const server=createServer({fetchImpl:fakeFetch,publicDir:require('node:os').tmpdir()});
+  const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+  const publicDir=fs.mkdtempSync(path.join(os.tmpdir(),'cedi-ledger-public-'));
+  fs.writeFileSync(path.join(publicDir,'index.html'),'<h1>Cedi Ledger Pro</h1>');
+  fs.writeFileSync(path.join(publicDir,'.env'),'GEMINI_API_KEY=must-not-leak');
+  fs.writeFileSync(path.join(publicDir,'server.js'),'internal server code');
+  fs.writeFileSync(path.join(publicDir,'package.json'),'{"private":true}');
+  const server=createServer({fetchImpl:fakeFetch,publicDir});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port;
   async function post(body,token=process.env.AI_GATE_TOKEN,origin='',proto=''){const headers={'Content-Type':'application/json','X-Cedi-AI-Token':token};if(origin)headers.Origin=origin;if(proto)headers['X-Forwarded-Proto']=proto;return fetch(base+'/api/ai',{method:'POST',headers,body:JSON.stringify(body)});}
   try{
     let health=await fetch(base+'/api/health');let healthJson=await health.json();assert.equal(health.status,200);assert.deepEqual(healthJson,{ok:true,service:'cedi-ledger-pro',version:require('./package.json').version});assert.equal(health.headers.get('cache-control'),'no-store');
-    let r=await post({task:'ping'});let j=await r.json();assert.equal(r.status,200);assert.equal(j.configured,true);assert.equal(j.provider,'Gemini');assert.equal(j.model,'gemini-3.5-flash-lite');
+    let staticPage=await fetch(base+'/');assert.equal(staticPage.status,200);assert.match(await staticPage.text(),/Cedi Ledger Pro/);
+    for(const privatePath of ['/.env','/server.js','/package.json','/server.test.js','/%2eenv','/%2e%2e/server.js']){const hidden=await fetch(base+privatePath);assert.equal(hidden.status,404,'private path must not be served: '+privatePath);}
+    let j,r=await post({task:'ping'});j=await r.json();assert.equal(r.status,200);assert.equal(j.configured,true);assert.equal(j.provider,'Gemini');assert.equal(j.model,'gemini-3.5-flash-lite');
     assert.equal(r.headers.get('x-content-type-options'),'nosniff');
     assert.equal(r.headers.get('x-frame-options'),'DENY');
     assert.equal(r.headers.get('referrer-policy'),'strict-origin-when-cross-origin');
@@ -32,6 +40,6 @@ const {createServer}=require('./server');
     r=await post({task:'categorize',payload:{rawText:'x'.repeat(100001)}});assert.equal(r.status,400);
     r=await post({task:'receipt',payload:{mimeType:'image/svg+xml',imageBase64:'AAAA'}});assert.equal(r.status,400);
     r=await post({task:'receipt',payload:{mimeType:'image/jpeg',imageBase64:'AAAA'}});j=await r.json();assert.equal(r.status,200);assert.ok(lastBody.input.some(x=>x.type==='image'&&x.mime_type==='image/jpeg'&&x.data==='AAAA'));
-    console.log('Pocket Finance v2.22.17 Gemini backend tests passed: ping, server-side key header, Interactions API request, text extraction, token auth, task allowlist, size checks and receipt image conversion.');
-  } finally {server.close();}
+    console.log('Pocket Finance Gemini backend tests passed: auth, CORS, AI request, private-file denial, static allowlist, traversal and receipt validation.');
+  } finally {server.close();fs.rmSync(publicDir,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exit(1);});
