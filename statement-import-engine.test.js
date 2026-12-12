@@ -24,4 +24,19 @@ assert.equal(engine.extractMomoFid('233547003347 STEPHEN KWABENA SAAH 60188049 9
 assert.equal(engine.extractMomoFid('0 39011161 94779761004 MTNONLINEAIRTIMEVENDOR'),'94779761004');
 assert.equal(engine.extractMomoFid('recipient details without a source F_ID'),'');
 
-console.log('statement-import-engine tests passed');
+
+const layout=engine.reconstructPdfText([
+  {str:'Date',transform:[1,0,0,1,10,700],width:20},
+  {str:'Description',transform:[1,0,0,1,100,700],width:55},
+  {str:'Credit',transform:[1,0,0,1,300,700],width:25},
+  {str:'2026-11-01',transform:[1,0,0,1,10,680],width:55},
+  {str:'Contribution',transform:[1,0,0,1,100,680],width:60},
+  {str:'352.95',transform:[1,0,0,1,300,680],width:30},
+  {str:'2026-11-02',transform:[1,0,0,1,10,660],width:55},
+  {str:'Withdrawal',transform:[1,0,0,1,100,660],width:55},
+  {str:'125.00',transform:[1,0,0,1,300,660],width:30}
+]);
+assert.match(layout,/Date \\| Description \\| Credit/);
+assert.match(layout,/2026-11-01 \\| Contribution \\| 352\\.95/);
+assert.match(layout,/2026-11-02 \\| Withdrawal \\| 125\\.00/);
+\nconsole.log('statement-import-engine tests passed');
