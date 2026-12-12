@@ -4052,6 +4052,7 @@ function readBulkText(){
     let currentPerson='';
     let section='';
     let investmentSection='';
+    let coconutCreditSection=false;
     let lastPalmSaleItem=null;
     lines.forEach(line=>{
       const lower=line.toLowerCase();
@@ -4059,6 +4060,8 @@ function readBulkText(){
       // and then never repeats that word on each line below it — remember it instead of
       // requiring every single line to re-state "coconut"/"palm".
       if(/\bpersonal\s+(?:income|expenses?|finance|ledger)|\bpersonal\s+transactions\b/i.test(line)){section='personal';investmentSection='';currentPerson='';}
+      else if(/\bactive\s+credit\s+balances\b/i.test(line)){section='coconut';investmentSection='';currentPerson='';coconutCreditSection=true;}
+      else if(/\b(?:cleared|paid[- ]in[- ]full)\s+accounts\b|\boverall\s+totals\b/i.test(line)){coconutCreditSection=false;}
       else if(/\bcoconut/i.test(line)){section='coconut';investmentSection='';currentPerson='';}
       else if((/\bpalm\b/i.test(line)&&/business|ledger|\boil\b|fruit/i.test(line))||/\b(?:oil ledger|oil business|oil records|raw material purchases|production batches|borrowed oil|customer sales.*empty containers)\b/i.test(line)){section='palm';investmentSection='';currentPerson='';}
       if(/ic wealth|ic securities/i.test(line))investmentSection='IC Wealth';
@@ -4178,7 +4181,7 @@ function readBulkText(){
 
       // A customer PAYING something toward their debt reduces what they owe (and is real
       // cash in) — different from a NEW credit purchase, which increases what they owe.
-      const isRepayment=/\bpaid\b[^.]*\b(?:debt|balance|outstanding|owing)\b/i.test(line)||/\brepaid\b|\bpayment received\b/i.test(lower);
+      const isRepayment=(/\bpaid\b[^.]*\b(?:debt|balance|outstanding|owing)\b/i.test(line)||/\brepaid\b|\bpayment received\b|\brepayment\b/i.test(lower)||(/\bpayment\b/i.test(lower)&&!/payment pending|awaiting payment|not yet paid|\bunpaid\b/i.test(lower)));
       if(section==='coconut'&&!isRepayment){
         const coconutCash=parseQuickCoconutCashSale(line,date);
         if(coconutCash&&!coconutCash.error){items.push({...coconutCash,txId});return;}
@@ -4188,13 +4191,19 @@ function readBulkText(){
         items.push({kind:'coconutPayment',date,person:canon(person),amount,notes:line,txId});
         return;
       }
-      if(section==='coconut'&&amount&&/owe|credit|debt/.test(lower)&&person&&!isRepayment){
+      if(section==='coconut'&&amount&&(/owe|credit|debt/.test(lower)||coconutCreditSection)&&person&&!isRepayment&&!/cash sales?|direct cash|sold|sale/i.test(lower)){
         items.push({kind:'coconutCredit',date,person:canon(person),amount,notes:line,txId});
         return;
       }
       if(section==='coconut'&&qty&&/(harvest|picked)/.test(lower)){
         items.push({kind:'coconutHarvest',date,quantity:qty,plot:'Own farm',notes:line,amount:0,txId});
         return;
+      }
+      if(section==='palm'&&amount&&person&&/\b(?:supplier\s+)?(?:advance|prepayment|deposit)\b/i.test(lower)&&!/applied|used|settled against/i.test(lower)){
+        items.push({kind:'palmSupplierAdvance',date,supplier:canon(person),amount,notes:line,txId});return;
+      }
+      if(section==='palm'&&/\b(?:borrowed oil|oil borrowed|oil lent|oil returned|stock position)\b/i.test(lower)){
+        stagedImportDiagnostics.warnings.push('Palm-oil borrowed-stock line needs manual review and was not posted as cash income or expense: '+line);return;
       }
       if(section==='palm'&&/produced|production|output|batch\s*\d+/i.test(lower)&&/gallons?|litres?|liters?/i.test(lower)){
         const edible=Number((line.match(/(\d+(?:\.\d+)?)\s*edible/i)||[])[1]||0);
