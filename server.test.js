@@ -13,6 +13,11 @@ const {createServer}=require('./server');
   fs.writeFileSync(path.join(publicDir,'.env'),'GEMINI_API_KEY=must-not-leak');
   fs.writeFileSync(path.join(publicDir,'server.js'),'internal server code');
   fs.writeFileSync(path.join(publicDir,'package.json'),'{"private":true}');
+  fs.mkdirSync(path.join(publicDir,'node_modules/xlsx/dist'),{recursive:true});
+  fs.writeFileSync(path.join(publicDir,'node_modules/xlsx/dist/xlsx.full.min.js'),'window.XLSX={version:"0.20.3"};');
+  fs.mkdirSync(path.join(publicDir,'node_modules/pdfjs-dist/build'),{recursive:true});
+  fs.writeFileSync(path.join(publicDir,'node_modules/pdfjs-dist/build/pdf.mjs'),'export const version="6.5.438";');
+  fs.writeFileSync(path.join(publicDir,'node_modules/pdfjs-dist/build/pdf.worker.mjs'),'');
   const server=createServer({fetchImpl:fakeFetch,publicDir});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port;
@@ -20,6 +25,9 @@ const {createServer}=require('./server');
   try{
     let health=await fetch(base+'/api/health');let healthJson=await health.json();assert.equal(health.status,200);assert.deepEqual(healthJson,{ok:true,service:'cedi-ledger-pro',version:require('./package.json').version});assert.equal(health.headers.get('cache-control'),'no-store');
     let staticPage=await fetch(base+'/');assert.equal(staticPage.status,200);assert.match(await staticPage.text(),/Cedi Ledger Pro/);
+    let xlsxAsset=await fetch(base+'/node_modules/xlsx/dist/xlsx.full.min.js');assert.equal(xlsxAsset.status,200);assert.match(await xlsxAsset.text(),/0.20.3/);
+    let pdfAsset=await fetch(base+'/node_modules/pdfjs-dist/build/pdf.mjs');assert.equal(pdfAsset.status,200);assert.match(pdfAsset.headers.get('content-type'),/javascript/);
+    let pdfWorker=await fetch(base+'/node_modules/pdfjs-dist/build/pdf.worker.mjs');assert.equal(pdfWorker.status,200);
     for(const privatePath of ['/.env','/server.js','/package.json','/server.test.js','/%2eenv','/%2e%2e/server.js']){const hidden=await fetch(base+privatePath);assert.equal(hidden.status,404,'private path must not be served: '+privatePath);}
     let j,r=await post({task:'ping'});j=await r.json();assert.equal(r.status,200);assert.equal(j.configured,true);assert.equal(j.provider,'Gemini');assert.equal(j.model,'gemini-3.5-flash-lite');
     assert.equal(r.headers.get('x-content-type-options'),'nosniff');
