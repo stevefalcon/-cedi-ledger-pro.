@@ -248,7 +248,7 @@ assert.notEqual(fingerprintFn(sameSourceRow),fingerprintFn({...sameSourceRow,acc
 assert.ok(html.includes('recordFingerprints:acceptedImportFingerprints'),'successful import history must persist fingerprints only for rows actually accepted and posted');
 assert.ok(html.includes('acceptedImportFingerprints.push(importRecordFingerprint(x))'),'accepted non-wallet ledger rows must receive a fingerprint after successful posting');
 assert.ok(html.includes('if(n>acceptedBefore){acceptedImportFingerprints.push(importRecordFingerprint(x));if(x.txId)txIds.push(x.txId);}'),'rejected or partially allocated non-wallet rows must not be marked as imported');
-assert.ok(html.includes('const totalOutstanding=r2(sales.reduce('),'palm customer payments must be checked against the complete outstanding balance before changing sales');
+assert.ok(html.includes('const outstanding=r2(sum(sales,s=>Math.max(0,Number(s.balance??(Number(s.total||0)-Number(s.paid||0))))))'),'palm customer payments must be checked against the complete outstanding balance before changing sales');
 assert.ok(html.includes('if(amount>outstanding+0.001)return {applied:0,remaining:amount,error:'),'an overlarge palm customer payment must be rejected before partial allocation');
 assert.ok(html.includes('Payment exceeds the outstanding balance of ${money(outstanding)}.'),'rejected palm customer payments must explain that no sale balances were changed');
 assert.ok(html.includes('hasImportedRecordFingerprint(x)'),'later imports must check persisted fingerprints before posting');
@@ -319,3 +319,41 @@ assert.ok(server.includes('palmStockMovement, palmContainerReturn, palmCustomerP
 assert.ok(server.includes('baskets, litres, movement, direction, unit, counterparty, due'),'AI prompt must preserve all palm production and stock movement fields');
 assert.ok(html.includes('No purchase was saved and no supplier balance was changed'),'invalid supplier advance allocation must not partially mutate purchase or supplier records');
 assert.equal((html.match(/else if\(x\.kind==='palmCustomerPayment'\)/g)||[]).length,1,'Palm customer payments must use one single allocation path');
+
+assert.ok(html.includes("Number(x.advanceUsed||0)>=0"),'negative supplier advance applications must be rejected');
+assert.ok(html.includes("if(x.kind==='palmStockMovement')return qty>0&&['in','out'].includes"),'borrowed palm-oil stock must require a valid in/out movement direction');
+assert.ok(html.includes("const baskets=Number(x.baskets||0),litres=Number(x.litres||0),edible=Number(x.edible||0),nonEdible=Number(x.nonEdible||0)"),'palm production imports must accept documented baskets and litres even when the edible split is unavailable');
+
+const receiptStart=html.indexOf('function applyBusinessCustomerReceipt(');
+const receiptEnd=html.indexOf('\nfunction applyCustomerPayment',receiptStart);
+assert.ok(receiptStart>=0&&receiptEnd>receiptStart,'shared customer receipt allocator must exist');
+let receiptId=0;const receiptAudits=[];
+const receiptDb={business:{palm:{sales:[
+  {id:'palm-sale-1',customer:'Kofi Mensah',date:'2026-10-01',total:100,paid:20,balance:80,paymentHistory:[]},
+  {id:'palm-sale-2',customer:'Kofi Mensah',date:'2026-10-05',total:50,paid:0,balance:50,paymentHistory:[]}
+]},coconut:{sales:[]}},transactions:[]};
+const receiptApply=new Function('db','canon','r2','sum','money','id','audit','today','salePaid',html.slice(receiptStart,receiptEnd)+';return applyBusinessCustomerReceipt;')(
+  receiptDb,value=>String(value||'').trim().toLowerCase(),
+  value=>Math.round(Number(value||0)*100)/100,
+  (rows,fn)=>rows.reduce((total,row)=>total+Number(fn(row)||0),0),
+  value=>'GH₵'+Number(value||0).toFixed(2),
+  ()=>String(++receiptId),
+  (event,details)=>receiptAudits.push({event,details}),
+  '2026-12-12',
+  sale=>Number(sale.paid||0)
+);
+const overpaidReceipt=receiptApply('palm','Kofi Mensah',131,'2026-12-01','wallet-1','MoMo','', 'PAY-OVER');
+assert.equal(overpaidReceipt.applied,0);
+assert.equal(receiptDb.business.palm.sales[0].balance,80,'overlarge receipts must not partially alter the oldest sale');
+assert.equal(receiptDb.business.palm.sales[1].balance,50,'overlarge receipts must not alter any later sale');
+assert.equal(receiptDb.transactions.length,0,'rejected receipts must not post wallet income');
+const validReceipt=receiptApply('palm','Kofi Mensah',90,'2026-12-02','wallet-1','MoMo','', 'PAY-123');
+assert.equal(validReceipt.applied,90);
+assert.equal(receiptDb.business.palm.sales[0].balance,0);
+assert.equal(receiptDb.business.palm.sales[1].balance,40);
+assert.equal(receiptDb.business.palm.sales[1].paymentHistory[0].sourceTxId,'PAY-123');
+assert.equal(receiptDb.transactions.length,1);
+assert.equal(receiptDb.transactions[0].amount,90);
+assert.equal(receiptDb.transactions[0].account,'wallet-1');
+assert.equal(receiptAudits.length,1);
+console.log('Palm customer receipt runtime tests passed: no partial overpayment, oldest-sale allocation, source reference and one wallet posting.');
