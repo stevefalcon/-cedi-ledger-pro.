@@ -88,7 +88,7 @@ jobs:
           cd android
           chmod +x gradlew
           for attempt in 1 2 3; do
-            if ./gradlew assembleDebug --no-daemon --max-workers=2; then exit 0; fi
+            if ./gradlew assembleDebug --no-daemon --max-workers=2 --stacktrace; then exit 0; fi
             if [ "$attempt" -eq 3 ]; then exit 1; fi
             echo "Gradle dependency resolution failed; retrying after backoff (attempt $attempt)."
             sleep $((attempt * 20))
