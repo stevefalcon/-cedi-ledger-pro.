@@ -3957,6 +3957,20 @@ function isDuplicateBusinessRecord(x){
   if(x.kind==='investmentPortfolioSnapshot')return (db.savings||[]).some(p=>String(p.name||'').toLowerCase()===String(x.platform||'').toLowerCase()&&p.snapshotDate===x.date&&r2(p.marketValue)===r2(x.marketValue??x.amount));
   if(x.kind==='investment'){const platform=String(x.platform||'').trim().toLowerCase();if(!platform)return false;const exactName=(db.savings||[]).find(p=>String(p.name||'').trim().toLowerCase()===platform);const providerMatches=(db.savings||[]).filter(p=>String(p.provider||'').trim().toLowerCase()===platform);const portfolioIds=new Set(exactName?[exactName.id]:providerMatches.length===1?[providerMatches[0].id]:[]);return (db.investmentTxs||[]).some(t=>portfolioIds.has(t.portfolioId)&&t.kind===x.invKind&&String(t.date||'')===String(x.date||'')&&r2(t.amount)===r2(x.amount)&&String(t.notes||'')===String(x.notes||''));}
   if(x.kind==='personalReceivable'&&isDuplicatePersonalReceivable(x))return true;
+  // Reconcile payment and container-return events against their actual business histories,
+  // including records created before persistent import fingerprints were introduced.
+  if(x.kind==='palmCustomerPayment'){
+    const customer=canon(x.customer||x.person||'');
+    const histories=(db.business?.palm?.sales||[]).filter(s=>canon(s.customer||s.person||'')===customer).flatMap(s=>s.paymentHistory||[]);
+    if(x.txId&&histories.some(p=>String(p.txId||p.sourceTxId||'').trim().toLowerCase()===String(x.txId).trim().toLowerCase()))return true;
+    if(!x.txId&&histories.some(p=>String(p.date||'')===String(x.date||'')&&r2(p.amount)===r2(x.amount)))return true;
+  }
+  if(x.kind==='palmContainerReturn'){
+    const customer=canon(x.customer||x.person||'');
+    const histories=(db.business?.palm?.sales||[]).filter(s=>canon(s.customer||s.person||'')===customer).flatMap(s=>s.containerReturnHistory||[]);
+    if(x.txId&&histories.some(p=>String(p.sourceTxId||p.txId||'').trim().toLowerCase()===String(x.txId).trim().toLowerCase()))return true;
+    if(!x.txId&&histories.some(p=>String(p.date||'')===String(x.date||'')&&Number(p.quantity||0)===Number(x.quantity||0)))return true;
+  }
   const checks=[['palmPurchase',db.business?.palm?.purchases],['palmSale',db.business?.palm?.sales],['palmCost',db.business?.palm?.costs],['palmProduction',db.business?.palm?.production],['palmSupplierAdvance',db.business?.palm?.supplierAdvances],['coconutCredit',db.business?.coconut?.sales],['coconutCashSale',db.business?.coconut?.sales],['coconutHarvest',db.business?.coconut?.harvests],['coconutCost',db.business?.coconut?.costs]];
   if(checks.some(([kind,list])=>kind===x.kind&&(list||[]).some(r=>importRecordSignature({...r,kind,amount:r.amount??r.total})===importRecordSignature(x))))return true;
   if(x.kind==='coconutPayment'){
