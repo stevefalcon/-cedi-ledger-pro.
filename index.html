@@ -4668,7 +4668,8 @@ function confirmBulkText(){
       const purchaseTotal=r2(x.total||x.amount),cashPaid=r2(x.paid||0),advanceUsed=r2(x.advanceUsed||0);
       const availableAdvance=Number(supplier?.advanceBalance||0);
       if(advanceUsed>availableAdvance+0.001){
-        stagedImportDiagnostics.warnings.push('Supplier advance allocation exceeds the recorded available balance for '+supplierName+': '+money(advanceUsed)+' applied against '+money(availableAdvance)+' available. No purchase was saved and no supplier balance was changed. Import or reconcile the supplier advance first.');\n        rejected++;
+        stagedImportDiagnostics.warnings.push('Supplier advance allocation exceeds the recorded available balance for '+supplierName+': '+money(advanceUsed)+' applied against '+money(availableAdvance)+' available. No purchase was saved and no supplier balance was changed. Import or reconcile the supplier advance first.');
+        rejected++;
       }else{
         if(!supplier){supplier={id:id(),name:supplierName,advanceBalance:0,phone:''};db.suppliers.push(supplier);}
         supplier.advanceBalance=r2(availableAdvance-advanceUsed);
