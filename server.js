@@ -144,7 +144,7 @@ function createServer(options = {}) {
     if (pathname==='/') pathname='/index.html';
     // Serve only browser assets. The repository root also contains .env, server code,
     // tests, package metadata and deployment configuration, none of which are public.
-    const relative=pathname.replace(/^\\/+/, '');
+    const relative=pathname.startsWith('/')?pathname.slice(1):pathname;
     if (!relative || relative.includes('\\\\') || relative.split('/').some(part=>!part||part==='.'||part==='..'||part.startsWith('.')) || !PUBLIC_ASSETS.has(relative)) {
       res.writeHead(404); return res.end('Not found');
     }
