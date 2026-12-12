@@ -4552,8 +4552,9 @@ function confirmBulkText(){
       return !!customer&&qty>0&&Number.isInteger(qty)&&qty<=outstanding+stagedDelivered-stagedReturned;
     }
     if(x.kind==='coconutCredit'){
-      const customer=canon(x.person||x.customer||'');if(!customer||amount<=0)return false;
-      stagedCreditByCustomer[customer]=r2((stagedCreditByCustomer[customer]||0)+amount);return true;
+      const customer=canon(x.person||x.customer||''),paid=Number(x.paid||0);
+      if(!customer||amount<=0||!Number.isFinite(paid)||paid<0||paid>amount+0.001)return false;
+      stagedCreditByCustomer[customer]=r2((stagedCreditByCustomer[customer]||0)+amount-paid);return true;
     }
     if(x.kind==='coconutPayment'){
       const customer=canon(x.person||x.customer||'');if(!customer||amount<=0)return false;
@@ -4726,9 +4727,13 @@ function confirmBulkText(){
       if(paid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:`Palm oil sale: ${x.customer}`,category:'Business income',amount:paid,account:x.account,notes:x.notes||'Imported sale payment'});
       n++;
     }else if(x.kind==='coconutCredit'){
-      const customer=x.person||x.customer;
-      const dupe=db.business.coconut.sales.some(s=>canon(s.customer)===canon(customer)&&s.date===x.date&&r2(s.total)===r2(x.amount)&&s.notes===x.notes);
-      if(!dupe){addCoconutCredit(customer,x.amount,x.date,x.quantity||0,x.notes);n++;}
+      const customer=x.person||x.customer,total=r2(x.amount),paid=r2(x.paid||0);
+      const dupe=db.business.coconut.sales.some(s=>canon(s.customer)===canon(customer)&&s.date===x.date&&r2(s.total)===total&&s.notes===x.notes);
+      if(!dupe){
+        db.business.coconut.sales.push({id:id(),date:x.date,customer:canon(customer),quantity:Number(x.quantity||0),total,product:'Coconuts',paid,balance:r2(Math.max(0,total-paid)),paymentStatus:x.paymentStatus||(paid>=total?'Paid':paid>0?'Partially Paid':'Unspecified'),paymentHistory:paid>0?[{id:id(),date:x.date,amount:paid,method:x.paymentMethod||'Imported partial payment',legacy:true,sourceTxId:x.txId||''}]:[],notes:x.notes||''});
+        if(paid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut credit sale payment: '+canon(customer),category:'Business income',amount:paid,account:x.account,txId:x.txId||'',notes:x.notes||'Partial payment received with credit sale'});
+        n++;
+      }
     }else if(x.kind==='coconutPayment'){
       const customer=x.person||x.customer;
       const applied=applyCustomerPayment(customer,x.amount,x.date,x.account||'',x.paymentMethod||'Imported payment',x.txId||'');
