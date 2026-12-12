@@ -229,6 +229,18 @@ assert.ok(html.includes("window.PocketFinanceImportDate?.parse(x.date)"),'AI-pro
 const sw=fs.readFileSync(path.join(__dirname,'./sw.js'),'utf8');
 assert.ok(sw.includes("'./import-date.js'"),'strict date parser must be available offline');
 
+const fingerprintStart=html.indexOf('function importRecordFingerprint(x){');
+const fingerprintEnd=html.indexOf('function hasImportedRecordFingerprint',fingerprintStart);
+assert.ok(fingerprintStart>=0&&fingerprintEnd>fingerprintStart,'imports must create stable fingerprints for rows without provider IDs');
+const fingerprintFn=new Function('importRecordSignature',html.slice(fingerprintStart,fingerprintEnd)+';return importRecordFingerprint;')(
+  x=>[x.kind,x.date,x.type,x.amount,x.description].join('|')
+);
+const sameSourceRow={kind:'palmCost',date:'2026-12-01',amount:25,description:'Food',sourceEngine:'Notebook',sourceText:'Dec 1 food GH₵25'};
+assert.equal(fingerprintFn(sameSourceRow),fingerprintFn({...sameSourceRow}),'the same source row must retain its fingerprint across re-uploads');
+assert.notEqual(fingerprintFn(sameSourceRow),fingerprintFn({...sameSourceRow,sourceText:'Dec 1 transport GH₵25'}),'different source descriptions must not collapse merely because date and amount match');
+assert.notEqual(fingerprintFn(sameSourceRow),fingerprintFn({...sameSourceRow,account:'wallet-2'}),'wallet/account identity must be part of fallback fingerprints');
+assert.ok(html.includes('recordFingerprints:ready.filter(x=>!x.txId).map(importRecordFingerprint)'),'successful import history must persist fingerprints for rows without provider IDs');
+assert.ok(html.includes('hasImportedRecordFingerprint(x)'),'later imports must check persisted fingerprints before posting');
 assert.ok(html.includes("===key"),'transaction IDs must be compared exactly');
 assert.ok(html.includes("x.record?.txId"),'archived excluded transaction IDs must prevent duplicate re-imports');
 assert.ok(!html.includes("(t.notes||'').includes(txId)"),'substring transaction ID matching must not suppress valid rows');
