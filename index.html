@@ -4218,14 +4218,18 @@ function readBulkText(){
           const parsedParts=parts.map(part=>{const m=part.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:cedis|ghc)\b/i);return m?{part,amount:Number((m[1]||m[2]).replace(/,/g,''))}:null;}).filter(Boolean);
           if(parsedParts.length===parts.length){
             const paidMatch=line.match(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i);
+            const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
+            const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
             const saysPaid=/\bpaid\b/i.test(lower)&&! /\bunpaid\b/i.test(lower);
-            let paidRemaining=paidMatch?Number(paidMatch[1].replace(/,/g,'')):saysPaid?sum(parsedParts,p=>p.amount):0;
+            let paidRemaining=detectedPaid>0?detectedPaid:saysPaid?sum(parsedParts,p=>p.amount):0;
             const totalParts=sum(parsedParts,p=>p.amount),partialPaid=paidRemaining>0&&paidRemaining<totalParts-0.01;
             parsedParts.forEach((p,i)=>{const cat=/transport|freight|fuel/i.test(p.part)?'Transport':/food|water/i.test(p.part)?'Food & Water':/labou?r/i.test(p.part)?'Labor':'Processing';const paid=Math.min(p.amount,paidRemaining);paidRemaining=r2(Math.max(0,paidRemaining-paid));items.push({kind:'palmCost',date,description:p.part.replace(dateRx,'').trim(),amount:p.amount,paid,paymentStatus:/\bunpaid\b/i.test(lower)?'Unpaid':paid>=p.amount?'Paid':paid>0?'Partially Paid':'Unspecified',costCategory:cat,needsReview:partialPaid,notes:line,txId:txId?txId+'-COST-'+i:''});});return;
           }
         }
         const paidMatch=line.match(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i);
-        const paid=/paid in full|fully paid|settled in full/i.test(lower)?amount:(paidMatch?Number(paidMatch[1].replace(/,/g,'')):0);
+        const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
+        const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
+        const paid=/paid in full|fully paid|settled in full/i.test(lower)?amount:detectedPaid;
         items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus:/\bunpaid\b/i.test(lower)?'Unpaid':paid>=amount?'Paid':paid>0?'Partially Paid':'Unspecified',costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
         return;
       }
@@ -5819,7 +5823,7 @@ function exportCSV(){
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.0"></script>
 <script src="personal-dashboard.js?v=2.26.0"></script>
-<script src="statement-import-engine.js?v=2.26.0&rev=notebook-import-v3"></script>
+<script src="statement-import-engine.js?v=2.26.0&rev=notebook-import-v4"></script>
 <script src="business-intelligence.js?v=2.26.0"></script>
 <script src="global-navigation.js?v=2.26.1"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
