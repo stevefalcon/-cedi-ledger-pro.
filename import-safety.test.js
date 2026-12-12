@@ -28,7 +28,7 @@ assert.equal(resolve('palmSale','',accounts,'b',''),'','business ledger events m
 const dedupeStart=html.indexOf('function importRecordSignature(');
 const dedupeEnd=html.indexOf('function isDuplicatePersonalReceivable(',dedupeStart);
 assert.ok(dedupeStart>=0&&dedupeEnd>dedupeStart);
-const helpers=new Function(html.slice(dedupeStart,dedupeEnd)+';return {importRecordSignature,dedupeStagedRecords};')();
+const helpers=new Function(html.slice(dedupeStart,dedupeEnd)+';return {importRecordSignature,dedupeStagedRecords,canonicalInvestmentPlatform};')();
 const staged=helpers.dedupeStagedRecords([
   {kind:'transaction',date:'2026-11-01',type:'Income',amount:50,description:'Cash received'},
   {kind:'transaction',date:'2026-11-01',type:'Expense',amount:50,description:'Cash received'},
@@ -42,6 +42,25 @@ assert.match(staged[2].duplicateWarning,/no unique source ID/);
 const sameId=helpers.dedupeStagedRecords([{kind:'transaction',txId:'X1',date:'2026-11-01',type:'Income',amount:5},{kind:'transaction',txId:'X1',date:'2026-11-01',type:'Income',amount:5}]);
 assert.equal(sameId.length,2,'duplicate source IDs remain visible for review');
 assert.equal(sameId[1].needsReview,true);
+
+assert.equal(helpers.canonicalInvestmentPlatform('ICLF'),'IC Wealth Liquidity Fund');
+assert.equal(helpers.canonicalInvestmentPlatform('TradeLive Cash'),'IC TradeLive Cash');
+assert.equal(helpers.canonicalInvestmentPlatform('TradeLive Equities'),'IC TradeLive Equities');
+const investmentRows=helpers.dedupeStagedRecords([
+  {kind:'investmentPortfolioSnapshot',date:'2025-01-15',platform:'IC Wealth Liquidity Fund',marketValue:100,amount:0},
+  {kind:'investmentPortfolioSnapshot',date:'2025-01-15',platform:'IC TradeLive Cash',marketValue:17.5,amount:0},
+  {kind:'investmentPortfolioSnapshot',date:'2025-01-15',platform:'IC TradeLive Equities',marketValue:33.8,amount:0},
+  {kind:'investmentHolding',date:'2025-01-15',platform:'IC TradeLive Equities',symbol:'AAA',isin:'GH0000000001',quantity:10,averageCost:1.1,marketPrice:1.2,marketValue:12},
+  {kind:'investmentHolding',date:'2025-01-15',platform:'IC TradeLive Equities',symbol:'BBB',isin:'GH0000000002',quantity:10,averageCost:1.1,marketPrice:1.2,marketValue:12},
+  {kind:'investmentTrade',date:'2025-01-15',platform:'IC TradeLive Equities',symbol:'AAA',side:'Buy',quantity:2,unitPrice:1.2,fees:0.1},
+  {kind:'investmentTrade',date:'2025-01-15',platform:'IC TradeLive Equities',symbol:'BBB',side:'Sell',quantity:2,unitPrice:1.2,fees:0.1},
+  {kind:'palmProduction',date:'2025-01-15',batchName:'Morning batch',baskets:10,litres:30,edible:25,nonEdible:5},
+  {kind:'palmProduction',date:'2025-01-15',batchName:'Afternoon batch',baskets:10,litres:30,edible:25,nonEdible:5},
+  {kind:'palmStockMovement',date:'2025-01-15',direction:'out',counterparty:'Supplier A',quantity:5,unit:'gallons'},
+  {kind:'palmStockMovement',date:'2025-01-15',direction:'out',counterparty:'Supplier B',quantity:5,unit:'gallons'}
+]);
+assert.equal(investmentRows.length,11);
+assert.ok(investmentRows.every(x=>!x.duplicateWarning),'different portfolio classes, securities, trades, production batches and counterparties must not be falsely marked as duplicates');
 
 // Both active business ledgers accept expenses, and palm costs require a specific purpose.
 assert.match(html,/coconutCost:'Coconut farm operating cost'/);
