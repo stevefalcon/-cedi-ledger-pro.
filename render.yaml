@@ -2,6 +2,7 @@ services:
   - type: web
     name: cedi-ledger-pro
     runtime: node
+    nodeVersion: 22.21.1
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
