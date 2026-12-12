@@ -1464,7 +1464,7 @@ function parseQuickCoconutCashSale(raw,date){
   const moneyMatches=[...line.matchAll(/(?:GH₵|GHS|GH[ ]*₵?)[ ]*([\d,]+(?:\.\d{1,2})?)/gi)];
   const cediAmount=line.match(/([\d,]+(?:\.\d{1,2})?)\s*(?:cedis|ghc)\b/i);
   const labelledCashAmount=line.match(/(?:cash[ ]+sales?|cash[ ]+sale|direct[ ]+cash)[^\d]{0,24}([\d,]+(?:\.\d{1,2})?)/i);
-  const engine=window.PocketFinanceStatementEngine;
+  const engine=(typeof window!=='undefined'&&window.PocketFinanceStatementEngine)||globalThis.PocketFinanceStatementEngine;
   const amount=parsed?.total||(explicitTotal?Number(explicitTotal[1].replace(/,/g,'')):0)||(cashAmount?Number(cashAmount[1].replace(/,/g,'')):0)||(moneyMatches.length?Number(moneyMatches[moneyMatches.length-1][1].replace(/,/g,'')):0)||(cediAmount?Number(cediAmount[1].replace(/,/g,'')):0)||(labelledCashAmount?Number(labelledCashAmount[1].replace(/,/g,'')):0)||(engine?.parseCoconutCashAmount?engine.parseCoconutCashAmount(line):0);
   if(!(amount>0))return {error:'Include the total amount for the coconut cash sale. No amount was guessed.'};
   return {kind:'coconutCashSale',date,customer:parsed?.customer||'Cash sales',quantity:parsed?.quantity||0,amount:r2(amount),paid:r2(amount),paymentStatus:'Paid in full',notes:line};
