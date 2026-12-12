@@ -39,7 +39,7 @@ const coconutDependencyStart=html.indexOf('function parseQuickCoconutSale(');
 const coconutStart=html.indexOf('function parseQuickCoconutCashSale(',coconutDependencyStart);
 const coconutEnd=html.indexOf('function extractPersonalLoanPerson(',coconutStart);
 assert.ok(coconutDependencyStart>=0&&coconutStart>coconutDependencyStart&&coconutEnd>coconutStart);
-const parseCash=new Function(html.slice(coconutDependencyStart,coconutEnd)+';return parseQuickCoconutCashSale;')();
+const parseCash=new Function('r2',html.slice(coconutDependencyStart,coconutEnd)+';return parseQuickCoconutCashSale;')(value=>Math.round(Number(value||0)*100)/100);
 assert.equal(parseCash('December 7, 2026: 40 Cedis cash sales.','2026-12-07').amount,40);
 assert.equal(parseCash('Cash sales GH₵40','2026-12-07').amount,40);
 assert.ok(parseCash('Cash sales recorded; amount missing','2026-12-07').error);
