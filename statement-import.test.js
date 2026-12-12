@@ -98,7 +98,9 @@ assert.ok(importCode.includes('components.length>=2'),'multiple itemised persona
 assert.ok(importCode.includes("description:part.description,amount:part.amount"),'each split notebook item must retain its own description and exact amount');
 assert.ok(importCode.includes("txId?txId+'-ITEM-'+i:''"),'split items must receive distinct transaction references when the source has an ID');
 assert.ok(importCode.includes("kind:'palmCustomerPayment'"),'Palm Oil customer repayments must be staged as customer payments, not wallet expenses');
-assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm Oil customer payments must be validated and applied to outstanding sales');\nassert.ok(html.includes("'palmCustomerPayment'"),'AI import allowlist must accept palm-oil customer repayments');\nassert.ok(server.includes('Palm customer repayments are palmCustomerPayment'),'AI instructions must identify palm-oil repayments as receivable settlements');
+assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm Oil customer payments must be validated and applied to outstanding sales');
+assert.ok(html.includes("'palmCustomerPayment'"),'AI import allowlist must accept palm-oil customer repayments');
+assert.ok(server.includes('Palm customer repayments are palmCustomerPayment'),'AI instructions must identify palm-oil repayments as receivable settlements');
 assert.ok(html.includes("method:'Imported customer payment'"),'Palm Oil customer payment history must retain the repayment date and amount');
 assert.ok(importCode.includes("kind:'palmContainerReturn'"),'named customer empty-container returns must be staged as non-cash movements');
 assert.ok(html.includes("x.kind==='palmContainerReturn'"),'customer container returns must be validated and allocated to the named customer');
@@ -109,7 +111,10 @@ assert.ok(html.includes('containerReturnHistory'),'container returns must retain
 assert.ok(html.includes("supplier.advanceBalance=r2(Number(supplier.advanceBalance||0)+Number(x.amount||0))"),'imported supplier deposits must update the supplier available-advance balance');
 assert.ok(html.includes("type:'Applied to purchase',purchaseRef:purchaseId"),'advance used on an imported fruit purchase must be recorded as an application linked to that purchase');
 assert.ok(html.includes("supplier.advanceBalance=r2(availableAdvance-advanceUsed)"),'imported fruit purchases must reduce the supplier available-advance balance');
-assert.ok(html.includes('Supplier advance allocation exceeds the recorded available balance'),'advance applications exceeding the known balance must be flagged for reconciliation');\nassert.ok(html.includes('No purchase was saved and no supplier balance was changed'),'over-allocated supplier advances must reject the purchase without changing either ledger');\nassert.ok(html.includes('const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5}'),'dependent supplier advances, sales and customer receipts must be processed in safe order');\nassert.ok((html.match(/else if\\(x\\.kind===\\'palmCustomerPayment\\'\\)/g)||[]).length===1,'palm customer payment must have only one posting branch');
+assert.ok(html.includes('Supplier advance allocation exceeds the recorded available balance'),'advance applications exceeding the known balance must be flagged for reconciliation');
+assert.ok(html.includes('No purchase was saved and no supplier balance was changed'),'over-allocated supplier advances must reject the purchase without changing either ledger');
+assert.ok(html.includes('const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5}'),'dependent supplier advances, sales and customer receipts must be processed in safe order');
+assert.equal((html.match(/else if\(x\.kind==='palmCustomerPayment'\)/g)||[]).length,1,'palm customer payment must have only one posting branch');
 
 assert.ok(importCode.includes("category==='Unclassified — review'"));
 assert.ok(html.includes("!x.duplicateWarning&&!x.error"),'unclassified transactions may be saved, but duplicate or invalid review flags must still block posting');
@@ -145,7 +150,8 @@ assert.ok(html.includes('statementBalanceAfter:x.statementBalanceAfter'));
 assert.ok(html.includes("needsReview:recordKind==='transaction'"));
 assert.ok(html.includes("'Savings / investments','Loan received'"));
 assert.ok(html.includes("if(x.kind==='investmentHolding')"));
-assert.ok(html.includes("if(x.kind==='investmentPortfolioSnapshot')"));\nassert.ok(html.includes("marketValueProvided:x.marketValue!=null||x.value!=null||x.amount!=null"),'AI snapshots must explicitly record when market value is supplied');
+assert.ok(html.includes("if(x.kind==='investmentPortfolioSnapshot')"));
+assert.ok(html.includes("marketValueProvided:x.marketValue!=null||x.value!=null||x.amount!=null"),'AI snapshots must explicitly record when market value is supplied');
 assert.ok(html.includes("portfolio.snapshotDate=x.date"));
 assert.ok(html.includes("if(portfolio.snapshotDate!==x.date)"));
 assert.ok(html.includes('if(portfolio.holdingsAsOf!==x.date)portfolio.holdings=[]'));
