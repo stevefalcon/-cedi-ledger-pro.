@@ -3975,7 +3975,8 @@ function isDuplicateBusinessRecord(x){
   if(checks.some(([kind,list])=>kind===x.kind&&(list||[]).some(r=>importRecordSignature({...r,kind,amount:r.amount??r.total})===importRecordSignature(x))))return true;
   if(x.kind==='coconutPayment'){
     const customer=canon(x.person||x.customer);
-    return (db.business?.coconut?.sales||[]).some(s=>canon(s.customer)===customer&&(s.paymentHistory||[]).some(p=>(x.txId&&p.sourceTxId===x.txId)||(!x.txId&&p.date===x.date&&r2(p.amount)===r2(x.amount))));
+    const key=String(x.txId||'').trim().toLowerCase();
+    return (db.business?.coconut?.sales||[]).some(s=>canon(s.customer)===customer&&(s.paymentHistory||[]).some(p=>(key&&String(p.sourceTxId||p.txId||'').trim().toLowerCase()===key)||(!key&&p.date===x.date&&r2(p.amount)===r2(x.amount))));
   }
   return false;
 }
