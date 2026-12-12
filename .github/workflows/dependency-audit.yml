@@ -1,6 +1,9 @@
 name: Dependency Security Audit
 permissions:
   contents: write
+concurrency:
+  group: cedi-ledger-dependency-lock-main
+  cancel-in-progress: false
 on:
   workflow_dispatch:
   push:
@@ -58,13 +61,28 @@ jobs:
           NODE
       - name: Commit audited dependency lockfile
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
+          set -e
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            npm install --package-lock-only --ignore-scripts
+            npm ci --ignore-scripts
+            npm audit --audit-level=low
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            if git diff --cached --quiet; then
+              echo "Audited lockfile already matches package.json."
+              exit 0
+            fi
             git commit -m "build: lock audited dependencies"
-            git push
-          fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Concurrent main-branch update detected; refreshing and retrying."
+          done
+          echo "Could not publish the audited lockfile after three attempts."
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: cedi-ledger-pro-npm-audit
