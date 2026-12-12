@@ -242,6 +242,9 @@ assert.notEqual(fingerprintFn(sameSourceRow),fingerprintFn({...sameSourceRow,acc
 assert.ok(html.includes('recordFingerprints:acceptedImportFingerprints'),'successful import history must persist fingerprints only for rows actually accepted and posted');
 assert.ok(html.includes('acceptedImportFingerprints.push(importRecordFingerprint(x))'),'accepted non-wallet ledger rows must receive a fingerprint after successful posting');
 assert.ok(html.includes('if(n>acceptedBefore){acceptedImportFingerprints.push(importRecordFingerprint(x));if(x.txId)txIds.push(x.txId);}'),'rejected or partially allocated non-wallet rows must not be marked as imported');
+assert.ok(html.includes('const totalOutstanding=r2(sales.reduce('),'palm customer payments must be checked against the complete outstanding balance before changing sales');
+assert.ok(html.includes('if(remaining>totalOutstanding+0.001){'),'an overlarge palm customer payment must be rejected before partial allocation');
+assert.ok(html.includes('No sales were changed; reconcile the customer balance before importing this payment.'),'rejected palm customer payments must explain that no sale balances were changed');
 assert.ok(html.includes('hasImportedRecordFingerprint(x)'),'later imports must check persisted fingerprints before posting');
 assert.ok(html.includes("===key"),'transaction IDs must be compared exactly');
 assert.ok(html.includes("x.record?.txId"),'archived excluded transaction IDs must prevent duplicate re-imports');
