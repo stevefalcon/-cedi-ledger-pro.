@@ -343,3 +343,13 @@ assert.equal(legacyDuplicate({kind:'coconutPayment',customer:'Maa Zalia',date:'2
 legacyDb.business.palm.supplierAdvances.push({date:'2026-11-05',supplier:'Sofo Kwansah',amount:500,type:'Advance deposited'});
 assert.equal(legacyDuplicate({kind:'palmSupplierAdvance',date:'2026-11-05',supplier:'Sofo Kwansah',amount:500,type:'Advance deposited'}),true,'supplier advance must not be credited twice');
 console.log('Coconut repayment and supplier advance re-import tests passed.');
+
+const txGuardStart=html.indexOf('function isDuplicateTxId(');
+const txGuardEnd=html.indexOf('function extractMomoFid(',txGuardStart);
+assert.ok(txGuardStart>=0&&txGuardEnd>txGuardStart,'source transaction ID guard must exist');
+const makeTxIdChecker=database=>new Function('db',html.slice(txGuardStart,txGuardEnd)+'; return isDuplicateTxId;')(database);
+const crossSourceDb={importHistory:[],transactions:[],excludedRecords:[],investmentTxs:[{sourceTxId:'ICW-100'}],investmentTrades:[{txId:'TRADE-200'}],business:{palm:{supplierAdvances:[{sourceTxId:'ADV-300'}],sales:[{paymentHistory:[{sourceTxId:'PAY-400'}]}]},coconut:{sales:[{paymentHistory:[{sourceTxId:'COCO-500'}]}]}}};
+const crossSourceDuplicate=makeTxIdChecker(crossSourceDb);
+for(const ref of ['icw-100','TRADE-200','adv-300','pay-400','COCO-500'])assert.equal(crossSourceDuplicate(ref),true,'source ID must be found across persisted ledger: '+ref);
+assert.equal(crossSourceDuplicate('NEW-600'),false,'a new source ID must remain importable');
+console.log('Cross-ledger source transaction ID duplicate tests passed.');
