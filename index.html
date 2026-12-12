@@ -4878,7 +4878,7 @@ function settings(v){
 
     <section class="card">
       <div class="cardtitle"><h3>Security & display</h3></div>
-      <p class="muted small">App PIN controls the interface. Active database encryption protects stored ledger records using a separate passphrase.</p>
+      <p class="muted small">${vaultEncryptionEnabled?'The active ledger is encrypted in browser storage and its IndexedDB recovery copy.':'The active ledger is currently stored without application-level encryption. Your sign-in password and App PIN do not encrypt saved financial records.'} Enable active database encryption to protect data at rest with a separate passphrase of at least 12 characters. Keep that passphrase and the downloaded encrypted recovery file separately.</p>
       <button class="btn primary" onclick="enableActiveDatabaseEncryption()" ${vaultEncryptionEnabled?'disabled':''}>${vaultEncryptionEnabled?'Active database encryption: On':'🔐 Encrypt active financial database'}</button>
       <button class="btn" onclick="openLockSetup()">App lock: ${localStorage.getItem(LOCK_KEY)?'On':'Off'}</button>
       <button class="btn" onclick="openStaff()">Staff accounts (${staffList().length})</button>
