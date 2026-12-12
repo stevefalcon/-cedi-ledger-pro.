@@ -128,8 +128,27 @@
   function normalizeICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
     if(!/IC Securities|IC Asset Managers/i.test(raw)||!/ICLF Transactions/i.test(raw))return {matched:false,text:raw};
-    const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     const clean=x=>String(x||'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ').trim();
+    const sourceLines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const lines=[];
+    for(let i=0;i<sourceLines.length;i++){
+      let line=clean(sourceLines[i]);
+      if(/^\d+\s+\d{2}\/\d{2}\/20\d{2}\s+/.test(line)){
+        const next=clean(sourceLines[i+1]||''),after=clean(sourceLines[i+2]||'');
+        const pair=next.match(/^([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/);
+        const feeAfter=after.match(/^([\d,]+\.\d{2})$/);
+        const trailingPair=line.match(/^(.*?total\s+charges\s+of\s*)([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/i);
+        const feeNext=next.match(/^([\d,]+\.\d{2})$/);
+        if(/total\s+charges\s+of\s*$/i.test(line)&&pair&&feeAfter){
+          line=line+' '+feeAfter[1]+' '+pair[1]+' '+pair[2];i+=2;
+        }else if(trailingPair&&feeNext){
+          line=trailingPair[1]+feeNext[1]+' '+trailingPair[2]+' '+trailingPair[3];i++;
+        }else if(!/\d{2}\/\d{2}\/20\d{2}\s+.+\s+[\d,]+\.\d{2}\s+[\d,]+\.\d{2}$/.test(line)&&pair){
+          line=line+' '+pair[1]+' '+pair[2];i++;
+        }
+      }
+      lines.push(line);
+    }
     const month={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
     let reportDate='';
     const report=raw.match(/Report Date:\s*\|?\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3})[A-Za-z]*\s+(20\d{2})/i);
