@@ -3912,7 +3912,7 @@ function importRecordSignature(x){
   const fields=[
     x.kind,x.date||x.tradeDate,norm(x.type||x.direction||x.invKind),party,
     Number(x.amount??x.total??0).toFixed(2),Number(x.quantity||0).toFixed(4),
-    Number(x.unitPrice??x.unit_price??0).toFixed(4),norm(x.product),
+    Number(x.unitPrice??x.unit_price??0).toFixed(4),x.kind==='palmSale'?norm(x.product):'',
     Number(x.advanceUsed||0).toFixed(2),Number(x.delivered??x.containersDelivered??0),
     Number(x.returned??x.containersReturned??0),norm(x.costCategory||x.category),
     platform,norm(x.symbol),norm(x.isin),norm(x.side),norm(x.invKind),
@@ -3921,8 +3921,7 @@ function importRecordSignature(x){
     norm(x.reference||x.contractNote||x.sourceRef),norm(x.plot),norm(x.batchName),
     Number(x.baskets||0).toFixed(3),Number(x.litres||0).toFixed(3),
     Number(x.edible||0).toFixed(3),Number(x.nonEdible||0).toFixed(3),
-    norm(x.unit),norm(x.paymentMethod),Number(x.paid||0).toFixed(2),
-    Number(x.balance||0).toFixed(2),norm(x.due||x.dueDate)
+    norm(x.unit),norm(x.paymentMethod),norm(x.due||x.dueDate)
   ];
   const includeNotes=!['palmPurchase','palmStockMovement','palmSale','palmSupplierAdvance','coconutCredit','coconutCashSale','coconutHarvest','coconutCost','palmCost','palmProduction'].includes(x.kind);
   if(includeNotes)fields.push(norm(x.description||x.notes));
