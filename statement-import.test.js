@@ -145,6 +145,7 @@ assert.ok(html.includes('if(!hasImportedICLFHistory)ICLF_TXS.forEach'));
 assert.ok(html.includes('Load legacy sample history (Sep–Oct 2026)'));
 assert.ok(importCode.includes("kind:'palmProduction'"));
 assert.ok(importCode.includes("investmentSection==='IC TradeLive Equities'&&equityTicker"));
+assert.match(importCode,/MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH/,'IC Wealth statement tickers ETI, ADB and IIL must be supported');
 assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
 assert.ok(importCode.includes("kind:'palmCost'"));
 assert.ok(importCode.includes('purchaseTotal=explicitPurchaseTotal'));
