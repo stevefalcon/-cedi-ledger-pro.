@@ -100,6 +100,12 @@ assert.ok(importCode.includes("txId?txId+'-ITEM-'+i:''"),'split items must recei
 assert.ok(importCode.includes("kind:'palmCustomerPayment'"),'Palm Oil customer repayments must be staged as customer payments, not wallet expenses');
 assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm Oil customer payments must be validated and applied to outstanding sales');
 assert.ok(html.includes("method:'Imported customer payment'"),'Palm Oil customer payment history must retain the repayment date and amount');
+assert.ok(importCode.includes("kind:'palmContainerReturn'"),'named customer empty-container returns must be staged as non-cash movements');
+assert.ok(html.includes("x.kind==='palmContainerReturn'"),'customer container returns must be validated and allocated to the named customer');
+assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm customer receipts must be posted through the customer-receipt allocator');
+assert.ok(html.includes("applyBusinessCustomerReceipt('palm'"),'Palm customer payments must reduce oldest outstanding invoices and retain payment history');
+assert.ok(html.includes('containerReturnHistory'),'container returns must retain their date and source note for audit');
+
 assert.ok(html.includes("supplier.advanceBalance=r2(Number(supplier.advanceBalance||0)+Number(x.amount||0))"),'imported supplier deposits must update the supplier available-advance balance');
 assert.ok(html.includes("type:'Applied to purchase',purchaseRef:purchaseId"),'advance used on an imported fruit purchase must be recorded as an application linked to that purchase');
 assert.ok(html.includes("supplier.advanceBalance=r2(availableAdvance-advanceUsed)"),'imported fruit purchases must reduce the supplier available-advance balance');
