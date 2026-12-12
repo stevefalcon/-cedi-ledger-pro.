@@ -1,4 +1,4 @@
-POCKET FINANCE v2.22.16 — GEMINI-ONLY AI BACKEND
+CEDI LEDGER PRO v2.26.1 — GEMINI-ONLY AI BACKEND
 =================================================
 
 This release uses the Google Gemini Interactions API with Gemini 3.5 Flash-Lite. OpenAI and Claude are not called and there is no paid-provider fallback. The default model is gemini-3.5-flash-lite, selected to prioritise the Gemini API free tier where this model and free quota are available to the Google AI Studio project. Google can change eligibility, model availability and quotas; check https://ai.google.dev/gemini-api/docs/pricing before use.
@@ -18,7 +18,7 @@ SETUP
 2. Add GEMINI_API_KEY using your host's environment-variable/secret settings. Do not put it in index.html, GitHub, or chat.
 3. Set GEMINI_MODEL to gemini-3.5-flash-lite (default). The backend calls the Gemini Interactions API and disables server-side interaction storage for submitted prompts.
 4. Generate AI_GATE_TOKEN with at least 32 random characters and add it as a server secret. Never use your Gemini API key as this token.
-5. Start with npm start. In Cedi Ledger Pro > Settings > Gemini AI Assistant, leave backend URL blank when app and API share the same domain. Enter AI_GATE_TOKEN, review the data-sharing notice, enable consent and Test connection.
+5. Install the locked dependencies with npm ci, then start with npm start. In Cedi Ledger Pro > Settings > Gemini AI Assistant, leave backend URL blank when app and API share the same domain. Enter AI_GATE_TOKEN, review the data-sharing notice, enable consent and Test connection.
 6. Do not configure OpenAI or Claude variables. This release ignores them.
 
 FREE-TIER BEHAVIOUR
@@ -39,7 +39,7 @@ LIMITATIONS
 - This archive contains backend source but is not deployed. A Node.js hosting service and a Gemini API key are still required for AI calls.
 - Free-tier eligibility and quotas depend on Google's current terms, region, account and model. No promise of unlimited free use.
 - The ledger remains local-first; only data explicitly sent for an AI task leaves the device.
-- Full browser, Android phone, live API and hosting tests have not been performed in this package build.
+- Automated regression tests and the Android APK build run in GitHub Actions. A physical-device acceptance test and live Gemini/production-host test still require the deployed service, its secrets and a real device.
 
 
 v2.19.0: AI extraction retains structured business fields; supplier advances, palm operating costs and production, coconut cash sales and personal receivables have dedicated import paths. Identical staged records are deduplicated. Month-only dates are not guessed; set an exact date before saving. Review all staged entries.
