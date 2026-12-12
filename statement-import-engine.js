@@ -39,33 +39,16 @@
   }
   function parseCoconutCashAmount(source){
     const line=String(source||'');
-    const currency=[...line.matchAll(/(?:GH₵|GHS|GH\s*₵?|\bGHC\b)\s*([\d,]+(?:\.\d{1,2})?)/gi)];
+    const currency=[...line.matchAll(/(?:GH₵|GHS|GH\\s*₵?|\\bGHC\\b)\\s*([\\d,]+(?:\\.\\d{1,2})?)/gi)];
     if(currency.length)return round(Number(currency[currency.length-1][1].replace(/,/g,'')));
-    const labelled=line.match(/(?:cash\s+sales?|cash\s+sale|direct\s+cash|cash\s+received)[^\d]{0,30}([\d,]+(?:\.\d{1,2})?)/i);
+    const dateFree=line
+      .replace(/\\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+\\d{1,2}(?:,?\\s+20\\d{2})?\\b/gi,' ')
+      .replace(/\\b\\d{1,2}\\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\b/gi,' ')
+      .replace(/\\b\\d{1,2}[\\/-]\\d{1,2}(?:[\\/-]\\d{2,4})?\\b/g,' ');
+    const labelled=dateFree.match(/(?:cash\\s+sales?|cash\\s+sale|direct\\s+cash|cash\\s+received)[^\\d]{0,30}([\\d,]+(?:\\.\\d{1,2})?)/i);
     if(labelled)return round(Number(labelled[1].replace(/,/g,'')));
-    return extractBareNotebookAmount(line);
+    return extractBareNotebookAmount(dateFree);
   }
-  function investmentDirection(kind){return kind==='Deposit'?'Expense':kind==='Withdrawal'?'Income':null;}
-  function matchesWallet(inv,wallet,portfolios){
-    const expected=investmentDirection(inv.kind);
-    if(!expected||wallet.type!==expected||wallet.investmentTransactionId||inv.walletTransactionId)return false;
-    if(round(wallet.amount)!==round(inv.amount)||String(wallet.date||'')!==String(inv.date||''))return false;
-    const context=[wallet.description,wallet.notes,wallet.sourceCounterparty].join(' ').toLowerCase();
-    return /ic wealth|ic liquidity|liquidity fund|tradelive/i.test(context);
-  }
-  function findMatchingWalletMovement(inv,walletRows,portfolios){return findUnique(walletRows,w=>matchesWallet(inv,w,portfolios));}
-  function findMatchingInvestmentMovement(wallet,investmentRows,portfolios){
-    const expected=wallet.type==='Expense'?'Deposit':wallet.type==='Income'?'Withdrawal':null;
-    if(!expected||wallet.investmentTransactionId)return null;
-    const context=[wallet.description,wallet.notes,wallet.sourceCounterparty].join(' ').toLowerCase();
-    if(!/ic wealth|ic liquidity|liquidity fund|tradelive/i.test(context))return null;
-    return findUnique(investmentRows,inv=>{
-      if(inv.kind!==expected||inv.walletTransactionId||round(inv.amount)!==round(wallet.amount)||String(inv.date||'')!==String(wallet.date||''))return false;
-      const p=(portfolios||[]).find(x=>x.id===inv.portfolioId);
-      return /ic wealth|ic liquidity|liquidity fund|tradelive/i.test([p&&p.name,p&&p.provider].join(' '));
-    });
-  }
-
   // Rebuild PDF text as rows using the text item's actual page coordinates.
   // Joining every PDF.js item with a space destroys table boundaries and merges
   // holdings/transactions into unrelated text. Keep columns and row boundaries.
