@@ -4058,7 +4058,8 @@ function readBulkText(){
       // A narrative recap often names a section ("🥥 Coconut Sales & Credit Ledger") once
       // and then never repeats that word on each line below it — remember it instead of
       // requiring every single line to re-state "coconut"/"palm".
-      if(/\bcoconut/i.test(line)){section='coconut';investmentSection='';currentPerson='';}
+      if(/\bpersonal\s+(?:income|expenses?|finance|ledger)|\bpersonal\s+transactions\b/i.test(line)){section='personal';investmentSection='';currentPerson='';}
+      else if(/\bcoconut/i.test(line)){section='coconut';investmentSection='';currentPerson='';}
       else if(/\bpalm\b/i.test(line)&&/business|ledger|\boil\b|fruit/i.test(line)){section='palm';investmentSection='';currentPerson='';}
       if(/ic wealth|ic securities/i.test(line))investmentSection='IC Wealth';
       if(/ic liquidity|\biclf\b|liquidity fund/i.test(line))investmentSection='IC Wealth Liquidity Fund';
@@ -4110,8 +4111,9 @@ function readBulkText(){
       }
       if(!(amount>0)){
         const moneyContext=!!section||/\b(?:income|earned|worked|received|sent|paid|payment|sale|sales|sold|cash|credit|owe|owing|debt|purchase|purchased|bought|cost|expense|spent|transport|milling|processing|labou?r|food|water|fuel|freight|graduation|medical|medicine|yam|coconut|palm|fruit)\b/i.test(lower);
+        const dateCount=(line.match(new RegExp(dateRx.source,'gi'))||[]).length;
         const engine=window.PocketFinanceStatementEngine;
-        if(moneyContext&&engine?.extractBareNotebookAmount)amount=engine.extractBareNotebookAmount(line,{datePattern:dateRx});
+        if(moneyContext&&dateCount<=1&&engine?.extractBareNotebookAmount)amount=engine.extractBareNotebookAmount(line,{datePattern:dateRx});
       }
       let isTransFlow=/transflow/i.test(lower);
 
@@ -4170,7 +4172,8 @@ function readBulkText(){
       // or every detail line gets double-counted by its own later summary.
       const isRollup=/total balances|owes a total|grand total|current ledger totals|total raw materi|total production|total sales revenue|stock on hand|empty containers owed/i.test(lower)
         ||(/\btotal\b/i.test(lower)&&/\([^)]*\b(?:last month|yesterday|recent|today|ago|minus)\b[^)]*\)/i.test(line))
-        ||/\b(?:total credit|total owed|total outstanding|current balance|balance now|currently owes|now owes)\b/i.test(lower);
+        ||/\b(?:total credit|total owed|total outstanding|current balance|balance now|currently owes|now owes)\b/i.test(lower)
+        ||(/\bbalance\b/i.test(lower)&&! /\b(?:paid|payment|owe|credit|debt|sold|sale|bought|purchase)\b/i.test(lower));
       if(isRollup)return;
 
       // A customer PAYING something toward their debt reduces what they owe (and is real
