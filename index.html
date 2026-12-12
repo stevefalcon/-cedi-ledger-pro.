@@ -3930,7 +3930,7 @@ function dedupeStagedRecords(records){
   const seenIds=new Set(),seenRows=new Set();
   return records.map(x=>{
     if(x.txId){const k='tx:'+String(x.txId).trim().toLowerCase();if(seenIds.has(k))return {...x,needsReview:true,duplicateWarning:'Repeated source transaction ID; verify against the original statement.'};seenIds.add(k);}
-    const signature=importRecordFingerprint(x);
+    const signature=importRecordSignature(x);
     if(seenRows.has(signature))return {...x,needsReview:true,duplicateWarning:'This row matches another staged row but has no unique source ID. Confirm whether it is a legitimate repeated transaction or a duplicate.'};
     seenRows.add(signature);return x;
   });
@@ -3942,7 +3942,8 @@ function isDuplicatePersonalReceivable(x){
 }
 function isDuplicateBusinessRecord(x){
   if(x.txId&&isDuplicateTxId(x.txId))return true;
-  if(hasImportedRecordFingerprint(x))return true;
+  const persistedFingerprint=importRecordFingerprint(x);
+  if((db.importHistory||[]).some(h=>(h.recordFingerprints||[]).includes(persistedFingerprint)))return true;
   if(x.kind==='investmentTrade'){
     const platform=String(x.platform||'').trim().toLowerCase();
     return (db.investmentTrades||[]).some(t=>{
