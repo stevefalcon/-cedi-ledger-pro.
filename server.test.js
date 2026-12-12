@@ -18,6 +18,9 @@ const {createServer}=require('./server');
   fs.mkdirSync(path.join(publicDir,'node_modules/pdfjs-dist/build'),{recursive:true});
   fs.writeFileSync(path.join(publicDir,'node_modules/pdfjs-dist/build/pdf.mjs'),'export const version="6.5.438";');
   fs.writeFileSync(path.join(publicDir,'node_modules/pdfjs-dist/build/pdf.worker.mjs'),'');
+  const outsideSecret=path.join(os.tmpdir(),'cedi-ledger-external-secret-'+process.pid);
+  fs.writeFileSync(outsideSecret,'must-not-be-served');
+  fs.symlinkSync(outsideSecret,path.join(publicDir,'icon.svg'));
   const server=createServer({fetchImpl:fakeFetch,publicDir});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const base='http://127.0.0.1:'+server.address().port;
@@ -28,6 +31,7 @@ const {createServer}=require('./server');
     let xlsxAsset=await fetch(base+'/node_modules/xlsx/dist/xlsx.full.min.js');assert.equal(xlsxAsset.status,200);assert.match(await xlsxAsset.text(),/0.20.3/);
     let pdfAsset=await fetch(base+'/node_modules/pdfjs-dist/build/pdf.mjs');assert.equal(pdfAsset.status,200);assert.match(pdfAsset.headers.get('content-type'),/javascript/);
     let pdfWorker=await fetch(base+'/node_modules/pdfjs-dist/build/pdf.worker.mjs');assert.equal(pdfWorker.status,200);
+    let symlinkEscape=await fetch(base+'/icon.svg');assert.equal(symlinkEscape.status,404,'public symlinks must not expose files outside the public root');
     for(const privatePath of ['/.env','/server.js','/package.json','/server.test.js','/%2eenv','/%2e%2e/server.js']){const hidden=await fetch(base+privatePath);assert.equal(hidden.status,404,'private path must not be served: '+privatePath);}
     let j,r=await post({task:'ping'});j=await r.json();assert.equal(r.status,200);assert.equal(j.configured,true);assert.equal(j.provider,'Gemini');assert.equal(j.model,'gemini-3.5-flash-lite');
     assert.equal(r.headers.get('x-content-type-options'),'nosniff');
@@ -49,5 +53,5 @@ const {createServer}=require('./server');
     r=await post({task:'receipt',payload:{mimeType:'image/svg+xml',imageBase64:'AAAA'}});assert.equal(r.status,400);
     r=await post({task:'receipt',payload:{mimeType:'image/jpeg',imageBase64:'AAAA'}});j=await r.json();assert.equal(r.status,200);assert.ok(lastBody.input.some(x=>x.type==='image'&&x.mime_type==='image/jpeg'&&x.data==='AAAA'));
     console.log('Pocket Finance Gemini backend tests passed: auth, CORS, AI request, private-file denial, static allowlist, traversal and receipt validation.');
-  } finally {server.close();fs.rmSync(publicDir,{recursive:true,force:true});}
+  } finally {server.close();fs.rmSync(publicDir,{recursive:true,force:true});fs.rmSync(outsideSecret,{force:true});}
 })().catch(e=>{console.error(e);process.exit(1);});
