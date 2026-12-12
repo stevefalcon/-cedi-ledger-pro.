@@ -82,4 +82,10 @@ assert.match(ic.text,/IC Wealth portfolio value GH₵1794\.33/);
 assert.match(ic.text,/MTNGH qty 138 average cost GH₵6\.62 market price GH₵6\.51 market value GH₵651/);
 assert.equal(engine.normalizeICWealthStatementText('ordinary bank statement').matched,false);
 
+
+assert.equal(engine.extractBareNotebookAmount('Kobi graduation Nov 20 — 230',{datePattern:/Nov 20/i}),230);
+assert.equal(engine.extractBareNotebookAmount('yam 5 + Kobi 150 — 155'),155);
+assert.equal(engine.parseCoconutCashAmount('Cash sales Dec 7 — 40'),40);
+assert.equal(engine.parseCoconutCashAmount('Cash sales Nov 26 GH₵250'),250);
+
 console.log('statement-import-engine tests passed');
