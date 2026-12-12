@@ -3646,7 +3646,7 @@ function logReturnedContainers(saleId){
 let stagedTextRecords=[];
 let stagedExcludedRecords=[];
 let stagedImportSource=null;
-let stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,bluePenguinExcluded:0};
+let stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,bluePenguinExcluded:0,unmatchedLines:[]};
 function importFingerprint(value){let h=2166136261;for(let i=0;i<String(value||'').length;i++){h^=String(value||'').charCodeAt(i);h=Math.imul(h,16777619);}return 'fnv1a-'+(h>>>0).toString(16).padStart(8,'0');}
 
 function defaultImportAccountId(){
@@ -3858,6 +3858,7 @@ function renderStagedPreview(){
   const stagedTotal=r2(sum(stagedTextRecords,x=>Number(x.total??x.amount??0)));
   const validStageDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return false;const dt=new Date(String(d)+'T00:00:00');return !Number.isNaN(dt.getTime())&&dt.toISOString().slice(0,10)===String(d);};
   const missingDateCount=stagedTextRecords.filter(x=>!validStageDate(x.date)).length;
+  const unmatchedPreview=(stagedImportDiagnostics.unmatchedLines||[]).map(line=>'<div class="small">'+esc(line)+'</div>').join('');
   const needsReviewCount=stagedTextRecords.filter(x=>x.needsReview||x.category==='Unclassified — review').length;
   const typeCounts=stagedTextRecords.reduce((a,x)=>{const k=STAGED_KIND_LABELS[x.kind]||x.kind;a[k]=(a[k]||0)+1;return a;},{});
   const typeSummary=Object.entries(typeCounts).map(([k,v])=>esc(k)+': '+v).join(' · ');
@@ -4038,7 +4039,7 @@ function readBulkText(){
   }
 
   if(!matchedMomo&&!looksLikeMomoStatement){
-    let lines=raw.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    let lines=raw.replace(/([.;])\s+(?=(?:20\d{2}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}[-\s]+[A-Za-z]+[-\s]+20\d{2}|[A-Za-z]+\s+\d{1,2},?\s+20\d{2}))/g,'$1\n').split(/\n+/).map(x=>x.trim()).filter(Boolean);
     /* Absolute dates: ISO, DD/MM/YYYY, "DD Month YYYY" and "Month DD, YYYY" (the common
        narrative-recap style, e.g. "October 10, 2026") — the last of these was previously
        NOT matched at all, so every date in a day-by-day recap silently fell back to today. */
@@ -4078,7 +4079,7 @@ function readBulkText(){
         const dd=new Date(today);dd.setDate(dd.getDate()-o);
         curDate=dd.toISOString().slice(0,10);date=curDate;invalidDateContext=false;
       }else{
-        date=invalidDateContext?'':(curDate||ref);
+        date=invalidDateContext?'':(curDate||'');
       }
       let txIdMatch=line.match(txIdRx);
       let txId=txIdMatch?txIdMatch[1]:'';
@@ -4277,11 +4278,28 @@ function readBulkText(){
         // "sold/sale/revenue/repaid/settled" and "paid ... toward the debt/balance" are
         // real cash coming IN; "bought/purchased ... on credit" is NOT (nothing was paid
         // yet), so it must not count as income just because the word "credit" appears.
-        let isIncome=/received|paid to me|\bincome\b|\binflow\b|\bdividend\b|\bsold\b|\bsale\b|\brevenue\b|\brepaid\b|\bsettled\b|paid[^.]{0,20}(?:debt|balance|outstanding)/i.test(lower)
+        let isIncome=/\bearned\b|\bworked\s+on\b[^.]{0,80}\bfor\b|received|paid to me|\bincome\b|\binflow\b|\bdividend\b|\bsold\b|\bsale\b|\brevenue\b|\brepaid\b|\bsettled\b|paid[^.]{0,20}(?:debt|balance|outstanding)/i.test(lower)
           &&!/\bon credit\b|\bcredit\s+reached\b|\bbought\b.{0,15}credit/i.test(lower);
         items.push({kind:'transaction',date,description:line.replace(dateRx,'').trim()||'Imported entry',amount,type:isIncome?'Income':'Expense',category:isTransFlow?'Internal Transfer':guessCategoryOffline(line,isIncome),account:defaultAccId,accountName:defaultAccName,txId,isTransFlow,notes:line});
       }
     });
+  }
+
+  // Show financial source lines that did not produce a staged record.
+  // Diagnostics only: ambiguous lines are never converted into guessed transactions.
+  if(!matchedMomo){
+    const normaliseSource=v=>String(v||'').toLowerCase().replace(/\s+/g,' ').replace(/[^a-z0-9.]+/g,' ').trim();
+    const sourceLines=raw.split(/\n+/).map(v=>v.trim()).filter(Boolean);
+    const stagedSources=items.map(x=>normaliseSource(x.sourceText||x.notes||x.description||'')).filter(Boolean);
+    const cues=/GH₵|GHS|GH\s*₵?|cedis|\bghc\b|\b\d[\d,]*(?:\.\d{1,2})?\b|baskets?|coconuts?|gallons?|litres?|liters?|shares?|units?/i;
+    stagedImportDiagnostics.unmatchedLines=sourceLines.filter(line=>{
+      if(!cues.test(line))return false;
+      const key=normaliseSource(line);
+      return key.length>8&&!stagedSources.some(saved=>saved===key||saved.includes(key)||key.includes(saved));
+    }).slice(0,50);
+    if(stagedImportDiagnostics.unmatchedLines.length){
+      stagedImportDiagnostics.warnings.push(stagedImportDiagnostics.unmatchedLines.length+' source line(s) containing amounts or quantities were not matched. They are shown below and have not been saved.');
+    }
   }
 
   // Deduplicate within the current file as well as against previously imported records.
