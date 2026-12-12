@@ -4152,7 +4152,7 @@ function readBulkText(){
       }
       let qmatch=line.match(/(\d+(?:\.\d+)?)\s*(baskets?|coconuts?|gallons?)/i);
       let qty=qmatch?Number(qmatch[1]):0;
-      const namedPerson=(line.match(/(?:Maa|Maame|Sis|Mr\.?|Mrs\.?|Madam|Kansa|Sofo|Bra|Efo|Yaw|Uncle|Auntie)\s+[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?/)||[0])[0];
+      const namedPerson=(line.match(/(?:Maa|Maame|Sis|Mr\.?|Mrs\.?|Madam|Kansa|Sofo|Bra|Uncle|Auntie)\s+[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?|\b(?:Efo|Yaw)\b(?:\s+[A-Z][\w'-]+)?/)||[0])[0];
       // Customer/supplier headings in narrative summaries establish the name for their dated detail lines.
       if(namedPerson)currentPerson=namedPerson.trim();
       let person=namedPerson||currentPerson;
