@@ -50,8 +50,7 @@
     ];
     const matches=patterns.flatMap(rx=>[...text.matchAll(rx)]).filter(m=>!/\bunpaid\b/i.test(m[0]));
     if(!matches.length)return 0;
-    const unique=[...new Set(matches.map(m=>Number(m[1].replace(/,/g,''))))];
-    return round(unique.reduce((n,v)=>n+v,0));
+    return round(matches.reduce((n,m)=>n+Number(m[1].replace(/,/g,'')),0));
   }
   function parseCoconutCashAmount(source){
     const line=String(source||'');
