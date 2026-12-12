@@ -45,10 +45,13 @@
     const text=String(source||'');
     const patterns=[
       /\(\s*([\d,]+(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^)]{0,40}\bpaid\b/gi,
-      /(?:^|[;,])\s*([\d,]+(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^,;)]{0,35}\bpaid\b/gi,
-      /^\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([\d,]+(?:\.\d{1,2})?)[^,;)]{0,35}\bpaid\b/i
+      /(?:^|[;,])\s*([\d,]+(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^,;)]{0,35}\bpaid\b/gi
     ];
-    const matches=patterns.flatMap(rx=>[...text.matchAll(rx)]).filter(m=>!/\bunpaid\b/i.test(m[0]));
+    let matches=patterns.flatMap(rx=>[...text.matchAll(rx)]).filter(m=>!/\bunpaid\b/i.test(m[0]));
+    if(!matches.length&&!text.includes('(')){
+      const direct=text.match(/^\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([\d,]+(?:\.\d{1,2})?)[^,;)]{0,35}\bpaid\b/i);
+      if(direct)matches=[direct];
+    }
     if(!matches.length)return 0;
     return round(matches.reduce((n,m)=>n+Number(m[1].replace(/,/g,'')),0));
   }
