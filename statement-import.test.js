@@ -101,7 +101,7 @@ assert.ok(importCode.includes("kind:'palmCustomerPayment'"),'Palm Oil customer r
 assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm Oil customer payments must be validated and applied to outstanding sales');
 assert.ok(html.includes("'palmCustomerPayment'"),'AI import allowlist must accept palm-oil customer repayments');
 assert.ok(server.includes('Palm customer repayments are palmCustomerPayment'),'AI instructions must identify palm-oil repayments as receivable settlements');
-assert.ok(html.includes("method:'Imported customer payment'"),'Palm Oil customer payment history must retain the repayment date and amount');
+assert.ok(html.includes("paymentHistory.push({id:id(),date:paymentDate,amount:part,method:method||'Unspecified'"),'Palm Oil customer payment history must retain the repayment date and amount');
 assert.ok(importCode.includes("kind:'palmContainerReturn'"),'named customer empty-container returns must be staged as non-cash movements');
 assert.ok(html.includes("x.kind==='palmContainerReturn'"),'customer container returns must be validated and allocated to the named customer');
 assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm customer receipts must be posted through the customer-receipt allocator');
