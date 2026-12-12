@@ -44,47 +44,51 @@ assert.match(layout,/2026-11-01 \| Contribution \| 352\.95/);
 assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);
 
 const icFixture=[
-'IC Securities (Ghana) LTD','Report Date: 30th November 2026','ICLF Transactions',
-'1 02/11/2026 Contribution Monday 2 November, 2026(Tradelive) 352.95 0.00',
-'2 04/11/2026 Withdrawal Wednesday 4 November, 2026 0.00 355.00',
-'3 09/11/2026 Contribution Monday 9 November, 2026(Momo) 2,000.00 0.00',
-'4 13/11/2026 Withdrawal Friday 13 November, 2026 0.00 500.00',
-'5 16/11/2026 Withdrawal Monday 16 November, 2026 0.00 400.00',
-'6 16/11/2026 Withdrawal Monday 16 November, 2026 0.00 500.00',
-'7 16/11/2026 Withdrawal Monday 16 November, 2026 0.00 350.00',
-'8 18/11/2026 Contribution Wednesday 18 November, 2026(Momo) 500.00 0.00',
-'9 18/11/2026 Withdrawal Wednesday 18 November, 2026 0.00 250.00',
-'10 20/11/2026 Contribution Friday 20 November, 2026(Tradelive) 219.82 0.00',
-'11 23/11/2026 Contribution Monday 23 November, 2026(Momo) 70.00 0.00',
-'12 23/11/2026 Withdrawal Monday 23 November, 2026 0.00 250.00',
-'13 24/11/2026 Withdrawal Tuesday 24 November, 2026 0.00 72.87',
-'14 24/11/2026 Contribution Tuesday 24 November, 2026(Momo) 500.00 0.00',
-'15 24/11/2026 Withdrawal Tuesday 24 November, 2026 0.00 400.00',
-'16 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 200.00',
-'17 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 70.00',
-'18 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 200.00',
-'Total portfolio value GHS 1,794.33','IC Liquidity (IC Liquidity Fund) 5,744.54 5,649.51 5.86 2.2688 100.89','GHS Cash 0.71 0.71',
-'MTNGH (TradeLive Portfolio) GHEMTN051541 138 6.62 6.51 651.00','CAL (TradeLive Portfolio) GH0000000649 158 0.81 0.74 116.92',
-'GCB (TradeLive Portfolio) GH0000000094 3 39.42 39.78 79.56','ETI (TradeLive Portfolio) TG0000000132 65 2.16 1.22 79.30',
-'GOIL (TradeLive Portfolio) GH0000000722 20 7.74 5.60 112.00','ADB (TradeLive Portfolio) GHEADB043726 4 5.05 5.30 21.20',
-'SIC (TradeLive Portfolio) GH0000000730 39 5.33 4.13 161.07','IIL (TradeLive Portfolio) GH0000001258 143 0.65 0.53 75.79',
-'KASA (TradeLive Portfolio) GHEKCPI00011 203 1.31 1.62 328.86','EGH (TradeLive Portfolio) GH0000000680 1 33.67 34.00 34.00',
-'CLYD (TradeLive Portfolio) GH0000000573 4 3.47 3.57 14.28','ACCESS (TradeLive Portfolio) GHEABG043772 1 31.90 18.75 18.75'
+'IC Securities (Ghana) LTD','Report Date: 15th January 2025','Portfolio Summary',
+'Total portfolio value','GHS 151.30','As at 15 January 2025, across 3 asset classes',
+'Asset class Value (GHS) Allocation','ICLF 100.00 66.09%','Equities 33.80 22.34%','Cash 17.50 11.57%','Total 151.30 100.00%',
+'IC TradeLive Equities',
+'GCB (TradeLive Portfolio) GH0000000001 10 1.10 1.20 12.00',
+'GOIL (TradeLive Portfolio) GH0000000002 5 2.00 1.90 9.50',
+'MTNGH (TradeLive Portfolio) GH0000000003 3 4.00 4.10 12.30',
+'ICLF Transactions',
+'1 02/01/2025 Contribution 100.00 0.00',
+'2 03/01/2025 Withdrawal 0.00 25.00',
+'TradeLive Transactions',
+'1 02/01/2025 Transfer of Funds to ICLF 0.00 100.00',
+'2 03/01/2025 Funding for Purchase of shares 20.00 0.00',
+'3 04/01/2025 Funding for Purchase of shares 30.00 0.00',
+'4 05/01/2025 Funding for IC Liquidity Fund - MemoPost 0.00 25.00',
+'5 06/01/2025 Bought 2 GOIL at 1.20 for a consideration of 2.40 and total charges of 0.10 0.00 2.50',
+'6 07/01/2025 Bought 3 GCB at 2.00 for a consideration of 6.00 and total charges of 0.20 0.00 6.20',
+'7 08/01/2025 Sold 1 MTNGH at 3.00 for a consideration of 3.00 and total charges of 2.90 0.00',
+'0.10'
 ].join('\n');
 const ic=engine.normalizeICWealthStatementText(icFixture);
 assert.equal(ic.matched,true);
-assert.equal(engine.normalizeICWealthStatementText(icFixture.replace('Report Date: 30th','Report Date: | 30th')).diagnostics.reportDate,'2026-11-30');
-assert.equal(ic.diagnostics.holdings,12);
-assert.equal(ic.diagnostics.contributions,6);
-assert.equal(ic.diagnostics.withdrawals,12);
-assert.equal(ic.diagnostics.contributionTotal,3642.77);
-assert.equal(ic.diagnostics.withdrawalTotal,3547.87);
-assert.match(ic.text,/IC Wealth Liquidity Fund market value GH₵100\.89/);
-assert.match(ic.text,/IC TradeLive Cash cash balance GH₵0\.71/);
-assert.match(ic.text,/IC Wealth portfolio value GH₵1794\.33/);
-assert.match(ic.text,/MTNGH qty 138 average cost GH₵6\.62 market price GH₵6\.51 market value GH₵651/);
+assert.equal(engine.normalizeICWealthStatementText(icFixture.replace('Report Date: 15th','Report Date: | 15th')).diagnostics.reportDate,'2025-01-15');
+assert.equal(ic.diagnostics.holdings,3);
+assert.equal(ic.diagnostics.contributions,1);
+assert.equal(ic.diagnostics.withdrawals,1);
+assert.equal(ic.diagnostics.contributionTotal,100);
+assert.equal(ic.diagnostics.withdrawalTotal,25);
+assert.equal(ic.diagnostics.tradeLiveDeposits,2);
+assert.equal(ic.diagnostics.tradeLiveWithdrawals,2);
+assert.equal(ic.diagnostics.tradeLiveTrades,3);
+assert.equal(ic.diagnostics.tradeLiveDepositTotal,50);
+assert.equal(ic.diagnostics.tradeLiveWithdrawalTotal,125);
+assert.equal(ic.diagnostics.summaryClasses,3);
+assert.equal(ic.diagnostics.aggregateIgnored,true);
+assert.match(ic.text,/IC Wealth Liquidity Fund market value GH₵100/);
+assert.match(ic.text,/IC TradeLive Equities market value GH₵33\.8/);
+assert.match(ic.text,/IC TradeLive Cash market value GH₵17\.5/);
+assert.doesNotMatch(ic.text,/IC Wealth portfolio value/,'aggregate portfolio total must not become a fourth snapshot when asset-class values are present');
+assert.match(ic.text,/GCB ISIN GH0000000001 qty 10 average cost GH₵1\.1 market price GH₵1\.2 market value GH₵12/);
+assert.match(ic.text,/IC TradeLive Cash Withdrawal GH₵100/);
+assert.match(ic.text,/IC TradeLive Cash Deposit GH₵20/);
+assert.match(ic.text,/Bought 2 GOIL at 1\.2 for a consideration of 2\.4 and total charges of 0\.1; cash debited GH₵2\.5/);
+assert.match(ic.text,/Sold 1 MTNGH at 3 for a consideration of 3 and total charges of 0\.1; cash credited GH₵2\.9/);
 assert.equal(engine.normalizeICWealthStatementText('ordinary bank statement').matched,false);
-
 
 assert.equal(engine.extractBareNotebookAmount('Kobi graduation Nov 20 — 230',{datePattern:/Nov 20/i}),230);
 assert.equal(engine.extractBareNotebookAmount('yam 5 + Kobi 150 — 155'),155);
