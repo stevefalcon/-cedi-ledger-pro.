@@ -4783,11 +4783,12 @@ async function handleUniversalFile(e){
       const pdfjsLib=await import('./node_modules/pdfjs-dist/build/pdf.mjs');
       pdfjsLib.GlobalWorkerOptions.workerSrc='./node_modules/pdfjs-dist/build/pdf.worker.mjs';
       const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,enableScripting:false,useWasm:false}).promise,pages=[];
+      if(pdf.numPages>250)throw new Error('This PDF has more than 250 pages. Split it into smaller statements before importing.');
       for(let i=1;i<=pdf.numPages;i++){
         const pg=await pdf.getPage(i),content=await pg.getTextContent();
         let pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(content.items)||content.items.map(x=>x.str).join('\n');
         if(pageText.trim().length<30){
-          await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','__cediOCR');
+          await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
           const viewport=pg.getViewport({scale:1.8}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
           if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
           canvas.width=viewport.width;canvas.height=viewport.height;
