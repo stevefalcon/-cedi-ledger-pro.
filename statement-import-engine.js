@@ -49,6 +49,14 @@
     if(labelled)return round(Number(labelled[1].replace(/,/g,'')));
     return extractBareNotebookAmount(dateFree);
   }
+  function isCoconutRepayment(source, inCreditSection=false){
+    const text=String(source||'').toLowerCase();
+    // A generic "payment" or "paid" can describe a new purchase. Only treat it
+    // as money received against customer credit when the wording or section proves it.
+    if(/\b(?:payment pending|awaiting payment|not yet paid|unpaid|payment for|paid for|purchase payment|deposit for)\b/i.test(text))return false;
+    if(/\b(?:repaid|repayment|payment received|received payment|paid towards? (?:the )?(?:debt|balance|credit|outstanding|amount owed)|settled (?:the )?(?:debt|balance|account))\b/i.test(text)||/\bpaid\b[^.]{0,50}\b(?:debt|balance|outstanding|owing|owed)\b/i.test(text))return true;
+    return !!inCreditSection&&/\b(?:paid|payment)\b/i.test(text);
+  }
   function investmentDirection(kind){return kind==='Deposit'?'Expense':kind==='Withdrawal'?'Income':null;}
   function matchesWallet(inv,wallet,portfolios){
     const expected=investmentDirection(inv.kind);
@@ -143,6 +151,6 @@
     const matched=holdings>0||contributions+withdrawals>0;
     return {matched,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),reportDate}};
   }
-  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,normalizeICWealthStatementText,extractBareNotebookAmount,parseCoconutCashAmount};
+  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,normalizeICWealthStatementText,extractBareNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);
