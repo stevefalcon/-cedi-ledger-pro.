@@ -3913,11 +3913,24 @@ function importRecordSignature(x){
   if(['palmPurchase','palmStockMovement','palmSale','palmSupplierAdvance','coconutCredit','coconutCashSale','coconutHarvest','coconutCost','palmCost','palmProduction'].includes(x.kind))return common.join('|');
   return [...common,norm(x.description||x.notes)].join('|');
 }
+function importRecordFingerprint(x){
+  if(x.txId)return 'tx:'+String(x.txId).trim().toLowerCase();
+  const source=String(x.sourceEngine||x.src||'').trim().toLowerCase();
+  const account=String(x.account||x.accountId||'').trim().toLowerCase();
+  const raw=String(x.sourceText||x.statementRaw||'').trim().toLowerCase().replace(/\\s+/g,' ');
+  // Prefer the exact source row when present; the structured signature is the fallback.
+  return 'row:'+source+'|'+account+'|'+(raw||importRecordSignature(x));
+}
+function hasImportedRecordFingerprint(x){
+  const fingerprint=importRecordFingerprint(x);
+  if(!fingerprint||fingerprint==='row:|||')return false;
+  return (db.importHistory||[]).some(h=>(h.recordFingerprints||[]).includes(fingerprint));
+}
 function dedupeStagedRecords(records){
   const seenIds=new Set(),seenRows=new Set();
   return records.map(x=>{
     if(x.txId){const k='tx:'+String(x.txId).trim().toLowerCase();if(seenIds.has(k))return {...x,needsReview:true,duplicateWarning:'Repeated source transaction ID; verify against the original statement.'};seenIds.add(k);}
-    const signature=importRecordSignature(x);
+    const signature=importRecordFingerprint(x);
     if(seenRows.has(signature))return {...x,needsReview:true,duplicateWarning:'This row matches another staged row but has no unique source ID. Confirm whether it is a legitimate repeated transaction or a duplicate.'};
     seenRows.add(signature);return x;
   });
@@ -3929,6 +3942,7 @@ function isDuplicatePersonalReceivable(x){
 }
 function isDuplicateBusinessRecord(x){
   if(x.txId&&isDuplicateTxId(x.txId))return true;
+  if(hasImportedRecordFingerprint(x))return true;
   if(x.kind==='investmentTrade'){
     const platform=String(x.platform||'').trim().toLowerCase();
     return (db.investmentTrades||[]).some(t=>{
@@ -4715,7 +4729,7 @@ function confirmBulkText(){
   });
   db.importHistory=db.importHistory||[];
   const sourceMeta=stagedImportSource||{type:'pasted-text',fileName:'Pasted text',contentFingerprint:importFingerprint(val('bulkText')),extractedCharacters:String(val('bulkText')||'').length};
-  db.importHistory.unshift({id:id(),date:today,source:'Smart Import',count:n,excludedCount:excludedArchived,txIds,status:stagedImportDiagnostics.partialExtraction?'Partially imported':'Imported',recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceEngines:[...new Set(ready.map(x=>x.sourceEngine||(x.kind==='investment'||x.kind==='investmentTrade'||x.kind==='investmentHolding'||x.kind==='investmentPortfolioSnapshot'?'IC Wealth':x.src==='stmt'?'MTN MoMo':'Manual / AI import')))],sourceDocument:{...sourceMeta,importedAt:new Date().toISOString(),recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceFingerprint:sourceMeta.contentFingerprint||importFingerprint(val('bulkText'))}});
+  db.importHistory.unshift({id:id(),date:today,source:'Smart Import',count:n,excludedCount:excludedArchived,txIds,recordFingerprints:ready.filter(x=>!x.txId).map(importRecordFingerprint),status:stagedImportDiagnostics.partialExtraction?'Partially imported':'Imported',recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceEngines:[...new Set(ready.map(x=>x.sourceEngine||(x.kind==='investment'||x.kind==='investmentTrade'||x.kind==='investmentHolding'||x.kind==='investmentPortfolioSnapshot'?'IC Wealth':x.src==='stmt'?'MTN MoMo':'Manual / AI import')))],sourceDocument:{...sourceMeta,importedAt:new Date().toISOString(),recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceFingerprint:sourceMeta.contentFingerprint||importFingerprint(val('bulkText'))}});
   audit('Statement / file import confirmed',{count:n,transactionIds:txIds.length,skippedInvalidOrDuplicate:rejected});
   persist();
   stagedTextRecords=[];stagedExcludedRecords=[];
