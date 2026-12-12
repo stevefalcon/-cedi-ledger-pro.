@@ -88,4 +88,5 @@ assert.equal(engine.extractBareNotebookAmount('yam 5 + Kobi 150 — 155'),155);
 assert.equal(engine.parseCoconutCashAmount('Cash sales Dec 7 — 40'),40);
 assert.equal(engine.parseCoconutCashAmount('Cash sales Nov 26 GH₵250'),250);
 
+assert.equal(engine.parseCoconutCashAmount('Nov 12 — cash/direct sales 30'),30);
 console.log('statement-import-engine tests passed');
