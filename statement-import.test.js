@@ -274,7 +274,7 @@ assert.equal(duplicateCheck('BP-1'),true,'an archived excluded transaction ID mu
 assert.ok(html.includes('Number(x.averageCost??x.avgCost??x.cost??0)<=0'),'holdings without a stated average cost must be flagged for review');
 assert.ok(html.includes('Number(x.averageCost||0)>0'),'holdings without a verified cost basis must not be imported as zero-cost shares');
 
-assert.ok(html.includes('marketValueProvided:x.marketValue!=null||x.value!=null||x.amount!=null'),'portfolio snapshots must preserve whether a market value was actually supplied');
+assert.ok(html.includes('marketValueProvided:x.marketValueProvided??(x.marketValue!=null||x.value!=null||x.amount!=null)'),'portfolio snapshots must preserve whether a market value was actually supplied');
 assert.ok(html.includes('x.marketValueProvided===true'),'a missing portfolio market value must not be imported as zero');
 
 assert.ok(server.includes('For investmentTrade status use exactly Pending, Executed - Unsettled, Partially Settled, Fully Settled, or Cancelled'));
