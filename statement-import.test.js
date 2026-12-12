@@ -196,7 +196,11 @@ console.log('Statement import regression tests passed: safe MoMo classification,
 
 assert.ok(html.includes('<script src="import-date.js"></script>'),'strict date parser must load before the main app script');
 assert.ok(html.includes("window.PocketFinanceImportDate?.parse(absInLine[0])"),'local note imports must use strict Ghana date parsing');
-assert.ok(html.includes("invalidDateContext?'':(curDate||ref)"),'invalid date headers must not cause following rows to inherit the reference date');
+assert.ok(importCode.includes("invalidDateContext?'':(curDate||'')"),'rows without a source date must remain undated instead of silently inheriting the reference date');
+assert.ok(importCode.includes(String.raw`\bearned\b`)&&importCode.includes(String.raw`\bworked\s+on\b`),'narrative work earnings must be recognised as income');
+assert.ok(importCode.includes('stagedImportDiagnostics.unmatchedLines=sourceLines.filter'),'unparsed financial source lines must be surfaced for review');
+assert.ok(html.includes('const unmatchedPreview=(stagedImportDiagnostics.unmatchedLines||[])'),'import preview must define and render unmatched-line diagnostics');
+assert.ok(importCode.includes('raw.replace(/([.;])'),'multiple dated entries in a paragraph must be split before line parsing');
 assert.ok(html.includes("window.PocketFinanceImportDate?.parse(x.date)"),'AI-provided statement dates must be normalized before staging');
 const sw=fs.readFileSync(path.join(__dirname,'./sw.js'),'utf8');
 assert.ok(sw.includes("'./import-date.js'"),'strict date parser must be available offline');
