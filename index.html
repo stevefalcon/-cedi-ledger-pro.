@@ -4527,7 +4527,8 @@ function confirmBulkText(){
   const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return false;const x=new Date(String(d)+'T00:00:00');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===String(d);};
   const missingDates=stagedTextRecords.filter(x=>!validDate(x.date));
   if(missingDates.length){notify('Some staged entries have no exact date. Set each missing date in the preview before importing; no records were saved.');return;}
-  const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5};\n  const orderedRecords=[...stagedTextRecords].sort((a,b)=>String(a.date).localeCompare(String(b.date))||((importPriority[a.kind]??10)-(importPriority[b.kind]??10)));
+  const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5};
+  const orderedRecords=[...stagedTextRecords].sort((a,b)=>String(a.date).localeCompare(String(b.date))||((importPriority[a.kind]??10)-(importPriority[b.kind]??10)));
   const stagedCreditByCustomer={};
   const stagedPaymentByCustomer={};
   const ready=orderedRecords.filter(x=>{
