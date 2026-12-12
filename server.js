@@ -11,7 +11,9 @@ const PUBLIC_ASSETS = new Set([
   'ledger-core.js', 'momo-reconciliation.js', 'finance-integrity.js',
   'backup-validation.js', 'business-dashboard.js', 'personal-dashboard.js',
   'statement-import-engine.js', 'business-intelligence.js',
-  'global-navigation.js', 'global-interactions.js'
+  'global-navigation.js', 'global-interactions.js',
+  'node_modules/xlsx/dist/xlsx.full.min.js',
+  'node_modules/pdfjs-dist/build/pdf.mjs', 'node_modules/pdfjs-dist/build/pdf.worker.mjs'
 ]);
 
 function loadEnv(file = path.join(__dirname, '.env')) {
@@ -155,7 +157,7 @@ function createServer(options = {}) {
       if (realErr || (realFile!==base && !realFile.startsWith(base+path.sep))) { res.writeHead(404); return res.end('Not found'); }
       fs.readFile(realFile,(err,buf)=>{
         if (err) { res.writeHead(404); return res.end('Not found'); }
-        const ext=path.extname(realFile), types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon'};
+        const ext=path.extname(realFile), types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.mjs':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon'};
         res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':ext==='.html'?'no-cache':'public, max-age=3600'});
         if (req.method==='HEAD') return res.end();
         res.end(buf);
