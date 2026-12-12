@@ -4289,7 +4289,7 @@ function readBulkText(){
   // Diagnostics only: ambiguous lines are never converted into guessed transactions.
   if(!matchedMomo){
     const normaliseSource=v=>String(v||'').toLowerCase().replace(/\s+/g,' ').replace(/[^a-z0-9.]+/g,' ').trim();
-    const sourceLines=raw.split(/\n+/).map(v=>v.trim()).filter(Boolean);
+    const sourceLines=raw.replace(/([.;])\s+(?=(?:20\d{2}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}[-\s]+[A-Za-z]+[-\s]+20\d{2}|[A-Za-z]+\s+\d{1,2},?\s+20\d{2}))/g,'$1\n').split(/\n+/).map(v=>v.trim()).filter(Boolean);
     const stagedSources=items.map(x=>normaliseSource(x.sourceText||x.notes||x.description||'')).filter(Boolean);
     const cues=/GH₵|GHS|GH\s*₵?|cedis|\bghc\b|\b\d[\d,]*(?:\.\d{1,2})?\b|baskets?|coconuts?|gallons?|litres?|liters?|shares?|units?/i;
     stagedImportDiagnostics.unmatchedLines=sourceLines.filter(line=>{
