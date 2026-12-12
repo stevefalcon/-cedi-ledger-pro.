@@ -14,12 +14,12 @@ This repository contains the current Cedi Ledger Pro web and Android source (v2.
 ## Run locally or on a Node.js host
 
 - Requires Node.js 22 or later.
-- Install dependencies with `npm install`.
+- Install the exact audited dependency set with `npm ci`.
 - Configure the Gemini backend using the environment variables in `.env.example`.
 - Start the application with `npm start`.
 - Run the backend checks with `npm test`.
 
-The web application is served from `public/`; the Gemini integration is handled by `server.js`. Keep API credentials on the server and never place them in browser code.
+The web application is served by `server.js` from an explicit allowlist of browser assets. Repository files, environment files, tests and configuration are not public. Spreadsheet and PDF parsers are installed from the audited lockfile and served locally. Keep API credentials on the server and never place them in browser code.
 
 See `README.txt` for the detailed application guide and `README-AI-SETUP.md` for Gemini backend setup. This is a local-first ledger; it does not provide cloud data synchronisation or direct bank/MoMo API connectivity.
 
