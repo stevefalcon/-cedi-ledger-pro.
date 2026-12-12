@@ -94,6 +94,9 @@ assert.ok(html.includes('if(stagedImportDiagnostics.partialExtraction&&!confirm(
 assert.ok(html.includes("status:stagedImportDiagnostics.partialExtraction?'Partially imported':'Imported'"),'partial import status must be retained in import history');
 assert.ok(html.includes('recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0)'),'missing extraction count must be retained for later reconciliation');
 assert.ok(importCode.includes('if(!matchedMomo&&!looksLikeMomoStatement)'));
+assert.ok(importCode.includes('components.length>=2'),'multiple itemised personal expenses with explicit cedis amounts must be split into separate entries');
+assert.ok(importCode.includes("description:part.description,amount:part.amount"),'each split notebook item must retain its own description and exact amount');
+assert.ok(importCode.includes("txId?txId+'-ITEM-'+i:''"),'split items must receive distinct transaction references when the source has an ID');
 assert.ok(importCode.includes("category==='Unclassified — review'"));
 assert.ok(html.includes("!x.duplicateWarning&&!x.error"),'unclassified transactions may be saved, but duplicate or invalid review flags must still block posting');
 assert.ok(html.includes('const importedWalletRows=ready.filter(x=>x.kind===\'transaction\')'),'all valid wallet statement rows must be persisted before category and sub-ledger processing');
