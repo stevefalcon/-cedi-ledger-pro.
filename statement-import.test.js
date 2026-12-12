@@ -100,6 +100,11 @@ assert.ok(importCode.includes("txId?txId+'-ITEM-'+i:''"),'split items must recei
 assert.ok(importCode.includes("kind:'palmCustomerPayment'"),'Palm Oil customer repayments must be staged as customer payments, not wallet expenses');
 assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm Oil customer payments must be validated and applied to outstanding sales');
 assert.ok(html.includes("method:'Imported customer payment'"),'Palm Oil customer payment history must retain the repayment date and amount');
+assert.ok(html.includes("supplier.advanceBalance=r2(Number(supplier.advanceBalance||0)+Number(x.amount||0))"),'imported supplier deposits must update the supplier available-advance balance');
+assert.ok(html.includes("type:'Applied to purchase',purchaseRef:purchaseId"),'advance used on an imported fruit purchase must be recorded as an application linked to that purchase');
+assert.ok(html.includes("supplier.advanceBalance=r2(availableAdvance-advanceUsed)"),'imported fruit purchases must reduce the supplier available-advance balance');
+assert.ok(html.includes('Supplier advance allocation exceeds the recorded available balance'),'advance applications exceeding the known balance must be flagged for reconciliation');
+
 assert.ok(importCode.includes("category==='Unclassified — review'"));
 assert.ok(html.includes("!x.duplicateWarning&&!x.error"),'unclassified transactions may be saved, but duplicate or invalid review flags must still block posting');
 assert.ok(html.includes('const importedWalletRows=ready.filter(x=>x.kind===\'transaction\')'),'all valid wallet statement rows must be persisted before category and sub-ledger processing');
