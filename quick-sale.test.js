@@ -316,3 +316,23 @@ const duplicateCheckEnd=html.indexOf('function isDuplicateTxId',duplicateCheckSt
 assert.ok(duplicateCheckStart>=0&&duplicateCheckEnd>duplicateCheckStart,'business duplicate detection must exist');
 assert.match(html.slice(duplicateCheckStart,duplicateCheckEnd),/\['coconutCashSale',db\.business\?\.coconut\?\.sales\]/,'coconut cash-sale imports must be checked against existing sales to prevent duplicates');
 console.log('Pocket Finance import-integrity regression checks passed: coconut spoilage retention and coconut cash-sale duplicate detection.');
+
+
+// Legacy duplicate protection for imported customer receipts and empty-container returns.
+const duplicateStart=html.indexOf('function isDuplicateBusinessRecord(');
+const duplicateEnd=html.indexOf('function isDuplicateTxId(',duplicateStart);
+assert.ok(duplicateStart>=0&&duplicateEnd>duplicateStart,'business duplicate guard must exist');
+const makeDuplicateChecker=(database)=>new Function('db','canon','r2','importRecordSignature','isDuplicateTxId',html.slice(duplicateStart,duplicateEnd)+'; return isDuplicateBusinessRecord;')(
+  database,v=>String(v||'').trim().toLowerCase(),n=>Math.round((Number(n)||0)*100)/100,
+  x=>[x.kind,x.date,String(x.customer||x.person||'').toLowerCase(),Number(x.amount??x.total??0).toFixed(2),Number(x.quantity||0)].join('|'),
+  ()=>false
+);
+const legacyDb={importHistory:[],transactions:[],excludedRecords:[],investmentTrades:[],investmentTxs:[],savings:[],suppliers:[],business:{palm:{sales:[
+  {customer:'Sis Hannah',paymentHistory:[{date:'2026-12-08',amount:1000,method:'Imported customer payment'}],containerReturnHistory:[{date:'2026-12-07',quantity:1}]}
+],purchases:[],costs:[],production:[],supplierAdvances:[]},coconut:{sales:[],harvests:[],costs:[]}}};
+const legacyDuplicate=makeDuplicateChecker(legacyDb);
+assert.equal(legacyDuplicate({kind:'palmCustomerPayment',customer:'Sis Hannah',date:'2026-12-08',amount:1000}),true,'legacy customer receipt must not be applied twice');
+assert.equal(legacyDuplicate({kind:'palmCustomerPayment',customer:'Sis Hannah',date:'2026-12-09',amount:1000}),false,'different-date customer receipt must remain importable');
+assert.equal(legacyDuplicate({kind:'palmContainerReturn',customer:'Sis Hannah',date:'2026-12-07',quantity:1}),true,'legacy container return must not increase returned count twice');
+assert.equal(legacyDuplicate({kind:'palmContainerReturn',customer:'Sis Hannah',date:'2026-12-08',quantity:1}),false,'a later legitimate container return must remain importable');
+console.log('Business import recovery tests passed: legacy customer receipts and container returns are protected from re-import.');
