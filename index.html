@@ -4046,6 +4046,7 @@ function readBulkText(){
     let txIdRx=/\b(60\d{6,}|87\d{6,}|93\d{6,}|23\d{8,})\b/;
 
     let curDate=null,invalidDateContext=false;
+    let currentPerson='';
     let section='';
     let investmentSection='';
     let lastPalmSaleItem=null;
@@ -4054,8 +4055,8 @@ function readBulkText(){
       // A narrative recap often names a section ("🥥 Coconut Sales & Credit Ledger") once
       // and then never repeats that word on each line below it — remember it instead of
       // requiring every single line to re-state "coconut"/"palm".
-      if(/\bcoconut/i.test(line)){section='coconut';investmentSection='';}
-      else if(/\bpalm\b/i.test(line)&&/business|ledger|\boil\b|fruit/i.test(line)){section='palm';investmentSection='';}
+      if(/\bcoconut/i.test(line)){section='coconut';investmentSection='';currentPerson='';}
+      else if(/\bpalm\b/i.test(line)&&/business|ledger|\boil\b|fruit/i.test(line)){section='palm';investmentSection='';currentPerson='';}
       if(/ic wealth|ic securities/i.test(line))investmentSection='IC Wealth';
       if(/ic liquidity|\biclf\b|liquidity fund/i.test(line))investmentSection='IC Wealth Liquidity Fund';
       if(/tradelive\s*(?:equities|shares|portfolio)?/i.test(line)||/equities holdings|equity holdings|equities portfolio/i.test(line))investmentSection='IC TradeLive Equities';
@@ -4151,7 +4152,10 @@ function readBulkText(){
       }
       let qmatch=line.match(/(\d+(?:\.\d+)?)\s*(baskets?|coconuts?|gallons?)/i);
       let qty=qmatch?Number(qmatch[1]):0;
-      let person=(line.match(/(?:Maa|Maame|Sis|Mr\.?|Mrs\.?|Madam|Kansa|Sofo)\s+[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?/)||[0])[0];
+      const namedPerson=(line.match(/(?:Maa|Maame|Sis|Mr\.?|Mrs\.?|Madam|Kansa|Sofo|Bra|Efo|Yaw|Uncle|Auntie)\s+[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?/)||[0])[0];
+      // Customer/supplier headings in narrative summaries establish the name for their dated detail lines.
+      if(namedPerson)currentPerson=namedPerson.trim();
+      let person=namedPerson||currentPerson;
       // Running-balance / roll-up lines restate amounts already captured elsewhere in the
       // same text ("X Cedis total (30 last month + 15 recent minus 10 paid)") — skip these,
       // or every detail line gets double-counted by its own later summary.
