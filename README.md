@@ -13,7 +13,7 @@ This repository contains the current Cedi Ledger Pro web and Android source (v2.
 
 ## Run locally or on a Node.js host
 
-- Requires Node.js 20 or later.
+- Requires Node.js 22 or later.
 - Install dependencies with `npm install`.
 - Configure the Gemini backend using the environment variables in `.env.example`.
 - Start the application with `npm start`.
