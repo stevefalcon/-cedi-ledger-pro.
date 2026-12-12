@@ -15,7 +15,7 @@ assert.ok(!html.includes("items.filter(x=>!isBluePenguinRecord(x))"));
 assert.ok(server.includes("Blue Penguin is an ordinary transaction counterparty."));
 assert.ok(!server.includes("exclude every source row involving the counterparty/name “Blue Penguin”"));
 assert.ok(html.includes("Blue Penguin is retained as a normal transaction"));
-assert.ok(html.includes("statement-import-engine.js?v=2.26.0&rev=notebook-import-v4"));
+assert.ok(html.includes("statement-import-engine.js?v=2.26.1&rev=notebook-import-v4"));
 
 // Parsing remains syntactically valid and Blue Penguin checks run before review staging.
 const scriptAnchor=html.indexOf('function quickParseNotebook');
