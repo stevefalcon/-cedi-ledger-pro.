@@ -3855,7 +3855,7 @@ function openRules(){
   openModal('Smart sorting — what it has learned',rulesSummaryHtml()+'<div class="actions" style="margin-top:10px"><button class="btn primary" onclick="closeModal();openResort()">Run smart sort now</button></div>',()=>{});
   document.getElementById('saveModal').textContent='Close';
 }
-const STAGED_KIND_LABELS={coconutCost:'Coconut farm operating cost',transaction:'Transaction',investment:'Investment',investmentTrade:'IC Wealth share trade',investmentHolding:'IC Wealth holding snapshot',investmentPortfolioSnapshot:'IC Wealth portfolio value snapshot',coconutHarvest:'Coconut harvest',palmPurchase:'Palm fruit purchase',palmSupplierAdvance:'Supplier advance',palmCost:'Palm operating cost',palmProduction:'Palm production batch',palmStockMovement:'Borrowed oil stock movement',palmSale:'Palm oil sale',coconutCashSale:'Coconut cash sale',coconutCredit:'New credit (debt ↑)',coconutPayment:'Credit payment (debt ↓)',personalReceivable:'Personal loan / receivable',containerMovement:'Container movement'};
+const STAGED_KIND_LABELS={coconutCost:'Coconut farm operating cost',transaction:'Transaction',investment:'Investment',investmentTrade:'IC Wealth share trade',investmentHolding:'IC Wealth holding snapshot',investmentPortfolioSnapshot:'IC Wealth portfolio value snapshot',coconutHarvest:'Coconut harvest',palmPurchase:'Palm fruit purchase',palmSupplierAdvance:'Supplier advance',palmCost:'Palm operating cost',palmProduction:'Palm production batch',palmStockMovement:'Borrowed oil stock movement',palmContainerReturn:'Customer empty-container return',palmSale:'Palm oil sale',coconutCashSale:'Coconut cash sale',coconutCredit:'New credit (debt ↑)',coconutPayment:'Credit payment (debt ↓)',personalReceivable:'Personal loan / receivable',containerMovement:'Container movement'};
 function renderStagedPreview(){
   const stagedTotal=r2(sum(stagedTextRecords,x=>Number(x.total??x.amount??0)));
   const validStageDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return false;const dt=new Date(String(d)+'T00:00:00');return !Number.isNaN(dt.getTime())&&dt.toISOString().slice(0,10)===String(d);};
@@ -4179,6 +4179,14 @@ function readBulkText(){
         ||(/\bbalance\b/i.test(lower)&&! /\b(?:paid|payment|owe|credit|debt|sold|sale|bought|purchase)\b/i.test(lower));
       if(isRollup)return;
 
+      // Customer returns of empty oil containers are non-cash movements. Keep them
+      // attached to the named customer's outstanding container balance.
+      if(section==='palm'&&person&&/\breturned\b/i.test(lower)&&/\b(?:empty\s+)?containers?\b/i.test(lower)){
+        const returnedCount=Number((line.match(/\breturned\s+(\d+)\s+(?:empty\s+)?containers?\b/i)||[])[1]||0);
+        const knownContainerCustomer=(db.business.palm.sales||[]).some(x=>canon(x.customer||x.person)===canon(person))||items.some(x=>x.kind==='palmSale'&&canon(x.customer||x.person)===canon(person));
+        if(returnedCount>0&&knownContainerCustomer){items.push({kind:'palmContainerReturn',date,customer:canon(person),quantity:returnedCount,notes:line,txId});return;}
+      }
+
       // A customer PAYING something toward their debt reduces what they owe (and is real
       // cash in) — different from a NEW credit purchase, which increases what they owe.
       const isRepayment=window.PocketFinanceStatementEngine?.isCoconutRepayment?window.PocketFinanceStatementEngine.isCoconutRepayment(line,coconutCreditSection):(/\b(?:repaid|repayment|payment received|received payment)\b/i.test(lower)||/\bpaid\b[^.]{0,50}\b(?:debt|balance|outstanding|owing|owed)\b/i.test(lower)||(coconutCreditSection&&/\b(?:paid|payment)\b/i.test(lower)&&!/payment pending|awaiting payment|not yet paid|\bunpaid\b/i.test(lower)));
@@ -4438,7 +4446,7 @@ async function categorizeWithOpenAI(){
     const result=await aiRequest('categorize',{rawText:raw,referenceDate:val('referenceDate')||today,categories:EXPENSE_CATS});
     const parsed=JSON.parse(String(result.output_text||'').replace(/```json|```/g,'').trim());
     if(!Array.isArray(parsed))throw new Error('The AI response was not a transaction list.');
-    const allowedKinds=new Set(['transaction','investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot','palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement','personalReceivable']);
+    const allowedKinds=new Set(['transaction','investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot','palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmContainerReturn','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement','personalReceivable']);
     stagedExcludedRecords=[];
     const aiMomoRows=(raw.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}/g)||[]).length;
     if(aiMomoRows){const expectedRows=aiMomoRows,parsedRows=parsed.length;stagedImportDiagnostics.momoRows=expectedRows;stagedImportDiagnostics.momoParsedRows=parsedRows;if(parsedRows<expectedRows){stagedImportDiagnostics.partialExtraction=true;stagedImportDiagnostics.missingRows=expectedRows-parsedRows;stagedImportDiagnostics.warnings.push(`AI extracted ${parsedRows} records from ${expectedRows} dated MoMo rows. Valid recognised rows can be saved as a partial import; ${stagedImportDiagnostics.missingRows} row(s) remain unextracted. Use clearer or complete source text to capture them. No missing transaction will be invented.`);}}
@@ -4490,6 +4498,20 @@ function confirmBulkText(){
     if(x.kind==='coconutHarvest')return qty>0&&Number(x.spoiled||0)>=0&&Number(x.spoiled||0)<=qty;
     if(x.kind==='containerMovement')return Number(x.delivered||0)>=0&&Number(x.returned||0)>=0&&Number.isInteger(Number(x.delivered||0))&&Number.isInteger(Number(x.returned||0))&&(Number(x.delivered||0)+Number(x.returned||0)>0);
     if(x.kind==='palmSale')return !!String(x.customer||'').trim()&&qty>0&&amount>0&&Number(x.paid||0)>=0&&Number(x.paid||0)<=amount;
+    if(x.kind==='palmCustomerPayment'){
+      const customer=canon(x.customer||'');
+      const existing=sum(db.business.palm.sales.filter(v=>canon(v.customer||v.person)===customer),v=>Math.max(0,Number(v.balance??(Number(v.total||v.amount||0)-Number(v.paid||0)))));
+      const stagedSales=sum(orderedRecords.filter(v=>v.kind==='palmSale'&&canon(v.customer||v.person)===customer),v=>Math.max(0,Number(v.total||v.amount||0)-Number(v.paid||0)));
+      const stagedPayments=sum(orderedRecords.filter(v=>v.kind==='palmCustomerPayment'&&canon(v.customer)===customer&&v!==x),v=>Number(v.amount||0));
+      return !!customer&&amount>0&&amount<=existing+stagedSales-stagedPayments+0.001;
+    }
+    if(x.kind==='palmContainerReturn'){
+      const customer=canon(x.customer||'');
+      const outstanding=sum(db.business.palm.sales.filter(v=>canon(v.customer||v.person)===customer),v=>Math.max(0,Number(v.containersOwed??(Number(v.containersDelivered||0)-Number(v.containersReturned||0)))));
+      const stagedDelivered=sum(orderedRecords.filter(v=>v.kind==='palmSale'&&canon(v.customer||v.person)===customer),v=>Number(v.containersDelivered||0)-Number(v.containersReturned||0));
+      const stagedReturned=sum(orderedRecords.filter(v=>v.kind==='palmContainerReturn'&&canon(v.customer)===customer&&v!==x),v=>Number(v.quantity||0));
+      return !!customer&&qty>0&&Number.isInteger(qty)&&qty<=outstanding+stagedDelivered-stagedReturned;
+    }
     if(x.kind==='coconutCredit'){
       const customer=canon(x.person||x.customer||'');if(!customer||amount<=0)return false;
       stagedCreditByCustomer[customer]=r2((stagedCreditByCustomer[customer]||0)+amount);return true;
@@ -4645,6 +4667,28 @@ function confirmBulkText(){
       if(x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut cash sale',category:'Business income',amount:r2(x.amount),account:x.account,notes:x.notes||'Imported cash sale'});n++;
     }else if(x.kind==='personalReceivable'){
       recordPersonalReceivable({date:x.date,person:x.person,amount:x.amount,account:x.account,description:x.description,notes:x.notes,due:x.due});n++;
+    }else if(x.kind==='palmCustomerPayment'){
+      const result=applyBusinessCustomerReceipt('palm',x.customer,x.amount,x.date,x.account||'',x.paymentMethod||'Imported payment; method unspecified','',x.txId||'');
+      if(result.applied+0.001>=Number(x.amount||0))n++;
+      else stagedImportDiagnostics.warnings.push('Palm customer payment was not fully allocated for '+x.customer+': '+(result.error||'unallocated amount '+money(result.remaining)));
+    }else if(x.kind==='palmContainerReturn'){
+      let left=Number(x.quantity||0);
+      const sales=(db.business.palm.sales||[]).filter(v=>canon(v.customer||v.person)===canon(x.customer)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+      for(const sale of sales){
+        if(left<=0)break;
+        const owed=Math.max(0,Number(sale.containersOwed??(Number(sale.containersDelivered||0)-Number(sale.containersReturned||0))));
+        const part=Math.min(left,owed);
+        if(part<=0)continue;
+        sale.containersReturned=Number(sale.containersReturned||0)+part;
+        sale.containersOwed=Math.max(0,owed-part);
+        sale.containerReturnHistory=sale.containerReturnHistory||[];
+        sale.containerReturnHistory.push({date:x.date,quantity:part,notes:x.notes||'',sourceTxId:x.txId||''});
+        left-=part;
+      }
+      db.containers=db.containers||{purchasedCount:0,returnedCount:0};
+      db.containers.returnedCount=(db.containers.returnedCount||0)+Number(x.quantity||0);
+      if(left>0.001)stagedImportDiagnostics.warnings.push('Some returned containers could not be allocated to '+x.customer+'. Unallocated: '+left);
+      else n++;
     }else if(x.kind==='palmSale'){
       const quantity=Number(x.quantity||0),unitPrice=Number(x.unitPrice||0),total=r2(Number(x.total||0)>0?x.total:(unitPrice>0?quantity*unitPrice:x.amount)),paid=r2(x.paid||0),delivered=x.containersDelivered||0,returned=x.containersReturned||0;
       db.business.palm.sales.push({id:id(),date:x.date,customer:x.customer,quantity,unitPrice:unitPrice||r2(total/quantity),total,product:x.product,paid,balance:r2(total-paid),paymentStatus:x.paymentStatus||'Unspecified',paymentHistory:paid>0?[{id:id(),date:x.date,amount:paid,method:x.paymentMethod||'Imported payment; method unspecified',legacy:true}]:[],containersDelivered:delivered,containersReturned:returned,containersOwed:Math.max(0,delivered-returned),notes:x.notes});
