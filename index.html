@@ -4799,7 +4799,7 @@ async function handleUniversalFile(e){
       }
       text=pages.join('\n');
     }else if(/\.(png|jpe?g|webp|bmp|tiff?)$/i.test(name)){
-      await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js','__cediOCR');
+      await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
       const result=await Tesseract.recognize(f,'eng');text=result.data.text||'';
     }else{
       throw new Error('Unsupported file type. Use TXT, CSV, TSV, Excel, PDF, JPG, PNG, WebP, TIFF, or a Cedi JSON backup.');
