@@ -3984,9 +3984,19 @@ function isDuplicateTxId(txId){
   if(!txId)return false;
   const key=String(txId).trim().toLowerCase();
   if(!key)return false;
-  return (db.importHistory||[]).some(h=>(h.txIds||[]).some(v=>String(v).trim().toLowerCase()===key))
-    || (db.transactions||[]).some(t=>String(t.txId||'').trim().toLowerCase()===key||String(t.notes||'').match(/\b(?:TxID|ID)\s*:\s*([A-Za-z0-9-]+)/i)?.[1]?.toLowerCase()===key)
-    || (db.excludedRecords||[]).some(x=>String(x.record?.txId||x.record?.transactionId||'').trim().toLowerCase()===key||String(x.record?.notes||'').match(/\b(?:TxID|ID)\s*:\s*([A-Za-z0-9-]+)/i)?.[1]?.toLowerCase()===key);
+  const sameId=v=>String(v||'').trim().toLowerCase()===key;
+  const noteHasId=v=>String(v||'').match(/\b(?:F_ID|TxID|ID)\s*[:#]?\s*([A-Za-z0-9-]+)/i)?.[1]?.toLowerCase()===key;
+  const historyHasId=rows=>(rows||[]).some(r=>sameId(r.txId)||sameId(r.sourceTxId)||sameId(r.transactionId)||noteHasId(r.notes));
+  const business=db.business||{},palm=business.palm||{},coconut=business.coconut||{};
+  const sales=[...(palm.sales||[]),...(coconut.sales||[])];
+  const businessEvents=[...(palm.purchases||[]),...(palm.costs||[]),...(palm.production||[]),...(palm.supplierAdvances||[]),...(palm.stockMovements||[]),...(coconut.harvests||[]),...(coconut.costs||[])];
+  return (db.importHistory||[]).some(h=>(h.txIds||[]).some(sameId))
+    || (db.transactions||[]).some(t=>sameId(t.txId)||noteHasId(t.notes))
+    || (db.excludedRecords||[]).some(x=>sameId(x.record?.txId)||sameId(x.record?.transactionId)||noteHasId(x.record?.notes))
+    || historyHasId(db.investmentTxs)
+    || historyHasId(db.investmentTrades)
+    || historyHasId(businessEvents)
+    || historyHasId(sales.flatMap(s=>[...(s.paymentHistory||[]),...(s.containerReturnHistory||[])]));
 }
 
 function extractMomoFid(rowTail){
