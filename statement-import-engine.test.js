@@ -36,7 +36,7 @@ const layout=engine.reconstructPdfText([
   {str:'Withdrawal',transform:[1,0,0,1,100,660],width:55},
   {str:'125.00',transform:[1,0,0,1,300,660],width:30}
 ]);
-assert.match(layout,/Date \\| Description \\| Credit/);
-assert.match(layout,/2026-11-01 \\| Contribution \\| 352\\.95/);
-assert.match(layout,/2026-11-02 \\| Withdrawal \\| 125\\.00/);
+assert.match(layout,/Date \| Description \| Credit/);
+assert.match(layout,/2026-11-01 \| Contribution \| 352\.95/);
+assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);
 \nconsole.log('statement-import-engine tests passed');
