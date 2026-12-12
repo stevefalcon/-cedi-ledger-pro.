@@ -3917,7 +3917,8 @@ function importRecordFingerprint(x){
   if(x.txId)return 'tx:'+String(x.txId).trim().toLowerCase();
   const source=String(x.sourceEngine||x.src||'').trim().toLowerCase();
   const account=String(x.account||x.accountId||'').trim().toLowerCase();
-  return 'row:'+source+'|'+account+'|'+importRecordSignature(x);
+  const raw=String(x.sourceText||x.statementRaw||'').trim().toLowerCase().replace(/\s+/g,' ');
+  return 'row:'+source+'|'+account+'|'+(raw||importRecordSignature(x));
 }
 function hasImportedRecordFingerprint(x){
   const fingerprint=importRecordFingerprint(x);
@@ -3940,7 +3941,7 @@ function isDuplicatePersonalReceivable(x){
 }
 function isDuplicateBusinessRecord(x){
   if(x.txId&&isDuplicateTxId(x.txId))return true;
-  const persistedFingerprint=x.txId?'tx:'+String(x.txId).trim().toLowerCase():'row:'+String(x.sourceEngine||x.src||'').trim().toLowerCase()+'|'+String(x.account||x.accountId||'').trim().toLowerCase()+'|'+importRecordSignature(x);
+  const persistedFingerprint=x.txId?'tx:'+String(x.txId).trim().toLowerCase():'row:'+String(x.sourceEngine||x.src||'').trim().toLowerCase()+'|'+String(x.account||x.accountId||'').trim().toLowerCase()+'|'+(String(x.sourceText||x.statementRaw||'').trim().toLowerCase().replace(/\s+/g,' ')||importRecordSignature(x));
   if((db.importHistory||[]).some(h=>(h.recordFingerprints||[]).includes(persistedFingerprint)))return true;
   if(x.kind==='investmentTrade'){
     const platform=String(x.platform||'').trim().toLowerCase();
