@@ -3855,7 +3855,7 @@ function openRules(){
   openModal('Smart sorting — what it has learned',rulesSummaryHtml()+'<div class="actions" style="margin-top:10px"><button class="btn primary" onclick="closeModal();openResort()">Run smart sort now</button></div>',()=>{});
   document.getElementById('saveModal').textContent='Close';
 }
-const STAGED_KIND_LABELS={coconutCost:'Coconut farm operating cost',transaction:'Transaction',investment:'Investment',investmentTrade:'IC Wealth share trade',investmentHolding:'IC Wealth holding snapshot',investmentPortfolioSnapshot:'IC Wealth portfolio value snapshot',coconutHarvest:'Coconut harvest',palmPurchase:'Palm fruit purchase',palmSupplierAdvance:'Supplier advance',palmCost:'Palm operating cost',palmProduction:'Palm production batch',palmSale:'Palm oil sale',coconutCashSale:'Coconut cash sale',coconutCredit:'New credit (debt ↑)',coconutPayment:'Credit payment (debt ↓)',personalReceivable:'Personal loan / receivable',containerMovement:'Container movement'};
+const STAGED_KIND_LABELS={coconutCost:'Coconut farm operating cost',transaction:'Transaction',investment:'Investment',investmentTrade:'IC Wealth share trade',investmentHolding:'IC Wealth holding snapshot',investmentPortfolioSnapshot:'IC Wealth portfolio value snapshot',coconutHarvest:'Coconut harvest',palmPurchase:'Palm fruit purchase',palmSupplierAdvance:'Supplier advance',palmCost:'Palm operating cost',palmProduction:'Palm production batch',palmStockMovement:'Borrowed oil stock movement',palmSale:'Palm oil sale',coconutCashSale:'Coconut cash sale',coconutCredit:'New credit (debt ↑)',coconutPayment:'Credit payment (debt ↓)',personalReceivable:'Personal loan / receivable',containerMovement:'Container movement'};
 function renderStagedPreview(){
   const stagedTotal=r2(sum(stagedTextRecords,x=>Number(x.total??x.amount??0)));
   const validStageDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return false;const dt=new Date(String(d)+'T00:00:00');return !Number.isNaN(dt.getTime())&&dt.toISOString().slice(0,10)===String(d);};
@@ -3910,7 +3910,7 @@ function importRecordSignature(x){
   const party=norm(x.supplier||x.customer||x.person);
   const productKey=x.kind==='palmSale'?norm(x.product):'';
   const common=[x.kind,x.date,norm(x.type||x.direction||x.invKind),party,Number(x.amount??x.total??0).toFixed(2),Number(x.quantity||0),Number(x.unitPrice??x.unit_price??0).toFixed(2),productKey,Number(x.advanceUsed||0).toFixed(2),Number(x.delivered??x.containersDelivered??0),Number(x.returned??x.containersReturned??0),norm(x.costCategory||x.category)];
-  if(['palmPurchase','palmSale','palmSupplierAdvance','coconutCredit','coconutCashSale','coconutHarvest','coconutCost','palmCost','palmProduction'].includes(x.kind))return common.join('|');
+  if(['palmPurchase','palmStockMovement','palmSale','palmSupplierAdvance','coconutCredit','coconutCashSale','coconutHarvest','coconutCost','palmCost','palmProduction'].includes(x.kind))return common.join('|');
   return [...common,norm(x.description||x.notes)].join('|');
 }
 function dedupeStagedRecords(records){
@@ -4202,8 +4202,18 @@ function readBulkText(){
       if(section==='palm'&&amount&&person&&/\b(?:supplier\s+)?(?:advance|prepayment|deposit)\b/i.test(lower)&&!/applied|used|settled against/i.test(lower)){
         items.push({kind:'palmSupplierAdvance',date,supplier:canon(person),amount,notes:line,txId});return;
       }
-      if(section==='palm'&&/\b(?:borrowed oil|oil borrowed|oil lent|oil returned|stock position)\b/i.test(lower)){
-        stagedImportDiagnostics.warnings.push('Palm-oil borrowed-stock line needs manual review and was not posted as cash income or expense: '+line);return;
+      if(section==='palm'&&/\b(?:borrowed|loaned|lent|replaced|returned)\b/i.test(lower)&&/\b(?:gallons?|litres?|liters?)\b/i.test(lower)){
+        const movementQty=Number((line.match(/(\d+(?:\.\d+)?)\s*(?:gallons?|litres?|liters?)/i)||[])[1]||0);
+        const returnMovement=/\b(?:replaced|returned|paid back|given back)\b/i.test(lower);
+        const borrowMovement=/\b(?:borrowed|loaned|lent)\b/i.test(lower)&&!returnMovement;
+        const counterparty=(person||line.match(/\b(?:from|to)\s+([A-Z][A-Za-z .'-]+?)(?=\s+(?:with|for|and|at|on)\b|[,.;]|$)/i)?.[1]||'').trim();
+        if(movementQty>0&&counterparty&&(borrowMovement||returnMovement)){
+          items.push({kind:'palmStockMovement',date,movement:returnMovement?'Borrowed oil returned':'Oil borrowed',direction:returnMovement?'out':'in',person:counterparty,quantity:movementQty,unit:'gallons',notes:line,txId});
+        }else stagedImportDiagnostics.warnings.push('Palm-oil stock movement could not be identified safely; verify the quantity, direction and lender: '+line);
+        return;
+      }
+      if(section==='palm'&&/\b(?:stock position|borrowed oil|oil borrowed|oil lent|oil returned)\b/i.test(lower)){
+        stagedImportDiagnostics.warnings.push('Palm-oil stock summary is informational and was not posted as a cash transaction: '+line);return;
       }
       if(section==='palm'&&/produced|production|output|batch\s*\d+/i.test(lower)&&/gallons?|litres?|liters?/i.test(lower)){
         const edible=Number((line.match(/(\d+(?:\.\d+)?)\s*edible/i)||[])[1]||0);
@@ -4428,7 +4438,7 @@ async function categorizeWithOpenAI(){
     const result=await aiRequest('categorize',{rawText:raw,referenceDate:val('referenceDate')||today,categories:EXPENSE_CATS});
     const parsed=JSON.parse(String(result.output_text||'').replace(/```json|```/g,'').trim());
     if(!Array.isArray(parsed))throw new Error('The AI response was not a transaction list.');
-    const allowedKinds=new Set(['transaction','investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot','palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement','personalReceivable']);
+    const allowedKinds=new Set(['transaction','investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot','palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement','personalReceivable']);
     stagedExcludedRecords=[];
     const aiMomoRows=(raw.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}/g)||[]).length;
     if(aiMomoRows){const expectedRows=aiMomoRows,parsedRows=parsed.length;stagedImportDiagnostics.momoRows=expectedRows;stagedImportDiagnostics.momoParsedRows=parsedRows;if(parsedRows<expectedRows){stagedImportDiagnostics.partialExtraction=true;stagedImportDiagnostics.missingRows=expectedRows-parsedRows;stagedImportDiagnostics.warnings.push(`AI extracted ${parsedRows} records from ${expectedRows} dated MoMo rows. Valid recognised rows can be saved as a partial import; ${stagedImportDiagnostics.missingRows} row(s) remain unextracted. Use clearer or complete source text to capture them. No missing transaction will be invented.`);}}
@@ -4627,6 +4637,9 @@ function confirmBulkText(){
       db.business.coconut.costs.push({id:id(),date:x.date,description:x.description||x.costCategory||'Coconut farm operating cost',category:x.costCategory||x.category||'Other specified farm cost',amount:r2(x.amount),paid:r2(x.paid||0),balance:r2(x.amount-(x.paid||0)),status:x.paymentStatus|| (Number(x.paid||0)>=Number(x.amount||0)?'Paid':Number(x.paid||0)>0?'Partially Paid':'Unspecified'),paymentStatus:x.paymentStatus|| (Number(x.paid||0)>=Number(x.amount||0)?'Paid':Number(x.paid||0)>0?'Partially Paid':'Unspecified'),notes:x.notes||''});n++;
     }else if(x.kind==='palmProduction'){
       db.business.palm.production.push({id:id(),date:x.date,name:x.batchName||x.description||'Imported production batch',baskets:Number(x.baskets||0),litres:Number(x.litres||0),edible:Number(x.edible||0),nonEdible:Number(x.nonEdible||0),notes:x.notes||''});n++;
+    }else if(x.kind==='palmStockMovement'){
+      db.business.palm.stockMovements=db.business.palm.stockMovements||[];
+      db.business.palm.stockMovements.push({id:id(),date:x.date,movement:x.movement|| (x.direction==='in'?'Oil borrowed':'Borrowed oil returned'),direction:x.direction==='in'?'in':'out',counterparty:x.person||x.counterparty||'Unspecified lender',quantity:r2(x.quantity),unit:x.unit||'gallons',notes:x.notes||'',sourceTxId:x.txId||''});n++;
     }else if(x.kind==='coconutCashSale'){
       db.business.coconut.sales.push({id:id(),date:x.date,customer:x.customer||x.person||'Cash sales',quantity:Number(x.quantity||0),total:r2(x.amount),product:'Coconuts',paid:r2(x.amount),balance:0,paymentHistory:[{id:id(),date:x.date,amount:r2(x.amount),method:'Cash sale',legacy:true}],notes:x.notes||x.description||'Direct coconut cash sale'});
       if(x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut cash sale',category:'Business income',amount:r2(x.amount),account:x.account,notes:x.notes||'Imported cash sale'});n++;
