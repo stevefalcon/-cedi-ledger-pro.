@@ -1,12 +1,17 @@
 # Cedi Ledger Pro v2.26.1
 
-## v2.26.1 business reporting and planning
+## v2.26.1 security, import integrity, reporting and planning
 
 - Adds selected-month performance summaries for Palm Oil and Coconut as separate ledgers, including revenue, inventory-based estimated profit, cost of goods sold, recorded payments against sales and customer receivables.
 - Adds independently configurable planning reserve percentages for each business. Estimates apply only to positive estimated profit and are not statutory Ghana tax rates, tax calculations or tax advice.
 - Adds an optional Gemini-powered monthly business review using separate Palm Oil and own-farm Coconut figures, with prior-month comparisons and explicit data-quality limitations. The review runs only after the user chooses it and the existing AI consent/backend checks pass.
 - Adds deterministic regression tests for reporting periods, ledger separation and reserve calculations. No financial transaction records are migrated or rewritten.
 - Strengthens stock controls with explicit expired-versus-expiring-soon labels, duplicate-barcode prevention and rejection of negative stock quantities or thresholds.
+- Hardens statement imports for palm-oil customer receipts, supplier advances, production, borrowed-stock movements, container returns and coconut partial payments. Over-allocated supplier advances are rejected without changing either ledger; customer receipts are checked against the full outstanding balance before allocation.
+- Replaces vulnerable spreadsheet and PDF parsers with locally served, locked SheetJS 0.20.3 and PDF.js 6.5.438 builds. PDF scripting and spreadsheet formula/embedded-HTML parsing are disabled.
+- Limits file imports to 30 MB and PDFs to 250 pages, pins the OCR fallback version, and precaches local parser assets for offline imports.
+- Restricts backend static delivery to an explicit asset allowlist, blocks private files and symlink escapes, validates AI request bodies by byte size, and applies an upstream timeout.
+- Uses Capacitor 8.7.1, Node.js 22 and a committed npm lockfile. The enforced dependency audit currently reports zero known npm vulnerabilities.
 
 
 This repository contains the current Cedi Ledger Pro web and Android source (v2.26.1).
