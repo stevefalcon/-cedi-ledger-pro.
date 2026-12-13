@@ -115,3 +115,31 @@ assert.ok(importAudit.warnings.some(x=>x.index===1&&x.message.includes('repeats 
 assert.equal(importAudit.mutates,false,'validation never mutates staged records');
 const preciseImport=core.validateImportBatch([{kind:'investmentHolding',date:'2026-12-13',quantity:1.125,averageCost:2.3456,unitPrice:2.4567,marketValue:2.77}]);
 assert.equal(preciseImport.valid,true,'share quantities and unit prices retain their required precision while cedi totals remain pesewa-safe');
+
+// Import domain validation: preserve valid source examples and stop structurally unsafe rows.
+const representativeImports=core.validateImportBatch([
+ {kind:'coconutCashSale',date:'2026-12-07',amount:'40.00'},
+ {kind:'coconutCredit',date:'2026-10-03',customer:'Maa Zalia',amount:'55.00'},
+ {kind:'palmProduction',date:'2026-11-07',baskets:10,litres:23,edible:16,nonEdible:7},
+ {kind:'palmSale',date:'2026-11-08',customer:'Yaw',product:'Edible oil',quantity:2,total:'500.00',paid:'300.00'},
+ {kind:'transaction',date:'2026-11-09',type:'Income',amount:'20.00',description:'Palm-fruit work'},
+ {kind:'transaction',date:'2026-11-10',type:'Expense',amount:'23.50',description:'Medical expense'},
+ {kind:'transaction',date:'2026-11-11',type:'Income',amount:'230.00',description:'Kobi graduation support'}
+]);
+assert.equal(representativeImports.valid,true,'valid coconut, palm production/sale, and personal records pass the common import preflight');
+assert.equal(representativeImports.count,7);
+const unsafeKinds=core.validateImportBatch([
+ {kind:'transaction',date:'2026-11-09',type:'Transfer',amount:20},
+ {kind:'palmSale',date:'2026-11-08',customer:'Yaw',quantity:0,total:500,paid:100},
+ {kind:'palmStockMovement',date:'2026-11-10',quantity:5,direction:'sideways'},
+ {kind:'palmProduction',date:'2026-11-07',baskets:0,litres:0}
+]);
+assert.equal(unsafeKinds.valid,false,'invalid direction, zero sale quantity, invalid stock direction and empty production must not be committed');
+assert.ok(unsafeKinds.errors.length>=4);
+const reviewWarnings=core.validateImportBatch([
+ {kind:'coconutCredit',date:'2026-10-03',amount:55},
+ {kind:'palmCost',date:'2026-10-04',amount:100}
+]);
+assert.equal(reviewWarnings.valid,true,'missing descriptive metadata is reviewable, not a destructive hard failure');
+assert.ok(reviewWarnings.warnings.some(x=>x.message.includes('customer name')));
+assert.ok(reviewWarnings.warnings.some(x=>x.message.includes('cost purpose')));
