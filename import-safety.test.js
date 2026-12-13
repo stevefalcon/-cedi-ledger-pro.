@@ -84,6 +84,16 @@ assert.ok(investmentRows.every(x=>!x.duplicateWarning),'different portfolio clas
 assert.match(html,/const portfolioType=\/cash\|liquidity\/i\.test\(platform\)\?'Money Market \/ Liquidity':\/equities\|shares\|mfund\|mutual fund\/i\.test\(platform\)\?'Mutual Fund \/ Shares':'Investment Account'/);
 assert.match(html,/name:platform\+' Account',[\s\S]{0,180}type:portfolioType/);
 
+// Investment reconciliation must prefer stable statement IDs and must never
+// create a fresh movement when multiple linked ledger entries match ambiguously.
+assert.ok(html.includes("const sourceId=String(x.txId||'').trim().toLowerCase();"));
+assert.ok(html.includes("const sourceMatches=sourceId?investmentRows.filter"));
+assert.ok(html.includes("const candidates=sourceMatches.length?sourceMatches:matchingLedgerRows;"));
+assert.ok(html.includes("if(candidates.length>1){"));
+assert.ok(html.includes("No new entry was created; reconcile the duplicates before importing this movement."));
+assert.ok(html.includes("savedInvestment.sourceWalletTransactionId=wallet.id"));
+assert.ok(html.includes("wallet.economicEventType='investment_transfer'"));
+
 // Both active business ledgers accept expenses, and palm costs require a specific purpose.
 assert.match(html,/coconutCost:'Coconut farm operating cost'/);
 assert.match(html,/const allowedKinds=new Set\([^;]*'coconutCost'/);
