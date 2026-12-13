@@ -95,4 +95,9 @@ const importCommitCode=html.slice(importCommitStart,importCommitEnd);
 assert.ok(importCommitCode.includes('catch(importError)'), 'unexpected commit errors must enter rollback handling');
 assert.ok(importCommitCode.includes('db=JSON.parse(importRollbackSnapshot)'), 'failed commit must restore the pre-import in-memory ledger');
 assert.ok(importCommitCode.includes('stagedTextRecords=importStagedSnapshot'), 'failed commit must preserve staged rows for correction and retry');
+// Unmatched source-row diagnostics must surface missing dates and money amounts
+// instead of silently omitting financially meaningful notebook lines.
+assert.ok(html.includes('const candidate='),'unmatched-line diagnostics must identify financial source rows');
+assert.ok(html.includes('missingAmountRows=0,missingDateRows=0'),'diagnostics must count missing money amounts and dates');
+assert.ok(html.includes('missing dates and money amounts have not been invented'),'diagnostics must explain that missing fields are not guessed');
 console.log('Pocket Finance import safety tests passed: portfolio preservation, workspace-safe account assignment, duplicate review, and coconut/palm cost classification.');
