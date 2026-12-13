@@ -145,6 +145,7 @@ assert.equal(preciseImport.valid,true,'share quantities and unit prices retain t
 const representativeImports=core.validateImportBatch([
  {kind:'coconutCashSale',date:'2026-12-07',amount:'40.00'},
  {kind:'coconutCredit',date:'2026-10-03',customer:'Maa Zalia',amount:'55.00'},
+ {kind:'coconutHarvest',date:'2026-11-06',quantity:24,spoiled:2,plot:'North plot'},
  {kind:'palmProduction',date:'2026-11-07',baskets:10,litres:23,edible:16,nonEdible:7},
  {kind:'palmSale',date:'2026-11-08',customer:'Yaw',product:'Edible oil',quantity:2,total:'500.00',paid:'300.00'},
  {kind:'transaction',date:'2026-11-09',type:'Income',amount:'20.00',description:'Palm-fruit work'},
@@ -152,7 +153,8 @@ const representativeImports=core.validateImportBatch([
  {kind:'transaction',date:'2026-11-11',type:'Income',amount:'230.00',description:'Kobi graduation support'}
 ]);
 assert.equal(representativeImports.valid,true,'valid coconut, palm production/sale, and personal records pass the common import preflight');
-assert.equal(representativeImports.count,7);
+assert.equal(representativeImports.count,8);
+assert.equal(representativeImports.warnings.some(x=>x.message.includes('unrecognised record type')),false,'coconut harvest is a supported import record kind and must not be marked unknown');
 const unsafeKinds=core.validateImportBatch([
  {kind:'transaction',date:'2026-11-09',type:'Transfer',amount:20},
  {kind:'palmSale',date:'2026-11-08',customer:'Yaw',quantity:0,total:500,paid:100},
