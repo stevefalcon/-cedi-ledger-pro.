@@ -124,6 +124,34 @@
   return {valid:errors.length===0,count:rows.length,errors,warnings,mutates:false};
  }
 
+ function accountReconciliation(accounts,transactions,month){
+  const period=/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(String(month||''))?String(month):new Date().toISOString().slice(0,7);
+  const rows=arr(accounts).map(account=>{
+   const opening=moneyToMinor(account&&account.opening!==undefined?account.opening:0);
+   const id=String(account&&account.id||''),owned=arr(transactions).filter(tx=>tx&&String(tx.account||'')===id);
+   let prior=0,income=0,expense=0,transferIn=0,transferOut=0,invalidDates=0,invalidAmounts=0;
+   const isTransfer=tx=>!!(tx.xfer||tx.isInternalTransfer||String(tx.economicEventType||'').toLowerCase().includes('transfer')||['Internal Transfer','Investment transfer'].includes(String(tx.category||''))||['Transfer','Investment transfer','Internal transfer'].includes(String(tx.type||'')));
+   owned.forEach(tx=>{
+    const amount=moneyToMinor(tx.amount),date=String(tx.date||'');
+    if(amount===null){invalidAmounts++;return;}
+    if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)){invalidDates++;return;}
+    const net=transactionNetMinor(tx),transfer=isTransfer(tx);
+    if(date.slice(0,7)<period){prior+=net;return;}
+    if(date.slice(0,7)>period)return;
+    if(transfer){if(tx.type==='Income')transferIn+=amount;else if(tx.type==='Expense')transferOut+=amount;}
+    else if(tx.type==='Income')income+=amount;
+    else if(tx.type==='Expense')expense+=amount;
+   });
+   const periodOpening=opening===null?null:opening+prior,movement=income-expense+transferIn-transferOut;
+   const periodClosing=periodOpening===null?null:periodOpening+movement,allTime=accountBalanceMinor(account,owned),warnings=[];
+   if(opening===null)warnings.push('Opening balance is invalid.');
+   warnings.push('Opening balance date is not recorded; period opening assumes it was effective before the earliest transaction.');
+   if(invalidDates)warnings.push(invalidDates+' transaction(s) have missing or invalid dates and cannot be placed in this month.');
+   if(invalidAmounts)warnings.push(invalidAmounts+' transaction(s) have invalid amounts and are excluded from the reconciliation.');
+   return {accountId:id,name:String(account&&account.name||'Unnamed wallet'),workspace:String(account&&account.ws||'personal'),opening:opening===null?null:minorToMoney(opening),periodOpening:periodOpening===null?null:minorToMoney(periodOpening),income:minorToMoney(income),expense:minorToMoney(expense),transferIn:minorToMoney(transferIn),transferOut:minorToMoney(transferOut),netMovement:minorToMoney(movement),periodClosing:periodClosing===null?null:minorToMoney(periodClosing),currentBalance:allTime===null?null:minorToMoney(allTime),invalidDates,invalidAmounts,warnings,assumption:'Opening balance treated as effective before the earliest dated transaction.'};
+  });
+  return {month:period,accounts:rows,mutates:false};
+ }
  function periodState(){
   if(!root.PFReportingPeriod)root.PFReportingPeriod={offset:0};
   const state=root.PFReportingPeriod;
@@ -281,7 +309,7 @@
   return report;
  }
 
- const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,createWalletTransfer,validISODate,validateImportBatch,periodState,saleBalance,palmStock,businessReconciliation,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
+ const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,accountReconciliation,createWalletTransfer,validISODate,validateImportBatch,periodState,saleBalance,palmStock,businessReconciliation,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
  root.PocketLedgerCore=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
