@@ -113,3 +113,5 @@ assert.equal(importAudit.valid,false,'invalid staged rows block confirmation');
 assert.ok(importAudit.errors.some(x=>x.index===1&&x.message.includes('payments greater')));
 assert.ok(importAudit.warnings.some(x=>x.index===1&&x.message.includes('repeats source transaction ID')));
 assert.equal(importAudit.mutates,false,'validation never mutates staged records');
+const preciseImport=core.validateImportBatch([{kind:'investmentHolding',date:'2026-12-13',quantity:1.125,averageCost:2.3456,unitPrice:2.4567,marketValue:2.77}]);
+assert.equal(preciseImport.valid,true,'share quantities and unit prices retain their required precision while cedi totals remain pesewa-safe');
