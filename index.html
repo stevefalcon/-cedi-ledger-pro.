@@ -4666,7 +4666,22 @@ function confirmBulkText(){
     return amount>0||qty>0;
   });
   let rejected=stagedTextRecords.length-ready.length;
-  if(!ready.length){notify('No valid new records remain. Check amounts, quantities, customer balances and duplicates.');return;}
+  // Preserve unallocated customer receipts as visible review warnings instead of
+  // silently dropping them when no matching debt or sufficient balance exists.
+  const rejectedReceipts=orderedRecords.filter(x=>
+    ['coconutPayment','palmCustomerPayment'].includes(x.kind)&&
+    !ready.includes(x)&&!isDuplicateBusinessRecord(x)
+  );
+  rejectedReceipts.forEach(x=>{
+    const customer=canon(x.person||x.customer||'');
+    stagedImportDiagnostics.warnings.push(
+      'Customer repayment not imported for '+(customer||'unknown customer')+
+      ': '+money(x.amount||0)+' could not be safely allocated to an outstanding balance. '+
+      'Check the customer name, original credit sale and earlier repayments. Source: '+
+      String(x.notes||x.description||'')
+    );
+  });
+  if(!ready.length){notify('No valid new records remain. Check amounts, quantities, customer balances and duplicates. Review the import warnings for unallocated customer payments.');return;}
   const importRollbackSnapshot=JSON.stringify(db);
   const importStagedSnapshot=stagedTextRecords.slice(),importExcludedSnapshot=stagedExcludedRecords.slice();
   try{
