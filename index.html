@@ -4654,7 +4654,7 @@ async function categorizeWithOpenAI(){
   }catch(err){notify('Gemini analysis failed: '+err.message+' — using the local parser.');readBulkText();}
 }
 
-function confirmBulkText(){
+async function confirmBulkText(){
   if(!stagedTextRecords.length&&!stagedExcludedRecords.length)return;
   const batchValidator=globalThis.PocketLedgerCore?.validateImportBatch;
   if(batchValidator&&stagedTextRecords.length){
@@ -4961,6 +4961,12 @@ function confirmBulkText(){
   db.importHistory.unshift({id:id(),date:today,source:'Smart Import',count:n,excludedCount:excludedArchived,txIds,recordFingerprints:acceptedImportFingerprints,status:stagedImportDiagnostics.partialExtraction?'Partially imported':'Imported',recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceEngines:[...new Set(ready.map(x=>x.sourceEngine||(x.kind==='investment'||x.kind==='investmentTrade'||x.kind==='investmentHolding'||x.kind==='investmentPortfolioSnapshot'?'IC Wealth':x.src==='stmt'?'MTN MoMo':'Manual / AI import')))],sourceDocument:{...sourceMeta,importedAt:new Date().toISOString(),recordsAccepted:n,recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0),recordsUnclassified:ready.filter(x=>x.kind==='transaction'&&(!x.category||x.category==='Unclassified — review')).length,recordsDuplicates:Number(stagedImportDiagnostics.duplicates||0),recordsRejected:rejected,sourceFingerprint:sourceMeta.contentFingerprint||importFingerprint(val('bulkText'))}});
   audit('Statement / file import confirmed',{count:n,transactionIds:txIds.length,skippedInvalidOrDuplicate:rejected});
   persist();
+  // Do not clear the review queue until the active encrypted vault confirms
+  // that this exact committed snapshot has reached durable local storage.
+  await vaultWriteQueue;
+  if(vaultEncryptionEnabled&&db.storageMeta?.vaultStatus!=='available'){
+    throw new Error('The encrypted ledger did not confirm a durable save. The staged import has been retained for retry.');
+  }
   stagedTextRecords=[];stagedExcludedRecords=[];
   notify(`${n} records imported.${rejected?' '+rejected+' invalid or newly duplicated rows skipped.':''}`);
   render();
