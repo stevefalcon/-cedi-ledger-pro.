@@ -164,4 +164,12 @@ assert.ok(html.includes("x.side==='Sell'),x=>x.realisedGain"));
 assert.ok(html.includes('Investment performance (separate from personal cash flow)'));
 assert.ok(html.includes('Deposits and withdrawals are capital movements, not income or expenses.'));
 
+// Twelve-month reporting groups records by entry dates and labels business costs as recorded costs, not cash paid or profit.
+assert.ok(html.includes("Array.from({length:12},(_,i)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-(11-i));"));
+assert.ok(html.includes("String(t.date||'').startsWith(m)"));
+assert.ok(html.includes("String(x.date||'').startsWith(m)"));
+assert.ok(html.includes('Monthly financial performance · Last 12 months'));
+assert.ok(html.includes('Business figures are recorded sales and recorded purchase/operating costs by entry date; they are not monthly net profit or cash received.'));
+assert.ok(html.includes('money(income-expense)'));
+
 console.log('Pocket Finance import safety tests passed: portfolio preservation, workspace-safe account assignment, duplicate review, and coconut/palm cost classification.');
