@@ -172,4 +172,29 @@ assert.ok(html.includes('Monthly financial performance · Last 12 months'));
 assert.ok(html.includes('Business figures are recorded sales and recorded purchase/operating costs by entry date; they are not monthly net profit or cash received.'));
 assert.ok(html.includes('money(income-expense)'));
 
+// Wallet reconciliation separates operating cash flow from internal transfers.
+const ledgerCore=require('./ledger-core.js');
+const walletRecon=ledgerCore.accountReconciliation(
+ [{id:'personal',name:'Personal MoMo',ws:'personal',opening:100},{id:'business',name:'Business Cash',ws:'business',opening:50}],
+ [
+  {account:'personal',date:'2026-11-30',type:'Income',amount:20},
+  {account:'personal',date:'2026-12-02',type:'Income',amount:30},
+  {account:'personal',date:'2026-12-03',type:'Expense',amount:5},
+  {account:'personal',date:'2026-12-04',type:'Expense',category:'Internal Transfer',xfer:'X1',amount:10},
+  {account:'business',date:'2026-12-04',type:'Income',category:'Internal Transfer',xfer:'X1',amount:10}
+ ],'2026-12');
+assert.equal(walletRecon.accounts[0].periodOpening,120);
+assert.equal(walletRecon.accounts[0].income,30);
+assert.equal(walletRecon.accounts[0].expense,5);
+assert.equal(walletRecon.accounts[0].transferOut,10);
+assert.equal(walletRecon.accounts[0].netMovement,15);
+assert.equal(walletRecon.accounts[0].periodClosing,135);
+assert.equal(walletRecon.accounts[0].currentBalance,135);
+assert.equal(walletRecon.accounts[1].transferIn,10);
+assert.equal(walletRecon.accounts[1].periodClosing,60);
+assert.ok(walletRecon.accounts[0].warnings.some(x=>x.includes('Opening balance date is not recorded')));
+assert.equal(walletRecon.mutates,false);
+assert.ok(html.includes('Personal wallet reconciliation ·'));
+assert.ok(html.includes('Business wallet reconciliation ·'));
+
 console.log('Pocket Finance import safety tests passed: portfolio preservation, workspace-safe account assignment, duplicate review, and coconut/palm cost classification.');
