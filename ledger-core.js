@@ -70,7 +70,7 @@
   const preciseNumeric=['unitPrice','averageCost'];
   const quantities=['quantity','qty','baskets','litres','edible','nonEdible','spoiled','delivered','returned'];
   const positiveMoneyKinds=new Set(['palmPurchase','palmSupplierAdvance','palmCost','palmSale','palmCustomerPayment','coconutCashSale','coconutCredit','coconutPayment','coconutCost','personalReceivable','investment']);
-  const businessKinds=new Set([...positiveMoneyKinds,'palmProduction','palmStockMovement','palmContainerReturn','containerMovement']);
+  const businessKinds=new Set([...positiveMoneyKinds,'coconutHarvest','palmProduction','palmStockMovement','palmContainerReturn','containerMovement']);
   const knownKinds=new Set(['transaction',...businessKinds,'investment','investmentTx','investmentTrade','investmentHolding','investmentPortfolioSnapshot']);
   const firstPositive=(row,fields)=>fields.map(field=>moneyToMinor(row[field])).find(value=>value!==null&&value>0)??null;
   rows.forEach((row,index)=>{
