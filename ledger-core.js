@@ -209,7 +209,7 @@
   const sourceReference=row=>{
    const fields=['txId','transactionId','transaction_id','sourceId','source_id','fId','F_ID','f_id','fid','reference','referenceId','reference_id'];
    for(const field of fields){
-    const value=String(row&&row[field]??'').trim().toLowerCase();
+    const value=String((row&&row[field])??'').trim().toLowerCase();
     if(value)return value;
    }
    return '';
