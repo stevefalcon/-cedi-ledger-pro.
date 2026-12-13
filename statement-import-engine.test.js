@@ -47,6 +47,7 @@ assert.deepEqual(engine.findRepeatedStatementHeaders([['Date','Description','Deb
 assert.equal(engine.shouldOcrPdfPage('Page 1 of 12', [{str:'Page 1 of 12'}]),true,'sparse selectable footer text must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('Date Description Credit Debit'.repeat(10), Array.from({length:12},()=>({str:'statement row'}))),false,'substantial selectable PDF text should not trigger unnecessary OCR');
 assert.equal(engine.shouldOcrPdfPage('',[]),true,'image-only PDF pages must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('Date          '.repeat(6), Array.from({length:12},()=>({str:'statement row'}))),true,'whitespace-heavy extracted text must be normalised before deciding whether OCR is needed');
 
 const icFixture=[
 'IC Securities (Ghana) LTD','Report Date: 15th January 2025','Portfolio Summary',
