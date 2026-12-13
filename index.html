@@ -1157,9 +1157,13 @@ function balance(a){const core=globalThis.PocketLedgerCore;if(core){const minor=
 function txTotal(type,month){return sum(txs().filter(t=>t.type===type&&!['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'].includes(t.category)&&(!month||t.date.startsWith(month))),t=>t.amount)}
 
 function businessMetrics(k){
-  const b=db.business[k],revenue=r2(sum(b.sales||[],x=>x.total));
-  const receivables=r2(sum(b.sales||[],x=>Math.max(0,Number(x.balance??(Number(x.total||0)-Number(x.paid||0))))));
-  const received=r2(sum(b.sales||[],x=>x.paid));
+  const b=db.business[k],core=globalThis.PocketLedgerCore;
+  const reconciliation=core&&typeof core.businessReconciliation==='function'?core.businessReconciliation(b):null;
+  // Prefer the read-only reconciler so inconsistent saved balances are flagged
+  // and receivables are calculated from totals less payments/advances.
+  const revenue=reconciliation?reconciliation.sales.gross:r2(sum(b.sales||[],x=>x.total));
+  const receivables=reconciliation?reconciliation.customerReceivables:r2(sum(b.sales||[],x=>Math.max(0,Number(x.balance??(Number(x.total||0)-Number(x.paid||0))))));
+  const received=reconciliation?reconciliation.cashCollected:r2(sum(b.sales||[],x=>x.paid));
   let costs=0,cogs=0,inventoryValue=0,inventoryQty=0,unitCost=0,quality='Estimated',stockSummary=null;
   if(k==='palm'){
     const purchases=b.purchases||[],production=b.production||[],sales=b.sales||[];
@@ -1193,7 +1197,7 @@ function businessMetrics(k){
     quality=missingQty?'Some sales have no quantity; full costs expensed for conservative estimate':'Estimated from harvest costs per usable nut';
   }
   const inventoryLabel=k==='palm'?`${(sum(b.production||[],x=>x.baskets||0)>0?Math.max(0,sum(b.purchases||[],x=>x.quantity)-sum(b.production||[],x=>x.baskets||0)):0).toLocaleString()} baskets raw + ${Math.max(0,(sum(b.production||[],x=>x.litres)-sum(b.sales||[],x=>x.quantity||0))).toLocaleString()} gal oil${stockSummary&&stockSummary.borrowedOutstanding>0?` · ${stockSummary.borrowedOutstanding} gal borrowed owed`:''}${stockSummary&&stockSummary.stockShortfall>0?` · ${stockSummary.stockShortfall} gal stock shortfall`:''}`:`${inventoryQty.toLocaleString()} nuts`;
-  return {revenue,received,receivables,costs:r2(costs),cogs:r2(cogs),inventoryQty:r2(inventoryQty),rawFruitBaskets:stockSummary?stockSummary.rawFruitBaskets:0,edibleGallons:stockSummary?stockSummary.edibleGallons:0,nonEdibleGallons:stockSummary?stockSummary.nonEdibleGallons:0,unclassifiedGallons:stockSummary?stockSummary.unclassifiedGallons:0,borrowedGallons:stockSummary?stockSummary.borrowedIn:0,borrowedReturnedGallons:stockSummary?stockSummary.borrowedReturned:0,borrowedOutstandingGallons:stockSummary?stockSummary.borrowedOutstanding:0,netPhysicalStock:stockSummary?stockSummary.netPhysicalStock:0,stockShortfall:stockSummary?stockSummary.stockShortfall:0,inventoryLabel,inventoryValue:r2(inventoryValue),unitCost:r2(unitCost),profit:r2(revenue-cogs),quality,stockUnitWarning:!!(stockSummary&&stockSummary.unitWarning)};
+  return {revenue,received,receivables,reconciliation,reconciliationWarnings:reconciliation?reconciliation.warnings:[],costs:r2(costs),cogs:r2(cogs),inventoryQty:r2(inventoryQty),rawFruitBaskets:stockSummary?stockSummary.rawFruitBaskets:0,edibleGallons:stockSummary?stockSummary.edibleGallons:0,nonEdibleGallons:stockSummary?stockSummary.nonEdibleGallons:0,unclassifiedGallons:stockSummary?stockSummary.unclassifiedGallons:0,borrowedGallons:stockSummary?stockSummary.borrowedIn:0,borrowedReturnedGallons:stockSummary?stockSummary.borrowedReturned:0,borrowedOutstandingGallons:stockSummary?stockSummary.borrowedOutstanding:0,netPhysicalStock:stockSummary?stockSummary.netPhysicalStock:0,stockShortfall:stockSummary?stockSummary.stockShortfall:0,inventoryLabel,inventoryValue:r2(inventoryValue),unitCost:r2(unitCost),profit:r2(revenue-cogs),quality,stockUnitWarning:!!(stockSummary&&stockSummary.unitWarning)};
 }
 function businessProfit(k){return businessMetrics(k).profit;}
 
