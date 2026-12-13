@@ -69,14 +69,18 @@
   const monetary=['amount','total','paid','balance','marketValue','fees','advanceUsed'];
   const preciseNumeric=['unitPrice','averageCost'];
   const quantities=['quantity','qty','baskets','litres','edible','nonEdible','spoiled','delivered','returned'];
-  const positiveMoneyKinds=new Set(['palmPurchase','palmSupplierAdvance','palmCost','palmSale','palmCustomerPayment','coconutCashSale','coconutCredit','coconutPayment','coconutCost','personalReceivable']);
+  const positiveMoneyKinds=new Set(['palmPurchase','palmSupplierAdvance','palmCost','palmSale','palmCustomerPayment','coconutCashSale','coconutCredit','coconutPayment','coconutCost','personalReceivable','investment']);
   const businessKinds=new Set([...positiveMoneyKinds,'palmProduction','palmStockMovement','palmContainerReturn','containerMovement']);
-  const knownKinds=new Set(['transaction',...businessKinds,'investmentTx','investmentTrade','investmentHolding','investmentPortfolioSnapshot']);
+  const knownKinds=new Set(['transaction',...businessKinds,'investment','investmentTx','investmentTrade','investmentHolding','investmentPortfolioSnapshot']);
   const firstPositive=(row,fields)=>fields.map(field=>moneyToMinor(row[field])).find(value=>value!==null&&value>0)??null;
   rows.forEach((row,index)=>{
    const label='Entry '+(index+1);
    if(!row||typeof row!=='object'||Array.isArray(row)){errors.push({index,message:label+' must be a record object.'});return;}
    if(row.kind&&!knownKinds.has(String(row.kind)))warnings.push({index,message:label+' has an unrecognised record type ('+String(row.kind)+'). Keep it under review; no data has been changed.'});
+   if(row.kind==='investment'){
+    if(!String(row.platform||'').trim())errors.push({index,message:label+' investment record needs a named platform or portfolio.'});
+    if(!['Deposit','Withdrawal','Interest / Gain','Fee'].includes(String(row.invKind||'')))errors.push({index,message:label+' investment record needs a supported investment movement type.'});
+   }
    if(row.kind==='transaction'){
     if(row.type!=='Income'&&row.type!=='Expense')errors.push({index,message:label+' wallet transaction must be Income or Expense.'});
     const amount=moneyToMinor(row.amount);
