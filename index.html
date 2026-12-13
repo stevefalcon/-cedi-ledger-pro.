@@ -2317,6 +2317,12 @@ function businessPage(k){
     `}
   </section>
 
+  <section class="card" style="margin-top:14px;border-left:4px solid var(--warning,#d69e36)" aria-live="polite">
+    <div class="cardtitle"><h3>Financial reconciliation checks</h3><span class="pill">${stockMetrics.reconciliationWarnings.length} issue(s)</span></div>
+    ${stockMetrics.reconciliation?'<div class="grid three"><div class="stat"><span>Sales recorded</span><b>'+money(stockMetrics.reconciliation.sales.gross)+'</b></div><div class="stat"><span>Cash received</span><b>'+money(stockMetrics.reconciliation.cashCollected)+'</b></div><div class="stat"><span>Customer balances due</span><b>'+money(stockMetrics.reconciliation.customerReceivables)+'</b></div></div>':''}
+    ${stockMetrics.reconciliationWarnings.length?'<ul style="margin:10px 0 0;padding-left:20px">'+stockMetrics.reconciliationWarnings.map(w=>'<li style="margin:6px 0"><b>'+esc(w.kind)+' record '+(Number(w.index)+1)+':</b> '+esc(w.message)+'</li>').join('')+'</ul>':'<p class="small muted">No differences were detected in the recorded amounts, saved balances, or payment histories. This does not confirm that every original transaction has been imported.</p>'}
+  </section>
+
   ${p?`
   <div class="grid three">
     <div class="card">
