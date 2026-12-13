@@ -80,3 +80,38 @@ assert.equal(conflict.status,'unreconciled','conflicting saved totals must withh
 assert.equal(conflict.unreconciled,1);
 assert.equal(core.customerBalanceLookup('How much does Auntie Z owe?',customerLedger,{}).status,'not-found');
 assert.equal(core.customerBalanceLookup('Explain my budget',customerLedger,{}).status,'not-a-balance-question');
+
+const cents=core.moneyToMinor;
+assert.equal(cents('GH₵1,234.56'),123456,'Ghana cedi strings convert exactly to pesewas');
+assert.equal(cents('0.01'),1);
+assert.equal(cents('0.001'),null,'fractions of a pesewa are rejected, not rounded');
+assert.equal(cents('not money'),null);
+assert.equal(core.minorToMoney(123456),1234.56);
+assert.equal(core.transactionNetMinor({type:'Income',amount:'10.25'}),1025);
+assert.equal(core.transactionNetMinor({type:'Expense',amount:'3.10'}),-310);
+assert.equal(core.transactionNetMinor({type:'Transfer',amount:99}),0);
+assert.equal(core.accountBalanceMinor({id:'wallet',opening:'10.10'},[
+ {account:'wallet',type:'Income',amount:'5.25'},
+ {account:'wallet',type:'Expense',amount:'2.35'},
+ {account:'other',type:'Income',amount:'100'}
+]),1300,'wallet balances add integer pesewas and ignore other wallets');
+let transferCounter=0;
+const transfer=core.createWalletTransfer({from:'wallet-a',to:'wallet-b',fromName:'Cash',toName:'MoMo',amount:'12.34',date:'2026-12-13',note:'Top-up',idFactory:()=> 'transfer-'+(++transferCounter)});
+assert.equal(transfer.transfer.amount,12.34);
+assert.equal(transfer.transactions.length,2);
+assert.equal(transfer.transactions[0].type,'Expense');
+assert.equal(transfer.transactions[1].type,'Income');
+assert.equal(transfer.transactions[0].xfer,transfer.transfer.id);
+assert.equal(transfer.transactions[1].xfer,transfer.transfer.id);
+assert.throws(()=>core.createWalletTransfer({from:'a',to:'a',amount:1,date:'2026-12-13',idFactory:()=> 'x'}),/different wallet IDs/);
+assert.throws(()=>core.createWalletTransfer({from:'a',to:'b',amount:'1.001',date:'2026-12-13',idFactory:()=> 'x'}),/positive amount/);
+const importAudit=core.validateImportBatch([
+ {kind:'transaction',date:'2026-12-13',type:'Income',amount:'12.50',txId:'TX-1'},
+ {kind:'palmSale',date:'2026-12-13',total:20,paid:25,quantity:2,txId:'TX-1'}
+]);
+assert.equal(importAudit.valid,false,'invalid staged rows block confirmation');
+assert.ok(importAudit.errors.some(x=>x.index===1&&x.message.includes('payments greater')));
+assert.ok(importAudit.warnings.some(x=>x.index===1&&x.message.includes('repeats source transaction ID')));
+assert.equal(importAudit.mutates,false,'validation never mutates staged records');
+const preciseImport=core.validateImportBatch([{kind:'investmentHolding',date:'2026-12-13',quantity:1.125,averageCost:2.3456,unitPrice:2.4567,marketValue:2.77}]);
+assert.equal(preciseImport.valid,true,'share quantities and unit prices retain their required precision while cedi totals remain pesewa-safe');

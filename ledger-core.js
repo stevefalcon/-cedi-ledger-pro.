@@ -6,6 +6,99 @@
  const num=x=>Number.isFinite(Number(x))?Number(x):0;
  const r2=x=>Math.round((num(x)+Number.EPSILON)*100)/100;
  const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+
+ // Monetary values are parsed and accumulated as integer pesewas. Invalid or
+ // over-precision values return null rather than being silently rounded.
+ function moneyToMinor(value){
+  if(value===null||value===undefined||value==='')return null;
+  if(typeof value==='number'){
+   if(!Number.isFinite(value))return null;
+   const scaled=value*100,rounded=Math.round(scaled);
+   return Math.abs(scaled-rounded)<1e-7&&Number.isSafeInteger(rounded)?rounded:null;
+  }
+  const text=String(value).trim().replace(/^(?:GH₵|GHS|GHC|GH\s*₵?)\s*/i,'').replace(/,/g,'').replace(/\s+/g,'');
+  const match=text.match(/^([+-]?)(\d+)(?:\.(\d{1,2}))?$/);
+  if(!match)return null;
+  const whole=Number(match[2]),fraction=Number((match[3]||'').padEnd(2,'0')||0);
+  const minor=whole*100+fraction;
+  if(!Number.isSafeInteger(minor))return null;
+  return match[1]==='-'?-minor:minor;
+ }
+ function minorToMoney(minor){
+  if(!Number.isSafeInteger(minor))return null;
+  return Number((minor/100).toFixed(2));
+ }
+ function transactionNetMinor(transaction){
+  const tx=transaction||{},amount=moneyToMinor(tx.amount);
+  if(amount===null)return 0;
+  if(tx.type==='Income')return amount;
+  if(tx.type==='Expense')return -amount;
+  return 0;
+ }
+ function accountBalanceMinor(account,transactions){
+  const opening=moneyToMinor(account&&account.opening!==undefined?account.opening:0);
+  if(opening===null)return null;
+  return arr(transactions).filter(tx=>tx&&String(tx.account||'')===String(account&&account.id||'')).reduce((total,tx)=>total+transactionNetMinor(tx),opening);
+ }
+ function validISODate(value){
+  const s=String(value||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+  const [year,month,day]=s.split('-').map(Number),date=new Date(Date.UTC(year,month-1,day));
+  return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day;
+ }
+ function createWalletTransfer(input){
+  const x=input||{},from=String(x.from||''),to=String(x.to||''),date=String(x.date||'');
+  const amountMinor=moneyToMinor(x.amount);
+  if(!from||!to||from===to)throw new Error('A transfer requires two different wallet IDs.');
+  if(!validISODate(date))throw new Error('A transfer requires a valid calendar date.');
+  if(amountMinor===null||amountMinor<=0)throw new Error('Transfer amount must be a positive amount with no more than two decimal places.');
+  if(typeof x.idFactory!=='function')throw new Error('A transfer ID generator is required.');
+  const transferId=String(x.idFactory()||''),debitId=String(x.idFactory()||''),creditId=String(x.idFactory()||'');
+  if(!transferId||!debitId||!creditId||new Set([transferId,debitId,creditId]).size!==3)throw new Error('Transfer IDs must be unique and non-empty.');
+  const amount=minorToMoney(amountMinor),note=String(x.note||'');
+  return {
+   transfer:{id:transferId,date,from,to,amount,notes:note},
+   transactions:[
+    {id:debitId,xfer:transferId,type:'Expense',date,description:'Transfer to '+String(x.toName||to),category:'Internal Transfer',amount,account:from,notes:note},
+    {id:creditId,xfer:transferId,type:'Income',date,description:'Transfer from '+String(x.fromName||from),category:'Internal Transfer',amount,account:to,notes:note}
+   ]
+  };
+ }
+ function validateImportBatch(records){
+  const rows=arr(records),errors=[],warnings=[],seenIds=new Map();
+  const monetary=['amount','total','paid','balance','marketValue','fees','advanceUsed'];
+  const preciseNumeric=['unitPrice','averageCost'];
+  const quantities=['quantity','qty','baskets','litres','edible','nonEdible','spoiled','delivered','returned'];
+  rows.forEach((row,index)=>{
+   const label='Entry '+(index+1);
+   if(!row||typeof row!=='object'||Array.isArray(row)){errors.push({index,message:label+' must be a record object.'});return;}
+   if(!validISODate(row.date))errors.push({index,message:label+' needs a valid exact calendar date.'});
+   monetary.forEach(field=>{
+    if(row[field]===undefined||row[field]===null||row[field]==='')return;
+    const parsed=moneyToMinor(row[field]);
+    if(parsed===null||parsed<0)errors.push({index,message:label+' has an invalid '+field+' amount.'});
+   });
+   preciseNumeric.forEach(field=>{
+    if(row[field]===undefined||row[field]===null||row[field]==='')return;
+    const value=Number(row[field]);
+    if(!Number.isFinite(value)||value<0)errors.push({index,message:label+' has an invalid '+field+' value.'});
+   });
+   quantities.forEach(field=>{
+    if(row[field]===undefined||row[field]===null||row[field]==='')return;
+    const value=Number(row[field]);
+    if(!Number.isFinite(value)||value<0)errors.push({index,message:label+' has an invalid '+field+' quantity.'});
+   });
+   const total=moneyToMinor(row.total??row.amount),paid=moneyToMinor(row.paid);
+   if(total!==null&&paid!==null&&paid>total)errors.push({index,message:label+' has payments greater than its stated total.'});
+   const sourceId=String(row.txId||row.transactionId||row.sourceId||'').trim().toLowerCase();
+   if(sourceId){
+    if(seenIds.has(sourceId))warnings.push({index,firstIndex:seenIds.get(sourceId),message:label+' repeats source transaction ID '+sourceId+'. Keep it visible for review; do not silently discard it.'});
+    else seenIds.set(sourceId,index);
+   }
+  });
+  return {valid:errors.length===0,count:rows.length,errors,warnings,mutates:false};
+ }
+
  function periodState(){
   if(!root.PFReportingPeriod)root.PFReportingPeriod={offset:0};
   const state=root.PFReportingPeriod;
@@ -15,12 +108,13 @@
   return state;
  }
  function saleBalance(s){
-  s=s||{};const total=Math.max(0,num(s.total));
-  const paidRaw=s.paid,balRaw=s.balance;
-  const paid=paidRaw!==undefined&&paidRaw!==null&&paidRaw!==''?num(paidRaw):(balRaw!==undefined&&balRaw!==null&&balRaw!==''?Math.max(0,total-num(balRaw)):0);
-  const due=balRaw!==undefined&&balRaw!==null&&balRaw!==''?num(balRaw):total-paid;
-  const overpaid=r2(Math.max(0,paid-total));const inconsistent=paid>total+0.02||due< -0.02||Math.abs((total-paid)-due)>0.02;
-  return {total:r2(total),paid:r2(paid),due:r2(Math.max(0,due)),overpaid,inconsistent,confirmed:!inconsistent};
+  s=s||{};
+  const totalMinor=Math.max(0,moneyToMinor(s.total)??0);
+  const paidMinor=s.paid!==undefined&&s.paid!==null&&s.paid!==''?moneyToMinor(s.paid):(s.balance!==undefined&&s.balance!==null&&s.balance!==''?Math.max(0,totalMinor-(moneyToMinor(s.balance)??0)):0);
+  const dueMinor=s.balance!==undefined&&s.balance!==null&&s.balance!==''?(moneyToMinor(s.balance)??0):totalMinor-paidMinor;
+  const overpaidMinor=Math.max(0,paidMinor-totalMinor);
+  const inconsistent=paidMinor>totalMinor+2||dueMinor< -2||Math.abs((totalMinor-paidMinor)-dueMinor)>2;
+  return {total:minorToMoney(totalMinor),paid:minorToMoney(paidMinor),due:minorToMoney(Math.max(0,dueMinor)),overpaid:minorToMoney(overpaidMinor),inconsistent,confirmed:!inconsistent};
  }
  function palmStock(b){
   b=b||{};const purchases=arr(b.purchases),production=arr(b.production),sales=arr(b.sales),stockMovements=arr(b.stockMovements);
@@ -99,7 +193,7 @@
   const safe=result.valid===true;
   return {safe,errors:arr(result.errors),warnings:arr(result.warnings),counts:{accounts:arr(data&&data.accounts).length,transactions:arr(data&&data.transactions).length,palmSales:arr(data&&data.business&&data.business.palm&&data.business.palm.sales).length,coconutSales:arr(data&&data.business&&data.business.coconut&&data.business.coconut.sales).length},mutates:false};
  }
- const api={norm,periodState,saleBalance,palmStock,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
+ const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,createWalletTransfer,validISODate,validateImportBatch,periodState,saleBalance,palmStock,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
  root.PocketLedgerCore=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

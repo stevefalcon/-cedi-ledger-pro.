@@ -35,3 +35,12 @@ const negativeBalance=validate({...good(),business:{palm:{sales:[{date:'2026-11-
 assert.equal(negativeBalance.valid,false,'negative balances must block a restore preflight');
 assert.ok(negativeBalance.errors.some(x=>x.includes('negative balance')));
 assert.ok(arithmeticWarning.warnings.some(x=>x.includes('Coconut purchase rows')),'own-farm coconut purchase rows must be flagged but preserved');
+
+const brokenTransfer=validate({...good(),transfers:[{id:'move-1',date:'2026-11-01',from:'wallet-1',to:'wallet-2',amount:50}]});
+assert.equal(brokenTransfer.valid,true,'legacy transfer discrepancies warn without destroying restorable records');
+assert.ok(brokenTransfer.warnings.some(x=>x.includes('does not reconcile to exactly one matching source debit')));
+const matchingTransfer=validate({...good(),accounts:[{id:'wallet-1',name:'Personal MoMo',opening:100},{id:'wallet-2',name:'Cash',opening:0}],transfers:[{id:'move-1',date:'2026-11-01',from:'wallet-1',to:'wallet-2',amount:50}],transactions:[
+ {id:'out',date:'2026-11-01',type:'Expense',amount:50,account:'wallet-1',category:'Internal Transfer',xfer:'move-1'},
+ {id:'in',date:'2026-11-01',type:'Income',amount:50,account:'wallet-2',category:'Internal Transfer',xfer:'move-1'}
+]});
+assert.equal(matchingTransfer.warnings.some(x=>x.includes('does not reconcile to exactly one matching source debit')),false,'paired transfers reconcile when both wallet movements match');
