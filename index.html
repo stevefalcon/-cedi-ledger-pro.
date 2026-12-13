@@ -4781,7 +4781,8 @@ function confirmBulkText(){
       const platform=canonicalInvestmentPlatform(x.platform||'');
       let portfolio=db.savings.find(s=>canonicalInvestmentPlatform(s.name)===platform)||(()=>{const matches=db.savings.filter(s=>String(s.provider||'').trim().toLowerCase()===String(x.platform||'').trim().toLowerCase());return matches.length===1?matches[0]:null;})();
       if(!portfolio){
-        portfolio={id:id(),name:platform+' Account',provider:/ic wealth|ic liquidity|tradelive/i.test(platform)?'IC Wealth':platform,type:'Mutual Fund / Shares',amount:0,marketValue:null,date:x.date,status:'Active'};
+        const portfolioType=/cash|liquidity/i.test(platform)?'Money Market / Liquidity':/equities|shares|mfund|mutual fund/i.test(platform)?'Mutual Fund / Shares':'Investment Account';
+        portfolio={id:id(),name:platform+' Account',provider:/ic wealth|ic liquidity|tradelive/i.test(platform)?'IC Wealth':platform,type:portfolioType,amount:0,marketValue:null,date:x.date,status:'Active'};
         db.savings.push(portfolio);
       }
       const matchingLedgerRows=db.investmentTxs.filter(inv=>inv.portfolioId===portfolio.id&&inv.kind===x.invKind&&String(inv.date||'')===String(x.date||'')&&r2(inv.amount)===r2(x.amount)&&(inv.sourceWalletTransactionId||inv.walletTransactionId));
