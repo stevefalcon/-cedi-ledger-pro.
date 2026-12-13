@@ -3532,23 +3532,27 @@ function applyBusinessCustomerReceipt(k,name,amt,date,accId,method='Cash / MoMo'
   const outstanding=r2(sum(sales,s=>Math.max(0,Number(s.balance??(Number(s.total||0)-Number(s.paid||0))))));
   if(amount>outstanding+0.001)return {applied:0,remaining:amount,error:`Payment exceeds the outstanding balance of ${money(outstanding)}.`};
   let left=amount;const paymentDate=date||today;
+  const receiptId=sourceKey||id();
+  const allocations=[];
   for(const sale of sales){
     if(left<=0.001)break;
     const balance=Math.max(0,r2(sale.balance??(Number(sale.total||0)-Number(sale.paid||0))));
-    const part=Math.min(left,balance);
+    const part=r2(Math.min(left,balance));
     if(part<=0)continue;
     sale.paid=r2(salePaid(sale)+part);
     sale.balance=Math.max(0,r2(Number(sale.total||0)-sale.paid));
     sale.paymentHistory=sale.paymentHistory||[];
-    sale.paymentHistory.push({id:id(),date:paymentDate,amount:part,method:method||'Unspecified',...(sourceTxId?{sourceTxId}: {})});
+    const allocation={id:id(),receiptId,date:paymentDate,amount:part,receiptAmount:amount,method:method||'Unspecified',saleId:sale.id||'',...(sourceTxId?{sourceTxId,txId:sourceTxId}: {})};
+    sale.paymentHistory.push(allocation);
+    allocations.push({saleId:sale.id||'',amount:part});
     left=r2(left-part);
   }
   const applied=r2(amount-left);
   if(applied>0&&accId){
-    db.transactions.push({id:id(),type:'Income',date:paymentDate,description:`${k==='palm'?'Palm oil':'Coconut'} credit payment: ${customer}`,category:'Business income',amount:applied,account:accId,notes:`Customer receipt · ${method||'Unspecified'}`});
+    db.transactions.push({id:id(),type:'Income',date:paymentDate,description:`${k==='palm'?'Palm oil':'Coconut'} credit payment: ${customer}`,category:'Business income',amount:applied,account:accId,notes:`Customer receipt · ${method||'Unspecified'} · Receipt ${receiptId}`,...(sourceTxId?{txId:sourceTxId,sourceTxId}: {})});
   }
-  if(applied>0)audit('Business customer receipt allocated',{business:k,customer,amount:applied,date:paymentDate,method:method||'Unspecified',walletPosted:!!accId,saleId:saleId||null});
-  return {applied,remaining:r2(left)};
+  if(applied>0)audit('Business customer receipt allocated',{business:k,customer,amount:applied,receiptAmount:amount,unapplied:r2(left),receiptId,sourceTxId:sourceTxId||null,date:paymentDate,method:method||'Unspecified',walletPosted:!!accId,saleId:saleId||null,allocations});
+  return {applied,remaining:r2(left),receiptId,allocations};
 }
 function applyCustomerPayment(name,amt,date,accId,method='Cash / MoMo',sourceTxId=''){
   return applyBusinessCustomerReceipt('coconut',name,amt,date,accId,method,'',sourceTxId).applied;
