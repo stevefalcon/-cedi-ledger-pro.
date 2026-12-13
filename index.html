@@ -3406,11 +3406,13 @@ function investmentTradesCard(){
   const pending=trades.filter(t=>!['Fully Settled','Cancelled'].includes(investmentTradeStatus(t)));
   const due=sum(pending,t=>Math.max(0,r2(investmentTradeExpectedCash(t)-Number(t.settledCash||0))));
   const pendingShares=sum(pending,t=>Math.max(0,Number(t.quantity||0)-Number(t.settledQty||0)));
+  const realisedGain=sum(trades,t=>Number(t.realisedGain||0));
   return `<div class="card" style="margin-top:16px">
     <div class="cardtitle"><h3>Share trades & settlement</h3><span class="pill ${pending.length?'warn':'good'}">${pending.length} outstanding</span></div>
-    <div class="grid three" style="margin-bottom:12px">
+    <div class="grid four" style="margin-bottom:12px">
       ${stat('Unsettled cash',money(due),'Expected remaining settlement','◷')}
       ${stat('Shares awaiting settlement',pendingShares,'Buy and sell quantities','▤')}
+      ${stat('Realised gain / loss',money(realisedGain),realisedGain>=0?'Net realised profit':'Net realised loss','↗')}
       ${stat('Trade records',trades.length,'Executed / pending / settled','↔')}
     </div>
     ${table(['Trade date','Stock','Side','Qty','Price','Net cash','Settlement','Expected date','Action'],trades.map(t=>{
