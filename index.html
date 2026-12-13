@@ -4176,7 +4176,7 @@ function readBulkText(){
       }
       let txIdMatch=line.match(txIdRx);
       let txId=txIdMatch?txIdMatch[1]:'';
-      if(isDuplicateTxId(txId))return;
+      // Keep previously imported source IDs in the preview; the shared review stage flags them.
 
       // A bare date/number header line (no real content besides the date) just updates
       // curDate above and shouldn't also try to become a transaction.
