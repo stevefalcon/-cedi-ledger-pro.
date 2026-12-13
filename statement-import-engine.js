@@ -87,6 +87,28 @@
     if(/\b(?:repaid|repayment|payment received|received payment|paid towards? (?:the )?(?:debt|balance|credit|outstanding|amount owed)|settled (?:the )?(?:debt|balance|account))\b/i.test(text)||/\bpaid\b[^.]{0,50}\b(?:debt|balance|outstanding|owing|owed)\b/i.test(text))return true;
     return !!inCreditSection&&/\b(?:paid|payment)\b/i.test(text);
   }
+  // Extract customer/supplier names from common notebook wording, including
+  // records that do not use honorifics (for example, "Ama Mensah owes GH₵50").
+  // Only use the generic leading-name rule in business ledgers so ordinary
+  // personal descriptions are never mistaken for counterparties.
+  function extractNamedCounterparty(source, section=''){
+    const line=String(source||'').trim();
+    const titled=line.match(/\b(?:Maa|Maame|Sis|Mr\.?|Mrs\.?|Madam|Kansa|Sofo|Bra|Uncle|Auntie|Efo|Yaw)\s+[A-Z][\p{L}.'’-]*(?:\s+[A-Z][\p{L}.'’-]*)?/u);
+    if(titled)return titled[0].trim();
+    if(!['coconut','palm'].includes(String(section||'').toLowerCase()))return '';
+    const clean=line
+      .replace(/\b20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}\b/g,' ')
+      .replace(/\b\d{1,2}[-/.]\d{1,2}[-/.]20\d{2}\b/g,' ')
+      .replace(/^[\s#*•-]+/,'');
+    const labelPrefix=clean.match(/\b(?:customer|supplier|from|to)\s*[:=-]\s*/i);
+    if(labelPrefix){
+      const labelRest=clean.slice(labelPrefix.index+labelPrefix[0].length);
+      const labelled=labelRest.match(/^([\p{Lu}][\p{L}.'’-]*(?:\s+[\p{Lu}][\p{L}.'’-]*){0,2})(?=\s+(?:owes?|paid|pays|payment|received|repaid|bought|buys|purchased|sold|took|returned|borrowed|loaned|lent|advanced|deposited|sent|collected)\b|$)/u);
+      if(labelled)return labelled[1].trim();
+    }
+    const leading=clean.match(/^([\p{Lu}][\p{L}.'’-]*(?:\s+[\p{Lu}][\p{L}.'’-]*){0,2})\s+(?=(?:owes?|paid|pays|payment|received|repaid|bought|buys|purchased|sold|took|returned|borrowed|loaned|lent|advanced|deposited|sent|collected)\b)/iu);
+    return leading?leading[1].trim():'';
+  }
   function investmentDirection(kind){return kind==='Deposit'?'Expense':kind==='Withdrawal'?'Income':null;}
   function matchesWallet(inv,wallet,portfolios){
     const expected=investmentDirection(inv.kind);
@@ -259,6 +281,6 @@
     const matched=holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0;
     return {matched,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
-  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
+  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);

@@ -4327,9 +4327,10 @@ function readBulkText(){
       let qmatch=line.match(/(\d+(?:\.\d+)?)\s*(baskets?|coconuts?|gallons?)/i);
       let qty=qmatch?Number(qmatch[1]):0;
       const namedPerson=(line.match(/(?:Maa|Maame|Sis|Mr\.?|Mrs\.?|Madam|Kansa|Sofo|Bra|Uncle|Auntie)\s+[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?|\b(?:Efo|Yaw)\b(?:\s+[A-Z][\w'-]+)?/)||[0])[0];
+      const importedPerson=window.PocketFinanceStatementEngine?.extractNamedCounterparty?.(line,section)||'';
       // Customer/supplier headings in narrative summaries establish the name for their dated detail lines.
       if(namedPerson)currentPerson=namedPerson.trim();
-      let person=namedPerson||currentPerson;
+      let person=namedPerson||importedPerson||currentPerson;
       // Running-balance / roll-up lines restate amounts already captured elsewhere in the
       // same text ("X Cedis total (30 last month + 15 recent minus 10 paid)") — skip these,
       // or every detail line gets double-counted by its own later summary.
@@ -6171,7 +6172,7 @@ function exportCSV(){
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.1"></script>
 <script src="personal-dashboard.js?v=2.26.1"></script>
-<script src="statement-import-engine.js?v=2.26.1&rev=notebook-import-v4"></script>
+<script src="statement-import-engine.js?v=2.26.1&rev=notebook-import-v5"></script>
 <script src="business-intelligence.js?v=2.26.1"></script>
 <script src="global-navigation.js?v=2.26.1"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
