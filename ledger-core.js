@@ -66,8 +66,9 @@
  }
  function validateImportBatch(records){
   const rows=arr(records),errors=[],warnings=[],seenIds=new Map();
-  const monetary=['amount','total','paid','balance','unitPrice','marketValue','averageCost','fees','advanceUsed','spoiled'];
-  const quantities=['quantity','qty','baskets','litres','edible','nonEdible','delivered','returned'];
+  const monetary=['amount','total','paid','balance','marketValue','fees','advanceUsed'];
+  const preciseNumeric=['unitPrice','averageCost'];
+  const quantities=['quantity','qty','baskets','litres','edible','nonEdible','spoiled','delivered','returned'];
   rows.forEach((row,index)=>{
    const label='Entry '+(index+1);
    if(!row||typeof row!=='object'||Array.isArray(row)){errors.push({index,message:label+' must be a record object.'});return;}
@@ -76,6 +77,11 @@
     if(row[field]===undefined||row[field]===null||row[field]==='')return;
     const parsed=moneyToMinor(row[field]);
     if(parsed===null||parsed<0)errors.push({index,message:label+' has an invalid '+field+' amount.'});
+   });
+   preciseNumeric.forEach(field=>{
+    if(row[field]===undefined||row[field]===null||row[field]==='')return;
+    const value=Number(row[field]);
+    if(!Number.isFinite(value)||value<0)errors.push({index,message:label+' has an invalid '+field+' value.'});
    });
    quantities.forEach(field=>{
     if(row[field]===undefined||row[field]===null||row[field]==='')return;
