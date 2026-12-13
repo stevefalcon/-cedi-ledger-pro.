@@ -167,3 +167,22 @@ assert.ok(mismatch.warnings.some(x=>x.message.includes('history total')));
 const invalidAmountReport=core.businessReconciliation({sales:[{total:'not-a-number',paid:0}],costs:[],purchases:[]});
 assert.equal(invalidAmountReport.sales.invalid,1);
 assert.ok(invalidAmountReport.warnings.some(x=>x.message.includes('missing or invalid')));
+
+
+const palmExampleStock=core.palmStock({
+ production:[{baskets:0,litres:23,edible:23,nonEdible:0}],
+ sales:[{quantity:28,product:'Edible oil'}],
+ stockMovements:[{direction:'in',quantity:7,movement:'Oil borrowed'},{direction:'out',quantity:5,movement:'Borrowed oil returned'}]
+});
+assert.equal(palmExampleStock.borrowedOutstanding,2,'borrowed oil remaining must be tracked separately');
+assert.equal(palmExampleStock.stockShortfall,3,'physical stock deficit must include sales beyond produced and borrowed oil');
+assert.equal(palmExampleStock.netPhysicalStock,-3);
+const excessBorrowReturn=core.palmStock({
+ production:[],sales:[],
+ stockMovements:[{direction:'in',quantity:2},{direction:'out',quantity:3}]
+});
+assert.equal(excessBorrowReturn.borrowedReturnExcess,1);
+assert.ok(excessBorrowReturn.stockMovementWarnings.some(x=>x.message.includes('exceed recorded borrowed oil')));
+const invalidMovement=core.palmStock({production:[],sales:[],stockMovements:[{direction:'sideways',quantity:0}]});
+assert.ok(invalidMovement.stockMovementWarnings.length>=2);
+assert.equal(invalidMovement.unitWarning,true);
