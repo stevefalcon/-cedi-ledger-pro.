@@ -28,7 +28,7 @@ assert.equal(resolve('palmSale','',accounts,'b',''),'','business ledger events m
 const dedupeStart=html.indexOf('function importRecordSignature(');
 const dedupeEnd=html.indexOf('function isDuplicatePersonalReceivable(',dedupeStart);
 assert.ok(dedupeStart>=0&&dedupeEnd>dedupeStart);
-const helpers=new Function(html.slice(dedupeStart,dedupeEnd)+';return {importRecordSignature,dedupeStagedRecords,canonicalInvestmentPlatform};')();
+const helpers=new Function(html.slice(dedupeStart,dedupeEnd)+';return {importRecordSignature,dedupeStagedRecords,reviewStagedImportDuplicates,canonicalInvestmentPlatform};')();
 const staged=helpers.dedupeStagedRecords([
   {kind:'transaction',date:'2026-11-01',type:'Income',amount:50,description:'Cash received'},
   {kind:'transaction',date:'2026-11-01',type:'Expense',amount:50,description:'Cash received'},
@@ -42,6 +42,17 @@ assert.match(staged[2].duplicateWarning,/no unique source ID/);
 const sameId=helpers.dedupeStagedRecords([{kind:'transaction',txId:'X1',date:'2026-11-01',type:'Income',amount:5},{kind:'transaction',txId:'X1',date:'2026-11-01',type:'Income',amount:5}]);
 assert.equal(sameId.length,2,'duplicate source IDs remain visible for review');
 assert.equal(sameId[1].needsReview,true);
+const duplicateReview=helpers.reviewStagedImportDuplicates([
+ {kind:'transaction',txId:'SAVED-1',date:'2026-11-01',type:'Income',amount:10},
+ {kind:'transaction',txId:'NEW-1',date:'2026-11-02',type:'Expense',amount:5},
+ {kind:'transaction',txId:'NEW-1',date:'2026-11-02',type:'Expense',amount:5}
+],id=>id==='SAVED-1');
+assert.equal(duplicateReview.length,3,'existing and within-file duplicate rows must all remain visible');
+assert.equal(duplicateReview[0].needsReview,true,'previously imported source IDs must be flagged, not dropped');
+assert.equal(duplicateReview[1].needsReview,undefined,'first occurrence of a new source ID remains clean');
+assert.equal(duplicateReview[2].needsReview,true,'repeated source IDs within one file must be flagged');
+assert.match(duplicateReview[0].duplicateWarning,/already exists/);
+assert.match(duplicateReview[2].duplicateWarning,/more than once/);
 
 assert.equal(helpers.canonicalInvestmentPlatform('ICLF'),'IC Wealth Liquidity Fund');
 assert.equal(helpers.canonicalInvestmentPlatform('TradeLive Cash'),'IC TradeLive Cash');
