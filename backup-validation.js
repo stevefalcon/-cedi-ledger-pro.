@@ -66,6 +66,24 @@
       if(data[key]!==undefined&&!Array.isArray(data[key]))fail(key+' must be an array when present.');
     });
     if(Array.isArray(data.business.coconut?.purchases)&&data.business.coconut.purchases.length)warnings.push('Coconut purchase rows exist although this business is recorded as own-farm produce. Verify their meaning; restore will preserve them unchanged.');
+    const transferRows=Array.isArray(data.transfers)?data.transfers:[];
+    const transferIds=new Set();
+    transferRows.forEach((transfer,index)=>{
+      const label='Wallet transfer '+(index+1),id=String(transfer&&transfer.id||'').trim();
+      if(!transfer||typeof transfer!=='object'||Array.isArray(transfer)){warnings.push(label+' is malformed and must be reviewed.');return;}
+      if(!id)warnings.push(label+' has no transfer ID.');
+      else if(transferIds.has(id))warnings.push(label+' repeats transfer ID '+id+'.');
+      else transferIds.add(id);
+      if(!validDate(transfer.date))warnings.push(label+' has no valid exact date.');
+      if(!transfer.from||!transfer.to||String(transfer.from)===String(transfer.to))warnings.push(label+' does not identify two different wallets.');
+      const amount=Number(transfer.amount);
+      if(!Number.isFinite(amount)||amount<=0||Math.abs(amount*100-Math.round(amount*100))>1e-7)warnings.push(label+' has an invalid amount or more than two decimal places.');
+      const linked=data.transactions.filter(tx=>String(tx.xfer||'')===id);
+      const debit=linked.filter(tx=>tx.type==='Expense'&&String(tx.account||'')===String(transfer.from||''));
+      const credit=linked.filter(tx=>tx.type==='Income'&&String(tx.account||'')===String(transfer.to||''));
+      const matches=tx=>Math.abs(Number(tx.amount||0)-amount)<0.005&&String(tx.date||'')===String(transfer.date||'')&&tx.category==='Internal Transfer';
+      if(linked.length!==2||debit.length!==1||credit.length!==1||!debit.every(matches)||!credit.every(matches))warnings.push(label+' does not reconcile to exactly one matching source debit and destination credit. Restore preserves the records unchanged; reconcile this transfer before relying on wallet totals.');
+    });
     if(data.transactions.length===0)warnings.push('This backup contains no wallet transactions.');
     return {valid:errors.length===0,errors,warnings,counts:{accounts:data.accounts.length,transactions:data.transactions.length,palmSales:Array.isArray(data.business.palm?.sales)?data.business.palm.sales.length:0,coconutSales:Array.isArray(data.business.coconut?.sales)?data.business.coconut.sales.length:0}};
   }
