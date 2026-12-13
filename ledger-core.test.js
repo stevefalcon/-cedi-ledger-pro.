@@ -162,3 +162,8 @@ assert.equal(reconciled.mutates,false,'reconciliation is read-only');
 const mismatch=core.businessReconciliation({sales:[{total:100,paid:40,balance:60,paymentHistory:[{amount:30}]}],costs:[],purchases:[]});
 assert.equal(mismatch.sales.historyMismatch,1);
 assert.ok(mismatch.warnings.some(x=>x.message.includes('history total')));
+
+
+const invalidAmountReport=core.businessReconciliation({sales:[{total:'not-a-number',paid:0}],costs:[],purchases:[]});
+assert.equal(invalidAmountReport.sales.invalid,1);
+assert.ok(invalidAmountReport.warnings.some(x=>x.message.includes('missing or invalid')));

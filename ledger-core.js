@@ -231,7 +231,7 @@
     const saved=row&&row.balance!==undefined&&row.balance!==null&&row.balance!==''?moneyToMinor(row.balance):null;
     const computed=Math.max(0,amount-received-advance);
     gross+=amount;paid+=received;due+=computed;
-    if(parsed===null)invalid++;
+    if(parsed===null){invalid++;warnings.push({kind,index,message:'Amount is missing or invalid; this record is excluded from the financial total.'});}
     if(saved!==null&&Math.abs(saved-computed)>1)warnings.push({kind,index,message:'Saved balance differs from the amount less recorded payments'+(kind==='purchase'?' and applied advances':'')+'.'});
     if(received+advance>amount+1)warnings.push({kind,index,message:'Recorded payments and advances exceed the original amount.'});
     if(arr(row&&row.paymentHistory).length){
