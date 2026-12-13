@@ -99,7 +99,7 @@ assert.ok(importCode.includes("description:part.description,amount:part.amount")
 assert.ok(importCode.includes("txId?txId+'-ITEM-'+i:''"),'split items must receive distinct transaction references when the source has an ID');
 assert.ok(importCode.includes("kind:'palmCustomerPayment'"),'Palm Oil customer repayments must be staged as customer payments, not wallet expenses');
 assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm Oil customer payments must be validated and applied to outstanding sales');
-const bulkConfirmStart=html.indexOf('function confirmBulkText(){');
+const bulkConfirmStart=html.indexOf('async function confirmBulkText(){');
 const bulkConfirmEnd=html.indexOf('async function handleUniversalFile(',bulkConfirmStart);
 const bulkConfirmCode=html.slice(bulkConfirmStart,bulkConfirmEnd);
 assert.ok(bulkConfirmCode.includes('const stagedPalmPaymentByCustomer={}'),'palm customer repayments must track earlier accepted payments per customer');
