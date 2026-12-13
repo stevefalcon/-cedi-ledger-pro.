@@ -1899,7 +1899,9 @@ function reconcileStatementCustomer(txId,customer){
   const c=custRows().find(x=>canon(x.name)===canon(customer));
   const amount=r2(Number(t.amount)||0);
   if(!c||amount<=0||amount>c.owed+0.001){notify('The customer balance has changed. Review the customer account before matching this payment.');return;}
-  const result=applyUnifiedCustomerPayment(c.name,amount,t.date,'','MoMo statement');
+  const sourceTxId=String(t.txId||t.sourceTxId||t.id||'').trim();
+  if(!sourceTxId){notify('This statement entry has no stable transaction reference. Add a reference before matching it.');return;}
+  const result=applyUnifiedCustomerPayment(c.name,amount,t.date,'','MoMo statement',sourceTxId);
   if(result.allocated<=0||result.unapplied>0.001){notify('Payment was not fully allocated. No reconciliation was saved.');return;}
   t.businessReceiptLink={customer:c.name,amount:result.allocated,date:t.date,method:'MoMo statement',reconciledAt:new Date().toISOString()};
   audit('MoMo statement receipt matched to business customer',{transactionId:t.id,customer:c.name,amount:result.allocated,date:t.date});
@@ -3044,16 +3046,17 @@ function saleOutstanding(s){
 const custAllSales=n=>db.business.palm.sales.concat(db.business.coconut.sales).filter(x=>canon(x.customer)===n&&saleOutstanding(x)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
 /* Apply one customer receipt across the oldest open invoices, recording an auditable
    allocation on each sale. Wallet posting is optional and happens exactly once. */
-function applyUnifiedCustomerPayment(name,amount,date,accountId,method='Cash / MoMo'){
-  const customer=canon(name),total=r2(amount);let left=total,allocated=0;
+function applyUnifiedCustomerPayment(name,amount,date,accountId,method='Cash / MoMo',sourceTxId=''){
+  const customer=canon(name),total=r2(amount),sourceKey=String(sourceTxId||'').trim().toLowerCase();let left=total,allocated=0;
   const rows=custAllSales(customer);
+  if(sourceKey&&rows.some(s=>(s.paymentHistory||[]).some(p=>String(p.sourceTxId||p.txId||'').trim().toLowerCase()===sourceKey)))return {allocated:0,unapplied:total,duplicate:true};
   rows.forEach(s=>{
     if(left<=0.001)return;
     const due=saleOutstanding(s);
     const part=r2(Math.min(left,due));if(part<=0)return;
     s.paid=r2(salePaid(s)+part);s.balance=r2(Math.max(0,Number(s.total||0)-s.paid));
     s.paymentHistory=s.paymentHistory||[];
-    s.paymentHistory.push({id:id(),date:date||today,amount:part,method:method||'Unspecified',allocation:'Customer receipt'});
+    s.paymentHistory.push({id:id(),date:date||today,amount:part,method:method||'Unspecified',allocation:'Customer receipt',...(sourceKey?{sourceTxId:sourceKey,txId:sourceKey}: {})});
     left=r2(left-part);allocated=r2(allocated+part);
   });
   if(allocated>0&&accountId){
