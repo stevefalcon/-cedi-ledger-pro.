@@ -4913,7 +4913,7 @@ async function handleUniversalFile(e){
   if(out)out.textContent='Reading '+(f.name||'file')+'…';
   try{
     const name=String(f.name||'').toLowerCase();
-    let text='';
+    let text='',lowestOcrConfidence=100,ocrPages=0;
     if(name.endsWith('.json')||name.endsWith('.cedi')){restoreBackup(e);return;}
     if(/\.(csv|txt|tsv|log|md)$/i.test(name)){
       text=await f.text();
@@ -4936,14 +4936,14 @@ async function handleUniversalFile(e){
           if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
           canvas.width=viewport.width;canvas.height=viewport.height;
           await pg.render({canvasContext:ctx,viewport}).promise;
-          const ocr=await Tesseract.recognize(canvas,'eng');if(String(ocr.data.text||'').trim().length>pageText.trim().length)pageText=ocr.data.text;
+          const ocr=await Tesseract.recognize(canvas,'eng');ocrPages++;lowestOcrConfidence=Math.min(lowestOcrConfidence,Number(ocr.data.confidence??100));if(String(ocr.data.text||'').trim().length>pageText.trim().length)pageText=ocr.data.text;
         }
         pages.push(pageText);
       }
       text=pages.join('\n');
     }else if(/\.(png|jpe?g|webp|bmp|tiff?)$/i.test(name)){
       await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
-      const result=await Tesseract.recognize(f,'eng');text=result.data.text||'';stagedImportSource={...(stagedImportSource||{}),ocrConfidence:Number(result.data.confidence||0),ocrLowConfidence:Number(result.data.confidence||0)<55};
+      const result=await Tesseract.recognize(f,'eng');text=result.data.text||'';ocrPages++;lowestOcrConfidence=Number(result.data.confidence??100);
     }else{
       throw new Error('Unsupported file type. Use TXT, CSV, TSV, Excel, PDF, JPG, PNG, WebP, TIFF, or a Cedi JSON backup.');
     }
@@ -4951,10 +4951,10 @@ async function handleUniversalFile(e){
     const icStatement=window.PocketFinanceStatementEngine?.normalizeICWealthStatementText(text);
     if(icStatement?.matched)text=icStatement.text;
     if(!text)throw new Error('No readable text was extracted. If this is a photo or scanned PDF, try a clearer image with the full page visible.');
-    stagedImportSource={type:name.split('.').pop()||'file',fileName:f.name,fileSizeBytes:Number(f.size||0),contentFingerprint:importFingerprint(text),extractedCharacters:text.length};
+    stagedImportSource={type:name.split('.').pop()||'file',fileName:f.name,fileSizeBytes:Number(f.size||0),contentFingerprint:importFingerprint(text),extractedCharacters:text.length,ocrPages,ocrConfidence:ocrPages?lowestOcrConfidence:null,ocrLowConfidence:ocrPages>0&&lowestOcrConfidence<55};
     const extText=document.getElementById('extractedText');
     if(extText)extText.value=text;
-    if(out)out.textContent='File read successfully. '+text.length.toLocaleString()+' characters extracted. Review the extracted text, then select Read extracted text.';
+    if(out)out.textContent='File read successfully. '+text.length.toLocaleString()+' characters extracted.'+(ocrPages?' OCR used on '+ocrPages+' page(s); lowest OCR confidence '+lowestOcrConfidence+'%.'+(lowestOcrConfidence<55?' Low confidence: carefully verify every extracted date, amount and name.':''):'')+' Review the extracted text, then select Read extracted text.';
     const bulk=document.getElementById('bulkText');
     if(bulk)bulk.value=text;
   }catch(err){
