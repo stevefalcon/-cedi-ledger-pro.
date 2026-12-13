@@ -4785,19 +4785,28 @@ function confirmBulkText(){
         portfolio={id:id(),name:platform+' Account',provider:/ic wealth|ic liquidity|tradelive/i.test(platform)?'IC Wealth':platform,type:portfolioType,amount:0,marketValue:null,date:x.date,status:'Active'};
         db.savings.push(portfolio);
       }
-      const matchingLedgerRows=db.investmentTxs.filter(inv=>inv.portfolioId===portfolio.id&&inv.kind===x.invKind&&String(inv.date||'')===String(x.date||'')&&r2(inv.amount)===r2(x.amount)&&(inv.sourceWalletTransactionId||inv.walletTransactionId));
-      let savedInvestment=matchingLedgerRows.length===1?matchingLedgerRows[0]:null;
-      if(savedInvestment){
-        savedInvestment.sourceEngine='IC Wealth statement';
-        savedInvestment.statementReference=x.reference||savedInvestment.statementReference||'';
-        savedInvestment.sourceTransactionId=x.txId||savedInvestment.sourceTransactionId||'';
-        savedInvestment.notes=x.notes||savedInvestment.notes||'';
+      const investmentRows=db.investmentTxs||[];
+      const sourceId=String(x.txId||'').trim().toLowerCase();
+      const sourceMatches=sourceId?investmentRows.filter(inv=>inv.portfolioId===portfolio.id&&String(inv.sourceTransactionId||'').trim().toLowerCase()===sourceId):[];
+      const matchingLedgerRows=investmentRows.filter(inv=>inv.portfolioId===portfolio.id&&inv.kind===x.invKind&&String(inv.date||'')===String(x.date||'')&&r2(inv.amount)===r2(x.amount)&&(inv.sourceWalletTransactionId||inv.walletTransactionId));
+      const candidates=sourceMatches.length?sourceMatches:matchingLedgerRows;
+      if(candidates.length>1){
+        stagedImportDiagnostics.warnings.push('Investment movement '+(x.reference||x.txId||platform+' on '+x.date)+' matches more than one existing ledger entry. No new entry was created; reconcile the duplicates before importing this movement.');
+        rejected++;
       }else{
-        savedInvestment={id:id(),portfolioId:portfolio.id,kind:x.invKind,date:x.date,amount:x.amount,accountId:x.accountId||'',notes:x.notes,sourceEngine:'IC Wealth statement',statementReference:x.reference||'',sourceTransactionId:x.txId||''};
-        db.investmentTxs.push(savedInvestment);
+        let savedInvestment=candidates.length===1?candidates[0]:null;
+        if(savedInvestment){
+          savedInvestment.sourceEngine='IC Wealth statement';
+          savedInvestment.statementReference=x.reference||savedInvestment.statementReference||'';
+          savedInvestment.sourceTransactionId=x.txId||savedInvestment.sourceTransactionId||'';
+          savedInvestment.notes=x.notes||savedInvestment.notes||'';
+        }else{
+          savedInvestment={id:id(),portfolioId:portfolio.id,kind:x.invKind,date:x.date,amount:x.amount,accountId:x.accountId||'',notes:x.notes,sourceEngine:'IC Wealth statement',statementReference:x.reference||'',sourceTransactionId:x.txId||''};
+          db.investmentTxs.push(savedInvestment);
+        }
+        if(window.PocketFinanceStatementEngine){const wallet=window.PocketFinanceStatementEngine.findMatchingWalletMovement(savedInvestment,db.transactions,db.savings);if(wallet){savedInvestment.walletTransactionId=wallet.id;savedInvestment.sourceWalletTransactionId=wallet.id;wallet.investmentTransactionId=savedInvestment.id;wallet.economicEventType='investment_transfer';}}
+        n++;
       }
-      if(window.PocketFinanceStatementEngine){const wallet=window.PocketFinanceStatementEngine.findMatchingWalletMovement(savedInvestment,db.transactions,db.savings);if(wallet){savedInvestment.walletTransactionId=wallet.id;wallet.investmentTransactionId=savedInvestment.id;wallet.economicEventType='investment_transfer';}}
-      n++;
     }else if(x.kind==='coconutHarvest'){
       db.business.coconut.harvests.push({id:id(),date:x.date,plot:x.plot||'Own farm',quantity:x.quantity,spoiled:Number(x.spoiled||0),notes:x.notes});
       n++;
