@@ -113,6 +113,10 @@ assert.equal(engine.parseCoconutCashAmount('Cash sales Dec 7 — 40'),40);
 assert.equal(engine.parseCoconutCashAmount('Cash sales Nov 26 GH₵250'),250);
 
 assert.equal(engine.parseCoconutCashAmount('Nov 12 — cash/direct sales 30'),30);
+assert.equal(engine.parseCoconutCashAmount('12/11/2026 coconut cash sales 240'),240,'DD/MM/YYYY date must not be read as cash');
+assert.equal(engine.parseCoconutCashAmount('2026-11-12 coconut cash sales 240'),240,'ISO date must not be read as cash');
+assert.equal(engine.parseCoconutCashAmount('12 Nov 2026 coconut cash sales 240'),240,'day-month-year date must not be read as cash');
+assert.equal(engine.parseCoconutCashAmount('Nov 12, 2026 coconut cash sales 240'),240,'month-day-year date must not be read as cash');
 
 // Only explicit repayments (or paid entries under an active-credit heading) reduce customer balances.
 assert.equal(engine.isCoconutRepayment('Kofi payment for 2 baskets GH₵100'),false);
