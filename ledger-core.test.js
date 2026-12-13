@@ -54,6 +54,21 @@ assert.equal(core.duplicateCandidates([{date:'2026-12-01',type:'Expense',amount:
 period.set('2026-13');assert.notEqual(period.selected(),'2026-13','invalid month values are rejected');
 
 assert.equal(core.duplicateCandidates([{F_ID:'MoMo-001'},{F_ID:'MoMo-001'}]).length,1,'statement source IDs are recognised as duplicate review candidates');
+assert.equal(core.duplicateCandidates([{f_id:'MoMo-002'},{f_id:'MoMo-002'}]).length,1,'lowercase f_id source references are recognised');
+assert.equal(core.duplicateCandidates([{transaction_id:'bank-001'},{transaction_id:'bank-001'}]).length,1,'snake-case transaction IDs are recognised');
+assert.equal(core.duplicateCandidates([
+ {date:'2026-12-01',kind:'coconutCredit',amount:50,person:'Ama',notes:'Coconut credit'},
+ {date:'2026-12-01',kind:'coconutCredit',amount:50,person:'Kojo',notes:'Coconut credit'}
+]).length,0,'same-day equal-value credits for different people are not duplicate candidates');
+assert.equal(core.duplicateCandidates([
+ {date:'2026-12-01',kind:'transaction',type:'Income',amount:'50.00',description:'Cash received'},
+ {date:'2026-12-01',kind:'transaction',type:'Expense',amount:'50.00',description:'Cash received'}
+]).length,0,'opposite cash-flow directions are distinct');
+assert.equal(core.duplicateCandidates([
+ {date:'2026-12-01',kind:'palmSale',total:'150.00',quantity:3,customer:'Ama',product:'Edible oil',notes:'Sale'},
+ {date:'2026-12-01',kind:'palmSale',total:'150.00',quantity:3,customer:'Ama',product:'Edible oil',notes:'Sale'}
+]).length,1,'matching contextual business rows remain review candidates');
+assert.equal(core.duplicateCandidates([{date:'2026-12-01',kind:'transaction',amount:'1,2',description:'Bad amount'}]).length,0,'invalid money cannot create a duplicate fingerprint');
 
 
 const customerLedger=[
