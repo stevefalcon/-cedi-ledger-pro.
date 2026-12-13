@@ -400,3 +400,9 @@ assert.ok(html.includes("marketValue:r2(marketValue)"),'holding imports must pre
 assert.ok(html.includes("x.marketValue??(x.qty*x.price)"),'holding cards must display the reported market value when present');
 assert.ok(html.includes("status:explicitlySettled&&Math.abs(net-expectedNet)<=0.02?'Fully Settled'"),'TradeLive trades with explicit full cash settlement must not remain unsettled');
 assert.ok(html.includes("cash\\s+(?:credited|debited)"),'TradeLive cash credits and debits must be recognized as trade settlement evidence');
+
+// Statement-to-customer allocations carry the source transaction ID into payment history.
+assert.ok(html.includes("function applyUnifiedCustomerPayment(name,amount,date,accountId,method='Cash / MoMo',sourceTxId='')"));
+assert.ok(html.includes("rows.some(s=>(s.paymentHistory||[]).some(p=>String(p.sourceTxId||p.txId||'').trim().toLowerCase()===sourceKey))"));
+assert.ok(html.includes("...(sourceKey?{sourceTxId:sourceKey,txId:sourceKey}: {})"));
+assert.ok(html.includes("applyUnifiedCustomerPayment(c.name,amount,t.date,'','MoMo statement',sourceTxId)"));
