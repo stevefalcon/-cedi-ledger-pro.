@@ -4453,6 +4453,7 @@ function readBulkText(){
 
   // Deduplicate within the current file as well as against previously imported records.
   // Fee rows use a distinct TxID suffix and remain separate from the principal transaction.
+  // Blue Penguin is retained as a normal transaction; duplicate review must not erase it.
   // Keep duplicate rows visible and block their posting until the user resolves them.
   // Never discard source rows during preview: this preserves the audit trail.
   stagedTextRecords=reviewStagedImportDuplicates(items,isDuplicateTxId);
