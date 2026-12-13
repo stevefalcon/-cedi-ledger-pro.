@@ -84,6 +84,16 @@ assert.ok(investmentRows.every(x=>!x.duplicateWarning),'different portfolio clas
 assert.match(html,/const portfolioType=\/cash\|liquidity\/i\.test\(platform\)\?'Money Market \/ Liquidity':\/equities\|shares\|mfund\|mutual fund\/i\.test\(platform\)\?'Mutual Fund \/ Shares':'Investment Account'/);
 assert.match(html,/name:platform\+' Account',[\s\S]{0,180}type:portfolioType/);
 
+// A wallet transaction matched to an existing investment ledger movement must
+// link without applying the same deposit/withdrawal to cached market value twice.
+assert.ok(html.includes('const createdFromWallet=!inv;'));
+const syncStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
+const syncEnd=html.indexOf('function postTx(t){',syncStart);
+assert.ok(syncStart>=0&&syncEnd>syncStart,'investment wallet synchronizer must be testable');
+const syncSource=html.slice(syncStart,syncEnd);
+assert.match(syncSource,/if\(createdFromWallet&&portfolio\.marketValue!==null/);
+assert.ok(!syncSource.includes('if(portfolio.marketValue!==null&&portfolio.marketValue!==undefined&&(!portfolio.snapshotDate'), 'cached valuation must not be adjusted for an already-existing linked investment record');
+
 // Investment reconciliation must prefer stable statement IDs and must never
 // create a fresh movement when multiple linked ledger entries match ambiguously.
 assert.ok(html.includes("const sourceId=String(x.txId||'').trim().toLowerCase();"));
