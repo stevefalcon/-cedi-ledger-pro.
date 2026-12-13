@@ -4928,10 +4928,10 @@ async function handleUniversalFile(e){
         const visibleRows=rows.map((row,rowIndex)=>({row,rowIndex})).filter(x=>x.row.some(v=>String(v??'').trim()!==''));
         const hidden=Number(sheetMeta[index]?.Hidden||0)>0;
         if(!visibleRows.length)return 'SHEET: '+n+' [EMPTY'+(hidden?', HIDDEN':'')+']';
-        return 'SHEET: '+n+(hidden?' [HIDDEN SHEET — REVIEW]':'')+'\n'+visibleRows.map(x=>'ROW '+(x.rowIndex+1)+': '+x.row.map(v=>String(v??'').replace(/\\s+/g,' ').trim()).join(' | ')).join('\n');
+        return 'SHEET: '+n+(hidden?' [HIDDEN SHEET — REVIEW]':'')+'\n'+visibleRows.map(x=>'ROW '+(x.rowIndex+1)+': '+x.row.map(v=>String(v??'').replace(/\s+/g,' ').trim()).join(' | ')).join('\n');
       });
-      const emptySheets=sheetBlocks.filter(x=>/\\[EMPTY/.test(x));
-      const hiddenSheets=sheetBlocks.filter(x=>/\\[HIDDEN SHEET/.test(x));
+      const emptySheets=sheetBlocks.filter(x=>x.includes('[EMPTY'));
+      const hiddenSheets=sheetBlocks.filter(x=>x.includes('[HIDDEN SHEET'));
       if(emptySheets.length||hiddenSheets.length)stagedImportSource={...(stagedImportSource||{}),spreadsheetWarnings:[...(emptySheets.length?['Empty worksheet(s): '+emptySheets.map(x=>x.slice(7).split(' ')[0]).join(', ')]:[]),...(hiddenSheets.length?['Hidden worksheet(s) detected: '+hiddenSheets.map(x=>x.slice(7).split(' ')[0]).join(', ')]:[])]};
       text=sheetBlocks.join('\n\n');
     }else if(name.endsWith('.pdf')){
