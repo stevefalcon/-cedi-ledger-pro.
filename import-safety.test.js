@@ -134,4 +134,17 @@ assert.deepEqual(inferCreditPayment('Maa Zalia bought on credit; total GH₵100,
 assert.deepEqual(inferCreditPayment('Maa Zalia credit; paid GH₵20, total GH₵75',20),{total:75,paid:20,paymentStatus:'Partially Paid',needsReview:false,error:''});
 assert.deepEqual(inferCreditPayment('Maa Zalia owes GH₵55; unpaid',55),{total:55,paid:0,paymentStatus:'Unpaid',needsReview:false,error:''});
 assert.equal(inferCreditPayment('Maa Zalia credit total GH₵50, paid GH₵60',50).needsReview,true);
+// Settled share sales release average-cost basis and accumulate realised P/L
+// net of allocated broker fees; the portfolio screen exposes the cumulative result.
+assert.ok(html.includes("const allocatedFees=r2(Number(t.fees||0)*q/Math.max(Number(t.quantity||0),0.000001));"));
+assert.ok(html.includes("const netProceeds=r2(q*Number(t.unitPrice||0)-allocatedFees);"));
+assert.ok(html.includes("const costReleased=r2(q*oldCost);"));
+assert.ok(html.includes("const realisedGain=r2(netProceeds-costReleased);"));
+assert.ok(html.includes("t.realisedGain=r2(Number(t.realisedGain||0)+realisedGain);"));
+assert.ok(html.includes("realisedGain:t._lastSettlementAccounting.realisedGain"));
+assert.ok(html.includes("const realisedGain=sum(trades,t=>Number(t.realisedGain||0));"));
+assert.ok(html.includes("stat('Realised gain / loss',money(realisedGain)"));
+assert.ok(html.includes("h.marketValue=r2(Math.max(0,Number(h.marketValue)*(oldQty-q)/Math.max(oldQty,0.000001)))"),'partial share sales must reduce cached holding value in proportion to settled shares');
+assert.ok(html.includes("h.marketValue=r2(Number(h.marketValue)+q*Number(h.price||t.unitPrice||0))"),'share purchases must increase a cached holding value by the current per-share price');
+
 console.log('Pocket Finance import safety tests passed: portfolio preservation, workspace-safe account assignment, duplicate review, and coconut/palm cost classification.');
