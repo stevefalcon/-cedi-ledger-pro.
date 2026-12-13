@@ -99,6 +99,13 @@ assert.ok(importCode.includes("description:part.description,amount:part.amount")
 assert.ok(importCode.includes("txId?txId+'-ITEM-'+i:''"),'split items must receive distinct transaction references when the source has an ID');
 assert.ok(importCode.includes("kind:'palmCustomerPayment'"),'Palm Oil customer repayments must be staged as customer payments, not wallet expenses');
 assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm Oil customer payments must be validated and applied to outstanding sales');
+const bulkConfirmStart=html.indexOf('function confirmBulkText(){');
+const bulkConfirmEnd=html.indexOf('async function handleUniversalFile(',bulkConfirmStart);
+const bulkConfirmCode=html.slice(bulkConfirmStart,bulkConfirmEnd);
+assert.ok(bulkConfirmCode.includes('const stagedPalmPaymentByCustomer={}'),'palm customer repayments must track earlier accepted payments per customer');
+assert.ok(bulkConfirmCode.includes('stagedPalmPaymentByCustomer[customer]||0'),'each palm repayment must be checked against the remaining balance after earlier repayments');
+assert.ok(bulkConfirmCode.includes('palmPaymentAvailableByRecord.set(x,available)'),'rejected repayment explanations must preserve the balance available when each row was checked');
+assert.ok(!bulkConfirmCode.includes("orderedRecords.filter(v=>v.kind==='palmCustomerPayment'"),'palm repayment validation must not subtract later repayments from earlier ones');
 assert.ok(html.includes("'palmCustomerPayment'"),'AI import allowlist must accept palm-oil customer repayments');
 assert.ok(server.includes('Palm customer repayments are palmCustomerPayment'),'AI instructions must identify palm-oil repayments as receivable settlements');
 assert.ok(html.includes("const allocation={id:id(),receiptId,date:paymentDate,amount:part,receiptAmount:amount,method:method||'Unspecified'")&&html.includes('sale.paymentHistory.push(allocation)'),'Palm Oil customer payment history must retain the repayment date, allocated amount, original receipt amount and shared receipt reference');
