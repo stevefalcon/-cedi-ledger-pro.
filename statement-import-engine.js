@@ -138,6 +138,19 @@
     }).filter(Boolean).join('\n');
   }
   // Sparse selectable text may be only a footer on an otherwise scanned page.
+  function findRepeatedStatementHeaders(rows){
+    const normalize=row=>(Array.isArray(row)?row:[]).map(v=>String(v??'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()).filter(Boolean).join('|');
+    const headerWords=/\b(date|description|details|narration|debit|credit|withdrawal|deposit|amount|balance|reference|transaction id|txn id|type|value)\b/g;
+    let firstHeader='',matches=[];
+    (Array.isArray(rows)?rows:[]).forEach((row,index)=>{
+      const signature=normalize(row);if(!signature)return;
+      const words=signature.replace(/\|/g,' ').match(headerWords)||[];
+      if(words.length<2)return;
+      if(!firstHeader){firstHeader=signature;return;}
+      if(signature===firstHeader)matches.push(index+1);
+    });
+    return matches;
+  }
   function shouldOcrPdfPage(text,items){
     const clean=String(text||'').replace(/\\s+/g,' ').trim();
     const count=(Array.isArray(items)?items:[]).filter(x=>String(x&&x.str||'').trim()).length;
@@ -246,6 +259,6 @@
     const matched=holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0;
     return {matched,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
-  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
+  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);
