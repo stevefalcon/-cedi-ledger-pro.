@@ -147,4 +147,12 @@ assert.ok(html.includes("stat('Realised gain / loss',money(realisedGain)"));
 assert.ok(html.includes("h.marketValue=r2(Math.max(0,Number(h.marketValue)*(oldQty-q)/Math.max(oldQty,0.000001)))"),'partial share sales must reduce cached holding value in proportion to settled shares');
 assert.ok(html.includes("h.marketValue=r2(Number(h.marketValue)+q*Number(h.price||t.unitPrice||0))"),'share purchases must increase a cached holding value by the current per-share price');
 
+// Personal financial reports must exclude transfers by economic-event metadata,
+ // even when an import omitted or changed the visible category.
+assert.ok(html.includes("const isOrdinaryPersonalCashflow=t=>!t.economicEventType?.includes('transfer')"));
+assert.ok(html.includes("!t.isInternalTransfer&&!excl.includes(t.category)"));
+assert.ok(html.includes("const reportPersonalIncome=personalTx.filter(t=>t.type==='Income'&&isOrdinaryPersonalCashflow(t));"));
+assert.ok(html.includes("const reportPersonalExpenses=personalTx.filter(t=>t.type==='Expense'&&isOrdinaryPersonalCashflow(t));"));
+assert.ok(html.includes("reportPersonalExpenses.forEach(t=>{const k=t.category||'Uncategorised';"));
+
 console.log('Pocket Finance import safety tests passed: portfolio preservation, workspace-safe account assignment, duplicate review, and coconut/palm cost classification.');
