@@ -102,12 +102,13 @@
   return state;
  }
  function saleBalance(s){
-  s=s||{};const total=Math.max(0,num(s.total));
-  const paidRaw=s.paid,balRaw=s.balance;
-  const paid=paidRaw!==undefined&&paidRaw!==null&&paidRaw!==''?num(paidRaw):(balRaw!==undefined&&balRaw!==null&&balRaw!==''?Math.max(0,total-num(balRaw)):0);
-  const due=balRaw!==undefined&&balRaw!==null&&balRaw!==''?num(balRaw):total-paid;
-  const overpaid=r2(Math.max(0,paid-total));const inconsistent=paid>total+0.02||due< -0.02||Math.abs((total-paid)-due)>0.02;
-  return {total:r2(total),paid:r2(paid),due:r2(Math.max(0,due)),overpaid,inconsistent,confirmed:!inconsistent};
+  s=s||{};
+  const totalMinor=Math.max(0,moneyToMinor(s.total)??0);
+  const paidMinor=s.paid!==undefined&&s.paid!==null&&s.paid!==''?moneyToMinor(s.paid):(s.balance!==undefined&&s.balance!==null&&s.balance!==''?Math.max(0,totalMinor-(moneyToMinor(s.balance)??0)):0);
+  const dueMinor=s.balance!==undefined&&s.balance!==null&&s.balance!==''?(moneyToMinor(s.balance)??0):totalMinor-paidMinor;
+  const overpaidMinor=Math.max(0,paidMinor-totalMinor);
+  const inconsistent=paidMinor>totalMinor+2||dueMinor< -2||Math.abs((totalMinor-paidMinor)-dueMinor)>2;
+  return {total:minorToMoney(totalMinor),paid:minorToMoney(paidMinor),due:minorToMoney(Math.max(0,dueMinor)),overpaid:minorToMoney(overpaidMinor),inconsistent,confirmed:!inconsistent};
  }
  function palmStock(b){
   b=b||{};const purchases=arr(b.purchases),production=arr(b.production),sales=arr(b.sales),stockMovements=arr(b.stockMovements);
