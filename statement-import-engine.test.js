@@ -41,7 +41,10 @@ const layout=engine.reconstructPdfText([
 ]);
 assert.match(layout,/Date \| Description \| Credit/);
 assert.match(layout,/2026-11-01 \| Contribution \| 352\.95/);
-assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);\nassert.equal(engine.shouldOcrPdfPage('Page 1 of 12', [{str:'Page 1 of 12'}]),true,'sparse selectable footer text must trigger OCR');\nassert.equal(engine.shouldOcrPdfPage('Date Description Credit Debit'.repeat(10), Array.from({length:12},()=>({str:'statement row'}))),false,'substantial selectable PDF text should not trigger unnecessary OCR');\nassert.equal(engine.shouldOcrPdfPage('',[]),true,'image-only PDF pages must trigger OCR');
+assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);
+assert.equal(engine.shouldOcrPdfPage('Page 1 of 12', [{str:'Page 1 of 12'}]),true,'sparse selectable footer text must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('Date Description Credit Debit'.repeat(10), Array.from({length:12},()=>({str:'statement row'}))),false,'substantial selectable PDF text should not trigger unnecessary OCR');
+assert.equal(engine.shouldOcrPdfPage('',[]),true,'image-only PDF pages must trigger OCR');
 
 const icFixture=[
 'IC Securities (Ghana) LTD','Report Date: 15th January 2025','Portfolio Summary',
