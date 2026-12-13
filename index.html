@@ -2608,7 +2608,10 @@ function setWS(w){
 function setAcctWs(i,w){db.accounts.find(a=>a.id===i).ws=w;persist();render();}
 function netWorth(){
   const P=WS!=='business',B=WS!=='personal';
-  const liquid=sum(wsAccounts(),a=>balance(a)),invest=P?sum(db.savings,p=>portfolioBalance(p)):0;
+  const core=globalThis.PocketLedgerCore,accounts=wsAccounts();
+  const walletSummary=core?.walletBalanceSummary?core.walletBalanceSummary(accounts,db.transactions):{verified:accounts.every(a=>balance(a)!==null),totalMinor:null,invalidAccounts:accounts.filter(a=>balance(a)===null)};
+  const liquid=walletSummary.verified?(walletSummary.totalMinor!==null?core.minorToMoney(walletSummary.totalMinor):sum(accounts,a=>balance(a))):null;
+  const invest=P?sum(db.savings,p=>portfolioBalance(p)):0;
   const personalReceivables=P?sum(db.debts.filter(x=>x.direction==='Owed to me'),x=>x.balance):0;
   const businessReceivables=B?sum(db.business.palm.sales,x=>Math.max(0,Number(x.balance??(x.total-x.paid))))+sum(db.business.coconut.sales,x=>Math.max(0,Number(x.balance??(x.total-x.paid)))):0;
   const owed=personalReceivables+businessReceivables;
@@ -2619,7 +2622,7 @@ function netWorth(){
   const coconutCostPayables=B?sum(db.business.coconut.costs,c=>Math.max(0,Number(c.amount||0)-Number(c.paid||0))):0;
   const supplierPayablesTotal=B?sum(supplierPayables(),x=>Math.max(0,Number(x.balance||0))):0;
   const liab=personalLiabilities+palmCostPayables+coconutCostPayables+supplierPayablesTotal;
-  return {liquid,invest,owed,prepaid,inventory,liab,total:liquid+invest+owed+prepaid+inventory-liab};
+  return {liquid,liquidVerified:walletSummary.verified,invalidWallets:walletSummary.invalidAccounts||[],invest,owed,prepaid,inventory,liab,total:liquid===null?null:liquid+invest+owed+prepaid+inventory-liab};
 }
 function nestSaved(n){
   if(n.portfolioId==='ALL')return sum(db.savings,p=>portfolioBalance(p));
@@ -2637,7 +2640,9 @@ function nestCard(n){
 }
 function sikanest(v){
   ensureNests();
-  const w=netWorth(),nests=db.nests,manual=sum(nests.filter(n=>!n.portfolioId),n=>n.saved),free=r2(w.liquid-manual);
+  const w=netWorth(),nests=db.nests,manual=sum(nests.filter(n=>!n.portfolioId),n=>n.saved);
+  if(!w.liquidVerified){v.innerHTML='<div class="pagehead"><div><h2>Net worth & goals</h2><div class="muted">Wallet balances must be verified before available cash or net worth can be calculated.</div></div></div><section class="card"><h3>Review required</h3><p>At least one wallet contains an invalid opening balance or cash transaction. Correct the wallet record before using this financial position.</p><p class="small muted">Affected wallets: '+(w.invalidWallets||[]).map(a=>esc(a.name||a.accountId)).join(', ')+'</p></section>';return;}
+  const free=r2(w.liquid-manual);
   const row=(l,x,neg)=>`<div class="nrow"><span>${l}</span><b>${neg?'−':''}${money(Math.abs(x))}</b></div>`;
   v.innerHTML=`<div class="pagehead"><div><h2>Net worth & goals</h2><div class="muted">Sika is money; a nest is where it grows. Pay yourself first, one cedi at a time.</div></div><button class="btn primary" onclick="openNest()">＋ New nest</button></div>
   <div class="nesthero"><small>Your whole nest today</small><h1>${money(w.total)}</h1>${row('Wallets & cash',w.liquid,false,"go('accounts')")}${row('Investments',w.invest,false,"go('savings')")}${row('Owed to you',w.owed)}${row('Supplier prepayments',w.prepaid,false,"go('ledgers')")}${row('Estimated business inventory',w.inventory,false,"go('stock')")}${row('You owe (loans, supplier balances & unpaid costs)',w.liab,true)}</div>
@@ -2992,7 +2997,7 @@ function safeToSpend(){
   const goals=sum((db.nests||[]).filter(n=>!n.portfolioId),n=>Number(n.monthly||0))*Math.min(1,dl/30);
   const pool=cash-bills-goals,allow=Math.max(0,pool/dl);
   const spent=sum(txs().filter(t=>t.type==='Expense'&&t.date===today&&!t.bill&&!['Internal Transfer','Savings / investments','Debt repayment','Loan receivable','Loan repayment received','Charges & Fees'].includes(t.category)),t=>t.amount);
-  return {pd,dl,cash,bills,goals,pool,allow,spent,left:allow-spent};
+  return {verified:true,pd,dl,cash,bills,goals,pool,allow,spent,left:allow-spent};
 }
 function susuCur(c){let r=0;while(susuDue(c,r)<today&&r<500)r++;return r;}
 function susuDue(c,r){return c.freq==='monthly'?addMonths(c.start,r):addDays(c.start,r*(c.freq==='daily'?1:7));}
@@ -3408,6 +3413,7 @@ function openReminders(){
 }
 function briefText(){
   const s=safeToSpend(),h=horizon(7).filter(x=>x.kind==='out'),o=sum(owedList(),x=>x.owed);
+  if(!s.verified)return `Safe-to-spend estimate unavailable. Review wallet balances: ${(s.invalidWallets||[]).map(a=>a.name||a.accountId).join(', ')}.`;
   return `Safe to spend today: ${money(s.left)}. ${h.length} bill${h.length===1?'':'s'} or dues in 7 days (${money(sum(h,x=>x.amt))}). ${money(o)} to collect.`;
 }
 function pushNote(title,body){

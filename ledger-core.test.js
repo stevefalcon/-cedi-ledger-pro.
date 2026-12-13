@@ -19,6 +19,13 @@ assert.equal(core.matchCustomer('Unknown person', ['Maa Zalia']).status,'not-fou
 assert.equal(core.duplicateCandidates([{date:'2026-12-01',type:'Expense',amount:10,description:'Taxi'},{date:'2026-12-01',type:'Expense',amount:10,description:'Taxi'}]).length,1);
 const report=core.restorePreflight({accounts:[{id:'w'}],transactions:[{id:'t'}],business:{palm:{sales:[{}]},coconut:{sales:[{},{}]}}},()=>({valid:true,errors:[],warnings:['legacy row']}));
 assert.equal(report.safe,true);assert.equal(report.counts.coconutSales,2);assert.equal(report.mutates,false);
+const walletSummary=core.walletBalanceSummary([{id:'a',name:'Personal',opening:100},{id:'b',name:'Business',opening:50}],[{id:'1',account:'a',type:'Income',amount:'25.50'},{id:'2',account:'b',type:'Expense',amount:'10'}]);
+assert.equal(walletSummary.verified,true,'all wallet balances must be valid before a combined total is confirmed');
+assert.equal(walletSummary.totalMinor,16550,'combined wallet summary adds exact integer pesewas');
+const unverifiedWalletSummary=core.walletBalanceSummary([{id:'a',name:'Personal',opening:100},{id:'b',name:'Business',opening:50}],[{id:'1',account:'a',type:'Income',amount:'25.50'},{id:'2',account:'b',type:'Expense',amount:'bad'}]);
+assert.equal(unverifiedWalletSummary.verified,false,'one invalid wallet makes the combined wallet total unverified');
+assert.equal(unverifiedWalletSummary.totalMinor,null,'an unverified combined wallet total is never returned as zero or a partial amount');
+assert.equal(unverifiedWalletSummary.invalidAccounts[0].accountId,'b','the invalid wallet is identified for review');
 console.log('Pocket Finance ledger core tests passed.');
 
 const period=core.periodState();

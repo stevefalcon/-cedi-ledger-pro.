@@ -50,6 +50,17 @@
   }
   return total;
  }
+ function walletBalanceSummary(accounts,transactions){
+  const rows=arr(accounts).map(account=>{
+   const minor=accountBalanceMinor(account,transactions);
+   return {accountId:String(account&&account.id||''),name:String(account&&account.name||''),balanceMinor:minor};
+  });
+  const invalid=rows.filter(row=>row.balanceMinor===null);
+  if(invalid.length)return {verified:false,totalMinor:null,invalidAccounts:invalid,accounts:rows};
+  let total=0;
+  for(const row of rows){total+=row.balanceMinor;if(!Number.isSafeInteger(total))return {verified:false,totalMinor:null,invalidAccounts:rows,accounts:rows};}
+  return {verified:true,totalMinor:total,invalidAccounts:[],accounts:rows};
+ }
  function validISODate(value){
   const s=String(value||'');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
@@ -321,7 +332,7 @@
   return report;
  }
 
- const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,accountReconciliation,createWalletTransfer,validISODate,validateImportBatch,periodState,saleBalance,palmStock,businessReconciliation,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
+ const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,walletBalanceSummary,accountReconciliation,createWalletTransfer,validISODate,validateImportBatch,periodState,saleBalance,palmStock,businessReconciliation,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
  root.PocketLedgerCore=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
