@@ -16,9 +16,11 @@ const resolve=new Function('wsOf',html.slice(accountStart,accountEnd)+';return r
   a=>a.ws||(/business/i.test(a.name)?'business':'personal')
 );
 const accounts=[{id:'p',name:'Personal MoMo',ws:'personal'},{id:'b',name:'Palm Oil Cash',ws:'business'}];
-assert.equal(resolve('transaction','b',accounts,'b',''),'','personal transaction must not be assigned to a business wallet');
-assert.equal(resolve('transaction','p',accounts,'b',''),'p');
-assert.equal(resolve('transaction','',accounts,'b',''),'','business default must not become a personal default');
+assert.equal(resolve('transaction','b',accounts,'b','','personal'),'','personal transaction must not be assigned to a business wallet');
+assert.equal(resolve('transaction','p',accounts,'b','','personal'),'p');
+assert.equal(resolve('transaction','',accounts,'b','','personal'),'','business default must not become a personal default');
+assert.equal(resolve('transaction','b',accounts,'','', 'business'),'b','explicit business workspace may use a business wallet');
+assert.equal(resolve('transaction','p',accounts,'','', 'business'),'','business workspace must not use a personal wallet');
 assert.equal(resolve('personalReceivable','b',accounts,'b',''),'','personal receivable must not use a business wallet');
 assert.equal(resolve('personalReceivable','',accounts,'','p'),'','personal receivable must remain unassigned without source account evidence');
 assert.equal(resolve('palmSale','b',accounts,'b',''),'b','an explicitly source-identified business account may be retained');
