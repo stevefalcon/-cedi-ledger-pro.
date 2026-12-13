@@ -4573,7 +4573,7 @@ function inferCoconutCreditPayment(raw,fallbackTotal){
   const overpaid=paid>total+0.001;
   return {total:r2(total),paid:r2(paid),paymentStatus:overpaid?'Overpayment — review':paid>=total&&total>0?'Paid in full':paid>0?'Partially Paid':'Unpaid',needsReview:overpaid,error:overpaid?'Recorded payment exceeds the coconut credit total; verify the source amounts.':''};
 }
-function resolveAIImportAccount(kind,requested,accounts,defaultAccountId,personalAccountId){
+function resolveAIImportAccount(kind,requested,accounts,defaultAccountId,personalAccountId,requestedWorkspace=''){
   const raw=String(requested||'').trim().toLowerCase();
   const match=(accounts||[]).find(a=>a.id===requested||String(a.name||'').trim().toLowerCase()===raw);
   const accountWorkspace=a=>String(a&&a.ws||(/business/i.test(String(a&&a.name||''))?'business':'personal'));
@@ -4581,6 +4581,7 @@ function resolveAIImportAccount(kind,requested,accounts,defaultAccountId,persona
   // Do not attach a generic personal default to a business record (or vice versa).
   if(!match)return '';
   if(['investment','personalReceivable'].includes(kind)&&accountWorkspace(match)!=='personal')return '';
+  if(kind==='transaction'&&['personal','business'].includes(requestedWorkspace)&&accountWorkspace(match)!==requestedWorkspace)return '';
   return match.id;
 }
 function normalizeAISaleAmounts(record){
@@ -4631,7 +4632,7 @@ async function categorizeWithOpenAI(){
       const stagedTotal=saleAmounts?saleAmounts.total:Number(x.total??x.amount??0);
       const paid=Number(x.paid??0);
       const personalDefaultAccId='';
-      const importedAccountId=resolveAIImportAccount(recordKind,x.accountId||x.account,db.accounts,defaultAccId,personalDefaultAccId);
+      const importedAccountId=resolveAIImportAccount(recordKind,x.accountId||x.account,db.accounts,defaultAccId,personalDefaultAccId,x.ws||'');
       const aiCategory=bluePenguin?'Other':(PERSONAL_CATS.includes(x.category)?x.category:smartCategory(x.description||x.notes||'',x.type==='Income'));
       return {
         ...x,kind:recordKind,date:window.PocketFinanceImportDate?.parse(x.tradeDate)||window.PocketFinanceImportDate?.parse(x.date)||x.date||x.tradeDate||'',tradeDate:window.PocketFinanceImportDate?.parse(x.tradeDate)||window.PocketFinanceImportDate?.parse(x.date)||x.tradeDate||x.date||'',expectedSettlementDate:window.PocketFinanceImportDate?.parse(x.expectedSettlementDate)||x.expectedSettlementDate||'',description:x.description||x.notes||'AI Parsed Entry',
