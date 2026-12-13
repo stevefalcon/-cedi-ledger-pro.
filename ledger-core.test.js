@@ -107,12 +107,25 @@ assert.equal(cents('not money'),null);
 assert.equal(core.minorToMoney(123456),1234.56);
 assert.equal(core.transactionNetMinor({type:'Income',amount:'10.25'}),1025);
 assert.equal(core.transactionNetMinor({type:'Expense',amount:'3.10'}),-310);
+assert.equal(core.transactionNetMinor({type:'Income',amount:'bad'}),null,'invalid income amounts must be visible to balance validation');
+assert.equal(core.transactionNetMinor({type:'Expense',amount:'1,2'}),null,'invalid expense amounts must not be treated as zero');
+assert.equal(core.transactionNetMinor({type:'Transfer',amount:'bad'}),0,'non-cash wallet event types do not affect wallet cash balance'); 
 assert.equal(core.transactionNetMinor({type:'Transfer',amount:99}),0);
 assert.equal(core.accountBalanceMinor({id:'wallet',opening:'10.10'},[
  {account:'wallet',type:'Income',amount:'5.25'},
  {account:'wallet',type:'Expense',amount:'2.35'},
  {account:'other',type:'Income',amount:'100'}
 ]),1300,'wallet balances add integer pesewas and ignore other wallets');
+assert.equal(core.accountBalanceMinor({id:'wallet',opening:'10'},[
+ {account:'wallet',type:'Income',amount:'5'},
+ {account:'wallet',type:'Expense',amount:'1,2'}
+]),null,'one malformed cash transaction makes the wallet balance unverified');
+assert.equal(core.accountBalanceMinor({id:'wallet',opening:'bad'},[
+ {account:'wallet',type:'Income',amount:'5'}
+]),null,'invalid opening balance makes wallet balance unverified');
+assert.equal(core.accountBalanceMinor({id:'wallet',opening:'10'},[
+ {account:'wallet',type:'Transfer',amount:'bad'}
+]),1000,'non-cash event types do not affect wallet cash balance');
 let transferCounter=0;
 const transfer=core.createWalletTransfer({from:'wallet-a',to:'wallet-b',fromName:'Cash',toName:'MoMo',amount:'12.34',date:'2026-12-13',note:'Top-up',idFactory:()=> 'transfer-'+(++transferCounter)});
 assert.equal(transfer.transfer.amount,12.34);
