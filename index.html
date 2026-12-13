@@ -2238,10 +2238,16 @@ function reports(v){
   const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'),businessAccounts=db.accounts.filter(a=>wsOf(a)==='business');
   const personalIds=new Set(personalAccounts.map(a=>a.id)),personalTx=db.transactions.filter(t=>personalIds.has(t.account));
   const excl=['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
-  const pIncome=sum(personalTx.filter(t=>t.type==='Income'&&!excl.includes(t.category)),t=>t.amount);
-  const pExpense=sum(personalTx.filter(t=>t.type==='Expense'&&!excl.includes(t.category)),t=>t.amount);
+  // Use the economic event classification as well as the display category.
+  // Imports may label the same transfer differently, but it must never become
+  // ordinary personal income or spending merely because its category is blank.
+  const isOrdinaryPersonalCashflow=t=>!t.economicEventType?.includes('transfer')&&!t.isInternalTransfer&&!excl.includes(t.category)&&!['Transfer','Investment transfer','Internal transfer'].includes(String(t.type||''));
+  const reportPersonalIncome=personalTx.filter(t=>t.type==='Income'&&isOrdinaryPersonalCashflow(t));
+  const reportPersonalExpenses=personalTx.filter(t=>t.type==='Expense'&&isOrdinaryPersonalCashflow(t));
+  const pIncome=sum(reportPersonalIncome,t=>t.amount);
+  const pExpense=sum(reportPersonalExpenses,t=>t.amount);
   const personalExpenseCats={};
-  personalTx.filter(t=>t.type==='Expense'&&!excl.includes(t.category)).forEach(t=>{const k=t.category||'Uncategorised';personalExpenseCats[k]=(personalExpenseCats[k]||0)+Number(t.amount||0);});
+  reportPersonalExpenses.forEach(t=>{const k=t.category||'Uncategorised';personalExpenseCats[k]=(personalExpenseCats[k]||0)+Number(t.amount||0);});
   const personalCategoryRows=Object.entries(personalExpenseCats).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[k,money(n)]);
   const personalLoanRows=db.debts.filter(x=>x.direction==='Owed to me'&&Number(x.balance||0)>0).map(x=>[x.person,x.description||'Loan given',money(x.principal),money(x.balance)]);
   const pReceivable=sum(db.debts.filter(x=>x.direction==='Owed to me'),x=>x.balance),pLiability=sum(db.debts.filter(x=>x.direction==='I owe'),x=>x.balance);
