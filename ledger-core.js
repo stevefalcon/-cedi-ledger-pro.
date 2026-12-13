@@ -16,10 +16,12 @@
    const scaled=value*100,rounded=Math.round(scaled);
    return Math.abs(scaled-rounded)<1e-7&&Number.isSafeInteger(rounded)?rounded:null;
   }
-  const text=String(value).trim().replace(/^(?:GH₵|GHS|GHC|GH\s*₵?)\s*/i,'').replace(/,/g,'').replace(/\s+/g,'');
-  const match=text.match(/^([+-]?)(\d+)(?:\.(\d{1,2}))?$/);
+  const text=String(value).trim().replace(/^(?:GH₵|GHS|GHC|GH\s*₵?)\s*/i,'').replace(/\s+/g,'');
+  // Commas are accepted only as conventional three-digit thousands separators.
+  // Malformed grouping (for example 1,2 or 12,34) must never change value.
+  const match=text.match(/^([+-]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?$/);
   if(!match)return null;
-  const whole=Number(match[2]),fraction=Number((match[3]||'').padEnd(2,'0')||0);
+  const whole=Number(match[2].replace(/,/g,'')),fraction=Number((match[3]||'').padEnd(2,'0')||0);
   const minor=whole*100+fraction;
   if(!Number.isSafeInteger(minor))return null;
   return match[1]==='-'?-minor:minor;
