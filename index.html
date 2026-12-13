@@ -2002,6 +2002,7 @@ function syncInvestmentTransactionFromWallet(t){
   const candidates=db.investmentTxs.filter(x=>x.portfolioId===portfolio.id&&x.kind===kind&&String(x.date||'')===String(t.date||'')&&r2(x.amount)===r2(t.amount));
   let inv=candidates.length===1?candidates[0]:null;
   if(!inv&&candidates.length>1){t.investmentLinkStatus='Needs review — multiple matching investment entries';return;}
+  const createdFromWallet=!inv;
   if(!inv){
     inv={id:id(),portfolioId:portfolio.id,kind,date:t.date,amount:r2(t.amount),accountId:t.account||'',notes:t.description||'',sourceEngine:'MTN MoMo',sourceWalletTransactionId:t.id,sourceTransactionId:t.txId||''};
     db.investmentTxs.push(inv);
@@ -2009,7 +2010,10 @@ function syncInvestmentTransactionFromWallet(t){
     inv.walletTransactionId=t.id;inv.sourceWalletTransactionId=t.id;inv.sourceTransactionId=inv.sourceTransactionId||t.txId||'';
   }
   t.investmentTransactionId=inv.id;inv.walletTransactionId=t.id;t.economicEventType='investment_transfer';
-  if(portfolio.marketValue!==null&&portfolio.marketValue!==undefined&&(!portfolio.snapshotDate||String(portfolio.snapshotDate)<=String(t.date||''))){
+  // A matched investment-ledger entry has already affected its portfolio value
+  // (or is represented by a statement valuation). Only a wallet-only movement
+  // newly converted into an investment entry may adjust the cached valuation.
+  if(createdFromWallet&&portfolio.marketValue!==null&&portfolio.marketValue!==undefined&&(!portfolio.snapshotDate||String(portfolio.snapshotDate)<=String(t.date||''))){
     portfolio.marketValue=r2(Number(portfolio.marketValue)+(kind==='Deposit'?Number(t.amount):kind==='Withdrawal'?-Number(t.amount):kind==='Interest / Gain'?Number(t.amount):0));
   }
 }
