@@ -2254,9 +2254,21 @@ function reports(v){
   const pm=businessMetrics('palm'),cm=businessMetrics('coconut');
   const payables=r2(sum(supplierPayables(),x=>x.balance)+sum(['palm','coconut'],k=>sum(db.business[k].costs,x=>Math.max(0,Number(x.amount||0)-Number(x.paid||0)))));
   const businessReceivables=r2(pm.receivables+cm.receivables);
+  // Investment performance is separate from ordinary wallet income.
+  // Deposits and withdrawals are capital movements, not profit or loss.
+  const investmentMarketValue=r2(sum(db.savings||[],portfolioBalance));
+  const investmentCostBasis=r2(sum(db.savings||[],portfolioCostBasis));
+  const investmentUnrealised=r2(investmentMarketValue-investmentCostBasis);
+  const investmentInterest=sum((db.investmentTxs||[]).filter(x=>x.kind==='Interest / Gain'),x=>x.amount);
+  const investmentFees=sum((db.investmentTxs||[]).filter(x=>x.kind==='Fee'),x=>x.amount);
+  const investmentRealised=sum((db.investmentTrades||[]).filter(x=>x.side==='Sell'),x=>x.realisedGain);
   const personalHtml=P?`<section class="card"><div class="cardtitle"><h3>Personal Financial Report</h3><span class="pill">Personal only</span><button class="btn sm" onclick="exportPersonalLedgerCSV()">Export personal CSV</button><button class="btn sm" onclick="printFinancialReport()">Save as PDF</button></div>
     <div class="grid stats">${reportStat('Personal wallet balances',money(sum(personalAccounts,balance)),'Personal MoMo, cash and bank','▣',"go('accounts')")}${reportStat('Personal income',money(pIncome),'Wallet income, excluding loan proceeds','↗',"openTxTypeFilter('Income')")}${reportStat('Personal expenses',money(pExpense),'Ordinary expenses, excluding loan principal','↘',"openTxTypeFilter('Expense')")}${reportStat('Personal net cash flow',money(pIncome-pExpense),'Income minus expenses','±',"go('transactions')")}</div>
     ${table(['Personal financial position','Amount'],[['Savings & investments',money(sum(db.savings,p=>portfolioBalance(p)))],['Loans owed to you',money(pReceivable)],['Loans you owe',money(pLiability)],['Personal wallets',money(sum(personalAccounts,balance))]])}
+    <div class="card" style="margin-top:12px"><h3>Investment performance (separate from personal cash flow)</h3>
+      ${table(['Investment measure','Amount'],[['Current portfolio value',money(investmentMarketValue)],['Net principal invested',money(investmentCostBasis)],['Unrealised valuation gain / loss',money(investmentUnrealised)],['Recorded interest / gains',money(investmentInterest)],['Investment fees',money(investmentFees)],['Realised share-trade gain / loss',money(investmentRealised)]])}
+      <p class="small muted">Deposits and withdrawals are capital movements, not income or expenses. Unrealised valuation changes are not cash received. Realised share-trade results are shown separately and are not added to ordinary personal income, preventing double counting.</p>
+    </div>
     <div class="card" style="margin-top:12px"><h3>Personal expenses by category</h3>${table(['Category','Amount'],personalCategoryRows,'No personal expenses recorded.')}</div>
     <div class="card" style="margin-top:12px"><h3>Personal loans outstanding</h3>${table(['Person','Purpose','Principal','Balance'],personalLoanRows,'No outstanding personal loans.')}</div>
     <p class="small muted">Personal loan principal is shown separately and is not treated as ordinary income or spending. Notes and comments do not contribute to transaction totals.</p></section>`:'';
