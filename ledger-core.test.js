@@ -155,6 +155,10 @@ const representativeImports=core.validateImportBatch([
 assert.equal(representativeImports.valid,true,'valid coconut, palm production/sale, and personal records pass the common import preflight');
 assert.equal(representativeImports.count,8);
 assert.equal(representativeImports.warnings.some(x=>x.message.includes('unrecognised record type')),false,'coconut harvest is a supported import record kind and must not be marked unknown');
+const unsupportedImport=core.validateImportBatch([{kind:'unsupportedRecordKind',date:'2026-12-13',amount:50}]);
+assert.equal(unsupportedImport.valid,false,'unknown import kinds must be blocked rather than silently accepted with no save handler');
+const invalidCoconutHarvest=core.validateImportBatch([{kind:'coconutHarvest',date:'2026-12-13',quantity:5,spoiled:6}]);
+assert.equal(invalidCoconutHarvest.valid,false,'spoiled coconut quantity cannot exceed total harvest quantity');
 const unsafeKinds=core.validateImportBatch([
  {kind:'transaction',date:'2026-11-09',type:'Transfer',amount:20},
  {kind:'palmSale',date:'2026-11-08',customer:'Yaw',quantity:0,total:500,paid:100},
