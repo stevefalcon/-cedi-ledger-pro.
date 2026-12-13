@@ -4930,7 +4930,8 @@ async function handleUniversalFile(e){
       for(let i=1;i<=pdf.numPages;i++){
         const pg=await pdf.getPage(i),content=await pg.getTextContent();
         let pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(content.items)||content.items.map(x=>x.str).join('\n');
-        const needsOcr=window.PocketFinanceStatementEngine?.shouldOcrPdfPage(pageText,content.items)??(pageText.trim().length<60);\n        if(needsOcr){
+        const needsOcr=window.PocketFinanceStatementEngine?.shouldOcrPdfPage(pageText,content.items)??(pageText.trim().length<60);
+        if(needsOcr){
           await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
           const viewport=pg.getViewport({scale:1.8}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
           if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
