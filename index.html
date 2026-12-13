@@ -3474,9 +3474,16 @@ function settleInvestmentTrade(idv){
       if(!h&&t.side==='Sell'){notify('Cannot settle a share sale: the portfolio has no matching holding. Add or reconcile the holding first.');return false;}
       if(!h){h={sym:t.symbol,qty:0,cost:Number(t.unitPrice||0),price:Number(t.unitPrice||0)};p.holdings.push(h);}
       const oldQty=Number(h.qty||0),oldCost=Number(h.cost||0);
-      if(t.side==='Buy'){const feePerShare=Number(t.fees||0)/Math.max(1,Number(t.quantity||1));const effectiveCost=Number(t.unitPrice||0)+feePerShare;h.cost=oldQty+q>0?r2((oldQty*oldCost+q*effectiveCost)/(oldQty+q)):effectiveCost;h.qty=oldQty+q;}
+      if(t.side==='Buy'){
+        const feePerShare=Number(t.fees||0)/Math.max(1,Number(t.quantity||1));
+        const effectiveCost=Number(t.unitPrice||0)+feePerShare;
+        h.cost=oldQty+q>0?r2((oldQty*oldCost+q*effectiveCost)/(oldQty+q)):effectiveCost;
+        h.qty=oldQty+q;
+        if(h.marketValue!==undefined&&h.marketValue!==null&&h.marketValue!=='')h.marketValue=r2(Number(h.marketValue)+q*Number(h.price||t.unitPrice||0));
+      }
       else {
         if(q>oldQty+0.000001){notify('Settled sale shares exceed the current holding quantity. Reconcile the holding before continuing.');return false;}
+        if(h.marketValue!==undefined&&h.marketValue!==null&&h.marketValue!=='')h.marketValue=r2(Math.max(0,Number(h.marketValue)*(oldQty-q)/Math.max(oldQty,0.000001)));
         const allocatedFees=r2(Number(t.fees||0)*q/Math.max(Number(t.quantity||0),0.000001));
         const netProceeds=r2(q*Number(t.unitPrice||0)-allocatedFees);
         const costReleased=r2(q*oldCost);
