@@ -71,12 +71,13 @@
   const quantities=['quantity','qty','baskets','litres','edible','nonEdible','spoiled','delivered','returned'];
   const positiveMoneyKinds=new Set(['palmPurchase','palmSupplierAdvance','palmCost','palmSale','palmCustomerPayment','coconutCashSale','coconutCredit','coconutPayment','coconutCost','personalReceivable','investment']);
   const businessKinds=new Set([...positiveMoneyKinds,'coconutHarvest','palmProduction','palmStockMovement','palmContainerReturn','containerMovement']);
-  const knownKinds=new Set(['transaction',...businessKinds,'investment','investmentTx','investmentTrade','investmentHolding','investmentPortfolioSnapshot']);
+  const knownKinds=new Set(['transaction',...businessKinds,'investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot']);
   const firstPositive=(row,fields)=>fields.map(field=>moneyToMinor(row[field])).find(value=>value!==null&&value>0)??null;
   rows.forEach((row,index)=>{
    const label='Entry '+(index+1);
    if(!row||typeof row!=='object'||Array.isArray(row)){errors.push({index,message:label+' must be a record object.'});return;}
-   if(row.kind&&!knownKinds.has(String(row.kind)))warnings.push({index,message:label+' has an unrecognised record type ('+String(row.kind)+'). Keep it under review; no data has been changed.'});
+   if(!String(row.kind||'').trim())errors.push({index,message:label+' is missing its record type. Choose a supported type before importing.'});
+   else if(!knownKinds.has(String(row.kind)))errors.push({index,message:label+' has an unsupported record type ('+String(row.kind)+'). This record cannot be saved by the current import engine.'});
    if(row.kind==='investment'){
     if(!String(row.platform||'').trim())errors.push({index,message:label+' investment record needs a named platform or portfolio.'});
     if(!['Deposit','Withdrawal','Interest / Gain','Fee'].includes(String(row.invKind||'')))errors.push({index,message:label+' investment record needs a supported investment movement type.'});
@@ -95,6 +96,7 @@
    if(['palmSale','coconutCredit','coconutPayment','palmCustomerPayment'].includes(row.kind)&&!String(row.customer||row.person||'').trim())warnings.push({index,message:label+' has no customer name; confirm the customer before relying on receivables.'});
    if(['palmPurchase','palmSupplierAdvance'].includes(row.kind)&&!String(row.supplier||row.person||'').trim())warnings.push({index,message:label+' has no supplier name; confirm the source before relying on supplier balances.'});
    if(['palmCost','coconutCost'].includes(row.kind)&&!String(row.costCategory||row.category||'').trim())warnings.push({index,message:label+' has no cost purpose; classify it before using category-level reports.'});
+   if(row.kind==='coconutHarvest'&&(!(Number(row.quantity)>0)||Number(row.spoiled||0)>Number(row.quantity)))errors.push({index,message:label+' coconut harvest needs a positive quantity and spoiled quantity cannot exceed the harvest.'});
    if(row.kind==='palmProduction'&&!(Number(row.litres)>0||Number(row.edible)>0||Number(row.nonEdible)>0))errors.push({index,message:label+' palm production record needs a positive production quantity.'});
    if(row.kind==='palmStockMovement'&&(!(Number(row.quantity)>0)||!['in','out'].includes(String(row.direction||''))))errors.push({index,message:label+' stock movement needs a positive quantity and an in/out direction.'});
    if(!validISODate(row.date))errors.push({index,message:label+' needs a valid exact calendar date.'});
