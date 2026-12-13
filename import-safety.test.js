@@ -155,4 +155,13 @@ assert.ok(html.includes("const reportPersonalIncome=personalTx.filter(t=>t.type=
 assert.ok(html.includes("const reportPersonalExpenses=personalTx.filter(t=>t.type==='Expense'&&isOrdinaryPersonalCashflow(t));"));
 assert.ok(html.includes("reportPersonalExpenses.forEach(t=>{const k=t.category||'Uncategorised';"));
 
+// Investment reporting must keep capital movements, valuation changes, and realised gains distinct.
+assert.ok(html.includes("const investmentMarketValue=r2(sum(db.savings||[],portfolioBalance));"));
+assert.ok(html.includes("const investmentCostBasis=r2(sum(db.savings||[],portfolioCostBasis));"));
+assert.ok(html.includes("x.kind==='Interest / Gain'"));
+assert.ok(html.includes("x.kind==='Fee'"));
+assert.ok(html.includes("x.side==='Sell'),x=>x.realisedGain"));
+assert.ok(html.includes('Investment performance (separate from personal cash flow)'));
+assert.ok(html.includes('Deposits and withdrawals are capital movements, not income or expenses.'));
+
 console.log('Pocket Finance import safety tests passed: portfolio preservation, workspace-safe account assignment, duplicate review, and coconut/palm cost classification.');
