@@ -69,9 +69,30 @@
   const monetary=['amount','total','paid','balance','marketValue','fees','advanceUsed'];
   const preciseNumeric=['unitPrice','averageCost'];
   const quantities=['quantity','qty','baskets','litres','edible','nonEdible','spoiled','delivered','returned'];
+  const positiveMoneyKinds=new Set(['palmPurchase','palmSupplierAdvance','palmCost','palmSale','palmCustomerPayment','coconutCashSale','coconutCredit','coconutPayment','coconutCost','personalReceivable']);
+  const businessKinds=new Set([...positiveMoneyKinds,'palmProduction','palmStockMovement','palmContainerReturn','containerMovement']);
+  const knownKinds=new Set(['transaction',...businessKinds,'investmentTx','investmentTrade','investmentHolding','investmentPortfolioSnapshot']);
+  const firstPositive=(row,fields)=>fields.map(field=>moneyToMinor(row[field])).find(value=>value!==null&&value>0)??null;
   rows.forEach((row,index)=>{
    const label='Entry '+(index+1);
    if(!row||typeof row!=='object'||Array.isArray(row)){errors.push({index,message:label+' must be a record object.'});return;}
+   if(row.kind&&!knownKinds.has(String(row.kind)))warnings.push({index,message:label+' has an unrecognised record type ('+String(row.kind)+'). Keep it under review; no data has been changed.'});
+   if(row.kind==='transaction'){
+    if(row.type!=='Income'&&row.type!=='Expense')errors.push({index,message:label+' wallet transaction must be Income or Expense.'});
+    const amount=moneyToMinor(row.amount);
+    if(amount===null||amount<=0)errors.push({index,message:label+' wallet transaction needs a positive amount in cedis.'});
+    if(!String(row.description||'').trim())warnings.push({index,message:label+' wallet transaction has no description.'});
+   }
+   if(positiveMoneyKinds.has(row.kind)){
+    const fields=row.kind==='palmSale'||row.kind==='coconutCredit'||row.kind==='coconutCashSale'||row.kind==='coconutPayment'||row.kind==='personalReceivable'||row.kind==='palmCustomerPayment'?['total','amount']:['amount','total'];
+    if(firstPositive(row,fields)===null)errors.push({index,message:label+' '+row.kind+' record needs a positive cedi amount.'});
+   }
+   if(['palmPurchase','palmSale'].includes(row.kind)&&!(Number(row.quantity)>0))errors.push({index,message:label+' '+row.kind+' record needs a positive quantity.'});
+   if(['palmSale','coconutCredit','coconutPayment','palmCustomerPayment'].includes(row.kind)&&!String(row.customer||row.person||'').trim())warnings.push({index,message:label+' has no customer name; confirm the customer before relying on receivables.'});
+   if(['palmPurchase','palmSupplierAdvance'].includes(row.kind)&&!String(row.supplier||row.person||'').trim())warnings.push({index,message:label+' has no supplier name; confirm the source before relying on supplier balances.'});
+   if(['palmCost','coconutCost'].includes(row.kind)&&!String(row.costCategory||row.category||'').trim())warnings.push({index,message:label+' has no cost purpose; classify it before using category-level reports.'});
+   if(row.kind==='palmProduction'&&!(Number(row.litres)>0||Number(row.edible)>0||Number(row.nonEdible)>0))errors.push({index,message:label+' palm production record needs a positive production quantity.'});
+   if(row.kind==='palmStockMovement'&&(!(Number(row.quantity)>0)||!['in','out'].includes(String(row.direction||''))))errors.push({index,message:label+' stock movement needs a positive quantity and an in/out direction.'});
    if(!validISODate(row.date))errors.push({index,message:label+' needs a valid exact calendar date.'});
    monetary.forEach(field=>{
     if(row[field]===undefined||row[field]===null||row[field]==='')return;
