@@ -1152,8 +1152,8 @@ async function enableActiveDatabaseEncryption(){
 
 function sum(a,f){return a.reduce((s,x)=>s+Number(f(x)||0),0)}
 function monthKey(d=today){return d.slice(0,7)}
-function txNet(t){return t.type==='Income'?Number(t.amount):t.type==='Expense'?-Number(t.amount):0}
-function balance(a){return Number(a.opening||0)+sum(db.transactions.filter(t=>t.account===a.id),txNet)}
+function txNet(t){const core=globalThis.PocketLedgerCore;return core?core.minorToMoney(core.transactionNetMinor(t)):(t.type==='Income'?Number(t.amount):t.type==='Expense'?-Number(t.amount):0)}
+function balance(a){const core=globalThis.PocketLedgerCore;if(core){const minor=core.accountBalanceMinor(a,db.transactions);return minor===null?0:core.minorToMoney(minor);}return Number(a.opening||0)+sum(db.transactions.filter(t=>t.account===a.id),txNet)}
 function txTotal(type,month){return sum(txs().filter(t=>t.type===type&&!['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'].includes(t.category)&&(!month||t.date.startsWith(month))),t=>t.amount)}
 
 function businessMetrics(k){
@@ -4543,6 +4543,12 @@ async function categorizeWithOpenAI(){
 
 function confirmBulkText(){
   if(!stagedTextRecords.length&&!stagedExcludedRecords.length)return;
+  const batchValidator=globalThis.PocketLedgerCore?.validateImportBatch;
+  if(batchValidator&&stagedTextRecords.length){
+    const batchCheck=batchValidator(stagedTextRecords);
+    if(!batchCheck.valid){const detail=batchCheck.errors.slice(0,3).map(x=>x.message).join(' ');notify('Import validation stopped before saving: '+detail+' No records were saved.');return;}
+    if(batchCheck.warnings.length)stagedImportDiagnostics.warnings=[...(stagedImportDiagnostics.warnings||[]),...batchCheck.warnings.map(x=>x.message)];
+  }
   if(stagedImportDiagnostics.blocking){notify('Import blocked: correct the unresolved business or investment errors before saving.');return;}
   if(stagedImportDiagnostics.partialExtraction&&!confirm('This is a PARTIAL import. Save the '+stagedImportDiagnostics.momoParsedRows+' recognised MoMo rows now? '+stagedImportDiagnostics.missingRows+' source row(s) were not extracted and will NOT be saved. You can re-upload the complete statement later.'))return;
   if(stagedTextRecords.some(x=>(x.needsReview&&!(x.kind==='transaction'&&x.category==='Unclassified — review'&&!x.duplicateWarning&&!x.error&&!!x.date&&Number(x.amount)>0))||(x.category==='Unclassified — review'&&x.kind!=='transaction'))){notify('Resolve flagged business, investment or incomplete records before saving. Unclassified wallet transactions can be saved and reviewed later.');return;}
@@ -5040,10 +5046,11 @@ function openTransfer(){
   const opts=db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
   openModal('Transfer between your own wallets',`<div class="notice">A transfer records one expense from the source wallet and one matching income into the destination wallet. It is excluded from income/expense performance totals.</div><div class="formgrid">${field('Date','trDate','date',today)}${field('From wallet','trFrom','select','',opts)}${field('To wallet','trTo','select','',opts)}${field('Amount (GH₵)','trAmount','number')}${field('Reference / note','trNote')}</div>`,()=>{
     const from=val('trFrom'),to=val('trTo'),amount=r2(num('trAmount'));if(!from||!to||from===to||amount<=0){notify('Choose two different wallets and enter a positive amount.');return false;}
-    const xid=id(),date=val('trDate'),note=val('trNote');
-    db.transfers.push({id:xid,date,from,to,amount,notes:note});
-    db.transactions.push({id:id(),xfer:xid,type:'Expense',date,description:`Transfer to ${db.accounts.find(a=>a.id===to).name}`,category:'Internal Transfer',amount,account:from,notes:note});
-    db.transactions.push({id:id(),xfer:xid,type:'Income',date,description:`Transfer from ${db.accounts.find(a=>a.id===from).name}`,category:'Internal Transfer',amount,account:to,notes:note});
+    const date=val('trDate'),note=val('trNote'),core=globalThis.PocketLedgerCore;
+    if(!core?.createWalletTransfer){notify('The transfer integrity service is unavailable. Refresh the app and try again.');return false;}
+    let bundle;try{bundle=core.createWalletTransfer({from,to,amount,date,note,fromName:db.accounts.find(a=>a.id===from)?.name||from,toName:db.accounts.find(a=>a.id===to)?.name||to,idFactory:id});}catch(error){notify(error.message);return false;}
+    db.transfers.push(bundle.transfer);
+    db.transactions.push(...bundle.transactions);
     audit('Wallet transfer recorded',{from,to,amount,date});notify('Wallet transfer recorded.');
   });
 }
