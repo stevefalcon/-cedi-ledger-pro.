@@ -31,16 +31,24 @@
   return Number((minor/100).toFixed(2));
  }
  function transactionNetMinor(transaction){
-  const tx=transaction||{},amount=moneyToMinor(tx.amount);
-  if(amount===null)return 0;
-  if(tx.type==='Income')return amount;
-  if(tx.type==='Expense')return -amount;
-  return 0;
+  const tx=transaction||{};
+  if(tx.type!=='Income'&&tx.type!=='Expense')return 0;
+  const amount=moneyToMinor(tx.amount);
+  if(amount===null)return null;
+  return tx.type==='Income'?amount:-amount;
  }
  function accountBalanceMinor(account,transactions){
   const opening=moneyToMinor(account&&account.opening!==undefined?account.opening:0);
   if(opening===null)return null;
-  return arr(transactions).filter(tx=>tx&&String(tx.account||'')===String(account&&account.id||'')).reduce((total,tx)=>total+transactionNetMinor(tx),opening);
+  const owned=arr(transactions).filter(tx=>tx&&String(tx.account||'')===String(account&&account.id||''));
+  let total=opening;
+  for(const tx of owned){
+   const net=transactionNetMinor(tx);
+   if(net===null)return null;
+   total+=net;
+   if(!Number.isSafeInteger(total))return null;
+  }
+  return total;
  }
  function validISODate(value){
   const s=String(value||'');
