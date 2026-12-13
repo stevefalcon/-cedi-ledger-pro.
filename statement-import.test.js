@@ -117,6 +117,7 @@ assert.ok(html.includes("x.kind==='palmContainerReturn'"),'customer container re
 assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm customer receipts must be posted through the customer-receipt allocator');
 assert.ok(html.includes("applyBusinessCustomerReceipt('palm'"),'Palm customer payments must reduce oldest outstanding invoices and retain payment history');
 assert.ok(html.includes("['investment','personalReceivable'].includes(kind)"),'only personal-only record types must reject explicitly named business wallets');
+assert.ok(html.includes("kind==='transaction'&&['personal','business'].includes(requestedWorkspace)"),'explicit AI workspace must constrain wallet assignment to the matching workspace');
 assert.ok(html.includes("ws:recordKind==='transaction'?(importedAccountId?"),'AI-imported wallet transactions must inherit the explicitly named wallet workspace');
 assert.ok(html.includes("(x.ws==='business'?'business':'personal')"),'AI-imported unassigned wallet transactions must respect an explicit business workspace rather than being forced into personal');
 assert.ok(html.includes('const allocatedCustomerReceipts=ready.filter(x=>')&&html.includes('r2(receipt.amount)===r2(x.amount)'),'a matching customer receipt and wallet income row with the same source reference, wallet and amount must be posted only once');
