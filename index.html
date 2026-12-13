@@ -4695,7 +4695,22 @@ function confirmBulkText(){
   const excludedArchived=0;
   // Phase 1: persist every valid source wallet movement as an original transaction row.
   // Phase 2: apply its category and project loan/investment events into their own ledgers.
-  const importedWalletRows=ready.filter(x=>x.kind==='transaction');
+  // A repayment may appear twice in one source import: once as a named
+  // customer-credit event and once as the matching wallet inflow. The receipt
+  // allocator posts the cash once, so suppress only an exact same-reference,
+  // same-account, same-amount income row from the generic wallet pass.
+  const allocatedCustomerReceipts=ready.filter(x=>
+    ['coconutPayment','palmCustomerPayment'].includes(x.kind)&&x.txId&&x.account
+  );
+  const importedWalletRows=ready.filter(x=>{
+    if(x.kind!=='transaction')return false;
+    if(x.type!=='Income'||!x.txId)return true;
+    return !allocatedCustomerReceipts.some(receipt=>
+      String(receipt.txId).trim().toLowerCase()===String(x.txId).trim().toLowerCase()&&
+      String(receipt.account)===String(x.account)&&
+      r2(receipt.amount)===r2(x.amount)
+    );
+  });
   const savedWalletRows=importedWalletRows.map(x=>{
     if(x.txId)txIds.push(x.txId);
     acceptedImportFingerprints.push(importRecordFingerprint(x));
