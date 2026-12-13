@@ -4616,6 +4616,9 @@ function confirmBulkText(){
   });
   let rejected=stagedTextRecords.length-ready.length;
   if(!ready.length){notify('No valid new records remain. Check amounts, quantities, customer balances and duplicates.');return;}
+  const importRollbackSnapshot=JSON.stringify(db);
+  const importStagedSnapshot=stagedTextRecords.slice(),importExcludedSnapshot=stagedExcludedRecords.slice();
+  try{
   let n=0;
   const acceptedImportFingerprints=[];
   const txIds=[];
@@ -4790,6 +4793,12 @@ function confirmBulkText(){
   stagedTextRecords=[];stagedExcludedRecords=[];
   notify(`${n} records imported.${rejected?' '+rejected+' invalid or newly duplicated rows skipped.':''}`);
   render();
+  }catch(importError){
+    try{db=JSON.parse(importRollbackSnapshot);normalize();persist();}catch(rollbackError){console.error('Import rollback failed',rollbackError);}
+    stagedTextRecords=importStagedSnapshot;stagedExcludedRecords=importExcludedSnapshot;
+    notify('The import could not be completed and the in-memory ledger was restored. Review the staged entries and try again. '+String(importError&&importError.message||''));
+    render();
+  }
 }
 
 async function handleUniversalFile(e){
