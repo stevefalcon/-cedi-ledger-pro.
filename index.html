@@ -4286,7 +4286,8 @@ function readBulkText(){
         return;
       }
       if(section==='coconut'&&amount&&(/owe|credit|debt/.test(lower)||coconutCreditSection)&&person&&!isRepayment&&!/cash sales?|direct cash|sold|sale/i.test(lower)){
-        items.push({kind:'coconutCredit',date,person:canon(person),amount,notes:line,txId});
+        const creditPayment=inferCoconutCreditPayment(line,amount);
+        items.push({kind:'coconutCredit',date,person:canon(person),amount:creditPayment.total,paid:creditPayment.paid,paymentStatus:creditPayment.paymentStatus,needsReview:creditPayment.needsReview,error:creditPayment.error,notes:line,txId});
         return;
       }
       if(section==='coconut'&&qty&&/(harvest|picked)/.test(lower)){
@@ -4489,6 +4490,17 @@ function inferPalmPurchasePaid(raw,total){
   const paidMatch=line.match(/\bpaid\s+(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
   if(paidMatch)return Math.max(0,Number(paidMatch[1].replace(/,/g,''))||0);
   return /\b(?:fully\s+paid|paid\s+in\s+full|settled\s+in\s+full|cash\s+paid)\b/i.test(line)?Math.max(0,Number(total)||0):0;
+}
+function inferCoconutCreditPayment(raw,fallbackTotal){
+  const line=String(raw||'');
+  const totalMatch=line.match(/\b(?:sale\s+)?(?:total|amount\s+due|credit\s+amount|purchase\s+total)\s*(?:is|of|:|=)?\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i);
+  const total=totalMatch?Number(totalMatch[1].replace(/,/g,'')):Math.max(0,Number(fallbackTotal)||0);
+  const paidMatch=line.match(/\b(?:paid|payment\s+received|received\s+payment|initial\s+payment|down\s+payment)\b[^\d]{0,30}(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  let paid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):0;
+  if(/\b(?:fully\s+paid|paid\s+in\s+full|settled\s+in\s+full)\b/i.test(line))paid=total;
+  if(/\b(?:unpaid|not\s+yet\s+paid|payment\s+pending|awaiting\s+payment)\b/i.test(line))paid=0;
+  const overpaid=paid>total+0.001;
+  return {total:r2(total),paid:r2(paid),paymentStatus:overpaid?'Overpayment — review':paid>=total&&total>0?'Paid in full':paid>0?'Partially Paid':'Unpaid',needsReview:overpaid,error:overpaid?'Recorded payment exceeds the coconut credit total; verify the source amounts.':''};
 }
 function resolveAIImportAccount(kind,requested,accounts,defaultAccountId,personalAccountId){
   const raw=String(requested||'').trim().toLowerCase();

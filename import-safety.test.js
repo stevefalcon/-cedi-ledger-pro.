@@ -100,4 +100,14 @@ assert.ok(importCommitCode.includes('stagedTextRecords=importStagedSnapshot'), '
 assert.ok(html.includes('const candidate='),'unmatched-line diagnostics must identify financial source rows');
 assert.ok(html.includes('missingAmountRows=0,missingDateRows=0'),'diagnostics must count missing money amounts and dates');
 assert.ok(html.includes('missing dates and money amounts have not been invented'),'diagnostics must explain that missing fields are not guessed');
+// Coconut credit imports must preserve the full credit total and any explicit
+// initial payment as separate paid/balance components.
+const creditHelperStart=html.indexOf('function inferCoconutCreditPayment(');
+const creditHelperEnd=html.indexOf('function resolveAIImportAccount(',creditHelperStart);
+assert.ok(creditHelperStart>=0&&creditHelperEnd>creditHelperStart);
+const inferCreditPayment=new Function('r2',html.slice(creditHelperStart,creditHelperEnd)+';return inferCoconutCreditPayment;')((n)=>Math.round((Number(n)+Number.EPSILON)*100)/100);
+assert.deepEqual(inferCreditPayment('Maa Zalia bought on credit; total GH₵100, paid GH₵40 now',100),{total:100,paid:40,paymentStatus:'Partially Paid',needsReview:false,error:''});
+assert.deepEqual(inferCreditPayment('Maa Zalia credit; paid GH₵20, total GH₵75',20),{total:75,paid:20,paymentStatus:'Partially Paid',needsReview:false,error:''});
+assert.deepEqual(inferCreditPayment('Maa Zalia owes GH₵55; unpaid',55),{total:55,paid:0,paymentStatus:'Unpaid',needsReview:false,error:''});
+assert.equal(inferCreditPayment('Maa Zalia credit total GH₵50, paid GH₵60',50).needsReview,true);
 console.log('Pocket Finance import safety tests passed: portfolio preservation, workspace-safe account assignment, duplicate review, and coconut/palm cost classification.');
