@@ -3518,6 +3518,15 @@ function applyBusinessCustomerReceipt(k,name,amt,date,accId,method='Cash / MoMo'
   if(!['palm','coconut'].includes(k))return {applied:0,remaining:r2(amt||0)};
   const customer=canon(name),amount=r2(Number(amt));
   if(!customer||!Number.isFinite(amount)||amount<=0)return {applied:0,remaining:Math.max(0,amount||0)};
+  // A source transaction reference is an idempotency key: never allocate the same
+  // imported receipt twice, even if the caller retries after a partial failure.
+  const sourceKey=String(sourceTxId||'').trim().toLowerCase();
+  if(sourceKey){
+    const alreadyRecorded=(db.business[k].sales||[])
+      .filter(s=>canon(s.customer)===customer)
+      .some(s=>(s.paymentHistory||[]).some(p=>String(p.sourceTxId||p.txId||'').trim().toLowerCase()===sourceKey));
+    if(alreadyRecorded)return {applied:0,remaining:amount,duplicate:true,error:'This customer payment has already been recorded.'};
+  }
   const sales=(db.business[k].sales||[]).filter(s=>canon(s.customer)===customer&&(!saleId||s.id===saleId)&&r2(s.balance??(Number(s.total||0)-Number(s.paid||0)))>0)
     .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const outstanding=r2(sum(sales,s=>Math.max(0,Number(s.balance??(Number(s.total||0)-Number(s.paid||0))))));
