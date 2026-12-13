@@ -4670,18 +4670,37 @@ function confirmBulkText(){
     return amount>0||qty>0;
   });
   let rejected=stagedTextRecords.length-ready.length;
-  // Preserve unallocated customer receipts as visible review warnings instead of
-  // silently dropping them when no matching debt or sufficient balance exists.
+  // Explain rejected customer receipts using the same validation inputs as the
+  // import gate. Do not describe malformed records as balance-allocation failures.
   const rejectedReceipts=orderedRecords.filter(x=>
     ['coconutPayment','palmCustomerPayment'].includes(x.kind)&&
     !ready.includes(x)&&!isDuplicateBusinessRecord(x)
   );
   rejectedReceipts.forEach(x=>{
     const customer=canon(x.person||x.customer||'');
+    const amount=Number(x.amount);
+    let reason='';
+    if(!Number.isFinite(amount)||amount<=0)reason='the repayment amount is missing, invalid or not greater than zero';
+    else if(!customer)reason='the customer name is missing';
+    else if(!validDate(x.date))reason='the repayment date is missing or invalid';
+    else{
+      let available=0;
+      if(x.kind==='coconutPayment'){
+        const existing=sum(db.business.coconut.sales.filter(s=>canon(s.customer)===customer),s=>Math.max(0,Number(s.balance??(Number(s.total||0)-Number(s.paid||0)))));
+        available=r2(existing+(stagedCreditByCustomer[customer]||0)-(stagedPaymentByCustomer[customer]||0));
+      }else{
+        const existing=sum(db.business.palm.sales.filter(s=>canon(s.customer||s.person)===customer),s=>Math.max(0,Number(s.balance??(Number(s.total||s.amount||0)-Number(s.paid||0)))));
+        const stagedSales=sum(orderedRecords.filter(v=>v.kind==='palmSale'&&canon(v.customer||v.person)===customer),v=>Math.max(0,Number(v.total||v.amount||0)-Number(v.paid||0)));
+        const stagedPayments=sum(orderedRecords.filter(v=>v.kind==='palmCustomerPayment'&&canon(v.customer||v.person)===customer&&v!==x),v=>Number(v.amount||0));
+        available=r2(existing+stagedSales-stagedPayments);
+      }
+      reason=available<=0.001
+        ?'no outstanding credit balance was found for this customer in the records available to this import'
+        :'the repayment of '+money(amount)+' exceeds the available outstanding balance of '+money(available);
+    }
     stagedImportDiagnostics.warnings.push(
       'Customer repayment not imported for '+(customer||'unknown customer')+
-      ': '+money(x.amount||0)+' could not be safely allocated to an outstanding balance. '+
-      'Check the customer name, original credit sale and earlier repayments. Source: '+
+      ': '+reason+'. Check the source entry and correct it before importing. Source: '+
       String(x.notes||x.description||'')
     );
   });
