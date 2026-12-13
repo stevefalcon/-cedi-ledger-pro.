@@ -94,6 +94,12 @@ assert.equal(engine.extractBareNotebookAmount('Kobi graduation Nov 20 — 230',{
 assert.equal(engine.extractBareNotebookAmount('yam 5 + Kobi 150 — 155'),155);
 assert.equal(engine.extractBareNotebookAmount('yam 5 + Kobi 150 = 155'),155);
 assert.equal(engine.extractBareNotebookAmount('Oct 22 Sofo Kwansah 52 baskets @ GH₵20 = GH₵1,040'),1040);
+assert.equal(engine.extractBareNotebookAmount('Palm fruit 5 bags; transport cost GH₵1,250'),1250,'quantity in bags must not be mistaken for the amount');
+assert.equal(engine.extractBareNotebookAmount('Palm oil 3 crates, total GHS 1,250.50'),1250.5,'labelled GHS amounts with thousands separators and pesewas must parse');
+assert.equal(engine.extractBareNotebookAmount('Coconut 12 baskets; cash received GH₵240'),240,'basket quantity must not override labelled cash received');
+assert.equal(engine.extractBareNotebookAmount('Production 4 trips; amount: GHC 85.75'),85.75,'GHC-labelled amount must parse after a quantity');
+assert.equal(engine.extractBareNotebookAmount('Coconut 5 baskets and 2 bags'),0,'quantities without a monetary amount must not be treated as cash');
+
 assert.equal(engine.extractPaidNotebookAmount('Batch 3: GH₵100 (40 food/water paid, 60 processing unpaid)'),40);
 assert.equal(engine.extractPaidNotebookAmount('Batch 6: GH₵50 (30 food/water paid, 20 production unpaid)'),30);
 assert.equal(engine.extractPaidNotebookAmount('GH₵85 (25 food/water paid, 60 processing unpaid)'),25);
