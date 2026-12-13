@@ -214,7 +214,41 @@
   const safe=result.valid===true;
   return {safe,errors:arr(result.errors),warnings:arr(result.warnings),counts:{accounts:arr(data&&data.accounts).length,transactions:arr(data&&data.transactions).length,palmSales:arr(data&&data.business&&data.business.palm&&data.business.palm.sales).length,coconutSales:arr(data&&data.business&&data.business.coconut&&data.business.coconut.sales).length},mutates:false};
  }
- const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,createWalletTransfer,validISODate,validateImportBatch,periodState,saleBalance,palmStock,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
+
+ // Read-only reconciliation: keep revenue, cash collected, receivables, costs,
+ // and supplier obligations separate. Never mutate imported source records.
+ function businessReconciliation(ledger){
+  const b=ledger||{},warnings=[];
+  const minor=value=>moneyToMinor(value)??0;
+  const sumField=(rows,field)=>arr(rows).reduce((n,row)=>n+minor(row&&row[field]),0);
+  const historyTotal=row=>arr(row&&row.paymentHistory).reduce((n,p)=>n+minor(p&&p.amount),0);
+  const summarize=(rows,kind)=>{
+   let gross=0,paid=0,due=0,historyMismatch=0,invalid=0;
+   arr(rows).forEach((row,index)=>{
+    const raw=kind==='cost'?row&&row.amount:row&&row.total;
+    const parsed=moneyToMinor(raw),amount=parsed??0,received=minor(row&&row.paid);
+    const advance=kind==='purchase'?minor(row&&row.advanceUsed):0;
+    const saved=row&&row.balance!==undefined&&row.balance!==null&&row.balance!==''?moneyToMinor(row.balance):null;
+    const computed=Math.max(0,amount-received-advance);
+    gross+=amount;paid+=received;due+=computed;
+    if(parsed===null)invalid++;
+    if(saved!==null&&Math.abs(saved-computed)>1)warnings.push({kind,index,message:'Saved balance differs from the amount less recorded payments'+(kind==='purchase'?' and applied advances':'')+'.'});
+    if(received+advance>amount+1)warnings.push({kind,index,message:'Recorded payments and advances exceed the original amount.'});
+    if(arr(row&&row.paymentHistory).length){
+     if(Math.abs(historyTotal(row)-received)>1){historyMismatch++;warnings.push({kind,index,message:'Payment history total does not match the saved paid amount.'});}
+    }
+   });
+   return {count:arr(rows).length,gross:minorToMoney(gross),paid:minorToMoney(paid),due:minorToMoney(due),historyMismatch,invalid};
+  };
+  const sales=summarize(b.sales,'sale'),costs=summarize(b.costs,'cost'),purchases=summarize(b.purchases,'purchase');
+  const profit=minorToMoney((moneyToMinor(sales.gross)||0)-(moneyToMinor(costs.gross)||0));
+  const report={sales,operatingCosts:costs,purchases,cashCollected:sales.paid,customerReceivables:sales.due,supplierAndPurchaseOutstanding:purchases.due,costsOutstanding:costs.due,grossProfitBeforeInventoryAndOtherAdjustments:profit,warnings,mutates:false};
+  if(Array.isArray(b.production)||Array.isArray(b.stockMovements))report.stock=palmStock(b);
+  if(arr(b.supplierAdvances).length)report.supplierAdvances={count:b.supplierAdvances.length,amount:minorToMoney(sumField(b.supplierAdvances,'amount')),used:minorToMoney(sumField(b.supplierAdvances,'used'))};
+  return report;
+ }
+
+ const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,createWalletTransfer,validISODate,validateImportBatch,periodState,saleBalance,palmStock,businessReconciliation,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
  root.PocketLedgerCore=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

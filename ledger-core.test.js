@@ -143,3 +143,22 @@ const reviewWarnings=core.validateImportBatch([
 assert.equal(reviewWarnings.valid,true,'missing descriptive metadata is reviewable, not a destructive hard failure');
 assert.ok(reviewWarnings.warnings.some(x=>x.message.includes('customer name')));
 assert.ok(reviewWarnings.warnings.some(x=>x.message.includes('cost purpose')));
+
+
+const reconciled=core.businessReconciliation({
+ sales:[{total:'500.00',paid:'300.00',balance:'200.00',paymentHistory:[{amount:'300.00'}]},{total:'250.00',paid:'100.00',balance:'150.00',paymentHistory:[{amount:'100.00'}]}],
+ costs:[{amount:'120.00',paid:'70.00',balance:'50.00',paymentHistory:[{amount:'70.00'}]}],
+ purchases:[{total:'400.00',paid:'100.00',advanceUsed:'200.00',balance:'100.00',paymentHistory:[{amount:'100.00'}]}]
+});
+assert.equal(reconciled.sales.gross,750);
+assert.equal(reconciled.cashCollected,400,'cash collected is distinct from sales revenue');
+assert.equal(reconciled.customerReceivables,350);
+assert.equal(reconciled.operatingCosts.gross,120);
+assert.equal(reconciled.costsOutstanding,50);
+assert.equal(reconciled.purchases.due,100,'supplier advance applied is deducted once');
+assert.equal(reconciled.grossProfitBeforeInventoryAndOtherAdjustments,630);
+assert.equal(reconciled.warnings.length,0);
+assert.equal(reconciled.mutates,false,'reconciliation is read-only');
+const mismatch=core.businessReconciliation({sales:[{total:100,paid:40,balance:60,paymentHistory:[{amount:30}]}],costs:[],purchases:[]});
+assert.equal(mismatch.sales.historyMismatch,1);
+assert.ok(mismatch.warnings.some(x=>x.message.includes('history total')));
