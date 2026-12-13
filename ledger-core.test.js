@@ -128,6 +128,16 @@ assert.equal(importAudit.valid,false,'invalid staged rows block confirmation');
 assert.ok(importAudit.errors.some(x=>x.index===1&&x.message.includes('payments greater')));
 assert.ok(importAudit.warnings.some(x=>x.index===1&&x.message.includes('repeats source transaction ID')));
 assert.equal(importAudit.mutates,false,'validation never mutates staged records');
+const investmentCashImport=core.validateImportBatch([
+ {kind:'investment',date:'2026-12-13',platform:'IC Wealth Liquidity Fund',invKind:'Deposit',amount:'250.00'},
+ {kind:'investment',date:'2026-12-13',platform:'IC TradeLive Cash',invKind:'Withdrawal',amount:'50.00'},
+ {kind:'investment',date:'2026-12-13',platform:'Databank MFund',invKind:'Interest / Gain',amount:'2.50'},
+ {kind:'investment',date:'2026-12-13',platform:'IC TradeLive Cash',invKind:'Fee',amount:'1.00'}
+]);
+assert.equal(investmentCashImport.valid,true,'all supported investment cash movements emitted by the import engine pass common validation');
+assert.equal(investmentCashImport.warnings.some(x=>x.message.includes('unrecognised record type')),false,'investment is a recognised import record kind');
+const invalidInvestmentCash=core.validateImportBatch([{kind:'investment',date:'2026-12-13',platform:'IC Wealth Liquidity Fund',invKind:'Unknown',amount:0}]);
+assert.equal(invalidInvestmentCash.valid,false,'investment movements with zero amount or unsupported movement type must be blocked');
 const preciseImport=core.validateImportBatch([{kind:'investmentHolding',date:'2026-12-13',quantity:1.125,averageCost:2.3456,unitPrice:2.4567,marketValue:2.77}]);
 assert.equal(preciseImport.valid,true,'share quantities and unit prices retain their required precision while cedi totals remain pesewa-safe');
 
