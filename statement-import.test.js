@@ -230,7 +230,7 @@ syncWalletInvestment(momoInvestment);
 assert.equal(invDb.investmentTxs.length,1,'reprocessing a wallet movement must not duplicate its investment entry');
 console.log('Statement import regression tests passed: safe MoMo classification, Blue Penguin transaction inclusion, partial MoMo import handling and IC Wealth unsettled trade handling.');
 
-assert.ok(/<script src="import-date\\.js\\?v=[^"]+"><\\/script>/.test(html),'strict date parser must load with a cache-busted asset URL before the main app script');
+assert.ok(html.includes('<script src="import-date.js?v=2.26.1&rev=partial-date-v1"></script>'),'strict date parser must load with a cache-busted asset URL before the main app script');
 assert.ok(html.includes("window.PocketFinanceImportDate?.parse(absInLine[0])")&&html.includes("window.PocketFinanceImportDate?.parsePartial(absInLine[0],ref)"),'local note imports must use strict Ghana date parsing and require an explicit reference year for partial dates');
 assert.ok(importCode.includes("invalidDateContext?'':(curDate||'')"),'rows without a source date must remain undated instead of silently inheriting the reference date');
 assert.ok(importCode.includes(String.raw`\bearned\b`)&&importCode.includes(String.raw`\bworked\s+on\b`),'narrative work earnings must be recognised as income');
