@@ -29,7 +29,14 @@
   function extractBareNotebookAmount(source, options={}){
     let text=String(source||'');
     if(options.datePattern)text=text.replace(options.datePattern,' ');
-    text=text.replace(/\b(?:20\d{2}|\d{8,})\b/g,' ')
+    // Remove complete date tokens before looking for money. Removing only the
+    // year leaves day/month numbers behind, which can be mistaken for cash.
+    text=text
+      .replace(/\b20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}\b/g,' ')
+      .replace(/\b\d{1,2}[-/.]\d{1,2}[-/.]20\d{2}\b/g,' ')
+      .replace(/\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:,?\s+20\d{2})?\b/gi,' ')
+      .replace(/\b\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/gi,' ')
+      .replace(/\b(?:20\d{2}|\d{8,})\b/g,' ')
       .replace(/\b\d+(?:\.\d+)?\s*(?:baskets?|coconuts?|nuts?|gallons?|gals?|litres?|liters?|containers?|shares?|units?|bags?|crates?|trays?|boxes?|pieces?|pcs?\.?|kilograms?|kgs?|tonnes?|tons?|bunches?|loads?|trips?|hours?|days?)\b/gi,' ')
       .replace(/\b(?:qty|quantity|phone|account|ref(?:erence)?|id)\s*[:#-]?\s*\d+[\w-]*/gi,' ');
     const rhs=text.match(/=\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([0-9][0-9,]*(?:\.\d{1,2})?)(?![\w.])/i);
