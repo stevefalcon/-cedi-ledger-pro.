@@ -80,6 +80,10 @@ const investmentRows=helpers.dedupeStagedRecords([
 assert.equal(investmentRows.length,11);
 assert.ok(investmentRows.every(x=>!x.duplicateWarning),'different portfolio classes, securities, trades, production batches and counterparties must not be falsely marked as duplicates');
 
+// Imported investment cash movements must create correctly classified portfolio accounts.
+assert.match(html,/const portfolioType=\/cash\|liquidity\/i\.test\(platform\)\?'Money Market \/ Liquidity':\/equities\|shares\|mfund\|mutual fund\/i\.test\(platform\)\?'Mutual Fund \/ Shares':'Investment Account'/);
+assert.match(html,/name:platform\+' Account',[\s\S]{0,180}type:portfolioType/);
+
 // Both active business ledgers accept expenses, and palm costs require a specific purpose.
 assert.match(html,/coconutCost:'Coconut farm operating cost'/);
 assert.match(html,/const allowedKinds=new Set\([^;]*'coconutCost'/);
