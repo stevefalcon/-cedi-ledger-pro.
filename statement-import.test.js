@@ -119,7 +119,7 @@ assert.equal((html.match(/else if\(x\.kind==='palmCustomerPayment'\)/g)||[]).len
 
 assert.ok(importCode.includes("category==='Unclassified — review'"));
 assert.ok(html.includes("!x.duplicateWarning&&!x.error"),'unclassified transactions may be saved, but duplicate or invalid review flags must still block posting');
-assert.ok(html.includes('const importedWalletRows=ready.filter(x=>x.kind===\'transaction\')'),'all valid wallet statement rows must be persisted before category and sub-ledger processing');
+assert.ok(html.includes('const allocatedCustomerReceipts=ready.filter(x=>')&&html.includes('const importedWalletRows=ready.filter(x=>{')&&html.includes('db.transactions.push(record);'),'wallet source rows must be persisted while matching customer receipt cash rows are excluded from duplicate wallet posting');
 assert.ok(html.includes("category:'Unclassified — review',suggestedCategory"),'wallet source rows must first be retained in the raw transaction ledger');
 assert.ok(html.includes('record.category=source.category||\'Unclassified — review\';'),'classification must happen only after all wallet rows have been recorded');
 assert.ok(html.includes('afterTxSaved(record)'),'loan and investment modes must be synchronized after source transaction capture');
