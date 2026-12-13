@@ -3759,7 +3759,7 @@ function importRecords(v){
   <div class="card" style="margin-top:14px">
     <div class="field"><label>Paste MTN MoMo statement text, IC Wealth / Databank statement, or notebook lines</label><textarea id="bulkText" rows="8" placeholder="Paste MTN MoMo statement lines (e.g. 10-Nov-2026 07:00:24 PM 60188049 STEPHEN KWABENA SAAH DEBIT 3 0 0 19.35 16.35...), IC Wealth/Databank PDF text, or notebook notes..."></textarea></div>
     <div class="formgrid">
-      ${field('Reference date (if missing in text)','referenceDate','date',today)}
+      ${field('Reference date (if a date has no year)','referenceDate','date','')}
       <div class="notice small">Wallet/account is left unassigned unless the source statement explicitly identifies it. You can assign an account after reviewing the imported records.</div>
     </div>
     <button class="btn primary" onclick="readBulkText()">Read & parse text</button>
@@ -4131,7 +4131,7 @@ function extractMomoFid(rowTail){
 function readBulkText(){
   let raw=val('bulkText');
   if(!raw){notify('Paste records first.');return;}
-  let ref=val('referenceDate')||today;
+  let ref=val('referenceDate')||'';
   let defaultAccId='';
   let defaultAccName='Unassigned — source did not specify an account';
   let items=[];
@@ -4236,7 +4236,7 @@ function readBulkText(){
       const relMatch=line.replace(/[*\-•]+/g,' ').trim().match(/^(last month|(\d+)\s*days?\s*ago|yesterday|today)\b/i);
       let date;
       if(absInLine){
-        date=window.PocketFinanceImportDate?.parse(absInLine[0])||'';
+        date=window.PocketFinanceImportDate?.parse(absInLine[0])||window.PocketFinanceImportDate?.parsePartial(absInLine[0],ref)||'';
         if(!date){const md=absInLine[0].match(/^([A-Za-z]+)\s+(\d{1,2})$|^(\d{1,2})\s+([A-Za-z]+)$/);if(md){const mn=(md[1]||md[4]).slice(0,3).toLowerCase(),day=Number(md[2]||md[3]),mo={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12}[mn],yr=Number(String(ref||today).slice(0,4));if(mo&&day>=1&&day<=31)date=yr+'-'+String(mo).padStart(2,'0')+'-'+String(day).padStart(2,'0');}}
         curDate=date||null;invalidDateContext=!date;
       }else if(relMatch){
@@ -4618,7 +4618,7 @@ async function categorizeWithOpenAI(){
   let tp=document.getElementById('textPreview');
   if(tp) tp.innerHTML='<div class="notice">Gemini is analysing the statement. Results will be staged for your review; no ledger records are being changed yet.</div>';
   try{
-    const result=await aiRequest('categorize',{rawText:raw,referenceDate:val('referenceDate')||today,categories:EXPENSE_CATS});
+    const result=await aiRequest('categorize',{rawText:raw,referenceDate:val('referenceDate')||'',categories:EXPENSE_CATS});
     const parsed=JSON.parse(String(result.output_text||'').replace(/```json|```/g,'').trim());
     if(!Array.isArray(parsed))throw new Error('The AI response was not a transaction list.');
     const allowedKinds=new Set(['transaction','investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot','palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmContainerReturn','palmCustomerPayment','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement','personalReceivable']);
