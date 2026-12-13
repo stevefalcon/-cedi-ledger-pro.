@@ -106,6 +106,7 @@ assert.ok(importCode.includes("kind:'palmContainerReturn'"),'named customer empt
 assert.ok(html.includes("x.kind==='palmContainerReturn'"),'customer container returns must be validated and allocated to the named customer');
 assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm customer receipts must be posted through the customer-receipt allocator');
 assert.ok(html.includes("applyBusinessCustomerReceipt('palm'"),'Palm customer payments must reduce oldest outstanding invoices and retain payment history');
+assert.ok(html.includes('const allocatedCustomerReceipts=ready.filter(x=>')&&html.includes('r2(receipt.amount)===r2(x.amount)'),'a matching customer receipt and wallet income row with the same source reference, wallet and amount must be posted only once');
 assert.ok(html.includes('containerReturnHistory'),'container returns must retain their date and source note for audit');
 
 assert.ok(html.includes("supplier.advanceBalance=r2(Number(supplier.advanceBalance||0)+Number(x.amount||0))"),'imported supplier deposits must update the supplier available-advance balance');
