@@ -42,6 +42,8 @@ const layout=engine.reconstructPdfText([
 assert.match(layout,/Date \| Description \| Credit/);
 assert.match(layout,/2026-11-01 \| Contribution \| 352\.95/);
 assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);
+assert.deepEqual(engine.findRepeatedStatementHeaders([['Date','Description','Debit','Credit'],['01/12/2026','Transfer','10','0'],['Date','Description','Debit','Credit'],['02/12/2026','Cash out','5','0']]),[3],'repeated statement headers should be detected without discarding source rows');
+assert.deepEqual(engine.findRepeatedStatementHeaders([['Date','Description','Debit','Credit'],['01/12/2026','Transfer','10','0']]),[],'a single statement header is not a repeated header');
 assert.equal(engine.shouldOcrPdfPage('Page 1 of 12', [{str:'Page 1 of 12'}]),true,'sparse selectable footer text must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('Date Description Credit Debit'.repeat(10), Array.from({length:12},()=>({str:'statement row'}))),false,'substantial selectable PDF text should not trigger unnecessary OCR');
 assert.equal(engine.shouldOcrPdfPage('',[]),true,'image-only PDF pages must trigger OCR');
