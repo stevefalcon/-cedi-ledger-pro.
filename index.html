@@ -4576,12 +4576,11 @@ function inferCoconutCreditPayment(raw,fallbackTotal){
 function resolveAIImportAccount(kind,requested,accounts,defaultAccountId,personalAccountId){
   const raw=String(requested||'').trim().toLowerCase();
   const match=(accounts||[]).find(a=>a.id===requested||String(a.name||'').trim().toLowerCase()===raw);
-  const personalKinds=new Set(['transaction','investment','personalReceivable']);
   const accountWorkspace=a=>String(a&&a.ws||(/business/i.test(String(a&&a.name||''))?'business':'personal'));
-  // A selected/default wallet is not evidence that the source transaction used it.
-  // Only an account explicitly named in the imported source may be attached.
+  // An explicitly named wallet is reliable evidence of the transaction's workspace.
+  // Do not attach a generic personal default to a business record (or vice versa).
   if(!match)return '';
-  if(personalKinds.has(kind)&&accountWorkspace(match)!=='personal')return '';
+  if(['investment','personalReceivable'].includes(kind)&&accountWorkspace(match)!=='personal')return '';
   return match.id;
 }
 function normalizeAISaleAmounts(record){
@@ -4645,7 +4644,7 @@ async function categorizeWithOpenAI(){
         paid,advanceUsed:Number(x.advanceUsed||0),balance:Number(x.balance??Math.max(0,stagedTotal-paid)),spoiled:Number(x.spoiled||0),
         delivered:Number(x.delivered??x.containersDelivered??0),returned:Number(x.returned??x.containersReturned??0),
         containersDelivered:Number(x.containersDelivered??x.delivered??0),containersReturned:Number(x.containersReturned??x.returned??0),
-        edible:Number(x.edible||0),nonEdible:Number(x.nonEdible||0),account:importedAccountId,accountId:importedAccountId,ws:recordKind==='transaction'?'personal':x.ws,
+        edible:Number(x.edible||0),nonEdible:Number(x.nonEdible||0),account:importedAccountId,accountId:importedAccountId,ws:recordKind==='transaction'?(importedAccountId?(db.accounts.find(a=>a.id===importedAccountId)?.ws||(/business/i.test(db.accounts.find(a=>a.id===importedAccountId)?.name||'')?'business':'personal')):(x.ws==='business'?'business':'personal')):x.ws,
         accountName:db.accounts.find(a=>a.id===importedAccountId)?.name||'Not assigned',txId:x.txId||'',notes:saleAmounts?saleAmounts.notes:(x.notes||x.description||'')
       };
     }).filter(x=>x.amount>0||x.total>0||x.quantity>0||x.kind==='palmProduction'));
