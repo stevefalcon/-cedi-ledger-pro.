@@ -2640,7 +2640,9 @@ function nestCard(n){
 }
 function sikanest(v){
   ensureNests();
-  const w=netWorth(),nests=db.nests,manual=sum(nests.filter(n=>!n.portfolioId),n=>n.saved);\n  if(!w.liquidVerified){v.innerHTML='<div class="pagehead"><div><h2>Net worth & goals</h2><div class="muted">Wallet balances must be verified before available cash or net worth can be calculated.</div></div></div><section class="card"><h3>Review required</h3><p>At least one wallet contains an invalid opening balance or cash transaction. Correct the wallet record before using this financial position.</p><p class="small muted">Affected wallets: '+(w.invalidWallets||[]).map(a=>esc(a.name||a.accountId)).join(', ')+'</p></section>';return;}\n  const free=r2(w.liquid-manual);
+  const w=netWorth(),nests=db.nests,manual=sum(nests.filter(n=>!n.portfolioId),n=>n.saved);
+  if(!w.liquidVerified){v.innerHTML='<div class="pagehead"><div><h2>Net worth & goals</h2><div class="muted">Wallet balances must be verified before available cash or net worth can be calculated.</div></div></div><section class="card"><h3>Review required</h3><p>At least one wallet contains an invalid opening balance or cash transaction. Correct the wallet record before using this financial position.</p><p class="small muted">Affected wallets: '+(w.invalidWallets||[]).map(a=>esc(a.name||a.accountId)).join(', ')+'</p></section>';return;}
+  const free=r2(w.liquid-manual);
   const row=(l,x,neg)=>`<div class="nrow"><span>${l}</span><b>${neg?'−':''}${money(Math.abs(x))}</b></div>`;
   v.innerHTML=`<div class="pagehead"><div><h2>Net worth & goals</h2><div class="muted">Sika is money; a nest is where it grows. Pay yourself first, one cedi at a time.</div></div><button class="btn primary" onclick="openNest()">＋ New nest</button></div>
   <div class="nesthero"><small>Your whole nest today</small><h1>${money(w.total)}</h1>${row('Wallets & cash',w.liquid,false,"go('accounts')")}${row('Investments',w.invest,false,"go('savings')")}${row('Owed to you',w.owed)}${row('Supplier prepayments',w.prepaid,false,"go('ledgers')")}${row('Estimated business inventory',w.inventory,false,"go('stock')")}${row('You owe (loans, supplier balances & unpaid costs)',w.liab,true)}</div>
@@ -3411,7 +3413,8 @@ function openReminders(){
 }
 function briefText(){
   const s=safeToSpend(),h=horizon(7).filter(x=>x.kind==='out'),o=sum(owedList(),x=>x.owed);
-  if(!s.verified)return `Safe-to-spend estimate unavailable. Review wallet balances: ${(s.invalidWallets||[]).map(a=>a.name||a.accountId).join(', ')}.`;\n  return `Safe to spend today: ${money(s.left)}. ${h.length} bill${h.length===1?'':'s'} or dues in 7 days (${money(sum(h,x=>x.amt))}). ${money(o)} to collect.`;
+  if(!s.verified)return `Safe-to-spend estimate unavailable. Review wallet balances: ${(s.invalidWallets||[]).map(a=>a.name||a.accountId).join(', ')}.`;
+  return `Safe to spend today: ${money(s.left)}. ${h.length} bill${h.length===1?'':'s'} or dues in 7 days (${money(sum(h,x=>x.amt))}). ${money(o)} to collect.`;
 }
 function pushNote(title,body){
   const fallback=()=>{try{new Notification(title,{body});}catch(e){}};
