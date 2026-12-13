@@ -4925,6 +4925,8 @@ async function handleUniversalFile(e){
       const sheetBlocks=wb.SheetNames.map((n,index)=>{
         const sheet=wb.Sheets[n];
         const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false,blankrows:true});
+        const repeatedHeaders=window.PocketFinanceStatementEngine?.findRepeatedStatementHeaders(rows)||[];
+        if(repeatedHeaders.length)stagedImportSource={...(stagedImportSource||{}),spreadsheetWarnings:[...((stagedImportSource||{}).spreadsheetWarnings||[]),`Repeated statement header(s) in ${n}, source row(s): ${repeatedHeaders.join(', ')}. These rows are retained for review and are not silently removed.`]};
         const visibleRows=rows.map((row,rowIndex)=>({row,rowIndex})).filter(x=>x.row.some(v=>String(v??'').trim()!==''));
         const hidden=Number(sheetMeta[index]?.Hidden||0)>0;
         if(!visibleRows.length)return 'SHEET: '+n+' [EMPTY'+(hidden?', HIDDEN':'')+']';
