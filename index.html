@@ -4672,6 +4672,8 @@ function confirmBulkText(){
   const orderedRecords=[...stagedTextRecords].sort((a,b)=>String(a.date).localeCompare(String(b.date))||((importPriority[a.kind]??10)-(importPriority[b.kind]??10)));
   const stagedCreditByCustomer={};
   const stagedPaymentByCustomer={};
+  const stagedPalmPaymentByCustomer={};
+  const palmPaymentAvailableByRecord=new Map();
   const ready=orderedRecords.filter(x=>{
     const amount=Number(x.amount??x.total??0),qty=Number(x.quantity??0);
     if(isDuplicateBusinessRecord(x))return false;
@@ -4683,8 +4685,11 @@ function confirmBulkText(){
       const customer=canon(x.customer||'');
       const existing=sum(db.business.palm.sales.filter(v=>canon(v.customer||v.person)===customer),v=>Math.max(0,Number(v.balance??(Number(v.total||v.amount||0)-Number(v.paid||0)))));
       const stagedSales=sum(orderedRecords.filter(v=>v.kind==='palmSale'&&canon(v.customer||v.person)===customer),v=>Math.max(0,Number(v.total||v.amount||0)-Number(v.paid||0)));
-      const stagedPayments=sum(orderedRecords.filter(v=>v.kind==='palmCustomerPayment'&&canon(v.customer)===customer&&v!==x),v=>Number(v.amount||0));
-      return !!customer&&amount>0&&amount<=existing+stagedSales-stagedPayments+0.001;
+      const available=r2(existing+stagedSales-(stagedPalmPaymentByCustomer[customer]||0));
+      palmPaymentAvailableByRecord.set(x,available);
+      if(!customer||amount<=0||amount>available+0.001)return false;
+      stagedPalmPaymentByCustomer[customer]=r2((stagedPalmPaymentByCustomer[customer]||0)+amount);
+      return true;
     }
     if(x.kind==='palmContainerReturn'){
       const customer=canon(x.customer||'');
@@ -4704,13 +4709,6 @@ function confirmBulkText(){
       const available=r2(existing+(stagedCreditByCustomer[customer]||0)-(stagedPaymentByCustomer[customer]||0));
       if(amount>available+0.001)return false;
       stagedPaymentByCustomer[customer]=r2((stagedPaymentByCustomer[customer]||0)+amount);return true;
-    }
-    if(x.kind==='palmCustomerPayment'){
-      const customer=canon(x.customer||'');
-      const existing=sum(db.business.palm.sales.filter(v=>canon(v.customer||v.person)===customer),v=>Math.max(0,Number(v.balance??(Number(v.total||v.amount||0)-Number(v.paid||0)))));
-      const stagedSales=sum(orderedRecords.filter(v=>v.kind==='palmSale'&&canon(v.customer||v.person)===customer),v=>Math.max(0,Number(v.total||v.amount||0)-Number(v.paid||0)));
-      const stagedPayments= sum(orderedRecords.filter(v=>v.kind==='palmCustomerPayment'&&canon(v.customer)===customer&&v!==x),v=>Number(v.amount||0));
-      return !!customer&&amount>0&&amount<=existing+stagedSales-stagedPayments+0.001;
     }
     if(x.kind==='palmStockMovement')return qty>0&&['in','out'].includes(String(x.direction||'').toLowerCase())&&!!String(x.person||x.counterparty||'').trim();
     if(x.kind==='palmPurchase')return !!String(x.supplier||'').trim()&&qty>0&&amount>0&&Number(x.paid||0)>=0&&Number(x.advanceUsed||0)>=0&&(Number(x.paid||0)+Number(x.advanceUsed||0))<=amount;
@@ -4749,8 +4747,9 @@ function confirmBulkText(){
       }else{
         const existing=sum(db.business.palm.sales.filter(s=>canon(s.customer||s.person)===customer),s=>Math.max(0,Number(s.balance??(Number(s.total||s.amount||0)-Number(s.paid||0)))));
         const stagedSales=sum(orderedRecords.filter(v=>v.kind==='palmSale'&&canon(v.customer||v.person)===customer),v=>Math.max(0,Number(v.total||v.amount||0)-Number(v.paid||0)));
-        const stagedPayments=sum(orderedRecords.filter(v=>v.kind==='palmCustomerPayment'&&canon(v.customer||v.person)===customer&&v!==x),v=>Number(v.amount||0));
-        available=r2(existing+stagedSales-stagedPayments);
+        available=palmPaymentAvailableByRecord.has(x)
+          ?palmPaymentAvailableByRecord.get(x)
+          :r2(existing+stagedSales-(stagedPalmPaymentByCustomer[customer]||0));
       }
       reason=available<=0.001
         ?'no outstanding credit balance was found for this customer in the records available to this import'
