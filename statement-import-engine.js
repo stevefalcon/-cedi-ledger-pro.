@@ -152,7 +152,7 @@
     return matches;
   }
   function shouldOcrPdfPage(text,items){
-    const clean=String(text||'').replace(/\\s+/g,' ').trim();
+    const clean=String(text||'').replace(/\s+/g,' ').trim();
     const count=(Array.isArray(items)?items:[]).filter(x=>String(x&&x.str||'').trim()).length;
     return clean.length<60||count<4;
   }
