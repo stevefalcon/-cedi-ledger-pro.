@@ -53,6 +53,13 @@ assert.equal(duplicateReview[1].needsReview,undefined,'first occurrence of a new
 assert.equal(duplicateReview[2].needsReview,true,'repeated source IDs within one file must be flagged');
 assert.match(duplicateReview[0].duplicateWarning,/already exists/);
 assert.match(duplicateReview[2].duplicateWarning,/more than once/);
+const notebookParserStart=html.indexOf('function readBulkText(){');
+const notebookParserEnd=html.indexOf('function resolveBusinessWalletHint(',notebookParserStart);
+assert.ok(notebookParserStart>=0&&notebookParserEnd>notebookParserStart,'notebook parser must be identifiable');
+const notebookParser=html.slice(notebookParserStart,notebookParserEnd);
+assert.ok(!notebookParser.includes('if(isDuplicateTxId(txId))return;'),'notebook rows with previously imported IDs must reach duplicate review rather than being silently discarded');
+assert.ok(notebookParser.includes('reviewStagedImportDuplicates(items,isDuplicateTxId)'),'notebook rows must be flagged by the shared duplicate review stage');
+
 
 assert.equal(helpers.canonicalInvestmentPlatform('ICLF'),'IC Wealth Liquidity Fund');
 assert.equal(helpers.canonicalInvestmentPlatform('TradeLive Cash'),'IC TradeLive Cash');
