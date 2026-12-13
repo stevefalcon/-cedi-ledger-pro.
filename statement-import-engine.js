@@ -137,6 +137,12 @@
       return out.trim();
     }).filter(Boolean).join('\n');
   }
+  // Sparse selectable text may be only a footer on an otherwise scanned page.
+  function shouldOcrPdfPage(text,items){
+    const clean=String(text||'').replace(/\\s+/g,' ').trim();
+    const count=(Array.isArray(items)?items:[]).filter(x=>String(x&&x.str||'').trim()).length;
+    return clean.length<60||count<4;
+  }
   function normalizeICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
     if(!/IC Securities|IC Asset Managers/i.test(raw)||!/ICLF Transactions/i.test(raw))return {matched:false,text:raw};
@@ -240,6 +246,6 @@
     const matched=holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0;
     return {matched,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
-  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
+  root.PocketFinanceStatementEngine={classifyMomo,extractMomoFid,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);
