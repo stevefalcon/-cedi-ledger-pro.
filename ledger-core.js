@@ -206,13 +206,34 @@
  }
  function duplicateCandidates(rows){
   const seen=new Map(),out=[];
+  const sourceReference=row=>{
+   const fields=['txId','transactionId','transaction_id','sourceId','source_id','fId','F_ID','f_id','fid','reference','referenceId','reference_id'];
+   for(const field of fields){
+    const value=String((row&&row[field])??'').trim().toLowerCase();
+    if(value)return value;
+   }
+   return '';
+  };
   arr(rows).forEach((x,i)=>{
-   const ref=String(x.txId||x.transactionId||x.sourceId||x.fId||x.F_ID||'').trim().toLowerCase();
-   const date=String(x.date||'').trim(),type=norm(x.type||x.transactionType),hasAmount=x.amount!==undefined&&x.amount!==null&&x.amount!=='';
-   const key=[date,type,hasAmount?r2(x.amount):'',norm(x.description)].join('|');
-   if(!ref&&(!date||!type||!hasAmount))return;
+   if(!x||typeof x!=='object'||Array.isArray(x))return;
+   const ref=sourceReference(x);
+   const date=String(x.date||x.tradeDate||'').trim();
+   const kind=norm(x.kind||x.recordType||x.type||x.transactionType);
+   const direction=norm(x.direction||x.side||(x.kind==='transaction'?x.type:''));
+   const amountValue=x.amount??x.total??x.value;
+   const parsedAmount=moneyToMinor(amountValue);
+   const hasAmount=parsedAmount!==null;
+   const party=norm(x.customer||x.person||x.supplier||x.counterparty||x.payee||x.payer);
+   const description=norm(x.description||x.notes||x.memo);
+   const account=norm(x.accountName||x.account||x.wallet);
+   const category=norm(x.category||x.costCategory||x.product);
+   const quantity=String(x.quantity??x.qty??'').trim();
+   const key=[date,kind,direction,hasAmount?parsedAmount:'',party,description,account,category,quantity].join('|');
+   // Only source IDs are authoritative. A content fingerprint is a review hint,
+   // never grounds for automatically dropping a row.
+   if(!ref&&(!date||!kind||!hasAmount||(!description&&!party)))return;
    const fingerprint=ref?'id:'+ref:'row:'+key;
-   if(seen.has(fingerprint))out.push({index:i,firstIndex:seen.get(fingerprint),fingerprint,confidence:ref?'source-id':'same-date-type-amount-description'});
+   if(seen.has(fingerprint))out.push({index:i,firstIndex:seen.get(fingerprint),fingerprint,confidence:ref?'source-id':'same-date-type-amount-context'});
    else seen.set(fingerprint,i);
   });
   return out;
