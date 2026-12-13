@@ -219,7 +219,7 @@
    const ref=sourceReference(x);
    const date=String(x.date||x.tradeDate||'').trim();
    const kind=norm(x.kind||x.recordType||x.type||x.transactionType);
-   const direction=norm(x.direction||x.side);
+   const direction=norm(x.direction||x.side||(x.kind==='transaction'?x.type:''));
    const amountValue=x.amount??x.total??x.value;
    const parsedAmount=moneyToMinor(amountValue);
    const hasAmount=parsedAmount!==null;
