@@ -120,6 +120,11 @@ assert.equal((html.match(/else if\(x\.kind==='palmCustomerPayment'\)/g)||[]).len
 assert.ok(importCode.includes("category==='Unclassified — review'"));
 assert.ok(html.includes("!x.duplicateWarning&&!x.error"),'unclassified transactions may be saved, but duplicate or invalid review flags must still block posting');
 assert.ok(html.includes('const allocatedCustomerReceipts=ready.filter(x=>')&&html.includes('const importedWalletRows=ready.filter(x=>{')&&html.includes('db.transactions.push(record);'),'wallet source rows must be persisted while matching customer receipt cash rows are excluded from duplicate wallet posting');
+assert.ok(html.includes('the repayment amount is missing, invalid or not greater than zero'),'rejected customer receipts must identify missing or invalid amounts');
+assert.ok(html.includes('the customer name is missing'),'rejected customer receipts must identify missing customer names');
+assert.ok(html.includes('the repayment date is missing or invalid'),'rejected customer receipts must identify invalid dates');
+assert.ok(html.includes('no outstanding credit balance was found for this customer'),'rejected receipts with no matching debt must say so explicitly');
+assert.ok(html.includes('exceeds the available outstanding balance of'),'over-sized repayments must disclose the computed available balance');
 assert.ok(html.includes("category:'Unclassified — review',suggestedCategory"),'wallet source rows must first be retained in the raw transaction ledger');
 assert.ok(html.includes('record.category=source.category||\'Unclassified — review\';'),'classification must happen only after all wallet rows have been recorded');
 assert.ok(html.includes('afterTxSaved(record)'),'loan and investment modes must be synchronized after source transaction capture');
