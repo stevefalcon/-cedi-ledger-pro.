@@ -100,8 +100,12 @@
       .replace(/\b20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}\b/g,' ')
       .replace(/\b\d{1,2}[-/.]\d{1,2}[-/.]20\d{2}\b/g,' ')
       .replace(/^[\s#*•-]+/,'');
-    const labelled=clean.match(/\b(?:customer|supplier|from|to)\s*[:=-]\s*([\p{Lu}][\p{L}.'’-]*(?:\s+[\p{Lu}][\p{L}.'’-]*){0,2})(?=\s+(?:owes?|paid|pays|payment|received|repaid|bought|buys|purchased|sold|took|returned|borrowed|loaned|lent|advanced|deposited|sent|collected)\b|$)/u);
-    if(labelled)return labelled[1].trim();
+    const labelPrefix=clean.match(/\b(?:customer|supplier|from|to)\s*[:=-]\s*/i);
+    if(labelPrefix){
+      const labelRest=clean.slice(labelPrefix.index+labelPrefix[0].length);
+      const labelled=labelRest.match(/^([\p{Lu}][\p{L}.'’-]*(?:\s+[\p{Lu}][\p{L}.'’-]*){0,2})(?=\s+(?:owes?|paid|pays|payment|received|repaid|bought|buys|purchased|sold|took|returned|borrowed|loaned|lent|advanced|deposited|sent|collected)\b|$)/u);
+      if(labelled)return labelled[1].trim();
+    }
     const leading=clean.match(/^([\p{Lu}][\p{L}.'’-]*(?:\s+[\p{Lu}][\p{L}.'’-]*){0,2})\s+(?=(?:owes?|paid|pays|payment|received|repaid|bought|buys|purchased|sold|took|returned|borrowed|loaned|lent|advanced|deposited|sent|collected)\b)/iu);
     return leading?leading[1].trim():'';
   }
