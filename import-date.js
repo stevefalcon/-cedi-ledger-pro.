@@ -21,7 +21,18 @@
     if(m){const month=MONTHS[m[1].toLowerCase()];return month?build(m[3],month,m[2]):'';}
     return '';
   }
-  const api={parse};
+  function parsePartial(value,referenceDate){
+    const reference=parse(referenceDate);
+    if(!reference)return '';
+    const year=Number(reference.slice(0,4));
+    const s=String(value||'').trim().replace(/^[,.;]+|[,.;]+$/g,'');
+    let m=s.match(/^([A-Za-z]+)\\s+(\\d{1,2})$/);
+    if(m){const month=MONTHS[m[1].toLowerCase()];return month?build(year,month,m[2]):'';}
+    m=s.match(/^(\\d{1,2})[-\\s]+([A-Za-z]+)$/);
+    if(m){const month=MONTHS[m[2].toLowerCase()];return month?build(year,month,m[1]):'';}
+    return '';
+  }
+  const api={parse,parsePartial};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   root.PocketFinanceImportDate=api;
 })(typeof window!=='undefined'?window:globalThis);
