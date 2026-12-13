@@ -365,6 +365,12 @@ assert.equal(receiptAudits.length,1);
 console.log('Palm customer receipt runtime tests passed: no partial overpayment, oldest-sale allocation, source reference and one wallet posting.');
 
 assert.ok(html.includes("node_modules/xlsx/dist/xlsx.full.min.js"),'spreadsheet parsing must use the pinned local SheetJS build');
+assert.ok(html.includes("row.map(v=>String(v??'').replace(/\\\\s+/g,' ').trim()).join(' | ')"),'spreadsheet extraction must preserve empty cells so values cannot shift into the wrong columns');
+assert.ok(html.includes("'ROW '+(x.rowIndex+1)"),'spreadsheet extraction must retain source row numbers for traceability');
+assert.ok(html.includes("[HIDDEN SHEET — REVIEW]"),'hidden worksheets must be surfaced for review instead of silently ignored');
+assert.ok(html.includes("[EMPTY"),'empty worksheets must be identified in the extraction preview');
+assert.ok(html.includes("spreadsheetWarnings"),'spreadsheet quality warnings must be retained in import source metadata');
+assert.ok(html.includes("ocrConfidence:ocrPages?lowestOcrConfidence:null"),'OCR confidence must be retained in source metadata');
 assert.ok(html.includes("cellFormula:false,cellHTML:false,cellStyles:false,WTF:false"),'spreadsheet parsing must disable formulas, embedded HTML and permissive parser recovery');
 assert.ok(html.includes("node_modules/pdfjs-dist/build/pdf.mjs"),'PDF parsing must use the pinned local PDF.js module');
 assert.ok(html.includes("isEvalSupported:false,enableScripting:false,useWasm:false"),'PDF parsing must disable dynamic evaluation, document scripting and optional wasm loading');
