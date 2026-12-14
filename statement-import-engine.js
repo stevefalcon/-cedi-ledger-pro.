@@ -25,9 +25,9 @@
     const labelled=[...text.matchAll(/\bF[_\s-]?ID\s*[:|]?\s*(\d{11})\b/gi)];
     if(labelled.length)return labelled[labelled.length-1][1];
     const structured=[...text.matchAll(/\b\d{8,9}\s+(\d{11})\b/g)];
-    if(structured.length)return structured[structured.length-1][1];
-    const ids=[...text.matchAll(/\b(\d{11})\b/g)];
-    return ids.length?ids[ids.length-1][1]:'';
+    // Never promote an arbitrary 11-digit reference/phone number to an F_ID.
+    // Without the labelled field or adjacent account/F_ID pair, identity is unknown.
+    return structured.length?structured[structured.length-1][1]:'';
   }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
   function parseMoneyToken(value){
