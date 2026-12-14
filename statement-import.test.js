@@ -87,6 +87,9 @@ const importCode=html.slice(importStart,importEnd);
 assert.ok(!importCode.includes('if(isBluePenguinText(m[0]))'),'Blue Penguin MoMo rows must not be diverted into an exclusion archive');
 assert.ok(importCode.includes('const cpSource=[m[3],tail]'));
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
+assert.ok(importCode.includes('const expectedBalanceDelta=isIncome?amount-fee-levy:-(amount+fee+levy);'),'MoMo import must reconcile each row against its before/after balances');
+assert.ok(importCode.includes('momoBalanceMismatches.push')&&importCode.includes('Rows are preserved exactly as stated'),'balance discrepancies must be warned about without changing or dropping the source transaction');
+
 assert.ok(importCode.includes('const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw);'),'a MoMo statement must not fall through to generic notebook parsing when row extraction fails');
 assert.ok(html.includes("else if(icStatement?.detected)throw new Error("),'a detected but unparsed IC Wealth PDF must not fall through to generic notebook parsing');
 assert.ok(html.includes("const ocrText=String(ocr.data.text||'').trim();if(ocrText)pageText=ocrText;"),'a non-empty OCR result must replace sparse PDF text even when the OCR result is shorter');
