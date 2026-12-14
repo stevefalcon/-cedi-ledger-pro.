@@ -5161,9 +5161,10 @@ async function handleUniversalFile(e){
     stagedImportSource={type:name.split('.').pop()||'file',fileName:f.name,fileSizeBytes:Number(f.size||0),contentFingerprint:importFingerprint(text),extractedCharacters:text.length,ocrPages,ocrConfidence:ocrPages?lowestOcrConfidence:null,ocrLowConfidence:ocrPages>0&&lowestOcrConfidence<55,spreadsheetWarnings};
     const extText=document.getElementById('extractedText');
     if(extText)extText.value=text;
-    if(out)out.textContent='File read successfully. '+text.length.toLocaleString()+' characters extracted.'+(ocrPages?' OCR used on '+ocrPages+' page(s); lowest OCR confidence '+lowestOcrConfidence+'%.'+(lowestOcrConfidence<55?' Low confidence: carefully verify every extracted date, amount and name.':''):'')+' Review the extracted text, then select Read extracted text.';
     const bulk=document.getElementById('bulkText');
     if(bulk)bulk.value=text;
+    if(out)out.textContent='File read successfully. '+text.length.toLocaleString()+' characters extracted.'+(ocrPages?' OCR used on '+ocrPages+' page(s); lowest OCR confidence '+lowestOcrConfidence+'%.':'')+' Preparing the import review automatically. No records are saved until you confirm.';
+    readBulkText();
   }catch(err){
     if(out)out.textContent='Could not read '+(f.name||'file')+': '+(err&&err.message?err.message:'Unknown file error')+'. Your existing records were not changed.';
   }finally{
