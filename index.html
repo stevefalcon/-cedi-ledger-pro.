@@ -4152,7 +4152,7 @@ function readBulkText(){
 
   // MTN MoMo statement rows (any type). Direction comes from the balance change; fees become their own entries.
   let matchedMomo=false,m,prev=null;
-  const detectedMomoRows=(raw.match(/\\b\\d{1,2}-[A-Za-z]{3}-20\\d{2}\\s*\\d{1,2}:\\d{2}:\\d{2}/g)||[]).length;
+  const detectedMomoRows=(raw.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s*\d{1,2}:\d{2}:\d{2}/g)||[]).length;
   stagedImportDiagnostics.momoRows=detectedMomoRows;
   let parsedMomoRows=0;
   const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw)&&detectedMomoRows>0;
