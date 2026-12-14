@@ -126,7 +126,8 @@ assert.ok(resetCode.includes('closeModal();'),'successful data deletion must clo
 assert.ok(resetCode.includes('resetButton.disabled=false'),'successful deletion must re-enable the modal control for future actions');
 assert.ok(html.includes("function openModal(title,html,save){\n  document.getElementById('saveModal').disabled=false;"),'every new modal must reset a disabled save control');
 
-assert.ok(resetCode.includes('resetInProgress=true')&&resetCode.includes("resetButton.textContent='Deleting…'"),'reset must prevent repeated taps while local storage is being verified');
+assert.ok(resetCode.includes('window.__cediFinancialResetInProgress=true')&&resetCode.includes("resetButton.textContent='Deleting…'"),'reset must prevent repeated taps, including after the confirmation modal is reopened');
+assert.ok(resetCode.includes('window.__cediFinancialResetInProgress=false'),'reset lock must be released after success or failure');
 assert.ok(resetCode.includes('stagedTextRecords=[]')&&resetCode.includes('stagedImportSource=null'),'reset must clear pending import previews as well as saved records');
 assert.ok(resetCode.includes('isEmpty(localData)||!isEmpty(mirrorData)'),'reset must verify both localStorage and IndexedDB copies before reporting success');
 assert.ok(resetCode.includes('d.business.palm.stockMovements.length===0')&&resetCode.includes('d.investmentTrades.length===0'),'reset verification must cover less-visible business and investment records');
