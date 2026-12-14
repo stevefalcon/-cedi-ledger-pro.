@@ -5719,9 +5719,24 @@ function validateBackupRecords(parsed){
   result.restorePreflight=globalThis.PocketLedgerCore?globalThis.PocketLedgerCore.restorePreflight(parsed,()=>result):{safe:true,mutates:false,counts:result.counts||{}};
   return result;
 }
+async function decodeStoredLedgerSnapshot(raw){
+  if(vaultEncryptionEnabled){
+    if(!activeVaultKey||!isEncryptedVaultRecord(raw))throw new Error('Encrypted local copy could not be verified.');
+    const envelope=JSON.parse(raw);
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(envelope.iv)},activeVaultKey,b64ToBytes(envelope.ciphertext));
+    return JSON.parse(new TextDecoder().decode(plain));
+  }
+  return JSON.parse(raw||'null');
+}
+function matchesRestoredLedger(data,expectedAuditId){
+  if(!data||!Array.isArray(data.auditTrail)||!data.auditTrail.some(x=>x&&x.id===expectedAuditId))return false;
+  const collections=['transactions','budgets','debts','savings','investmentTxs','investmentTrades','transfers','collections','importHistory','auditTrail','suppliers','stock','cashups','trash','susu','personalReceivables','excludedRecords'];
+  if(!collections.every(k=>Array.isArray(data[k])&&Array.isArray(db[k])&&data[k].length===db[k].length))return false;
+  const businessCollections={palm:['purchases','costs','production','sales','supplierAdvances','stockMovements'],coconut:['purchases','sales','costs','harvests']};
+  return Object.entries(businessCollections).every(([section,keys])=>keys.every(k=>Array.isArray(data.business?.[section]?.[k])&&Array.isArray(db.business?.[section]?.[k])&&data.business[section][k].length===db.business[section][k].length));
+}
 async function applyRestoredBackup(parsed,encryptedPassword=''){
   const validation=validateBackupRecords(parsed);
-  const previous=db;
   const previousJson=JSON.stringify(db);
   if(encryptedPassword){
     const recovery=await encryptedBackupEnvelope(encryptedPassword);
@@ -5730,16 +5745,29 @@ async function applyRestoredBackup(parsed,encryptedPassword=''){
   try{
     parsed=JSON.parse(JSON.stringify(parsed));
     parsed.profile={...(parsed.profile||{})};delete parsed.profile.geminiKey;runtimeAiGateToken='';
-    parsed.savings=Array.isArray(parsed.savings)?parsed.savings:[]; // Restore every portfolio exactly; only explicit Blue Penguin records are excluded by the dedicated policy.
+    parsed.savings=Array.isArray(parsed.savings)?parsed.savings:[];
     db=parsed;normalize();
     audit('Backup restored',{date:today,sourceVersion:parsed.schemaVersion||'legacy',counts:validation.counts,warnings:validation.warnings,restorePreflight:validation.restorePreflight||null});
-    persist();render();
-    if(validation.warnings.length)notify('Backup restored with '+validation.warnings.length+' review warning(s). Check the restore audit entry.');
-    else notify('Backup restored successfully. Current ledger recovery copy was downloaded first.');
+    const expectedAuditId=db.auditTrail[0]?.id;
+    persist();
+    await vaultWriteQueue;
+    const local=localStorage.getItem(KEY),mirror=await readLedgerMirror();
+    const localData=await decodeStoredLedgerSnapshot(local);
+    const mirrorData=await decodeStoredLedgerSnapshot(mirror);
+    if(!matchesRestoredLedger(localData,expectedAuditId)||!matchesRestoredLedger(mirrorData,expectedAuditId)){
+      throw new Error('The restored ledger could not be confirmed in both local storage and the IndexedDB recovery copy.');
+    }
+    stagedTextRecords=[];
+    stagedExcludedRecords=[];
+    stagedImportSource=null;
+    stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,bluePenguinExcluded:0};
+    render();
+    if(validation.warnings.length)notify('Backup restored and verified with '+validation.warnings.length+' review warning(s). Check the restore audit entry.');
+    else notify('Backup restored and verified in both local storage copies. The previous ledger recovery copy was downloaded first.');
   }catch(err){
-    db=previous;
-    try{persist();}catch(rollbackError){console.error('Restore rollback failed',rollbackError);}
-    throw new Error('Restore failed; the previous in-memory ledger was reinstated. '+err.message);
+    db=JSON.parse(previousJson);normalize();
+    try{persist();await vaultWriteQueue;}catch(rollbackError){console.error('Restore rollback failed',rollbackError);}
+    throw new Error('Restore failed; the previous ledger was reinstated where storage remained available. '+err.message);
   }
 }
 function restoreBackup(e){
