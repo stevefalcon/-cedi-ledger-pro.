@@ -113,6 +113,9 @@ const resetEnd=html.indexOf('/* Build a 12-month operational trend',resetStart);
 assert.ok(resetStart>=0&&resetEnd>resetStart,'financial reset routine must exist');
 const resetCode=html.slice(resetStart,resetEnd);
 assert.ok(resetCode.includes('closeModal();'),'successful data deletion must close the confirmation dialog');
+assert.ok(resetCode.includes('resetButton.disabled=false'),'successful deletion must re-enable the modal control for future actions');
+assert.ok(html.includes("function openModal(title,html,save){\n  document.getElementById('saveModal').disabled=false;"),'every new modal must reset a disabled save control');
+
 assert.ok(resetCode.includes('resetInProgress=true')&&resetCode.includes("resetButton.textContent='Deleting…'"),'reset must prevent repeated taps while local storage is being verified');
 assert.ok(resetCode.includes('stagedTextRecords=[]')&&resetCode.includes('stagedImportSource=null'),'reset must clear pending import previews as well as saved records');
 assert.ok(resetCode.includes('isEmpty(localData)||!isEmpty(mirrorData)'),'reset must verify both localStorage and IndexedDB copies before reporting success');
