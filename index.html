@@ -4238,7 +4238,7 @@ function readBulkText(){
     const expectedBalanceDelta=isIncome?amount-fee-levy:-(amount+fee+levy);
     if(Math.abs(actualBalanceDelta-expectedBalanceDelta)>0.02){
       stagedImportDiagnostics.momoBalanceMismatches=stagedImportDiagnostics.momoBalanceMismatches||[];
-      stagedImportDiagnostics.momoBalanceMismatches.push({date,type:m[4],amount,fee,levy,before,after,actualDelta:actualBalanceDelta,expectedDelta:expectedBalanceDelta});
+      stagedImportDiagnostics.momoBalanceMismatches.push({date,type:m[4],id:txId,amount,fee,levy,before,after,actualDelta:actualBalanceDelta,expectedDelta:expectedBalanceDelta});
     }
     const timeMatch=m[0].match(/(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)?/i);
     let hour=timeMatch?Number(timeMatch[1]):0;
@@ -4251,10 +4251,10 @@ function readBulkText(){
       if(rowDateTime>prev.dateTime)stagedImportDiagnostics.momoBalanceSequenceOrdered=false;
       else if(rowDateTime<prev.dateTime&&Math.abs(prev.before-after)>0.02){
         stagedImportDiagnostics.momoBalanceSequenceMismatches=stagedImportDiagnostics.momoBalanceSequenceMismatches||[];
-        stagedImportDiagnostics.momoBalanceSequenceMismatches.push({newerDate:prev.date,olderDate:date,newerBefore:prev.before,olderAfter:after,difference:prev.before-after});
+        stagedImportDiagnostics.momoBalanceSequenceMismatches.push({newerDate:prev.date,newerTime:prev.statementTime,newerType:prev.type,newerId:prev.txId,olderDate:date,olderTime:statementTime,olderType:m[4],olderId:txId,newerBefore:prev.before,olderAfter:after,difference:prev.before-after});
       }
     }
-    prev={before,after,dateTime:rowDateTime,date,txId};
+    prev={before,after,dateTime:rowDateTime,date,txId,type:m[4],statementTime};
     const cpSource=[m[3],tail].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
     const cp=window.PocketFinanceStatementEngine?.extractMomoCounterparty?.(m[3],tail,txId,isIncome?'in':'out')||cpSource.replace(/\b\d+\b/g,'').replace(/\s+/g,' ').trim()||'Unknown';
     const isTransFlow=/transflow/i.test(tail);
@@ -4278,7 +4278,7 @@ function readBulkText(){
     stagedImportDiagnostics.momoBalanceSequenceMismatches=[];
     stagedImportDiagnostics.warnings.push('MoMo rows were not in descending date/time order, so adjacent balance continuity was not evaluated.');
   }else if(stagedImportDiagnostics.momoBalanceSequenceMismatches?.length){
-    const gaps=stagedImportDiagnostics.momoBalanceSequenceMismatches.map(x=>x.newerDate+' / '+x.olderDate+': newer balance-before GH₵'+x.newerBefore.toFixed(2)+' does not match older balance-after GH₵'+x.olderAfter.toFixed(2)+' (gap GH₵'+x.difference.toFixed(2)+')');
+    const gaps=stagedImportDiagnostics.momoBalanceSequenceMismatches.map(x=>x.newerType+' '+x.newerDate+' '+x.newerTime+' (F_ID '+(x.newerId||'not available')+') → '+x.olderType+' '+x.olderDate+' '+x.olderTime+' (F_ID '+(x.olderId||'not available')+'): newer balance-before GH₵'+x.newerBefore.toFixed(2)+' does not match older balance-after GH₵'+x.olderAfter.toFixed(2)+' (gap GH₵'+x.difference.toFixed(2)+')');
     stagedImportDiagnostics.warnings.push(gaps.length+' adjacent MoMo row pair(s) have a balance continuity gap. No missing movement was invented; verify: '+gaps.join('; ')+'.');
   }
   if(stagedImportDiagnostics.momoBalanceMismatches?.length){const details=stagedImportDiagnostics.momoBalanceMismatches.map(x=>`${x.date} ${x.type}: amount GH₵${x.amount.toFixed(2)}, fee/levy GH₵${(x.fee+x.levy).toFixed(2)}, balance ${x.before.toFixed(2)}→${x.after.toFixed(2)} (movement GH₵${x.actualDelta.toFixed(2)}; expected GH₵${x.expectedDelta.toFixed(2)})`);stagedImportDiagnostics.warnings.push(`${details.length} MoMo row(s) have a balance movement that does not reconcile with amount, fee and E-Levy. Rows are preserved exactly as stated; verify: ${details.join('; ')}.`);}
