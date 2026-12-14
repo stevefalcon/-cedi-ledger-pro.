@@ -1,4 +1,5 @@
 'use strict';
+// Regression coverage for statement-page OCR fallback and IC Wealth detection status.
 const fs=require('node:fs');
 const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
