@@ -161,7 +161,7 @@
   // Joining every PDF.js item with a space destroys table boundaries and merges
   // holdings/transactions into unrelated text. Keep columns and row boundaries.
   function reconstructPdfText(items, options={}){
-    const tolerance=Number(options.rowTolerance)||2.5;
+    const tolerance=Number(options.rowTolerance)||3.25;
     const rows=[];
     (Array.isArray(items)?items:[]).forEach((item,index)=>{
       const value=String(item&&item.str||'').replace(/\s+/g,' ').trim();
@@ -211,7 +211,16 @@
   function shouldOcrPdfPage(text,items){
     const clean=String(text||'').replace(/\s+/g,' ').trim();
     const count=(Array.isArray(items)?items:[]).filter(x=>String(x&&x.str||'').trim()).length;
-    return clean.length<60||count<4;
+    if(clean.length<60||count<4)return true;
+    // A selectable text layer can exist even when the financial table was lost.
+    if(/MOBILE MONEY TRANSACTION HISTORY/i.test(clean)){
+      const dates=(clean.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}/g)||[]).length;
+      const types=(clean.match(/\b(?:DEBT_REPAYMENT|CUSTOM_PAYMENT|CASH_OUT|CASH_IN|TRANSFER|PAYMENT|DEBIT)\b/g)||[]).length;
+      if(!dates||types<Math.max(1,Math.floor(dates*0.6)))return true;
+    }
+    if(/ICLF\s*Transactions/i.test(clean)&&!/\b\d+\s+\d{2}\/\d{2}\/20\d{2}\b/.test(clean))return true;
+    if(/TradeLive\s*Transactions/i.test(clean)&&!/\b\d+\s+\d{2}\/\d{2}\/20\d{2}\b/.test(clean))return true;
+    return false;
   }
   function normalizeICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
@@ -319,7 +328,7 @@
     const hasComponentSnapshots=summaryClasses>0||(!hasPortfolioSummary&&/IC Liquidity\s*\(IC Liquidity Fund\)|^GHS Cash\b/im.test(raw));
     if(aggregatePortfolioValue>0&&!hasComponentSnapshots)out.push('IC Wealth portfolio value GH₵'+aggregatePortfolioValue);
     const matched=holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0;
-    return {matched,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
+    return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
   root.PocketFinanceStatementEngine={classifyMomo,parseMomoStatementAmount,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;

@@ -44,6 +44,8 @@ const layout=engine.reconstructPdfText([
 assert.match(layout,/Date \| Description \| Credit/);
 assert.match(layout,/2026-11-01 \| Contribution \| 352\.95/);
 assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);
+const slightlyOffsetLayout=engine.reconstructPdfText([{str:'Date',transform:[1,0,0,1,10,700],width:20},{str:'Description',transform:[1,0,0,1,100,697.1],width:55}]);
+assert.match(slightlyOffsetLayout,/Date \\| Description|Date Description/,'small baseline offsets within a printed row must be grouped together');
 const reorderedLayout=engine.reconstructPdfText([
   {str:'Header',transform:[1,0,0,1,10,700],width:30},
   {str:'Lower',transform:[1,0,0,1,10,696],width:30},
@@ -57,6 +59,9 @@ assert.deepEqual(engine.findRepeatedStatementHeaders([['Date','Description','Deb
 assert.equal(engine.shouldOcrPdfPage('Page 1 of 12', [{str:'Page 1 of 12'}]),true,'sparse selectable footer text must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('Date Description Credit Debit'.repeat(10), Array.from({length:12},()=>({str:'statement row'}))),false,'substantial selectable PDF text should not trigger unnecessary OCR');
 assert.equal(engine.shouldOcrPdfPage('',[]),true,'image-only PDF pages must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY\\nACCOUNT HOLDER STEPHEN',Array.from({length:20},()=>({str:'header text'}))),true,'MoMo pages with missing transaction rows must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('ICLF Transactions\\nClient Name Stephen',Array.from({length:20},()=>({str:'header text'}))),true,'ICLF pages with missing row anchors must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions\\nClient Name Stephen',Array.from({length:20},()=>({str:'header text'}))),true,'TradeLive pages with missing row anchors must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('Date          '.repeat(6), Array.from({length:12},()=>({str:'statement row'}))),true,'whitespace-heavy extracted text must be normalised before deciding whether OCR is needed');
 
 const icFixture=[
@@ -267,5 +272,5 @@ assert.equal(engine.extractNamedCounterparty('Kwame owes GH₵25','coconut'),'Kw
 assert.equal(engine.extractNamedCounterparty('Customer: Akosua Boateng paid GH₵20','palm'),'Akosua Boateng','explicit customer labels must be recognised in business records');
 assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH₵55','coconut'),'Maa Zalia','existing honorific-based names must remain supported');
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
-assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=actual-statement-layout-v17/,'updated importer logic must bypass previously cached script assets');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=statement-recovery-v18/,'updated importer logic must bypass previously cached script assets');
 console.log('statement-import-engine tests passed');
