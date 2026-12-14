@@ -423,3 +423,7 @@ assert.ok(momoMatch,'pipe-delimited MTN transaction row must match');
 assert.equal(momoMatch[3].trim(),'233547003347','recipient account must not contain a pipe separator');
 assert.deepEqual(momoMatch.slice(5,10),['5','0','0','97.85','92.85'],'all five monetary columns must align with the MTN statement');
 assert.equal(momoMatch[10].trim(),'0 | 39011161 | 93827415502','tail must begin with the first post-balance field, without a leading pipe');
+
+assert.ok(html.includes('momoDuplicateRows:0,momoZeroAmountRows:0'),'MoMo importer must separately count duplicate and zero-amount source rows');
+assert.ok(html.includes('stagedImportDiagnostics.momoDuplicateRows++'),'MoMo duplicate rows must be diagnosed rather than silently disappearing');
+assert.ok(html.includes('valid MoMo transaction row(s) were recognised but skipped'),'zero-new-entry previews must explain when rows already exist');
