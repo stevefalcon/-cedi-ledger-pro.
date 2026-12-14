@@ -80,6 +80,27 @@ const icFixture=[
 '7 08/01/2025 Sold 1 MTNGH at 3.00 for a consideration of 3.00 and total charges of',
 '2.90 0.00','0.10'
 ].join('\n');
+const compactICFixture=[
+  'ICLFTransactions',
+  'PortfolioSummary',
+  'ICLF 100.89 5.62%',
+  'Equities 1,692.73 94.34%',
+  'Cash 0.71 0.04%',
+  'MTNGH(TradeLivePortfolio) GHEMTN051541 138 6.62 6.51 651.00',
+  'ICLFTransactions',
+  '1 02/11/2026 ContributionMonday2November,2026(Tradelive) 352.95 0.00',
+  'TradeLiveTransactions',
+  '1 30/11/2026 Sold38MTNGHat6.51foraconsiderationof247.38andtotalchargesof',
+  '6.18',
+  '241.20 0.00'
+].join('\\n');
+const compactIC=engine.normalizeICWealthStatementText(compactICFixture);
+assert.equal(compactIC.matched,true,'compact PDF section headings must still identify an IC Wealth statement');
+assert.equal(compactIC.diagnostics.holdings,1,'compact TradeLive holding rows must be recognised');
+assert.equal(compactIC.diagnostics.summaryClasses,3,'compact Portfolio Summary must preserve all three asset classes');
+assert.equal(compactIC.diagnostics.contributions,1,'compact ICLF transaction descriptions must be retained');
+assert.equal(compactIC.diagnostics.tradeLiveTrades,1,'compact TradeLive share-trade descriptions and wrapped charges must be recognised');
+assert.match(compactIC.text,/Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 6.18; cash credited GH₵241.2/);
 const ic=engine.normalizeICWealthStatementText(icFixture);
 assert.equal(ic.matched,true);
 assert.equal(engine.normalizeICWealthStatementText(icFixture.replace('Report Date: 15th','Report Date: | 15th')).diagnostics.reportDate,'2025-01-15');
