@@ -268,4 +268,12 @@ assert.equal(engine.extractNamedCounterparty('Customer: Akosua Boateng paid GH�
 assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH₵55','coconut'),'Maa Zalia','existing honorific-based names must remain supported');
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
 assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=actual-statement-layout-v19/,'updated importer logic must bypass previously cached script assets');
+assert.equal(engine.parseMomoStatementAmount('120'),120,'integer amounts must be accepted as whole Ghana cedis');
+assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY\\nACCOUNT HOLDER',Array.from({length:20},()=>({str:'header text'}))),true,'MoMo heading without transaction rows must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('ICLF Transactions\\nClient Name',Array.from({length:20},()=>({str:'header text'}))),true,'ICLF heading without dated rows must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions\\nClient Name',Array.from({length:20},()=>({str:'header text'}))),true,'TradeLive heading without dated rows must trigger OCR');
+const detectedIC=engine.normalizeICWealthStatementText('ICLF Transactions\\nPortfolio Summary\\nTradeLive Transactions');
+assert.equal(detectedIC.detected,true,'recognized IC Wealth layouts must remain marked as detected even when no transaction rows can be normalized');
+assert.equal(detectedIC.matched,false,'an IC Wealth heading alone must not fabricate imported records');
+assert.match(html,/statement-import-engine\\.js\\?v=2\\.26\\.1&rev=current-main-repair-v20/,'repaired importer must bypass cached script assets');
 console.log('statement-import-engine tests passed');
