@@ -89,6 +89,11 @@ assert.ok(importCode.includes('const cpSource=[m[3],tail]'));
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
 assert.ok(importCode.includes('const expectedBalanceDelta=isIncome?amount-fee-levy:-(amount+fee+levy);'),'MoMo import must reconcile each row against its before/after balances');
 assert.ok(importCode.includes('momoBalanceMismatches.push')&&importCode.includes('Rows are preserved exactly as stated'),'balance discrepancies must be warned about without changing or dropping the source transaction');
+assert.ok(importCode.includes('momoBalanceSequenceMismatches.push')&&importCode.includes('momoBalanceSequenceOrdered'),'MoMo import must compare adjacent source balances when rows are in descending date/time order');
+assert.ok(importCode.includes('newerBefore:prev.before,olderAfter:after'),'sequence checks must compare the newer row balance-before with the older row balance-after');
+assert.ok(importCode.includes("momoBalanceMismatches.push({date,type:m[4],id:txId"),'row-level mismatch records must use a date variable that has already been parsed');
+assert.ok(!importCode.includes('date:iso,type:m[4]'),'MoMo row mismatch diagnostics must not reference an undefined date variable');
+
 assert.ok(html.includes('diagnostics:JSON.parse(JSON.stringify(stagedImportDiagnostics))'),'row-level import warnings and balance reconciliation details must be retained in import history');
 
 
