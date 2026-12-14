@@ -218,6 +218,16 @@ assert.equal(engine.extractMomoFid('TO ACCT 39011161 F_ID 93827415502 REF 123456
 assert.equal(engine.extractMomoFid('39011161 93827415502 REF 12345678901'),'93827415502','F_ID must be recovered from the TO-ACCT and F_ID column pair');
 assert.equal(engine.extractMomoFid('87783496 | 94964894601 | TransFlow'),'94964894601','PDF column separators must not prevent recovery of the actual F_ID');
 assert.equal(engine.extractMomoFid('TO ACCT | 60188049 | F_ID | 94964912432 | REF | Tradelive'),'94964912432','labelled F_ID and pipe-separated column values must be recognised');
+const badMomoBalance=engine.reconcileMomoBalanceRow(100,0,0,71.26,0);
+assert.equal(badMomoBalance.mismatch,true,'the actual 2-Nov GH₵100 transfer row must be flagged when its balance changes by only GH₵71.26');
+assert.equal(badMomoBalance.expectedDelta,-100);
+assert.equal(badMomoBalance.actualDelta,-71.26);
+const goodMomoBalance=engine.reconcileMomoBalanceRow(150,1.5,0,179.36,27.86);
+assert.equal(goodMomoBalance.mismatch,false,'valid cash-out amount plus fee must reconcile to the statement balance movement');
+const sequenceGap=engine.reconcileMomoBalanceSequence(324.53,355);
+assert.equal(sequenceGap.mismatch,true,'adjacent 4-Nov statement rows must expose the GH₵30.47 balance continuity gap');
+assert.equal(sequenceGap.difference,-30.47);
+
 
 assert.equal(engine.extractMomoFid('no transaction identifier present'),'','missing F_ID must remain empty rather than being invented');
 assert.equal(engine.extractMomoCounterparty('JOSHUA BADABO | 233597201824','233547003347 | 60188049 | 94648096081 | Internal','94648096081','in'),'JOSHUA BADABO','incoming MoMo rows must use the sender name, not the wallet holder in recipient columns');
