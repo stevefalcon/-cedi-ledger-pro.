@@ -5804,9 +5804,26 @@ function clearAll(){
         fresh.trash=[];
         fresh.containers={purchasedCount:0,returnedCount:0};
         fresh.business={
-          palm:{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[]},
+          palm:{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[],stockMovements:[]},
           coconut:{purchases:[],sales:[],costs:[],harvests:[]}
         };
+        fresh.containers={purchasedCount:0,returnedCount:0};
+        fresh.personalReceivables=[];
+        fresh.investmentTrades=[];
+        fresh.stock=[];
+        fresh.cashups=[];
+        fresh.trash=[];
+        fresh.collections=[];
+        fresh.transfers=[];
+        fresh.importHistory=[];
+        fresh.excludedRecords=[];
+        fresh.auditTrail=[];
+        fresh.customerAliases={};
+        fresh.customers={};
+        fresh.partyGroups={};
+        fresh.merchantMem={};
+        fresh.rules={};
+        fresh.ledgerRules={};
         fresh.profile={...(fresh.profile||{}),...(previous.profile||{}),geminiKey:''};
         fresh.settings=previous.settings?JSON.parse(JSON.stringify(previous.settings)):{};
         if(previous.remind!==undefined)fresh.remind=JSON.parse(JSON.stringify(previous.remind));
@@ -5851,8 +5868,24 @@ function clearAll(){
           Array.isArray(d.business?.palm?.sales)&&d.business.palm.sales.length===0&&
           Array.isArray(d.business?.coconut?.sales)&&d.business.coconut.sales.length===0&&
           Array.isArray(d.business?.coconut?.costs)&&d.business.coconut.costs.length===0&&
-          Array.isArray(d.business?.coconut?.harvests)&&d.business.coconut.harvests.length===0;
+          Array.isArray(d.business?.coconut?.harvests)&&d.business.coconut.harvests.length===0&&
+          Array.isArray(d.business?.palm?.supplierAdvances)&&d.business.palm.supplierAdvances.length===0&&
+          Array.isArray(d.business?.palm?.stockMovements)&&d.business.palm.stockMovements.length===0&&
+          Array.isArray(d.business?.coconut?.purchases)&&d.business.coconut.purchases.length===0&&
+          Array.isArray(d.personalReceivables)&&d.personalReceivables.length===0&&
+          Array.isArray(d.investmentTrades)&&d.investmentTrades.length===0&&
+          Array.isArray(d.excludedRecords)&&d.excludedRecords.length===0&&
+          Array.isArray(d.susu)&&d.susu.length===0&&
+          Array.isArray(d.stock)&&d.stock.length===0&&
+          Array.isArray(d.containers)&&d.containers.length===0;
         if(!isEmpty(localData)||!isEmpty(mirrorData))throw new Error('The empty financial records could not be verified in both storage copies.');
+        // Clear transient import state as well; otherwise a pending preview could
+        // be posted after the user has reset the ledger.
+        stagedTextRecords=[];
+        stagedExcludedRecords=[];
+        stagedImportSource=null;
+        stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,bluePenguinExcluded:0};
+        closeModal();
         render();
         notify('All personal and business financial records permanently deleted from this installation. No backup was created.');
       }catch(error){
