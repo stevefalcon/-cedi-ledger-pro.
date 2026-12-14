@@ -104,6 +104,12 @@ assert.equal(engine.extractBareNotebookAmount('Palm fruit 5 bags; transport cost
 assert.equal(engine.extractBareNotebookAmount('Palm oil 3 crates, total GHS 1,250.50'),1250.5,'labelled GHS amounts with thousands separators and pesewas must parse');
 assert.equal(engine.extractBareNotebookAmount('Coconut 12 baskets; cash received GH₵240'),240,'basket quantity must not override labelled cash received');
 assert.equal(engine.extractBareNotebookAmount('Production 4 trips; amount: GHC 85.75'),85.75,'GHC-labelled amount must parse after a quantity');
+assert.equal(engine.extractBareNotebookAmount('Cash received GH₵1,234'),1234,'valid thousands grouping must remain supported');
+assert.equal(engine.extractBareNotebookAmount('Cash received GH₵1,2'),0,'malformed thousands grouping must not be silently converted into a different amount');
+assert.equal(engine.extractBareNotebookAmount('Amount 12,34'),0,'malformed grouping must be reviewed rather than reinterpreted');
+assert.equal(engine.parseCoconutCashAmount('Cash sales GH₵1,2'),0,'coconut cash parser must reject malformed currency grouping');
+assert.equal(engine.extractPaidNotebookAmount('GH₵1,2 paid'),0,'paid amount parser must reject malformed grouping');
+
 assert.equal(engine.extractBareNotebookAmount('Coconut 5 baskets and 2 bags'),0,'quantities without a monetary amount must not be treated as cash');
 assert.equal(engine.extractBareNotebookAmount('12/11/2026 Coconut sales 240'),240,'DD/MM/YYYY date components must not be mistaken for the amount');
 assert.equal(engine.extractBareNotebookAmount('2026-11-12 coconut sales 240'),240,'ISO date components must not be be mistaken for the amount');
