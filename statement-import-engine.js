@@ -151,7 +151,14 @@
       if(!value)return;
       const transform=Array.isArray(item.transform)?item.transform:[];
       const x=Number(transform[4]||0),y=Number(transform[5]||0);
-      let row=rows.find(r=>Math.abs(r.y-y)<=tolerance);
+      // PDF.js can return text items in non-reading order. Choose the closest
+      // baseline within tolerance; first-match clustering can attach an item to
+      // the wrong neighbouring row when two baselines are close.
+      let row=null,bestDistance=Infinity;
+      for(const candidate of rows){
+        const distance=Math.abs(candidate.y-y);
+        if(distance<=tolerance&&distance<bestDistance){row=candidate;bestDistance=distance;}
+      }
       if(!row){row={y,items:[]};rows.push(row);}
       row.items.push({x,y,text:value,index,width:Number(item.width||0),hasEOL:!!item.hasEOL});
     });
