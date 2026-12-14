@@ -4202,11 +4202,15 @@ function readBulkText(){
   const seenStatementIds=new Set(),seenStatementKeys=new Set();
   const parseMomoAmount=x=>window.PocketFinanceStatementEngine?.parseMomoStatementAmount(x)??null;
   const statementKey=(date,type,amount,description)=>[date,type,r2(amount),String(description||'').toLowerCase().replace(/\(id:\s*[^)]+\)/g,'').replace(/[^a-z0-9]+/g,' ').trim()].join('|');
-  const isDuplicateStatement=(date,type,amount,description,txId)=>{
-    if(txId&& (isDuplicateTxId(txId)||seenStatementIds.has(txId)))return true;
+  const isDuplicateStatement=(date,type,amount,description,txId,walletAccount)=>{
+    // MTN may reuse one F_ID across different source wallets for a linked
+    // transfer pair. The transaction identity is therefore wallet + F_ID,
+    // not F_ID globally. Keep the original F_ID on each imported record.
+    const statementId=txId?String(walletAccount||'unknown')+'|'+String(txId):'';
+    if(txId&&(seenStatementIds.has(statementId)||(db.transactions||[]).some(t=>t.src==='stmt'&&String(t.txId||'')===String(txId)&&String(t.sourceWalletAccount||'')===String(walletAccount||''))))return true;
     const key=statementKey(date,type,amount,description);
     if(!txId&&(seenStatementKeys.has(key)||db.transactions.some(t=>t.src==='stmt'&&t.date===date&&t.type===type&&r2(t.amount)===r2(amount)&&statementKey(t.date,t.type,t.amount,t.description)===key)))return true;
-    if(txId)seenStatementIds.add(txId);else seenStatementKeys.add(key);
+    if(txId)seenStatementIds.add(statementId);else seenStatementKeys.add(key);
     return false;
   };
   const rowRx=/(\d{1,2}-[A-Za-z]{3}-20\d{2})\s*\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM)?\s*(?:\|\s*)?(\d{1,12})\s*(?:\|\s*)?(.*?)\s*(?:\|\s*)?(DEBT_REPAYMENT|CUSTOM_PAYMENT|CASH_OUT|CASH_IN|TRANSFER|PAYMENT|DEBIT)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?(.*?)(?=\d{1,2}-[A-Za-z]{3}-20\d{2}\s*\d{1,2}:\d{2}:\d{2}|$)/gis;
@@ -4265,11 +4269,11 @@ function readBulkText(){
     const cp=window.PocketFinanceStatementEngine?.extractMomoCounterparty?.(m[3],tail,txId,isIncome?'in':'out')||cpSource.replace(/\b\d+\b/g,'').replace(/\s+/g,' ').trim()||'Unknown';
     const isTransFlow=/transflow/i.test(tail);
     const category=isTransFlow?'Unclassified — review':momoCategory(m[4],isIncome,m[2]+' '+cp+' '+tail,cp);
-    const base={kind:'transaction',date,account:defaultAccId,accountName:defaultAccName,statementBalanceBefore:before,statementBalanceAfter:after,statementFee:fee,statementLevy:levy,statementTime};
+    const base={kind:'transaction',date,account:defaultAccId,accountName:defaultAccName,sourceWalletAccount:m[2],statementBalanceBefore:before,statementBalanceAfter:after,statementFee:fee,statementLevy:levy,statementTime};
     const description='MoMo '+m[4].toLowerCase().replace(/_/g,' ')+': '+cp+(txId?' (ID: '+txId+')':'');
 
     const txType=isIncome?'Income':'Expense';
-    if(isDuplicateStatement(date,txType,amount,description,txId)){stagedImportDiagnostics.momoDuplicateRows++;continue;}
+    if(isDuplicateStatement(date,txType,amount,description,txId,m[2])){stagedImportDiagnostics.momoDuplicateRows++;continue;}
     items.push({...base,isTransFlow,description,amount,type:txType,category,needsReview:false,importStatus:category==='Unclassified — review'?'Unclassified':'Confirmed',sourceEngine:'MTN MoMo',sourceTransactionType:m[4],sourceDirection:isIncome?'in':'out',sourceCounterparty:cp,statementRaw:m[0],txId,src:'stmt',notes:`${txId?'TxID: '+txId+' | ':''}${cp}`});
     if(fee>0&&!isDuplicateStatement(date,'Expense',fee,`MoMo transaction fee (ID: ${txId})`,txId?txId+'-FEE':''))items.push({...base,isTransFlow:false,description:`MoMo transaction fee${txId?' (ID: '+txId+')':''}`,amount:Number(fee.toFixed(2)),type:'Expense',category:'Charges & Fees',importStatus:'Confirmed',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSACTION_FEE',sourceDirection:'out',txId:txId?txId+'-FEE':'',src:'stmt',notes:`${txId?'TxID: '+txId+'-FEE':'Statement fee'} | Fee for ${txId||'transaction'}`});
     if(levy>0&&!isDuplicateStatement(date,'Expense',levy,`MoMo E-Levy (ID: ${txId})`,txId?txId+'-ELEVY':''))items.push({...base,isTransFlow:false,description:`MoMo E-Levy${txId?' (ID: '+txId+')':''}`,amount:Number(levy.toFixed(2)),type:'Expense',category:'Charges & Fees',importStatus:'Confirmed',sourceEngine:'MTN MoMo',sourceTransactionType:'E_LEVY',sourceDirection:'out',txId:txId?txId+'-ELEVY':'',src:'stmt',notes:`${txId?'TxID: '+txId+'-ELEVY':'Statement E-Levy'} | E-Levy for ${txId||'transaction'}`});
@@ -4893,7 +4897,7 @@ async function confirmBulkText(){
     if(x.txId)txIds.push(x.txId);
     acceptedImportFingerprints.push(importRecordFingerprint(x));
     const suggestedCategory=x.category||'Unclassified — review';
-    const record={id:id(),type:x.type,date:x.date,description:x.description,category:'Unclassified — review',suggestedCategory,amount:x.amount,account:x.account||'',ws:x.ws||'personal',notes:x.notes,src:x.src==='stmt'?'stmt':undefined,isTransFlow:!!x.isTransFlow,statementBalanceBefore:x.statementBalanceBefore,statementBalanceAfter:x.statementBalanceAfter,statementFee:x.statementFee,statementLevy:x.statementLevy,statementTime:x.statementTime,txId:x.txId||'',importStatus:'Unclassified',sourceEngine:x.sourceEngine||(x.src==='stmt'?'MTN MoMo':'Text import'),sourceTransactionType:x.sourceTransactionType||'',sourceDirection:x.sourceDirection||'',sourceCounterparty:x.sourceCounterparty||'',statementRaw:x.statementRaw||''};
+    const record={id:id(),type:x.type,date:x.date,description:x.description,category:'Unclassified — review',suggestedCategory,amount:x.amount,account:x.account||'',ws:x.ws||'personal',notes:x.notes,src:x.src==='stmt'?'stmt':undefined,isTransFlow:!!x.isTransFlow,statementBalanceBefore:x.statementBalanceBefore,statementBalanceAfter:x.statementBalanceAfter,sourceWalletAccount:x.sourceWalletAccount||'',statementFee:x.statementFee,statementLevy:x.statementLevy,statementTime:x.statementTime,txId:x.txId||'',importStatus:'Unclassified',sourceEngine:x.sourceEngine||(x.src==='stmt'?'MTN MoMo':'Text import'),sourceTransactionType:x.sourceTransactionType||'',sourceDirection:x.sourceDirection||'',sourceCounterparty:x.sourceCounterparty||'',statementRaw:x.statementRaw||''};
     db.transactions.push(record);
     return {source:x,record};
   });
