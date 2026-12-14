@@ -26,6 +26,21 @@ assert.equal(validate({...good(),excludedRecords:[]}).valid,true,'excluded histo
 assert.ok(validate({...good(),excludedRecords:{}}).errors.some(x=>x.includes('excludedRecords must be an array')),'excluded-record archive must be validated as an array');
 assert.ok(validate({...good(),transactions:[]}).warnings.some(x=>x.includes('no wallet transactions')));
 console.log('Pocket Finance backup validation tests passed.');
+const fs=require('node:fs');
+const html=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
+const restoreStart=html.indexOf('async function applyRestoredBackup(');
+const restoreEnd=html.indexOf('function restoreBackup(e){',restoreStart);
+assert.ok(restoreStart>=0&&restoreEnd>restoreStart);
+const restoreCode=html.slice(restoreStart,restoreEnd);
+assert.ok(restoreCode.includes('await vaultWriteQueue'),'restores must wait for queued durable writes');
+assert.ok(restoreCode.includes('readLedgerMirror()')&&restoreCode.includes('decodeStoredLedgerSnapshot'),'restores must read back both storage copies');
+assert.ok(restoreCode.includes('matchesRestoredLedger(localData')&&restoreCode.includes('matchesRestoredLedger(mirrorData'),'restores must verify the same restored audit marker in both copies');
+const verifyStart=html.indexOf('async function verifyStorage(){');
+const verifyEnd=html.indexOf('function exportAuditCSV(){',verifyStart);
+const verifyCode=html.slice(verifyStart,verifyEnd);
+assert.ok(verifyCode.includes('ledgerContentSignature(localData)')&&verifyCode.includes('ledgerContentSignature(mirrorData)'),'storage diagnostics must compare actual stored financial data, not merely attempt a write');
+assert.ok(html.includes("db.storageMeta?.lastLocalSave||db.storageMeta?.lastSaved"),'settings must display the actual successful local-save timestamp');
+
 
 const arithmeticWarning=validate({...good(),business:{palm:{sales:[{date:'2026-11-01',customer:'A',quantity:2,unitPrice:10,total:25,paid:30,balance:0}],costs:[{date:'2026-11-01',amount:50,paid:60}]},coconut:{purchases:[{date:'2026-11-01',quantity:3,total:30}]}}});
 assert.equal(arithmeticWarning.valid,true,'legacy arithmetic anomalies must be reported without silently rewriting or discarding records');
