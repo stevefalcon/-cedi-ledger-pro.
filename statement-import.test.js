@@ -104,6 +104,12 @@ assert.ok(html.includes('spreadsheetWarnings=[]')&&html.includes('spreadsheetWar
 assert.ok(html.includes('stagedImportDiagnostics.warnings.push(...stagedImportSource.spreadsheetWarnings)'),'spreadsheet warnings must be shown in the import review');
 assert.ok(html.includes('stagedImportSource?.ocrLowConfidence'),'low OCR confidence must be visible before the user confirms imported rows');
 assert.ok(html.includes('function discardStagedImport()')&&html.includes('Discard preview'),'users must be able to clear an unsaved preview before selecting another file');
+const fileStart=html.indexOf('async function handleUniversalFile(');
+const fileEnd=html.indexOf('async function loadScriptOnce',fileStart);
+const fileCode=html.slice(fileStart,fileEnd);
+assert.ok(fileCode.indexOf('if(bulk)bulk.value=text;')<fileCode.indexOf('readBulkText();'),'uploading a file must automatically prepare its review after text extraction');
+assert.ok(fileCode.includes('No records are saved until you confirm.'),'automatic parsing must remain a review-only step until explicit confirmation');
+
 assert.ok(html.includes('if(stagedTextRecords.length||stagedExcludedRecords.length)'),'a new file must not silently overwrite a pending preview');
 assert.ok(html.includes('finally{\n    if(e&&e.target)e.target.value=\'\';'),'the file picker must allow selecting the same file again after a read attempt');
 
