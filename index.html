@@ -5177,14 +5177,9 @@ function settings(v){
 
 function ledgerContentSignature(data){
   if(!data)return '';
-  return JSON.stringify({
-    accounts:data.accounts||[],transactions:data.transactions||[],budgets:data.budgets||[],debts:data.debts||[],
-    savings:data.savings||[],investmentTxs:data.investmentTxs||[],investmentTrades:data.investmentTrades||[],
-    transfers:data.transfers||[],collections:data.collections||[],importHistory:data.importHistory||[],
-    suppliers:data.suppliers||[],stock:data.stock||[],cashups:data.cashups||[],trash:data.trash||[],
-    susu:data.susu||[],personalReceivables:data.personalReceivables||[],excludedRecords:data.excludedRecords||[],
-    containers:data.containers||{},business:data.business||{}
-  });
+  const copy=JSON.parse(JSON.stringify(data));
+  delete copy.storageMeta;
+  return JSON.stringify(copy);
 }
 async function verifyStorage(){
   const bytes=new Blob([JSON.stringify(db)]).size;
