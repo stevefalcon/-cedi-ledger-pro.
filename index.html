@@ -4021,7 +4021,7 @@ function discardStagedImport(){
   stagedTextRecords=[];
   stagedExcludedRecords=[];
   stagedImportSource=null;
-  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,momoDuplicateRows:0,momoZeroAmountRows:0,bluePenguinExcluded:0,unmatchedLines:[]};
+  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,momoDuplicateRows:0,momoZeroAmountRows:0,momoBalanceMismatches:[],bluePenguinExcluded:0,unmatchedLines:[]};
   const bulk=document.getElementById('bulkText'),extracted=document.getElementById('extractedText'),status=document.getElementById('csvPreview');
   if(bulk)bulk.value='';
   if(extracted)extracted.value='';
@@ -4187,7 +4187,7 @@ function readBulkText(){
   let defaultAccName='Unassigned — source did not specify an account';
   let items=[];
   stagedExcludedRecords=[];
-  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,momoDuplicateRows:0,momoZeroAmountRows:0,bluePenguinExcluded:0};
+  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,momoDuplicateRows:0,momoZeroAmountRows:0,momoBalanceMismatches:[],bluePenguinExcluded:0};
   const currentFingerprint=importFingerprint(raw);
   if(!stagedImportSource||stagedImportSource.contentFingerprint!==currentFingerprint)stagedImportSource={type:'pasted-text',fileName:'Pasted text',contentFingerprint:currentFingerprint,extractedCharacters:raw.length};
   if(stagedImportSource?.ocrLowConfidence)stagedImportDiagnostics.warnings.push('OCR confidence was below 55%. Carefully verify every extracted date, amount, fee and counterparty before importing.');
@@ -5991,7 +5991,7 @@ function clearAll(){
         stagedTextRecords=[];
         stagedExcludedRecords=[];
         stagedImportSource=null;
-        stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoBalanceMismatches:[],bluePenguinExcluded:0};
+        stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,momoDuplicateRows:0,momoZeroAmountRows:0,momoBalanceMismatches:[],bluePenguinExcluded:0};
         ['bulkText','extractedText','csvPreview','textPreview','universalFile'].forEach(id=>{const el=document.getElementById(id);if(el){if('value'in el)el.value='';else el.textContent='';}});
         window.__cediFinancialResetInProgress=false;
         if(resetButton){resetButton.disabled=false;resetButton.textContent='Save record';}
