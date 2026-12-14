@@ -4194,7 +4194,7 @@ function readBulkText(){
   if(Array.isArray(stagedImportSource?.spreadsheetWarnings))stagedImportDiagnostics.warnings.push(...stagedImportSource.spreadsheetWarnings);
 
   // MTN MoMo statement rows (any type). Direction comes from the balance change; fees become their own entries.
-  let matchedMomo=false,m,prev=null;
+  let matchedMomo=false,m;const prevMomoByAccount=new Map();
   const detectedMomoRows=(raw.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s*\d{1,2}:\d{2}:\d{2}/g)||[]).length;
   stagedImportDiagnostics.momoRows=detectedMomoRows;
   let parsedMomoRows=0;
@@ -4246,17 +4246,21 @@ function readBulkText(){
     if(meridiem==='AM'&&hour===12)hour=0;
     const statementTime=timeMatch?String(hour).padStart(2,'0')+':'+timeMatch[2]+':'+timeMatch[3]:'';
     const rowDateTime=timeMatch?Date.UTC(Number(yy),monthIndex,Number(dd),hour,Number(timeMatch[2]),Number(timeMatch[3])):null;
+    // A MoMo PDF may contain several wallets. Balance continuity is meaningful
+    // only between consecutive rows for the same FROM-ACCT, never across wallets.
+    const walletKey=String(m[2]||'').trim();
+    const prev=prevMomoByAccount.get(walletKey);
     if(prev&&rowDateTime&&prev.dateTime){
       if(rowDateTime>prev.dateTime)stagedImportDiagnostics.momoBalanceSequenceOrdered=false;
       else if(rowDateTime<prev.dateTime){
         const sequenceCheck=window.PocketFinanceStatementEngine?.reconcileMomoBalanceSequence?.(prev.before,after)||{difference:prev.before-after,mismatch:Math.abs(prev.before-after)>0.02};
         if(sequenceCheck.mismatch){
           stagedImportDiagnostics.momoBalanceSequenceMismatches=stagedImportDiagnostics.momoBalanceSequenceMismatches||[];
-          stagedImportDiagnostics.momoBalanceSequenceMismatches.push({newerDate:prev.date,newerTime:prev.statementTime,newerType:prev.type,newerId:prev.txId,olderDate:date,olderTime:statementTime,olderType:m[4],olderId:txId,newerBefore:prev.before,olderAfter:after,difference:sequenceCheck.difference});
+          stagedImportDiagnostics.momoBalanceSequenceMismatches.push({account:walletKey,newerDate:prev.date,newerTime:prev.statementTime,newerType:prev.type,newerId:prev.txId,olderDate:date,olderTime:statementTime,olderType:m[4],olderId:txId,newerBefore:prev.before,olderAfter:after,difference:sequenceCheck.difference});
         }
       }
     }
-    prev={before,after,dateTime:rowDateTime,date,txId,type:m[4],statementTime};
+    prevMomoByAccount.set(walletKey,{before,after,dateTime:rowDateTime,date,txId,type:m[4],statementTime});
     const cpSource=[m[3],tail].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
     const cp=window.PocketFinanceStatementEngine?.extractMomoCounterparty?.(m[3],tail,txId,isIncome?'in':'out')||cpSource.replace(/\b\d+\b/g,'').replace(/\s+/g,' ').trim()||'Unknown';
     const isTransFlow=/transflow/i.test(tail);
@@ -5132,18 +5136,31 @@ async function handleUniversalFile(e){
       const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,enableScripting:false,useWasm:false}).promise,pages=[];
       if(pdf.numPages>250)throw new Error('This PDF has more than 250 pages. Split it into smaller statements before importing.');
       for(let i=1;i<=pdf.numPages;i++){
-        const pg=await pdf.getPage(i),content=await pg.getTextContent();
-        let pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(content.items)||content.items.map(x=>x.str).join('\n');
+        const pg=await pdf.getPage(i);
+        let pageText='',items=[],extractionError=null;
+        try{
+          const content=await pg.getTextContent();
+          items=content.items||[];
+          pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(items)||items.map(x=>x.str).join('\n');
+        }catch(error){extractionError=error;}
         const shouldOcr=window.PocketFinanceStatementEngine?.shouldOcrPdfPage;
-        const needsOcr=typeof shouldOcr==='function'?shouldOcr(pageText,content.items):(pageText.trim().length<60||(content.items||[]).filter(x=>String(x?.str||'').trim()).length<4);
+        const needsOcr=!!extractionError||(typeof shouldOcr==='function'?shouldOcr(pageText,items):(pageText.trim().length<60||items.filter(x=>String(x?.str||'').trim()).length<4));
         if(needsOcr){
-          await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
-          const viewport=pg.getViewport({scale:1.8}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-          if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
-          canvas.width=viewport.width;canvas.height=viewport.height;
-          await pg.render({canvasContext:ctx,viewport}).promise;
-          const ocr=await Tesseract.recognize(canvas,'eng');ocrPages++;lowestOcrConfidence=Math.min(lowestOcrConfidence,Number(ocr.data.confidence??100));const ocrText=String(ocr.data.text||'').trim();if(ocrText)pageText=ocrText;
+          try{
+            await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
+            const viewport=pg.getViewport({scale:2.2}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+            if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
+            canvas.width=viewport.width;canvas.height=viewport.height;
+            await pg.render({canvasContext:ctx,viewport}).promise;
+            const ocr=await Tesseract.recognize(canvas,'eng');
+            ocrPages++;lowestOcrConfidence=Math.min(lowestOcrConfidence,Number(ocr.data.confidence??100));
+            const ocrText=String(ocr.data.text||'').trim();
+            if(ocrText.length>pageText.trim().length||extractionError)pageText=ocrText;
+          }catch(ocrError){
+            if(extractionError||!pageText.trim())throw new Error('Page '+i+' could not be extracted as text or recovered with OCR: '+(ocrError?.message||'OCR failed'));
+          }
         }
+        if(!pageText.trim())throw new Error('Page '+i+' contains no recoverable text. No records were imported.');
         pages.push(pageText);
       }
       text=pages.join('\n');
@@ -5906,6 +5923,10 @@ function clearAll(){
       return false;
     }
     if(window.__cediFinancialResetInProgress)return false;
+    if(vaultEncryptionEnabled&&!activeVaultKey){
+      notify('Unlock your encrypted ledger before clearing financial records. Nothing has been deleted.');
+      return false;
+    }
     window.__cediFinancialResetInProgress=true;
     const resetButton=document.getElementById('saveModal');
     const resetCloseButtons=['closeModal','cancelModal'].map(id=>document.getElementById(id)).filter(Boolean);
@@ -5974,6 +5995,7 @@ function clearAll(){
           mirrorData=JSON.parse(mirror||'null');
         }
         const isEmpty=d=>d&&
+          Array.isArray(d.accounts)&&d.accounts.length===4&&d.accounts.every(a=>a&&Number.isFinite(Number(a.opening))&&Number(a.opening)===0)&&
           Array.isArray(d.transactions)&&d.transactions.length===0&&
           Array.isArray(d.budgets)&&d.budgets.length===0&&
           Array.isArray(d.debts)&&d.debts.length===0&&
@@ -5990,6 +6012,7 @@ function clearAll(){
           Array.isArray(d.business?.palm?.costs)&&d.business.palm.costs.length===0&&
           Array.isArray(d.business?.palm?.production)&&d.business.palm.production.length===0&&
           Array.isArray(d.business?.palm?.sales)&&d.business.palm.sales.length===0&&
+          Array.isArray(d.business?.coconut?.purchases)&&d.business.coconut.purchases.length===0&&
           Array.isArray(d.business?.coconut?.sales)&&d.business.coconut.sales.length===0&&
           Array.isArray(d.business?.coconut?.costs)&&d.business.coconut.costs.length===0&&
           Array.isArray(d.business?.coconut?.harvests)&&d.business.coconut.harvests.length===0&&
@@ -6366,7 +6389,7 @@ function exportCSV(){
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.1"></script>
 <script src="personal-dashboard.js?v=2.26.1"></script>
-<script src="statement-import-engine.js?v=2.26.1&rev=actual-statement-layout-v21"></script>
+<script src="statement-import-engine.js?v=2.26.1&rev=actual-statement-recovery-v22"></script>
 <script src="business-intelligence.js?v=2.26.1"></script>
 <script src="global-navigation.js?v=2.26.1"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
