@@ -5883,6 +5883,8 @@ function clearAll(){
         if(previous.remind!==undefined)fresh.remind=JSON.parse(JSON.stringify(previous.remind));
         if(previous.lite!==undefined)fresh.lite=!!previous.lite;
         if(previous.pins!==undefined)fresh.pins=JSON.parse(JSON.stringify(previous.pins));
+        if(previous.notificationPrefs!==undefined)fresh.notificationPrefs=JSON.parse(JSON.stringify(previous.notificationPrefs));
+        if(previous.displayTheme!==undefined)fresh.displayTheme=previous.displayTheme;
         db=fresh;
         normalize();
         persist();
