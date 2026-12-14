@@ -37,7 +37,7 @@
       if(fromName)return fromName;
       const id=String(txId||'');
       const at=id?tail.lastIndexOf(id):-1;
-      const reference=at>=0?tail.slice(at+id.length).split('|')[0]:tail;
+      const reference=at>=0?tail.slice(at+id.length).split('|').map(clean).find(Boolean)||'':tail;
       return clean(reference)||'Unknown';
     }
     const recipient=(tail.match(/^(?:\d+\s+)?(.*?)\s*(?:\|\s*)?\d{8,9}\s*(?:\|\s*)?\d{11}/)||[])[1]||'';
