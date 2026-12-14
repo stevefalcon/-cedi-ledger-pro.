@@ -5770,7 +5770,8 @@ function matchesRestoredLedger(data,expectedAuditId){
   const collections=['transactions','budgets','debts','savings','investmentTxs','investmentTrades','transfers','collections','importHistory','auditTrail','suppliers','stock','cashups','trash','susu','personalReceivables','excludedRecords'];
   if(!collections.every(k=>Array.isArray(data[k])&&Array.isArray(db[k])&&data[k].length===db[k].length))return false;
   const businessCollections={palm:['purchases','costs','production','sales','supplierAdvances','stockMovements'],coconut:['purchases','sales','costs','harvests']};
-  return Object.entries(businessCollections).every(([section,keys])=>keys.every(k=>Array.isArray(data.business?.[section]?.[k])&&Array.isArray(db.business?.[section]?.[k])&&data.business[section][k].length===db.business[section][k].length));
+  const businessOk=Object.entries(businessCollections).every(([section,keys])=>keys.every(k=>Array.isArray(data.business?.[section]?.[k])&&Array.isArray(db.business?.[section]?.[k])&&data.business[section][k].length===db.business[section][k].length));
+  return businessOk&&ledgerContentSignature(data)===ledgerContentSignature(db);
 }
 async function applyRestoredBackup(parsed,encryptedPassword=''){
   const validation=validateBackupRecords(parsed);
