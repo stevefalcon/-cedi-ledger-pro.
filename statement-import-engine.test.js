@@ -288,3 +288,56 @@ assert.equal(engine.shouldOcrPdfPage('ICLF Transactions',mockItems),true,'ICLF h
 assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions',mockItems),true,'TradeLive heading without dated transactions must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY 24-Nov-2026 06:21:07 PM TRANSFER',mockItems),false,'a selectable MoMo transaction row should not force OCR');
 assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=actual-statement-recovery-v22/,'recovery changes must bypass the cached importer');
+
+
+const actualICWealthFixture = `
+Account Portfolio
+Report Date: 30th November 2026
+Portfolio Summary
+ICLF 100.89 5.62%
+Equities 1,692.73 94.34%
+Cash 0.71 0.04%
+ICLF Transactions
+1 02/11/2026 Contribution Monday 2 November, 2026(Tradelive) 352.95 0.00
+2 04/11/2026 Withdrawal Wednesday 4 November, 2026 0.00 355.00
+3 09/11/2026 Contribution Monday 9 November, 2026(Momo) 2,000.00 0.00
+4 13/11/2026 Withdrawal Friday 13 November, 2026 0.00 500.00
+5 16/11/2026 Withdrawal Monday 16 November, 2026 0.00 400.00
+6 16/11/2026 Withdrawal Monday 16 November, 2026 0.00 500.00
+7 16/11/2026 Withdrawal Monday 16 November, 2026 0.00 350.00
+8 18/11/2026 Contribution Wednesday 18 November, 2026(Momo) 500.00 0.00
+9 18/11/2026 Withdrawal Wednesday 18 November, 2026 0.00 250.00
+10 20/11/2026 Contribution Friday 20 November, 2026(Tradelive) 219.82 0.00
+11 23/11/2026 Contribution Monday 23 November, 2026(Momo) 70.00 0.00
+12 23/11/2026 Withdrawal Monday 23 November, 2026 0.00 250.00
+13 24/11/2026 Withdrawal Tuesday 24 November, 2026 0.00 72.87
+14 24/11/2026 Contribution Tuesday 24 November, 2026(Momo) 500.00 0.00
+15 24/11/2026 Withdrawal Tuesday 24 November, 2026 0.00 400.00
+16 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 200.00
+17 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 70.00
+18 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 200.00
+TradeLive Transactions
+1 02/11/2026 Transfer of Funds to ICLF 0.00 352.95
+2 12/11/2026 Funding for Purchase of shares 50.00 0.00
+3 17/11/2026 Funding for Purchase of shares 150.00 0.00
+4 20/11/2026 Funding for IC Liquidity Fund - MemoPost 0.00 219.82
+5 23/11/2026 Bought 2 GOIL at 5.72 for a consideration of 11.44 and total charges of 0.30 0.00 11.74
+6 24/11/2026 Bought 3 KASA at 1.67 for a consideration of 5.01 and total charges of 0.13 0.00 5.14
+7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of
+6.18
+241.20 0.00
+`;
+const actualICWealth = engine.normalizeICWealthStatementText(actualICWealthFixture);
+assert.equal(actualICWealth.matched,true,'actual IC Wealth statement layout must be recognized');
+assert.equal(actualICWealth.diagnostics.contributions,7,'all 7 ICLF contributions must be retained');
+assert.equal(actualICWealth.diagnostics.withdrawals,11,'all 11 ICLF withdrawals must be retained');
+assert.equal(actualICWealth.diagnostics.contributionTotal,3642.77,'ICLF credits must reconcile to statement total');
+assert.equal(actualICWealth.diagnostics.withdrawalTotal,3547.87,'ICLF debits must reconcile to statement total');
+assert.equal(actualICWealth.diagnostics.tradeLiveDeposits,2,'both TradeLive cash funding credits must be retained');
+assert.equal(actualICWealth.diagnostics.tradeLiveWithdrawals,2,'both TradeLive cash debits must be retained');
+assert.equal(actualICWealth.diagnostics.tradeLiveTrades,3,'both share purchases and the share sale must be retained');
+assert.equal(actualICWealth.diagnostics.tradeLiveDepositTotal,200,'TradeLive cash credits must reconcile');
+assert.equal(actualICWealth.diagnostics.tradeLiveWithdrawalTotal,572.60,'TradeLive cash debits must reconcile');
+assert.match(actualICWealth.text,/Sold 38 MTNGH at 6\.51 for a consideration of 247\.38 and total charges of 6\.18; cash credited GH₵241\.2/,'wrapped MTNGH sale charges and net settlement must be reconstructed');
+assert.match(actualICWealth.text,/IC TradeLive Equities market value GH₵1692\.73/,'equity snapshot must be preserved as a snapshot');
+assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33/,'aggregate portfolio value must not be emitted again when component snapshots exist');
