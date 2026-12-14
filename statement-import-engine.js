@@ -212,7 +212,6 @@
     const clean=String(text||'').replace(/\\s+/g,' ').trim();
     const count=(Array.isArray(items)?items:[]).filter(x=>String(x&&x.str||'').trim()).length;
     if(clean.length<60||count<4)return true;
-    // A selectable text layer can exist even when the financial table was lost.
     if(/MOBILE MONEY TRANSACTION HISTORY/i.test(clean)){
       const dates=(clean.match(/\\b\\d{1,2}-[A-Za-z]{3}-20\\d{2}\\s+\\d{1,2}:\\d{2}:\\d{2}/g)||[]).length;
       const types=(clean.match(/\\b(?:DEBT_REPAYMENT|CUSTOM_PAYMENT|CASH_OUT|CASH_IN|TRANSFER|PAYMENT|DEBIT)\\b/g)||[]).length;
