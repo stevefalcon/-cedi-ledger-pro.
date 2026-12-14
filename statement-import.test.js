@@ -87,6 +87,11 @@ const importCode=html.slice(importStart,importEnd);
 assert.ok(!importCode.includes('if(isBluePenguinText(m[0]))'),'Blue Penguin MoMo rows must not be diverted into an exclusion archive');
 assert.ok(importCode.includes('const cpSource=[m[3],tail]'));
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
+assert.ok(importCode.includes('const numericFields=m.slice(5,10).map(parseMomoAmount)'),'all MoMo monetary columns must be validated before staging');
+assert.ok(importCode.includes('numericFields.some(value=>value===null)'),'malformed MoMo amounts must block the import rather than being coerced');
+assert.ok(importCode.includes('momoInvalidRows++'),'invalid MoMo rows must be counted for reconciliation');
+assert.ok(!importCode.includes("const N=x=>Number(String(x).replace(/,/g,''))||0;"),'unsafe comma-stripping MoMo number conversion must be removed');
+
 assert.ok(importCode.includes('marketValueProvided:true'),'explicitly parsed IC Wealth portfolio values must pass the required validation gate');
 assert.ok(importCode.includes('stagedImportDiagnostics.blocking=true'),'unresolved investment extraction errors must still block unsafe records');
 assert.ok(importCode.includes('stagedImportDiagnostics.partialExtraction=true'),'incomplete MoMo extraction must be recorded as a partial import, not a batch-wide blocker');
