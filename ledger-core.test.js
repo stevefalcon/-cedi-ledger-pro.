@@ -107,6 +107,7 @@ const cents=core.moneyToMinor;
 assert.equal(cents('GH₵1,234.56'),123456,'Ghana cedi strings convert exactly to pesewas');
 assert.equal(cents('1,234,567.89'),123456789,'multiple correctly grouped thousands separators are accepted');
 assert.equal(cents('1234.56'),123456,'ungrouped whole amounts remain valid');
+assert.equal(cents('120'),12000,'whole cedi amounts without decimal places must convert to 12,000 pesewas');
 for (const malformed of ['1,2','12,34','1,,000','1,23,456','12,3456']) assert.equal(cents(malformed),null,malformed+' must be rejected instead of silently changing the amount');
 assert.equal(cents('0.01'),1);
 assert.equal(cents('0.001'),null,'fractions of a pesewa are rejected, not rounded');
