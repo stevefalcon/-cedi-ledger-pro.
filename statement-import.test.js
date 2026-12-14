@@ -89,6 +89,8 @@ assert.ok(importCode.includes('const cpSource=[m[3],tail]'));
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
 assert.ok(importCode.includes('const expectedBalanceDelta=isIncome?amount-fee-levy:-(amount+fee+levy);'),'MoMo import must reconcile each row against its before/after balances');
 assert.ok(importCode.includes('momoBalanceMismatches.push')&&importCode.includes('Rows are preserved exactly as stated'),'balance discrepancies must be warned about without changing or dropping the source transaction');
+assert.ok(html.includes('diagnostics:JSON.parse(JSON.stringify(stagedImportDiagnostics))'),'row-level import warnings and balance reconciliation details must be retained in import history');
+
 
 assert.ok(importCode.includes('const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw);'),'a MoMo statement must not fall through to generic notebook parsing when row extraction fails');
 assert.ok(html.includes("else if(icStatement?.detected)throw new Error("),'a detected but unparsed IC Wealth PDF must not fall through to generic notebook parsing');
