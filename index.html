@@ -1055,6 +1055,7 @@ db.business.coconut=db.business.coconut||{purchases:[],sales:[],costs:[],harvest
 db.partyGroups=db.partyGroups||{};
 db.merchantMem=db.merchantMem||{};db.payday=db.payday||{};db.susu=db.susu||[];db.stock=db.stock||[];db.cashups=db.cashups||[];db.customers=db.customers||{};db.pins=db.pins||['quickadd','customers','coming','susu','stock','insights'];db.trash=db.trash||[];
 ['purchases','costs','production','sales','supplierAdvances'].forEach(k=>db.business.palm[k]=db.business.palm[k]||[]);
+db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?db.business.palm.stockMovements:[];
 ['purchases','sales','costs','harvests'].forEach(k=>db.business.coconut[k]=db.business.coconut[k]||[]);
 ['palm','coconut'].forEach(k=>(db.business[k].costs||[]).forEach(x=>{x.paid=Number(x.paid||0);x.balance=Number(x.balance??Math.max(0,Number(x.amount||0)-x.paid));x.paymentHistory=x.paymentHistory||[];}));
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
@@ -5168,7 +5169,7 @@ function settings(v){
 
     <section class="card">
       <div class="cardtitle"><h3>Data & Privacy</h3></div>
-      <div class="notice">Records are stored on this device, with a secondary IndexedDB recovery copy where supported. There is no cloud sync, remote account service or server-side access control. ${vaultEncryptionEnabled?'The active ledger and secondary local recovery copy are encrypted with AES-256-GCM.':'The active ledger is currently not encrypted at rest. Enable active database encryption above to protect stored records.'} Keep your phone locked and retain a separate encrypted backup.</div><p class="small muted">Last successful save: ${esc(db.storageMeta?.lastSaved||'Not recorded')} · Secondary local copy: ${esc(db.storageMeta?.lastVaultSave||'Pending / unavailable')}</p><div class="actions"><button class="btn" onclick="exportAuditCSV()">Export audit trail</button><button class="btn" onclick="verifyStorage()">Check storage</button></div>
+      <div class="notice">Records are stored on this device, with a secondary IndexedDB recovery copy where supported. There is no cloud sync, remote account service or server-side access control. ${vaultEncryptionEnabled?'The active ledger and secondary local recovery copy are encrypted with AES-256-GCM.':'The active ledger is currently not encrypted at rest. Enable active database encryption above to protect stored records.'} Keep your phone locked and retain a separate encrypted backup.</div><p class="small muted">Last successful save: ${esc(db.storageMeta?.lastLocalSave||db.storageMeta?.lastSaved||'Not recorded')} · Secondary local copy: ${esc(db.storageMeta?.lastVaultSave||'Pending / unavailable')}</p><div class="actions"><button class="btn" onclick="exportAuditCSV()">Export audit trail</button><button class="btn" onclick="verifyStorage()">Check storage</button></div>
       <button class="btn danger" onclick="clearAll()">Reset / Clear all data</button>
     </section>
   </div>`;
