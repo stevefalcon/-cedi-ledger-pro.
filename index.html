@@ -5815,7 +5815,9 @@ function clearAll(){
     if(window.__cediFinancialResetInProgress)return false;
     window.__cediFinancialResetInProgress=true;
     const resetButton=document.getElementById('saveModal');
+    const resetCloseButtons=['closeModal','cancelModal'].map(id=>document.getElementById(id)).filter(Boolean);
     if(resetButton){resetButton.disabled=true;resetButton.textContent='Deleting…';}
+    resetCloseButtons.forEach(button=>button.disabled=true);
     (async()=>{
       const previous=db;
       try{
@@ -5917,6 +5919,7 @@ function clearAll(){
         stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,bluePenguinExcluded:0};
         window.__cediFinancialResetInProgress=false;
         if(resetButton){resetButton.disabled=false;resetButton.textContent='Save record';}
+        resetCloseButtons.forEach(button=>button.disabled=false);
         closeModal();
         render();
         notify('All personal and business financial records permanently deleted from this installation. No backup was created.');
@@ -5925,6 +5928,7 @@ function clearAll(){
         try{persist();await vaultWriteQueue;}catch(rollbackError){console.error('Reset rollback persistence failed',rollbackError);}
         window.__cediFinancialResetInProgress=false;
         if(resetButton){resetButton.disabled=false;resetButton.textContent='Permanently delete';}
+        resetCloseButtons.forEach(button=>button.disabled=false);
         notify('Deletion was not completed safely: '+error.message+'. Previous in-memory records were restored where possible.');
       }
     })();
