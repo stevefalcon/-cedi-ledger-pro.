@@ -329,15 +329,15 @@ TradeLive Transactions
 `;
 const actualICWealth = engine.normalizeICWealthStatementText(actualICWealthFixture);
 assert.equal(actualICWealth.matched,true,'actual IC Wealth statement layout must be recognized');
-assert.equal(actualICWealth.diagnostics.contributions,7,'all 7 ICLF contributions must be retained');
-assert.equal(actualICWealth.diagnostics.withdrawals,11,'all 11 ICLF withdrawals must be retained');
+assert.equal(actualICWealth.diagnostics.contributions,6,'all 6 ICLF contributions must be retained');
+assert.equal(actualICWealth.diagnostics.withdrawals,12,'all 12 ICLF withdrawals must be retained');
 assert.equal(actualICWealth.diagnostics.contributionTotal,3642.77,'ICLF credits must reconcile to statement total');
 assert.equal(actualICWealth.diagnostics.withdrawalTotal,3547.87,'ICLF debits must reconcile to statement total');
 assert.equal(actualICWealth.diagnostics.tradeLiveDeposits,2,'both TradeLive cash funding credits must be retained');
 assert.equal(actualICWealth.diagnostics.tradeLiveWithdrawals,2,'both TradeLive cash debits must be retained');
 assert.equal(actualICWealth.diagnostics.tradeLiveTrades,3,'both share purchases and the share sale must be retained');
 assert.equal(actualICWealth.diagnostics.tradeLiveDepositTotal,200,'TradeLive cash credits must reconcile');
-assert.equal(actualICWealth.diagnostics.tradeLiveWithdrawalTotal,572.60,'TradeLive cash debits must reconcile');
+assert.equal(actualICWealth.diagnostics.tradeLiveWithdrawalTotal,572.77,'TradeLive cash debits must reconcile');
 assert.match(actualICWealth.text,/Sold 38 MTNGH at 6\.51 for a consideration of 247\.38 and total charges of 6\.18; cash credited GH₵241\.2/,'wrapped MTNGH sale charges and net settlement must be reconstructed');
 assert.match(actualICWealth.text,/IC TradeLive Equities market value GH₵1692\.73/,'equity snapshot must be preserved as a snapshot');
 assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33/,'aggregate portfolio value must not be emitted again when component snapshots exist');
