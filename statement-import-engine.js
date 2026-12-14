@@ -49,7 +49,7 @@
     if(rhs){const n=parseMoneyToken(rhs[1]);if(n!==null&&n>0)return n;}
     const labelled=text.match(/\b(?:total|amount|cost|cash sales?|received|paid|earned|income|expense|spent)\b[^0-9]{0,32}(?:GH₵|GHS|GH\s*₵?|GHC)?\s*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.])/i);
     if(labelled){const n=parseMoneyToken(labelled[1]);if(n!==null&&n>0)return n;}
-    const matches=[...text.matchAll(/(?:^|[^\w.])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.])/g)];
+    const matches=[...text.matchAll(/(?:^|[^\w.,])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.,])/g)];
     if(!matches.length)return 0;
     const amount=parseMoneyToken(matches[matches.length-1][1]);
     return amount!==null&&amount>0?amount:0;
