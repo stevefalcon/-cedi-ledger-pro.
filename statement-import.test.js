@@ -164,7 +164,7 @@ assert.ok(resetCode.includes('d.business.palm.stockMovements.length===0')&&reset
 
 
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
-assert.ok(importCode.includes('const isIncome=after>before;'),'MoMo direction must be defined from balance movement before it is used');
+assert.ok(importCode.includes('const isIncome=balanceCheck.isIncome;'),'MoMo direction must come from the tested balance reconciliation helper before category assignment');
 assert.ok(importCode.includes('const numericFields=m.slice(5,10).map(parseMomoAmount)'),'all MoMo monetary columns must be validated before staging');
 assert.ok(importCode.includes('numericFields.some(value=>value===null)'),'malformed MoMo amounts must block the import rather than being coerced');
 assert.ok(importCode.includes('momoInvalidRows++'),'invalid MoMo rows must be counted for reconciliation');
