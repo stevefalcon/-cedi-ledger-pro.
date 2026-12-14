@@ -412,3 +412,14 @@ assert.ok(html.includes("function applyUnifiedCustomerPayment(name,amount,date,a
 assert.ok(html.includes("rows.some(s=>(s.paymentHistory||[]).some(p=>String(p.sourceTxId||p.txId||'').trim().toLowerCase()===sourceKey))"));
 assert.ok(html.includes("...(sourceKey?{sourceTxId:sourceKey,txId:sourceKey}: {})"));
 assert.ok(html.includes("applyUnifiedCustomerPayment(c.name,amount,t.date,'','MoMo statement',sourceTxId)"));
+
+
+const momoRowPattern=html.match(/const rowRx=(\/.*?\/[gis]+);/);
+assert.ok(momoRowPattern,'MTN row parser must be present');
+const momoRowRegex=new RegExp(momoRowPattern[1].slice(1,momoRowPattern[1].lastIndexOf('/')),momoRowPattern[1].slice(momoRowPattern[1].lastIndexOf('/')+1));
+const momoSample='14-Nov-2026 04:31:01PM | 60188049 | 233547003347 | PAYMENT | 5 | 0 | 0 | 97.85 | 92.85 | 0 | 39011161 | 93827415502';
+const momoMatch=momoRowRegex.exec(momoSample);
+assert.ok(momoMatch,'pipe-delimited MTN transaction row must match');
+assert.equal(momoMatch[3].trim(),'233547003347','recipient account must not contain a pipe separator');
+assert.deepEqual(momoMatch.slice(5,10),['5','0','0','97.85','92.85'],'all five monetary columns must align with the MTN statement');
+assert.equal(momoMatch[10].trim(),'0 | 39011161 | 93827415502','tail must begin with the first post-balance field, without a leading pipe');
