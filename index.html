@@ -5068,18 +5068,32 @@ async function handleUniversalFile(e){
       const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,enableScripting:false,useWasm:false}).promise,pages=[];
       if(pdf.numPages>250)throw new Error('This PDF has more than 250 pages. Split it into smaller statements before importing.');
       for(let i=1;i<=pdf.numPages;i++){
-        const pg=await pdf.getPage(i),content=await pg.getTextContent();
-        let pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(content.items)||content.items.map(x=>x.str).join('\n');
+        const pg=await pdf.getPage(i);
+        let pageText='',textItems=[],extractionError=null;
+        try{
+          const content=await pg.getTextContent();
+          textItems=content.items||[];
+          pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(textItems)||textItems.map(x=>x.str).join('\n');
+        }catch(error){extractionError=error;}
         const shouldOcr=window.PocketFinanceStatementEngine?.shouldOcrPdfPage;
-        const needsOcr=typeof shouldOcr==='function'?shouldOcr(pageText,content.items):(pageText.trim().length<60||(content.items||[]).filter(x=>String(x?.str||'').trim()).length<4);
+        const needsOcr=!!extractionError||(typeof shouldOcr==='function'?shouldOcr(pageText,textItems):(pageText.trim().length<60||textItems.filter(x=>String(x?.str||'').trim()).length<4));
         if(needsOcr){
-          await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
-          const viewport=pg.getViewport({scale:1.8}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-          if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
-          canvas.width=viewport.width;canvas.height=viewport.height;
-          await pg.render({canvasContext:ctx,viewport}).promise;
-          const ocr=await Tesseract.recognize(canvas,'eng');ocrPages++;lowestOcrConfidence=Math.min(lowestOcrConfidence,Number(ocr.data.confidence??100));if(String(ocr.data.text||'').trim().length>pageText.trim().length)pageText=ocr.data.text;
+          try{
+            await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
+            const viewport=pg.getViewport({scale:2.2}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+            if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
+            canvas.width=viewport.width;canvas.height=viewport.height;
+            await pg.render({canvasContext:ctx,viewport}).promise;
+            const ocr=await Tesseract.recognize(canvas,'eng');
+            ocrPages++;
+            lowestOcrConfidence=Math.min(lowestOcrConfidence,Number(ocr.data.confidence??100));
+            const ocrText=String(ocr.data.text||'').trim();
+            if(ocrText.length>pageText.trim().length||extractionError)pageText=ocrText;
+          }catch(ocrError){
+            if(extractionError||!pageText.trim())throw new Error('Page '+i+' could not be extracted as text or recovered with OCR: '+(ocrError?.message||'OCR failed'));
+          }
         }
+        if(!pageText.trim())throw new Error('Page '+i+' contains no recoverable text. No records were imported.');
         pages.push(pageText);
       }
       text=pages.join('\n');
@@ -6295,7 +6309,7 @@ function exportCSV(){
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.1"></script>
 <script src="personal-dashboard.js?v=2.26.1"></script>
-<script src="statement-import-engine.js?v=2.26.1&rev=actual-statement-layout-v17"></script>
+<script src="statement-import-engine.js?v=2.26.1&rev=statement-recovery-v18"></script>
 <script src="business-intelligence.js?v=2.26.1"></script>
 <script src="global-navigation.js?v=2.26.1"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
