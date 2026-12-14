@@ -87,7 +87,7 @@ const importCode=html.slice(importStart,importEnd);
 assert.ok(!importCode.includes('if(isBluePenguinText(m[0]))'),'Blue Penguin MoMo rows must not be diverted into an exclusion archive');
 assert.ok(importCode.includes('const cpSource=[m[3],tail]'));
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
-assert.ok(importCode.includes('const expectedBalanceDelta=isIncome?amount-fee-levy:-(amount+fee+levy);'),'MoMo import must reconcile each row against its before/after balances');
+assert.ok(importCode.includes('reconcileMomoBalanceRow?.(amount,fee,levy,before,after)'),'MoMo import must use the tested row-level balance reconciliation helper');
 assert.ok(importCode.includes('momoBalanceMismatches.push')&&importCode.includes('Rows are preserved exactly as stated'),'balance discrepancies must be warned about without changing or dropping the source transaction');
 assert.ok(importCode.includes('momoBalanceSequenceMismatches.push')&&importCode.includes('momoBalanceSequenceOrdered'),'MoMo import must compare adjacent source balances when rows are in descending date/time order');
 assert.ok(importCode.includes('newerBefore:prev.before,olderAfter:after'),'sequence checks must compare the newer row balance-before with the older row balance-after');
