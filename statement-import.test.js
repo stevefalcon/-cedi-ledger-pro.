@@ -99,7 +99,7 @@ assert.ok(html.includes('diagnostics:JSON.parse(JSON.stringify(stagedImportDiagn
 
 assert.ok(importCode.includes('const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw);'),'a MoMo statement must not fall through to generic notebook parsing when row extraction fails');
 assert.ok(html.includes("else if(icStatement?.detected)throw new Error("),'a detected but unparsed IC Wealth PDF must not fall through to generic notebook parsing');
-assert.ok(html.includes("const ocrText=String(ocr.data.text||'').trim();if(ocrText)pageText=ocrText;"),'a non-empty OCR result must replace sparse PDF text even when the OCR result is shorter');
+assert.ok(html.includes("const ocrText=String(ocr.data.text||'').trim();if(ocrText.length>pageText.trim().length||extractionError)pageText=ocrText;"),'OCR must replace longer or failed PDF extraction, while preserving richer selectable PDF text when OCR is shorter');
 assert.ok(html.includes('spreadsheetWarnings=[]')&&html.includes('spreadsheetWarnings};'),'spreadsheet header and hidden-sheet warnings must survive file metadata creation');
 assert.ok(html.includes('stagedImportDiagnostics.warnings.push(...stagedImportSource.spreadsheetWarnings)'),'spreadsheet warnings must be shown in the import review');
 assert.ok(html.includes('stagedImportSource?.ocrLowConfidence'),'low OCR confidence must be visible before the user confirms imported rows');
