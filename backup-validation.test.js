@@ -35,6 +35,8 @@ const restoreCode=html.slice(restoreStart,restoreEnd);
 assert.ok(restoreCode.includes('await vaultWriteQueue'),'restores must wait for queued durable writes');
 assert.ok(restoreCode.includes('readLedgerMirror()')&&restoreCode.includes('decodeStoredLedgerSnapshot'),'restores must read back both storage copies');
 assert.ok(restoreCode.includes('matchesRestoredLedger(localData')&&restoreCode.includes('matchesRestoredLedger(mirrorData'),'restores must verify the same restored audit marker in both copies');
+assert.ok(html.includes('return businessOk&&ledgerContentSignature(data)===ledgerContentSignature(db);'),'restore verification must compare complete record contents, not only array counts');
+
 const verifyStart=html.indexOf('async function verifyStorage(){');
 const verifyEnd=html.indexOf('function exportAuditCSV(){',verifyStart);
 const verifyCode=html.slice(verifyStart,verifyEnd);
