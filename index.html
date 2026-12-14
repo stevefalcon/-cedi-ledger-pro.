@@ -1121,7 +1121,12 @@ function persist(){
       const finalEncoded=JSON.stringify(finalEnvelope);
       localStorage.setItem(KEY,finalEncoded);
       await mirrorToIndexedDB(finalEncoded);
-    }).catch(e=>{db.storageMeta={...(db.storageMeta||{}),vaultStatus:'failed',lastVaultError:String(e&&e.message||e)};console.warn('Encrypted ledger save failed',e);if(!vaultFailureNotified){notify('⚠ Encrypted save failed. Stop editing and export your encrypted recovery backup.');vaultFailureNotified=true;}}).finally(()=>{vaultPendingWrites=Math.max(0,vaultPendingWrites-1);});
+    }).catch(async e=>{
+      db.storageMeta={...(db.storageMeta||{}),vaultStatus:'failed',lastVaultError:String(e&&e.message||e)};
+      try{const failedEnvelope=await makeLocalVaultEnvelope(JSON.stringify(db));localStorage.setItem(KEY,JSON.stringify(failedEnvelope));}catch(statusError){console.warn('Could not persist encrypted save failure status',statusError);}
+      console.warn('Encrypted ledger save failed',e);
+      if(!vaultFailureNotified){notify('⚠ Encrypted save failed. Stop editing and export your encrypted recovery backup.');vaultFailureNotified=true;}
+    }).finally(()=>{vaultPendingWrites=Math.max(0,vaultPendingWrites-1);});
     return;
   }
   try{localStorage.setItem(KEY,serialized);db.storageMeta.lastLocalSave=new Date().toISOString();}
@@ -1129,7 +1134,12 @@ function persist(){
   vaultWriteQueue=vaultWriteQueue.catch(()=>{}).then(()=>mirrorToIndexedDB(serialized)).then(()=>{
     db.storageMeta={...(db.storageMeta||{}),lastVaultSave:new Date().toISOString(),vaultStatus:'available'};
     try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
-  }).catch(e=>{db.storageMeta={...(db.storageMeta||{}),vaultStatus:'failed',lastVaultError:String(e&&e.message||e)};console.warn('Secondary local backup failed',e);if(!vaultFailureNotified){notify('⚠ Secondary local backup failed. Download a JSON backup now.');vaultFailureNotified=true;}});
+  }).catch(e=>{
+    db.storageMeta={...(db.storageMeta||{}),vaultStatus:'failed',lastVaultError:String(e&&e.message||e)};
+    try{localStorage.setItem(KEY,JSON.stringify(db));}catch(statusError){memoryFallbackStore[KEY]=JSON.stringify(db);}
+    console.warn('Secondary local backup failed',e);
+    if(!vaultFailureNotified){notify('⚠ Secondary local backup failed. Download a JSON backup now.');vaultFailureNotified=true;}
+  });
 }
 async function enableActiveDatabaseEncryption(){
   if(vaultEncryptionEnabled){notify('The active ledger is already encrypted on this device.');return;}
