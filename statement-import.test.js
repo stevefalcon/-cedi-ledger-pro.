@@ -132,6 +132,8 @@ assert.ok(html.includes("function openModal(title,html,save){\n  document.getEle
 
 assert.ok(resetCode.includes('window.__cediFinancialResetInProgress=true')&&resetCode.includes("resetButton.textContent='Deleting…'"),'reset must prevent repeated taps, including after the confirmation modal is reopened');
 assert.ok(resetCode.includes('window.__cediFinancialResetInProgress=false'),'reset lock must be released after success or failure');
+assert.ok(resetCode.includes('resetCloseButtons.forEach(button=>button.disabled=true)')&&resetCode.includes('resetCloseButtons.forEach(button=>button.disabled=false)'),'the reset dialog cannot be dismissed mid-deletion and is restored after completion');
+
 assert.ok(resetCode.includes('stagedTextRecords=[]')&&resetCode.includes('stagedImportSource=null'),'reset must clear pending import previews as well as saved records');
 assert.ok(resetCode.includes('isEmpty(localData)||!isEmpty(mirrorData)'),'reset must verify both localStorage and IndexedDB copies before reporting success');
 assert.ok(resetCode.includes('d.business.palm.stockMovements.length===0')&&resetCode.includes('d.investmentTrades.length===0'),'reset verification must cover less-visible business and investment records');
