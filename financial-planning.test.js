@@ -54,6 +54,8 @@ assert.ok(html.includes("const APP_VERSION='"+appVersion+"';"),'release version 
 assert.ok(sw.includes('cedi-ledger-pro-shell-v'+appVersion.replace(/\./g,'-')),'offline shell cache must be bumped');
 assert.match(sw,/financial-planning\.js/,'planning module must be precached for offline use');
 assert.match(moduleSource,/root\.safeToSpend=function/,'safe-to-spend must use the corrected personal-only calculation');
+assert.match(moduleSource,/const invalidAccounts=balances\.filter\(row=>row\.value===null\|\|row\.value===undefined\|\|!Number\.isFinite\(Number\(row\.value\)\)\)/,'invalid wallet balances must be retained as explicit safe-to-spend blockers, not converted to zero');
+assert.match(moduleSource,/if\(!data\.personal\.verified\)return \{verified:false,invalidWallets:data\.personal\.invalidAccounts/,'safe-to-spend must fail closed and identify affected personal wallets');
 assert.match(moduleSource,/personalRows\(\)/,'personal cash must be isolated from business wallets');
 assert.match(moduleSource,/forecastSeen=new Set\(\)/,'legacy bills and new recurring schedules must not be double-counted in forecasts');
 assert.match(moduleSource,/today’s spending is shown separately and is not deducted twice/,'daily allowance must not double-count expenses already reflected in current wallet balances');
