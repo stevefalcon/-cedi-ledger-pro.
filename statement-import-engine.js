@@ -41,7 +41,8 @@
       return clean(reference)||'Unknown';
     }
     const recipient=(tail.match(/^(?:\d+\s+)?(.*?)\s*(?:\|\s*)?\d{8,9}\s*(?:\|\s*)?\d{11}/)||[])[1]||'';
-    return clean(recipient)||clean(tail.split(String(txId||'')).filter(Boolean)[0])||'Unknown';
+    const beforeId=txId?tail.split(String(txId))[0]:tail;
+    return clean(recipient)||clean(beforeId)||'Unknown';
   }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
   function parseMoneyToken(value){
