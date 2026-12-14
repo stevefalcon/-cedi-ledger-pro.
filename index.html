@@ -5097,7 +5097,7 @@ async function handleUniversalFile(e){
   if(extracted)extracted.value='';
   if(bulkInput)bulkInput.value='';
   stagedImportSource=null;
-  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0};
+  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoBalanceMismatches:[],momoBalanceSequenceMismatches:[],momoBalanceSequenceOrdered:true};
   if(out)out.textContent='Reading '+(f.name||'file')+'…';
   try{
     const name=String(f.name||'').toLowerCase();
