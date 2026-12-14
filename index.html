@@ -5919,6 +5919,10 @@ function clearAll(){
       return false;
     }
     if(window.__cediFinancialResetInProgress)return false;
+    if(vaultEncryptionEnabled&&!activeVaultKey){
+      notify('Unlock your encrypted ledger before clearing financial records. Nothing has been deleted.');
+      return false;
+    }
     window.__cediFinancialResetInProgress=true;
     const resetButton=document.getElementById('saveModal');
     const resetCloseButtons=['closeModal','cancelModal'].map(id=>document.getElementById(id)).filter(Boolean);
@@ -5987,6 +5991,7 @@ function clearAll(){
           mirrorData=JSON.parse(mirror||'null');
         }
         const isEmpty=d=>d&&
+          Array.isArray(d.accounts)&&d.accounts.length===4&&d.accounts.every(a=>a&&Number.isFinite(Number(a.opening))&&Number(a.opening)===0)&&
           Array.isArray(d.transactions)&&d.transactions.length===0&&
           Array.isArray(d.budgets)&&d.budgets.length===0&&
           Array.isArray(d.debts)&&d.debts.length===0&&
@@ -6003,6 +6008,7 @@ function clearAll(){
           Array.isArray(d.business?.palm?.costs)&&d.business.palm.costs.length===0&&
           Array.isArray(d.business?.palm?.production)&&d.business.palm.production.length===0&&
           Array.isArray(d.business?.palm?.sales)&&d.business.palm.sales.length===0&&
+          Array.isArray(d.business?.coconut?.purchases)&&d.business.coconut.purchases.length===0&&
           Array.isArray(d.business?.coconut?.sales)&&d.business.coconut.sales.length===0&&
           Array.isArray(d.business?.coconut?.costs)&&d.business.coconut.costs.length===0&&
           Array.isArray(d.business?.coconut?.harvests)&&d.business.coconut.harvests.length===0&&
