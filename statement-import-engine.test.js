@@ -341,3 +341,7 @@ assert.equal(actualICWealth.diagnostics.tradeLiveWithdrawalTotal,572.77,'TradeLi
 assert.match(actualICWealth.text,/Sold 38 MTNGH at 6\.51 for a consideration of 247\.38 and total charges of 6\.18; cash credited GH₵241\.2/,'wrapped MTNGH sale charges and net settlement must be reconstructed');
 assert.match(actualICWealth.text,/IC TradeLive Equities market value GH₵1692\.73/,'equity snapshot must be preserved as a snapshot');
 assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33/,'aggregate portfolio value must not be emitted again when component snapshots exist');
+
+assert.match(html,/const prevMomoByAccount=new Map\(\)/,'MoMo balance continuity must maintain independent state for each source wallet');
+assert.match(html,/const walletKey=String\(m\[2\]\|\|''\)\.trim\(\)/,'MoMo balance continuity must key each row by its FROM-ACCT');
+assert.match(html,/prevMomoByAccount\.set\(walletKey/,'MoMo balance continuity must update only the matching wallet account');
