@@ -4146,7 +4146,7 @@ function readBulkText(){
   let defaultAccName='Unassigned — source did not specify an account';
   let items=[];
   stagedExcludedRecords=[];
-  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,bluePenguinExcluded:0};
+  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,bluePenguinExcluded:0};
   const currentFingerprint=importFingerprint(raw);
   if(!stagedImportSource||stagedImportSource.contentFingerprint!==currentFingerprint)stagedImportSource={type:'pasted-text',fileName:'Pasted text',contentFingerprint:currentFingerprint,extractedCharacters:raw.length};
 
@@ -4157,7 +4157,7 @@ function readBulkText(){
   let parsedMomoRows=0;
   const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw)&&detectedMomoRows>0;
   const seenStatementIds=new Set(),seenStatementKeys=new Set();
-  const N=x=>Number(String(x).replace(/,/g,''))||0;
+  const parseMomoAmount=x=>window.PocketFinanceStatementEngine?.parseMomoStatementAmount(x)??null;
   const statementKey=(date,type,amount,description)=>[date,type,r2(amount),String(description||'').toLowerCase().replace(/\(id:\s*[^)]+\)/g,'').replace(/[^a-z0-9]+/g,' ').trim()].join('|');
   const isDuplicateStatement=(date,type,amount,description,txId)=>{
     if(txId&& (isDuplicateTxId(txId)||seenStatementIds.has(txId)))return true;
@@ -4168,15 +4168,24 @@ function readBulkText(){
   };
   const rowRx=/(\d{1,2}-[A-Za-z]{3}-20\d{2})\s+\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM)?\s+(\d{1,12})\s+(.*?)\s+([A-Z][A-Z_]{3,})\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)\s+(.*?)(?=\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}|$)/gis;
   while((m=rowRx.exec(raw))!==null){
-    matchedMomo=true;parsedMomoRows++;
+    matchedMomo=true;
+    // Validate every monetary column before any value is converted or staged.
+    // A malformed grouping such as "1,2" must never become 12 cedis.
+    const numericFields=m.slice(5,10).map(parseMomoAmount);
+    if(numericFields.some(value=>value===null)){
+      stagedImportDiagnostics.momoInvalidRows++;
+      stagedImportDiagnostics.blocking=true;
+      if(stagedImportDiagnostics.momoInvalidRows<=5)stagedImportDiagnostics.warnings.push('MoMo row contains an invalid amount, fee, levy or balance format and was not staged: '+m[0].replace(/\\s+/g,' ').slice(0,260));
+      continue;
+    }
+    parsedMomoRows++;
     // Search the entire source row, including continuation lines, before extracting a counterparty.
     // Every valid source movement, including Blue Penguin, is retained in the ordinary wallet ledger.
+    const [amount,fee,levy,before,after]=numericFields;
     const [dd,mon,yy]=m[1].split('-');
     const date=`${yy}-${String('janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(mon.toLowerCase())/3+1).padStart(2,'0')}-${dd.padStart(2,'0')}`;
-    const tail=m[10].split(/MOBILE MONEY TRANSACTION HISTORY/i)[0].replace(/\s+/g,' ').trim();
+    const tail=m[10].split(/MOBILE MONEY TRANSACTION HISTORY/i)[0].replace(/\\s+/g,' ').trim();
     const txId=extractMomoFid(tail);
-    const amount=N(m[5]),fee=N(m[6]),levy=N(m[7]),isIncome=N(m[9])>N(m[8]);
-    const before=N(m[8]),after=N(m[9]);
     const base0={kind:'transaction',account:defaultAccId,accountName:defaultAccName,isTransFlow:false};
     // Do not invent wallet credits, MoMoBoost advances or repayments from balance gaps.
     // Only explicit statement transactions and their stated fees are imported.
@@ -4189,7 +4198,7 @@ function readBulkText(){
     const timeMatch=m[0].match(/(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)?/i);
     let hour=timeMatch?Number(timeMatch[1]):0;const meridiem=(timeMatch?.[4]||'').toUpperCase();if(meridiem==='PM'&&hour<12)hour+=12;if(meridiem==='AM'&&hour===12)hour=0;
     const statementTime=timeMatch?`${String(hour).padStart(2,'0')}:${timeMatch[2]}:${timeMatch[3]}`:'';
-    const base={kind:'transaction',date,account:defaultAccId,accountName:defaultAccName,statementBalanceBefore:before,statementBalanceAfter:after,statementFee:N(m[6]),statementLevy:N(m[7]),statementTime};
+    const base={kind:'transaction',date,account:defaultAccId,accountName:defaultAccName,statementBalanceBefore:before,statementBalanceAfter:after,statementFee:fee,statementLevy:levy,statementTime};
     const description=`MoMo ${m[4].toLowerCase().replace(/_/g,' ')}: ${cp}${txId?' (ID: '+txId+')':''}`;
     const txType=isIncome?'Income':'Expense';
     if(isDuplicateStatement(date,txType,amount,description,txId))continue;
@@ -4201,7 +4210,7 @@ function readBulkText(){
   if(detectedMomoRows>parsedMomoRows){
     stagedImportDiagnostics.partialExtraction=true;
     stagedImportDiagnostics.missingRows=detectedMomoRows-parsedMomoRows;
-    stagedImportDiagnostics.warnings.push(`Partial MoMo extraction: ${parsedMomoRows} of ${detectedMomoRows} dated source rows were recognised. You may save the valid recognised rows now; ${stagedImportDiagnostics.missingRows} unrecognised row(s) are not included. Re-upload clearer or complete source text to capture them. No missing transaction will be invented.`);
+    stagedImportDiagnostics.warnings.push(`Partial MoMo extraction: ${parsedMomoRows} of ${detectedMomoRows} dated source rows passed numeric validation. ${stagedImportDiagnostics.missingRows} source row(s) were not safely parsed, including any malformed numeric fields. Re-upload a clearer or corrected statement. No missing transaction will be invented.`);
   }
   if(looksLikeMomoStatement&&!matchedMomo){
     stagedImportDiagnostics.blocking=true;
