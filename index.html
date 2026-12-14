@@ -4166,7 +4166,7 @@ function readBulkText(){
     if(txId)seenStatementIds.add(txId);else seenStatementKeys.add(key);
     return false;
   };
-  const rowRx=/(\d{1,2}-[A-Za-z]{3}-20\d{2})\s+\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM)?\s*(?:\|\s*)??(\d{1,12})\s*(?:\|\s*)??(.*?)\s*(?:\|\s*)??([A-Z][A-Z_]{3,})\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)??(.*?)(?=\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}|$)/gis;
+  const rowRx=const rowRx=/(\d{1,2}-[A-Za-z]{3}-20\d{2})\s+\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM)?\s*(?:\|\s*)?(\d{1,12})\s*(?:\|\s*)?(.*?)\s*(?:\|\s*)?([A-Z][A-Z_]{3,})\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?(.*?)(?=\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}|$)/gis;;
   while((m=rowRx.exec(raw))!==null){
     matchedMomo=true;
     // Validate every monetary column before any value is converted or staged.
@@ -6190,7 +6190,7 @@ function exportCSV(){
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.1"></script>
 <script src="personal-dashboard.js?v=2.26.1"></script>
-<script src="statement-import-engine.js?v=2.26.1&rev=momo-pdf-row-repair-v7"></script>
+<script src="statement-import-engine.js?v=2.26.1&rev=momo-table-parser-v8"></script>
 <script src="business-intelligence.js?v=2.26.1"></script>
 <script src="global-navigation.js?v=2.26.1"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
