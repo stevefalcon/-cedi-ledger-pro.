@@ -99,6 +99,15 @@ assert.ok(actualLayoutMatch,'the actual MoMo PDF row layout must parse when PDF 
 assert.equal(actualLayoutMatch[1],'30-Nov-2026');
 assert.equal(actualLayoutMatch[4],'DEBIT');
 assert.deepEqual(actualLayoutMatch.slice(5,10),['200','0','0','207.86','7.86']);
+const actualCashInRow='25-Nov-2026 07:21:21PM | 67912231 | JOSHUA BADABO | 233597201824 | CASH_IN | 200 | 0 | 0 | 868.36 | 1068.36 | 233547003347 | 60188049 | 94648096081 | Internal';
+const cashInMatch=new Function('return '+rowRxSource)().exec(actualCashInRow);
+assert.ok(cashInMatch,'MoMo incoming cash-in row must parse despite an uppercase sender name');
+assert.equal(cashInMatch[4],'CASH_IN','sender names must never be mistaken for transaction types');
+assert.deepEqual(cashInMatch.slice(5,10),['200','0','0','868.36','1068.36']);
+const actualNamedTransfer='25-Nov-2026 12:18:40PM | 91836282 | NSPAYOUTS | 233553413139 | TRANSFER | 483 | 0 | 0 | 535.36 | 1018.36 | 233547003347 | 60188049 | 94613885795 | Internal';
+const namedTransferMatch=new Function('return '+rowRxSource)().exec(actualNamedTransfer);
+assert.equal(namedTransferMatch?.[4],'TRANSFER','uppercase sender labels must not consume the transaction type column');
+
 
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
 assert.ok(importCode.includes('const isIncome=after>before;'),'MoMo direction must be defined from balance movement before it is used');
