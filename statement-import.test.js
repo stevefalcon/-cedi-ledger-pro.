@@ -108,6 +108,16 @@ assert.deepEqual(cashInMatch.slice(5,10),['200','0','0','868.36','1068.36']);
 const actualNamedTransfer='25-Nov-2026 12:18:40PM | 91836282 | NSPAYOUTS | 233553413139 | TRANSFER | 483 | 0 | 0 | 535.36 | 1018.36 | 233547003347 | 60188049 | 94613885795 | Internal';
 const namedTransferMatch=new Function('return '+rowRxSource)().exec(actualNamedTransfer);
 assert.equal(namedTransferMatch?.[4],'TRANSFER','uppercase sender labels must not consume the transaction type column');
+for(const [type,row] of [
+  ['CASH_OUT','29-Nov-2026 11:10:00AM | 60188049 | STEPHEN | 233547003347 | CASH_OUT | 150 | 1.50 | 0 | 179.36 | 27.86 | 233597201824 | JOSHUA | 87783496 | 94900000001 | Cashout'],
+  ['PAYMENT','24-Nov-2026 09:10:00AM | 60188049 | STEPHEN | 233547003347 | PAYMENT | 17.64 | 0 | 0 | 571 | 553.36 | 0 | QWIKLOAN-PERSONAL | 94500000001 | Loan'],
+  ['CUSTOM_PAYMENT','24-Nov-2026 08:10:00AM | 60188049 | STEPHEN | 233547003347 | CUSTOM_PAYMENT | 500 | 0 | 0 | 553.36 | 53.36 | 0 | IC Liquidity Fund | 94500000002 | Investment'],
+  ['DEBT_REPAYMENT','04-Nov-2026 08:10:00AM | 60188049 | STEPHEN | 233547003347 | DEBT_REPAYMENT | 0 | 0 | 0 | 355 | 355 | 0 | MoMoBoost | 93066068099 | Debt repayment']
+]){
+  const match=new Function('return '+rowRxSource)().exec(row);
+  assert.equal(match?.[4],type,'the statement parser must recognise the exact MTN transaction type '+type);
+}
+
 const resetStart=html.indexOf('function clearAll(){');
 const resetEnd=html.indexOf('/* Build a 12-month operational trend',resetStart);
 assert.ok(resetStart>=0&&resetEnd>resetStart,'financial reset routine must exist');
