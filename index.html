@@ -4152,7 +4152,7 @@ function readBulkText(){
 
   // MTN MoMo statement rows (any type). Direction comes from the balance change; fees become their own entries.
   let matchedMomo=false,m,prev=null;
-  const detectedMomoRows=(raw.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}/g)||[]).length;
+  const detectedMomoRows=(raw.match(/\\b\\d{1,2}-[A-Za-z]{3}-20\\d{2}\\s*\\d{1,2}:\\d{2}:\\d{2}/g)||[]).length;
   stagedImportDiagnostics.momoRows=detectedMomoRows;
   let parsedMomoRows=0;
   const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw)&&detectedMomoRows>0;
@@ -4166,7 +4166,7 @@ function readBulkText(){
     if(txId)seenStatementIds.add(txId);else seenStatementKeys.add(key);
     return false;
   };
-  const rowRx=/(\d{1,2}-[A-Za-z]{3}-20\d{2})\s+\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM)?\s*(?:\|\s*)?(\d{1,12})\s*(?:\|\s*)?(.*?)\s*(?:\|\s*)?([A-Z][A-Z_]{3,})\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?(.*?)(?=\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}|$)/gis;;
+  const rowRx=/(\\d{1,2}-[A-Za-z]{3}-20\\d{2})\\s*\\d{1,2}:\\d{2}:\\d{2}/\s*(?:AM|PM)?\s*(?:\|\s*)?(\d{1,12})\s*(?:\|\s*)?(.*?)\s*(?:\|\s*)?([A-Z][A-Z_]{3,})\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?(.*?)(?=\d{1,2}-[A-Za-z]{3}-20\d{2}\\s*\\d{1,2}:\\d{2}:\\d{2}|$)/gis;;
   while((m=rowRx.exec(raw))!==null){
     matchedMomo=true;
     // Validate every monetary column before any value is converted or staged.
