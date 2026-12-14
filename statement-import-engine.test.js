@@ -105,6 +105,13 @@ assert.equal(engine.extractBareNotebookAmount('Palm oil 3 crates, total GHS 1,25
 assert.equal(engine.extractBareNotebookAmount('Coconut 12 baskets; cash received GH₵240'),240,'basket quantity must not override labelled cash received');
 assert.equal(engine.extractBareNotebookAmount('Production 4 trips; amount: GHC 85.75'),85.75,'GHC-labelled amount must parse after a quantity');
 assert.equal(engine.extractBareNotebookAmount('Cash received GH₵1,234'),1234,'valid thousands grouping must remain supported');
+assert.equal(engine.parseMomoStatementAmount('120'),120,'MoMo integer amounts must remain valid cedis');
+assert.equal(engine.parseMomoStatementAmount('1,234.56'),1234.56,'MoMo valid grouped decimals must remain valid');
+assert.equal(engine.parseMomoStatementAmount('1,2'),null,'MoMo malformed grouping must be rejected, not converted to 12');
+assert.equal(engine.parseMomoStatementAmount('12,34'),null,'MoMo malformed grouping must be rejected');
+assert.equal(engine.parseMomoStatementAmount('1,234,56'),null,'MoMo malformed multi-group values must be rejected');
+assert.equal(engine.parseMomoStatementAmount('123.456'),null,'MoMo amounts with more than two decimal places must be reviewed');
+
 assert.equal(engine.extractBareNotebookAmount('Coconut cash sales 120'),120,'whole-cedi amounts without decimal places must import as 120 cedis');
 assert.equal(engine.extractBareNotebookAmount('Cash received GH₵1,2'),0,'malformed thousands grouping must not be silently converted into a different amount');
 assert.equal(engine.extractBareNotebookAmount('Amount 12,34'),0,'malformed grouping must be reviewed rather than reinterpreted');
