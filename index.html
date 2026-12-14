@@ -4233,12 +4233,11 @@ function readBulkText(){
     // A zero-value source event is not a wallet movement. Do not let it
     // interrupt balance continuity or reserve its F_ID against a real row.
     if(amount<=0){stagedImportDiagnostics.momoZeroAmountRows++;continue;}
-    const isIncome=after>before;
-    const actualBalanceDelta=after-before;
-    const expectedBalanceDelta=isIncome?amount-fee-levy:-(amount+fee+levy);
-    if(Math.abs(actualBalanceDelta-expectedBalanceDelta)>0.02){
+    const balanceCheck=window.PocketFinanceStatementEngine?.reconcileMomoBalanceRow?.(amount,fee,levy,before,after)||{isIncome:after>before,actualDelta:after-before,expectedDelta:after>before?amount-fee-levy:-(amount+fee+levy),mismatch:Math.abs((after-before)-(after>before?amount-fee-levy:-(amount+fee+levy)))>0.02};
+    const isIncome=balanceCheck.isIncome;
+    if(balanceCheck.mismatch){
       stagedImportDiagnostics.momoBalanceMismatches=stagedImportDiagnostics.momoBalanceMismatches||[];
-      stagedImportDiagnostics.momoBalanceMismatches.push({date,type:m[4],id:txId,amount,fee,levy,before,after,actualDelta:actualBalanceDelta,expectedDelta:expectedBalanceDelta});
+      stagedImportDiagnostics.momoBalanceMismatches.push({date,type:m[4],id:txId,amount,fee,levy,before,after,actualDelta:balanceCheck.actualDelta,expectedDelta:balanceCheck.expectedDelta});
     }
     const timeMatch=m[0].match(/(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)?/i);
     let hour=timeMatch?Number(timeMatch[1]):0;
@@ -4249,9 +4248,12 @@ function readBulkText(){
     const rowDateTime=timeMatch?Date.UTC(Number(yy),monthIndex,Number(dd),hour,Number(timeMatch[2]),Number(timeMatch[3])):null;
     if(prev&&rowDateTime&&prev.dateTime){
       if(rowDateTime>prev.dateTime)stagedImportDiagnostics.momoBalanceSequenceOrdered=false;
-      else if(rowDateTime<prev.dateTime&&Math.abs(prev.before-after)>0.02){
-        stagedImportDiagnostics.momoBalanceSequenceMismatches=stagedImportDiagnostics.momoBalanceSequenceMismatches||[];
-        stagedImportDiagnostics.momoBalanceSequenceMismatches.push({newerDate:prev.date,newerTime:prev.statementTime,newerType:prev.type,newerId:prev.txId,olderDate:date,olderTime:statementTime,olderType:m[4],olderId:txId,newerBefore:prev.before,olderAfter:after,difference:prev.before-after});
+      else if(rowDateTime<prev.dateTime){
+        const sequenceCheck=window.PocketFinanceStatementEngine?.reconcileMomoBalanceSequence?.(prev.before,after)||{difference:prev.before-after,mismatch:Math.abs(prev.before-after)>0.02};
+        if(sequenceCheck.mismatch){
+          stagedImportDiagnostics.momoBalanceSequenceMismatches=stagedImportDiagnostics.momoBalanceSequenceMismatches||[];
+          stagedImportDiagnostics.momoBalanceSequenceMismatches.push({newerDate:prev.date,newerTime:prev.statementTime,newerType:prev.type,newerId:prev.txId,olderDate:date,olderTime:statementTime,olderType:m[4],olderId:txId,newerBefore:prev.before,olderAfter:after,difference:sequenceCheck.difference});
+        }
       }
     }
     prev={before,after,dateTime:rowDateTime,date,txId,type:m[4],statementTime};
