@@ -213,6 +213,8 @@ assert.equal(engine.extractMomoFid('no transaction identifier present'),'','miss
 assert.equal(engine.extractMomoCounterparty('JOSHUA BADABO | 233597201824','233547003347 | 60188049 | 94648096081 | Internal','94648096081','in'),'JOSHUA BADABO','incoming MoMo rows must use the sender name, not the wallet holder in recipient columns');
 assert.equal(engine.extractMomoCounterparty('0','233547003347 | 60188049 | 94964912432 | Tradelive | Internal','94964912432','in'),'Tradelive','incoming own-wallet transfers must use the statement reference when the sender-name field is empty');
 assert.equal(engine.extractMomoCounterparty('233547003347','233547719261 | MANYIOBAYATE BINDITIM | 95421653 | 94885746174 | Internal','94885746174','out'),'MANYIOBAYATE BINDITIM','outgoing MoMo rows must use the recipient name before the recipient account and F_ID');
+assert.equal(engine.extractMomoCounterparty('233547003347','IC Liquidity Fund | 0 | 0','', 'out'),'IC Liquidity Fund','outgoing MoMo rows without an F_ID must retain the available recipient description');
+
 
 
 assert.equal(engine.extractBareNotebookAmount('Coconut cash sales 120'),120,'whole-cedi amounts without decimal places must import as 120 cedis');
