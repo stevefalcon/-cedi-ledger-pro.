@@ -215,7 +215,7 @@
   }
   function normalizeICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
-    if(!/ICLF\s*Transactions/i.test(raw)||!/(?:Account\s*Portfolio|Portfolio\s*Summary|TradeLive\s*Transactions)/i.test(raw))return {matched:false,text:raw};
+    if(!/ICLF\s*Transactions/i.test(raw)||!/(?:Account\s*Portfolio|Portfolio\s*Summary|TradeLive\s*Transactions)/i.test(raw))return {matched:false,detected:false,text:raw};
     const clean=x=>String(x||'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ').trim();
     const sourceLines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     const lines=[];
