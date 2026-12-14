@@ -93,6 +93,10 @@ assert.ok(html.includes("const ocrText=String(ocr.data.text||'').trim();if(ocrTe
 assert.ok(html.includes('spreadsheetWarnings=[]')&&html.includes('spreadsheetWarnings};'),'spreadsheet header and hidden-sheet warnings must survive file metadata creation');
 assert.ok(html.includes('stagedImportDiagnostics.warnings.push(...stagedImportSource.spreadsheetWarnings)'),'spreadsheet warnings must be shown in the import review');
 assert.ok(html.includes('stagedImportSource?.ocrLowConfidence'),'low OCR confidence must be visible before the user confirms imported rows');
+assert.ok(html.includes('function discardStagedImport()')&&html.includes('Discard preview'),'users must be able to clear an unsaved preview before selecting another file');
+assert.ok(html.includes('if(stagedTextRecords.length||stagedExcludedRecords.length)'),'a new file must not silently overwrite a pending preview');
+assert.ok(html.includes('finally{\n    if(e&&e.target)e.target.value=\'\';'),'the file picker must allow selecting the same file again after a read attempt');
+
 
 
 
