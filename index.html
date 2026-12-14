@@ -4166,7 +4166,7 @@ function readBulkText(){
     if(txId)seenStatementIds.add(txId);else seenStatementKeys.add(key);
     return false;
   };
-  const rowRx=/(\d{1,2}-[A-Za-z]{3}-20\d{2})\s+\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM)?\s+(\d{1,12})\s+(.*?)\s+([A-Z][A-Z_]{3,})\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)\s+(.*?)(?=\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}|$)/gis;
+  const rowRx=/(\d{1,2}-[A-Za-z]{3}-20\d{2})\s+\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM)?\s*(?:\|\s*)?(\d{1,12})\s*(?:\|\s*)?(.*?)\s*(?:\|\s*)?([A-Z][A-Z_]{3,})\s*(?:\|\s*)([\d,.]+)\s*(?:\|\s*)([\d,.]+)\s*(?:\|\s*)([\d,.]+)\s*(?:\|\s*)([\d,.]+)\s*(?:\|\s*)([\d,.]+)\s*(?:\|\s*)?(.*?)(?=\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}|$)/gis;
   while((m=rowRx.exec(raw))!==null){
     matchedMomo=true;
     // Validate every monetary column before any value is converted or staged.
@@ -4182,6 +4182,7 @@ function readBulkText(){
     // Search the entire source row, including continuation lines, before extracting a counterparty.
     // Every valid source movement, including Blue Penguin, is retained in the ordinary wallet ledger.
     const [amount,fee,levy,before,after]=numericFields;
+    const isIncome=after>before;
     const [dd,mon,yy]=m[1].split('-');
     const date=`${yy}-${String('janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(mon.toLowerCase())/3+1).padStart(2,'0')}-${dd.padStart(2,'0')}`;
     const tail=m[10].split(/MOBILE MONEY TRANSACTION HISTORY/i)[0].replace(/\\s+/g,' ').trim();
@@ -5037,7 +5038,8 @@ async function handleUniversalFile(e){
       for(let i=1;i<=pdf.numPages;i++){
         const pg=await pdf.getPage(i),content=await pg.getTextContent();
         let pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(content.items)||content.items.map(x=>x.str).join('\n');
-        const needsOcr=window.PocketFinanceStatementEngine?.shouldOcrPdfPage(pageText,content.items)??(pageText.trim().length<60);
+        const shouldOcr=window.PocketFinanceStatementEngine?.shouldOcrPdfPage;
+        const needsOcr=typeof shouldOcr==='function'?shouldOcr(pageText,content.items):(pageText.trim().length<60||(content.items||[]).filter(x=>String(x?.str||'').trim()).length<4);
         if(needsOcr){
           await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
           const viewport=pg.getViewport({scale:1.8}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -6188,7 +6190,7 @@ function exportCSV(){
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.1"></script>
 <script src="personal-dashboard.js?v=2.26.1"></script>
-<script src="statement-import-engine.js?v=2.26.1&rev=momo-money-validation-v6"></script>
+<script src="statement-import-engine.js?v=2.26.1&rev=momo-pdf-row-repair-v7"></script>
 <script src="business-intelligence.js?v=2.26.1"></script>
 <script src="global-navigation.js?v=2.26.1"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
