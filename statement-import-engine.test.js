@@ -96,6 +96,12 @@ const compactICFixture=[
 ].join('\n');
 const compactIC=engine.normalizeICWealthStatementText(compactICFixture);
 assert.equal(compactIC.matched,true,'compact PDF section headings must still identify an IC Wealth statement');
+const incompleteIC=engine.normalizeICWealthStatementText('ICLFTransactions\\nPortfolioSummary');
+assert.equal(incompleteIC.detected,true,'an IC statement header must remain distinguishable even when row extraction fails');
+assert.equal(incompleteIC.matched,false,'an IC statement with no safely parsed rows must not be treated as a successful import');
+const unrelatedIC=engine.normalizeICWealthStatementText('ordinary notebook text');
+assert.equal(unrelatedIC.detected,false,'ordinary notes must not be blocked as IC Wealth statements');
+
 assert.equal(compactIC.diagnostics.holdings,1,'compact TradeLive holding rows must be recognised');
 assert.equal(compactIC.diagnostics.summaryClasses,3,'compact Portfolio Summary must preserve all three asset classes');
 assert.equal(compactIC.diagnostics.contributions,1,'compact ICLF transaction descriptions must be retained');
