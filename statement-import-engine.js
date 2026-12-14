@@ -45,9 +45,9 @@
       .replace(/\b(?:20\d{2}|\d{8,})\b/g,' ')
       .replace(/\b\d+(?:\.\d+)?\s*(?:baskets?|coconuts?|nuts?|gallons?|gals?|litres?|liters?|containers?|shares?|units?|bags?|crates?|trays?|boxes?|pieces?|pcs?\.?|kilograms?|kgs?|tonnes?|tons?|bunches?|loads?|trips?|hours?|days?)\b/gi,' ')
       .replace(/\b(?:qty|quantity|phone|account|ref(?:erence)?|id)\s*[:#-]?\s*\d+[\w-]*/gi,' ');
-    const rhs=text.match(/=\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.])/i);
+    const rhs=text.match(/=\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.,])/i);
     if(rhs){const n=parseMoneyToken(rhs[1]);if(n!==null&&n>0)return n;}
-    const labelled=text.match(/\b(?:total|amount|cost|cash sales?|received|paid|earned|income|expense|spent)\b[^0-9]{0,32}(?:GH₵|GHS|GH\s*₵?|GHC)?\s*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.])/i);
+    const labelled=text.match(/\b(?:total|amount|cost|cash sales?|received|paid|earned|income|expense|spent)\b[^0-9]{0,32}(?:GH₵|GHS|GH\s*₵?|GHC)?\s*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.,])/i);
     if(labelled){const n=parseMoneyToken(labelled[1]);if(n!==null&&n>0)return n;}
     const matches=[...text.matchAll(/(?:^|[^\w.,])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.,])/g)];
     if(!matches.length)return 0;
@@ -70,7 +70,7 @@
   }
   function parseCoconutCashAmount(source){
     const line=String(source||'');
-    const currency=[...line.matchAll(/(?:GH₵|GHS|GH\s*₵?|\bGHC\b)\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/gi)];
+    const currency=[...line.matchAll(/(?:GH₵|GHS|GH\s*₵?|\bGHC\b)\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\w.,])/gi)];
     if(currency.length)return parseMoneyToken(currency[currency.length-1][1])??0;
     // Strip complete dates before extracting a bare amount. A date such as
     // 12/11/2026 must never be mistaken for a GH₵ amount.
