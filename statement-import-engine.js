@@ -18,6 +18,16 @@
   // MTN's extracted rows place the recipient number and account before the F_ID.
   // Prefer the 11-digit value immediately following the 8–9 digit recipient account;
   // only use the final 11-digit token as a conservative fallback.
+  function reconcileMomoBalanceRow(amount,fee,levy,before,after){
+    const isIncome=Number(after)>Number(before);
+    const actualDelta=Number(after)-Number(before);
+    const expectedDelta=isIncome?Number(amount)-Number(fee||0)-Number(levy||0):-(Number(amount)+Number(fee||0)+Number(levy||0));
+    return {isIncome,actualDelta,expectedDelta,mismatch:Math.abs(actualDelta-expectedDelta)>0.02};
+  }
+  function reconcileMomoBalanceSequence(newerBefore,olderAfter){
+    const difference=Number(newerBefore)-Number(olderAfter);
+    return {difference,mismatch:Math.abs(difference)>0.02};
+  }
   function extractMomoFid(rowTail){
     const text=String(rowTail||'').replace(/\s+/g,' ').trim();
     // Prefer an explicitly labelled F_ID when PDF text extraction preserves the
@@ -320,6 +330,6 @@
     const matched=holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0;
     return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
-  root.PocketFinanceStatementEngine={classifyMomo,parseMomoStatementAmount,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
+  root.PocketFinanceStatementEngine={classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);
