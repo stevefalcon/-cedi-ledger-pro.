@@ -5056,7 +5056,16 @@ async function handleUniversalFile(e){
     if(e.target)e.target.value='';
     return;
   }
-  if(Number(f.size||0)>30*1024*1024){notify('This file is larger than 30 MB. Split the statement into smaller files before importing.','warn');if(e.target)e.target.value='';return;}
+  if(Number(f.size||0)>30*1024*1024){
+    stagedImportSource=null;
+    const oversizedText=document.getElementById('extractedText'),oversizedBulk=document.getElementById('bulkText'),oversizedStatus=document.getElementById('csvPreview');
+    if(oversizedText)oversizedText.value='';
+    if(oversizedBulk)oversizedBulk.value='';
+    if(oversizedStatus)oversizedStatus.textContent='File is larger than the 30 MB import limit.';
+    notify('This file is larger than 30 MB. Split the statement into smaller files before importing.','warn');
+    if(e.target)e.target.value='';
+    return;
+  }
   const out=document.getElementById('csvPreview');
   const extracted=document.getElementById('extractedText'),bulkInput=document.getElementById('bulkText');
   if(extracted)extracted.value='';
