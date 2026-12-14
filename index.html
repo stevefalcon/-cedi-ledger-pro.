@@ -5920,7 +5920,10 @@ function clearAll(){
           Array.isArray(d.excludedRecords)&&d.excludedRecords.length===0&&
           Array.isArray(d.susu)&&d.susu.length===0&&
           Array.isArray(d.stock)&&d.stock.length===0&&
-          d.containers&&Number(d.containers.purchasedCount||0)===0&&Number(d.containers.returnedCount||0)===0;
+          d.containers&&Number(d.containers.purchasedCount||0)===0&&Number(d.containers.returnedCount||0)===0&&
+          Object.keys(d.recon||{}).length===0&&Object.keys(d.customers||{}).length===0&&Object.keys(d.customerAliases||{}).length===0&&
+          Object.keys(d.partyGroups||{}).length===0&&Object.keys(d.merchantMem||{}).length===0&&Object.keys(d.rules||{}).length===0&&
+          Object.keys(d.ledgerRules||{}).length===0&&Object.keys(d.payday||{}).length===0;
         if(!isEmpty(localData)||!isEmpty(mirrorData))throw new Error('The empty financial records could not be verified in both storage copies.');
         // Clear transient import state as well; otherwise a pending preview could
         // be posted after the user has reset the ledger.
