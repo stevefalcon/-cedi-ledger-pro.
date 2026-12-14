@@ -209,6 +209,9 @@ assert.equal(engine.parseMomoStatementAmount('1,234,56'),null,'MoMo malformed mu
 assert.equal(engine.parseMomoStatementAmount('123.456'),null,'MoMo amounts with more than two decimal places must be reviewed');
 assert.equal(engine.extractMomoFid('TO ACCT 39011161 F_ID 93827415502 REF 12345678901'),'93827415502','explicit F_ID label must take precedence over a numeric reference');
 assert.equal(engine.extractMomoFid('39011161 93827415502 REF 12345678901'),'93827415502','F_ID must be recovered from the TO-ACCT and F_ID column pair');
+assert.equal(engine.extractMomoFid('87783496 | 94964894601 | TransFlow'),'94964894601','PDF column separators must not prevent recovery of the actual F_ID');
+assert.equal(engine.extractMomoFid('TO ACCT | 60188049 | F_ID | 94964912432 | REF | Tradelive'),'94964912432','labelled F_ID and pipe-separated column values must be recognised');
+
 assert.equal(engine.extractMomoFid('no transaction identifier present'),'','missing F_ID must remain empty rather than being invented');
 assert.equal(engine.extractMomoCounterparty('JOSHUA BADABO | 233597201824','233547003347 | 60188049 | 94648096081 | Internal','94648096081','in'),'JOSHUA BADABO','incoming MoMo rows must use the sender name, not the wallet holder in recipient columns');
 assert.equal(engine.extractMomoCounterparty('0','233547003347 | 60188049 | 94964912432 | Tradelive | Internal','94964912432','in'),'Tradelive','incoming own-wallet transfers must use the statement reference when the sender-name field is empty');
