@@ -141,7 +141,7 @@ const actualIcFixture=[
 '6 24/11/2026 Bought 3 KASA at 1.67 for a consideration of 5.01 and total charges of 0.13 0.00 5.14',
 '7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of',
 '6.18','241.20 0.00'
-].join('\\n');
+].join('\n');
 const actualIc=engine.normalizeICWealthStatementText(actualIcFixture);
 assert.equal(actualIc.matched,true,'actual IC Wealth November 2026 statement must be recognised');
 assert.equal(actualIc.diagnostics.reportDate,'2026-11-30');
