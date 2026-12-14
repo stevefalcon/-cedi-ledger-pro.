@@ -87,6 +87,8 @@ const importCode=html.slice(importStart,importEnd);
 assert.ok(!importCode.includes('if(isBluePenguinText(m[0]))'),'Blue Penguin MoMo rows must not be diverted into an exclusion archive');
 assert.ok(importCode.includes('const cpSource=[m[3],tail]'));
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
+assert.ok(importCode.includes('const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw);'),'a MoMo statement must not fall through to generic notebook parsing when row extraction fails');
+
 const dateDetectionSource=importCode.match(/const detectedMomoRows=\(raw\.match\((\/.*?\/g)\)\|\|\[\]\)\.length;/s)?.[1];
 assert.ok(dateDetectionSource,'MoMo dated-row detection regex must be available for regression testing');
 const dateDetectionRx=new Function('return '+dateDetectionSource)();
