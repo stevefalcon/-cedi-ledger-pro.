@@ -5851,23 +5851,6 @@ function clearAll(){
           palm:{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[],stockMovements:[]},
           coconut:{purchases:[],sales:[],costs:[],harvests:[]}
         };
-        fresh.containers={purchasedCount:0,returnedCount:0};
-        fresh.personalReceivables=[];
-        fresh.investmentTrades=[];
-        fresh.stock=[];
-        fresh.cashups=[];
-        fresh.trash=[];
-        fresh.collections=[];
-        fresh.transfers=[];
-        fresh.importHistory=[];
-        fresh.excludedRecords=[];
-        fresh.auditTrail=[];
-        fresh.customerAliases={};
-        fresh.customers={};
-        fresh.partyGroups={};
-        fresh.merchantMem={};
-        fresh.rules={};
-        fresh.ledgerRules={};
         fresh.profile={...(fresh.profile||{}),...(previous.profile||{}),geminiKey:''};
         fresh.settings=previous.settings?JSON.parse(JSON.stringify(previous.settings)):{};
         if(previous.remind!==undefined)fresh.remind=JSON.parse(JSON.stringify(previous.remind));
