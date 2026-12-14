@@ -1113,7 +1113,14 @@ function persist(){
       const envelope=await makeLocalVaultEnvelope(serialized),encoded=JSON.stringify(envelope);
       localStorage.setItem(KEY,encoded);
       await mirrorToIndexedDB(encoded);
-      db.storageMeta={...(db.storageMeta||{}),lastLocalSave:new Date().toISOString(),lastVaultSave:new Date().toISOString(),vaultStatus:'available',encryptionAtRest:'AES-256-GCM'};
+      const savedAt=new Date().toISOString();
+      db.storageMeta={...(db.storageMeta||{}),lastLocalSave:savedAt,lastVaultSave:savedAt,vaultStatus:'available',encryptionAtRest:'AES-256-GCM'};
+      // Persist the success metadata too; otherwise encrypted copies retain the
+      // pre-save timestamp even though the in-memory settings screen looks current.
+      const finalEnvelope=await makeLocalVaultEnvelope(JSON.stringify(db));
+      const finalEncoded=JSON.stringify(finalEnvelope);
+      localStorage.setItem(KEY,finalEncoded);
+      await mirrorToIndexedDB(finalEncoded);
     }).catch(e=>{db.storageMeta={...(db.storageMeta||{}),vaultStatus:'failed',lastVaultError:String(e&&e.message||e)};console.warn('Encrypted ledger save failed',e);if(!vaultFailureNotified){notify('⚠ Encrypted save failed. Stop editing and export your encrypted recovery backup.');vaultFailureNotified=true;}}).finally(()=>{vaultPendingWrites=Math.max(0,vaultPendingWrites-1);});
     return;
   }
