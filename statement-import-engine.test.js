@@ -280,3 +280,11 @@ assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH�
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
 assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=actual-statement-layout-v21/,'updated importer logic must bypass previously cached script assets');
 console.log('statement-import-engine tests passed');
+
+assert.equal(engine.parseMomoStatementAmount('120'),120,'whole-cedi statement amounts must be accepted');
+const mockItems=Array.from({length:20},()=>({str:'statement header'}));
+assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY',mockItems),true,'MoMo heading without rows must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('ICLF Transactions',mockItems),true,'ICLF heading without dated transactions must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions',mockItems),true,'TradeLive heading without dated transactions must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY 24-Nov-2026 06:21:07 PM TRANSFER',mockItems),false,'a selectable MoMo transaction row should not force OCR');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=actual-statement-recovery-v22/,'recovery changes must bypass the cached importer');
