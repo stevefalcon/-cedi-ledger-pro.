@@ -5991,7 +5991,8 @@ function clearAll(){
         stagedTextRecords=[];
         stagedExcludedRecords=[];
         stagedImportSource=null;
-        stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,bluePenguinExcluded:0};
+        stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoBalanceMismatches:[],bluePenguinExcluded:0};
+        ['bulkText','extractedText','csvPreview','textPreview','universalFile'].forEach(id=>{const el=document.getElementById(id);if(el){if('value'in el)el.value='';else el.textContent='';}});
         window.__cediFinancialResetInProgress=false;
         if(resetButton){resetButton.disabled=false;resetButton.textContent='Save record';}
         resetCloseButtons.forEach(button=>button.disabled=false);
