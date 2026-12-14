@@ -5067,6 +5067,7 @@ async function handleUniversalFile(e){
     text=String(text||'').replace(/\u0000/g,'').trim();
     const icStatement=window.PocketFinanceStatementEngine?.normalizeICWealthStatementText(text);
     if(icStatement?.matched)text=icStatement.text;
+    else if(icStatement?.detected)throw new Error('An IC Wealth statement was detected, but no supported portfolio or transaction rows could be safely extracted. No records were imported.');
     if(!text)throw new Error('No readable text was extracted. If this is a photo or scanned PDF, try a clearer image with the full page visible.');
     stagedImportSource={type:name.split('.').pop()||'file',fileName:f.name,fileSizeBytes:Number(f.size||0),contentFingerprint:importFingerprint(text),extractedCharacters:text.length,ocrPages,ocrConfidence:ocrPages?lowestOcrConfidence:null,ocrLowConfidence:ocrPages>0&&lowestOcrConfidence<55};
     const extText=document.getElementById('extractedText');
