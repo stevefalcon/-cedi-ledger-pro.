@@ -5036,8 +5036,18 @@ async function confirmBulkText(){
 async function handleUniversalFile(e){
   const f=e&&e.target&&e.target.files&&e.target.files[0];
   if(!f)return;
-  if(Number(f.size||0)>30*1024*1024){notify('This file is larger than 30 MB. Split the statement into smaller files before importing.','warn');return;}
+  if(stagedTextRecords.length||stagedExcludedRecords.length){
+    notify('Finish or discard the current import preview before selecting another file.');
+    if(e.target)e.target.value='';
+    return;
+  }
+  if(Number(f.size||0)>30*1024*1024){notify('This file is larger than 30 MB. Split the statement into smaller files before importing.','warn');if(e.target)e.target.value='';return;}
   const out=document.getElementById('csvPreview');
+  const extracted=document.getElementById('extractedText'),bulkInput=document.getElementById('bulkText');
+  if(extracted)extracted.value='';
+  if(bulkInput)bulkInput.value='';
+  stagedImportSource=null;
+  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0};
   if(out)out.textContent='Reading '+(f.name||'file')+'…';
   try{
     const name=String(f.name||'').toLowerCase();
@@ -5104,6 +5114,8 @@ async function handleUniversalFile(e){
     if(bulk)bulk.value=text;
   }catch(err){
     if(out)out.textContent='Could not read '+(f.name||'file')+': '+(err&&err.message?err.message:'Unknown file error')+'. Your existing records were not changed.';
+  }finally{
+    if(e&&e.target)e.target.value='';
   }
 }
 
