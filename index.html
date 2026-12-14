@@ -4226,6 +4226,12 @@ function readBulkText(){
     // Every valid source movement, including Blue Penguin, is retained in the ordinary wallet ledger.
     const [amount,fee,levy,before,after]=numericFields;
     const isIncome=after>before;
+      const actualBalanceDelta=after-before;
+      const expectedBalanceDelta=isIncome?amount-fee-levy:-(amount+fee+levy);
+      if(Math.abs(actualBalanceDelta-expectedBalanceDelta)>0.02){
+        stagedImportDiagnostics.momoBalanceMismatches=stagedImportDiagnostics.momoBalanceMismatches||[];
+        stagedImportDiagnostics.momoBalanceMismatches.push({date:iso,type:m[4],amount,fee,levy,before,after,actualDelta:actualBalanceDelta,expectedDelta:expectedBalanceDelta});
+      }
     const [dd,mon,yy]=m[1].split('-');
     const date=`${yy}-${String('janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(mon.toLowerCase())/3+1).padStart(2,'0')}-${dd.padStart(2,'0')}`;
     const tail=m[10].split(/MOBILE MONEY TRANSACTION HISTORY/i)[0].replace(/\\s+/g,' ').trim();
@@ -4256,6 +4262,7 @@ function readBulkText(){
     stagedImportDiagnostics.missingRows=detectedMomoRows-parsedMomoRows;
     stagedImportDiagnostics.warnings.push(`Partial MoMo extraction: ${parsedMomoRows} of ${detectedMomoRows} dated source rows passed numeric validation. ${stagedImportDiagnostics.missingRows} source row(s) were not safely parsed, including any malformed numeric fields. Re-upload a clearer or corrected statement. No missing transaction will be invented.`);
   }
+  if(stagedImportDiagnostics.momoBalanceMismatches?.length){const details=stagedImportDiagnostics.momoBalanceMismatches.map(x=>`${x.date} ${x.type}: amount GH₵${x.amount.toFixed(2)}, fee/levy GH₵${(x.fee+x.levy).toFixed(2)}, balance ${x.before.toFixed(2)}→${x.after.toFixed(2)} (movement GH₵${x.actualDelta.toFixed(2)}; expected GH₵${x.expectedDelta.toFixed(2)})`);stagedImportDiagnostics.warnings.push(`${details.length} MoMo row(s) have a balance movement that does not reconcile with amount, fee and E-Levy. Rows are preserved exactly as stated; verify: ${details.join('; ')}.`);}
   if(stagedImportDiagnostics.momoDuplicateRows>0){
     stagedImportDiagnostics.warnings.push(stagedImportDiagnostics.momoDuplicateRows+' valid MoMo transaction row(s) were recognised but skipped because their F_ID or transaction signature already exists. These were treated as duplicates and were not saved again.');
   }
