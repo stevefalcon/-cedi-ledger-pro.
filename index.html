@@ -1153,11 +1153,19 @@ async function enableActiveDatabaseEncryption(){
         download(new Blob([JSON.stringify(recovery)],{type:'application/vnd.cedi-ledger.encrypted+json'}),'cedi-ledger-pre-encryption-recovery-'+today+'.cedi');
         activeVaultKey=key;activeVaultSalt=salt;activeVaultIterations=310000;vaultEncryptionEnabled=true;
         db.storageMeta={...(db.storageMeta||{}),encryptionAtRest:'AES-256-GCM',encryptionEnabledAt:new Date().toISOString()};
-        persist();await vaultWriteQueue;
-        const stored=localStorage.getItem(KEY),mirror=await readLedgerMirror();
-        if(!isEncryptedVaultRecord(stored)||!isEncryptedVaultRecord(mirror))throw new Error('Both local storage and the secondary recovery copy could not be confirmed as encrypted.');
+        const verifyEncryptedCopies=async()=>{
+          const stored=localStorage.getItem(KEY),mirror=await readLedgerMirror();
+          if(!isEncryptedVaultRecord(stored)||!isEncryptedVaultRecord(mirror))throw new Error('Both local storage copies could not be confirmed as encrypted.');
+          const [localData,mirrorData]=await Promise.all([decodeStoredLedgerSnapshot(stored),decodeStoredLedgerSnapshot(mirror)]);
+          const expected=ledgerContentSignature(db);
+          if(ledgerContentSignature(localData)!==expected||ledgerContentSignature(mirrorData)!==expected)throw new Error('The encrypted local copy and recovery copy do not contain the same complete ledger.');
+        };
+        persist();await vaultWriteQueue;await verifyEncryptedCopies();
         delete memoryFallbackStore[KEY];
-        audit('Active ledger encryption enabled',{algorithm:'AES-256-GCM',kdf:'PBKDF2-SHA-256',iterations:310000});persist();notify('Active financial database and secondary local recovery copy are encrypted. Keep the recovery file and passphrase separately.');render();
+        audit('Active ledger encryption enabled',{algorithm:'AES-256-GCM',kdf:'PBKDF2-SHA-256',iterations:310000});
+        persist();await vaultWriteQueue;await verifyEncryptedCopies();
+        notify('Active financial database and secondary local recovery copy are encrypted and verified. Keep the recovery file and passphrase separately.');
+        render();
       }catch(e){
         // Roll back to the prior plaintext state if both storage locations cannot be verified.
         activeVaultKey=null;activeVaultSalt=null;vaultEncryptionEnabled=false;
