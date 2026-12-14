@@ -176,6 +176,9 @@ assert.equal(engine.parseMomoStatementAmount('1,2'),null,'MoMo malformed groupin
 assert.equal(engine.parseMomoStatementAmount('12,34'),null,'MoMo malformed grouping must be rejected');
 assert.equal(engine.parseMomoStatementAmount('1,234,56'),null,'MoMo malformed multi-group values must be rejected');
 assert.equal(engine.parseMomoStatementAmount('123.456'),null,'MoMo amounts with more than two decimal places must be reviewed');
+assert.equal(engine.extractMomoFid('TO ACCT 39011161 F_ID 93827415502 REF 12345678901'),'93827415502','explicit F_ID label must take precedence over a numeric reference');
+assert.equal(engine.extractMomoFid('39011161 93827415502 REF 12345678901'),'93827415502','F_ID must be recovered from the TO-ACCT and F_ID column pair');
+assert.equal(engine.extractMomoFid('no transaction identifier present'),'','missing F_ID must remain empty rather than being invented');
 
 assert.equal(engine.extractBareNotebookAmount('Coconut cash sales 120'),120,'whole-cedi amounts without decimal places must import as 120 cedis');
 assert.equal(engine.extractBareNotebookAmount('Cash received GH₵1,2'),0,'malformed thousands grouping must not be silently converted into a different amount');
