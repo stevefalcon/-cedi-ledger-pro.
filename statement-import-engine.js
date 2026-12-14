@@ -299,7 +299,7 @@
         const trade=description.match(/^(Bought|Sold)\s*([\d,.]+)\s*([A-Z0-9]+)\s*at\s*([\d,.]+)\s*for\s*a\s*consideration\s*of\s*([\d,.]+)\s*and\s*total\s*charges\s*of\s*([\d,.]+)?/i);
         if(trade){
           let feeText=trade[6]||'';
-          if(!feeText&&/total\\s*charges\\s*of\\s*$/i.test(description)){
+          if(!feeText&&/total\s*charges\s*of\s*$/i.test(description)){
             const continuation=clean(lines[index+1]||'');
             if(/^[\d,]+\.\d{2}$/.test(continuation)){feeText=continuation;index++;}
           }
@@ -319,7 +319,7 @@
     const hasComponentSnapshots=summaryClasses>0||(!hasPortfolioSummary&&/IC Liquidity\s*\(IC Liquidity Fund\)|^GHS Cash\b/im.test(raw));
     if(aggregatePortfolioValue>0&&!hasComponentSnapshots)out.push('IC Wealth portfolio value GH₵'+aggregatePortfolioValue);
     const matched=holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0;
-    return {matched,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
+    return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
   root.PocketFinanceStatementEngine={classifyMomo,parseMomoStatementAmount,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
