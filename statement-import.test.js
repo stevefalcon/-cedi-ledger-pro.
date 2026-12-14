@@ -108,6 +108,16 @@ assert.deepEqual(cashInMatch.slice(5,10),['200','0','0','868.36','1068.36']);
 const actualNamedTransfer='25-Nov-2026 12:18:40PM | 91836282 | NSPAYOUTS | 233553413139 | TRANSFER | 483 | 0 | 0 | 535.36 | 1018.36 | 233547003347 | 60188049 | 94613885795 | Internal';
 const namedTransferMatch=new Function('return '+rowRxSource)().exec(actualNamedTransfer);
 assert.equal(namedTransferMatch?.[4],'TRANSFER','uppercase sender labels must not consume the transaction type column');
+const resetStart=html.indexOf('function clearAll(){');
+const resetEnd=html.indexOf('/* Build a 12-month operational trend',resetStart);
+assert.ok(resetStart>=0&&resetEnd>resetStart,'financial reset routine must exist');
+const resetCode=html.slice(resetStart,resetEnd);
+assert.ok(resetCode.includes('closeModal();'),'successful data deletion must close the confirmation dialog');
+assert.ok(resetCode.includes('resetInProgress=true')&&resetCode.includes("resetButton.textContent='Deleting…'"),'reset must prevent repeated taps while local storage is being verified');
+assert.ok(resetCode.includes('stagedTextRecords=[]')&&resetCode.includes('stagedImportSource=null'),'reset must clear pending import previews as well as saved records');
+assert.ok(resetCode.includes('isEmpty(localData)||!isEmpty(mirrorData)'),'reset must verify both localStorage and IndexedDB copies before reporting success');
+assert.ok(resetCode.includes('d.business.palm.stockMovements.length===0')&&resetCode.includes('d.investmentTrades.length===0'),'reset verification must cover less-visible business and investment records');
+
 
 
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
