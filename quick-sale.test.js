@@ -145,8 +145,9 @@ console.log('Cedi Ledger Pro MoMo separation tests passed: personal default, sav
 const statementBlock=html.slice(html.indexOf('function readBulkText(){'),html.indexOf('function autoLoadRecords()',html.indexOf('function readBulkText(){')));
 assert.match(statementBlock,/seenStatementIds=new Set\(\)/,'MoMo imports must deduplicate transaction IDs inside a single batch');
 assert.match(statementBlock,/seenStatementKeys=new Set\(\)/,'MoMo imports without IDs must use a fallback duplicate key');
-assert.match(statementBlock,/isDuplicateStatement\(date,txType,amount,description,txId\)/,'statement transactions must pass through duplicate checking');
+assert.match(statementBlock,/isDuplicateStatement\(date,txType,amount,description,txId(?:,m\[2\])?\)/,'statement transactions must pass through duplicate checking and include the source wallet account when available');
 assert.match(statementBlock,/src:'stmt',notes:/,'imported MoMo rows must retain their statement source marker');
+assert.match(html,/postTx\(\{[^}]*sourceWalletAccount:x\.sourceWalletAccount\|\|''/,'confirming a staged MoMo import must persist its source wallet account');
 assert.match(html,/src:x\.src==='stmt'\?'stmt':undefined/,'confirming an import must preserve its statement source marker');
 assert.doesNotMatch(statementBlock,/MoMoBoost advance \(covered a shortfall\)/,'balance differences must not invent loan advances');
 assert.doesNotMatch(statementBlock,/Unexplained wallet credit/,'balance differences must not invent income');

@@ -345,3 +345,7 @@ assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33
 assert.match(html,/const prevMomoByAccount=new Map\(\)/,'MoMo balance continuity must maintain independent state for each source wallet');
 assert.match(html,/const walletKey=String\(m\[2\]\|\|''\)\.trim\(\)/,'MoMo balance continuity must key each row by its FROM-ACCT');
 assert.match(html,/prevMomoByAccount\.set\(walletKey/,'MoMo balance continuity must update only the matching wallet account');
+
+assert.match(html,/const statementId=txId\?String\(walletAccount\|\|'unknown'\)\+'\\|'\+String\(txId\)/,'MoMo statement identity must include the source wallet account because an F_ID can be reused across wallets');
+assert.match(html,/sourceWalletAccount:m\[2\]/,'Imported MoMo rows must retain the original FROM-ACCT for future duplicate checks');
+assert.match(html,/String\(t\.sourceWalletAccount\|\|''\)===String\(walletAccount\|\|''\)/,'MoMo duplicate detection must not suppress a matching F_ID from a different wallet');
