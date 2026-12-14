@@ -4146,7 +4146,7 @@ function readBulkText(){
   let defaultAccName='Unassigned — source did not specify an account';
   let items=[];
   stagedExcludedRecords=[];
-  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,bluePenguinExcluded:0};
+  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,momoDuplicateRows:0,momoZeroAmountRows:0,bluePenguinExcluded:0};
   const currentFingerprint=importFingerprint(raw);
   if(!stagedImportSource||stagedImportSource.contentFingerprint!==currentFingerprint)stagedImportSource={type:'pasted-text',fileName:'Pasted text',contentFingerprint:currentFingerprint,extractedCharacters:raw.length};
 
@@ -4191,7 +4191,7 @@ function readBulkText(){
     // Do not invent wallet credits, MoMoBoost advances or repayments from balance gaps.
     // Only explicit statement transactions and their stated fees are imported.
     prev={before,txId};
-    if(!amount)continue;
+    if(!amount){stagedImportDiagnostics.momoZeroAmountRows++;continue;}
     const cpSource=[m[3],tail].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
     const cp=(isIncome?cpSource:((tail.match(/^(?:\d+\s+)?(.*?)\s*\d{8,9}\s+\d{11}/)||[])[1]||cpSource)).replace(/\b\d+\b/g,'').replace(/\s+/g,' ').trim()||(tail.split(txId)[1]||'').trim()||'Unknown';
     const isTransFlow=/transflow/i.test(tail);
@@ -4202,7 +4202,7 @@ function readBulkText(){
     const base={kind:'transaction',date,account:defaultAccId,accountName:defaultAccName,statementBalanceBefore:before,statementBalanceAfter:after,statementFee:fee,statementLevy:levy,statementTime};
     const description=`MoMo ${m[4].toLowerCase().replace(/_/g,' ')}: ${cp}${txId?' (ID: '+txId+')':''}`;
     const txType=isIncome?'Income':'Expense';
-    if(isDuplicateStatement(date,txType,amount,description,txId))continue;
+    if(isDuplicateStatement(date,txType,amount,description,txId)){stagedImportDiagnostics.momoDuplicateRows++;continue;}
     items.push({...base,isTransFlow,description,amount,type:txType,category,needsReview:false,importStatus:category==='Unclassified — review'?'Unclassified':'Confirmed',sourceEngine:'MTN MoMo',sourceTransactionType:m[4],sourceDirection:isIncome?'in':'out',sourceCounterparty:cp,statementRaw:m[0],txId,src:'stmt',notes:`${txId?'TxID: '+txId+' | ':''}${cp}`});
     if(fee>0&&!isDuplicateStatement(date,'Expense',fee,`MoMo transaction fee (ID: ${txId})`,txId?txId+'-FEE':''))items.push({...base,isTransFlow:false,description:`MoMo transaction fee${txId?' (ID: '+txId+')':''}`,amount:Number(fee.toFixed(2)),type:'Expense',category:'Charges & Fees',importStatus:'Confirmed',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSACTION_FEE',sourceDirection:'out',txId:txId?txId+'-FEE':'',src:'stmt',notes:`${txId?'TxID: '+txId+'-FEE':'Statement fee'} | Fee for ${txId||'transaction'}`});
     if(levy>0&&!isDuplicateStatement(date,'Expense',levy,`MoMo E-Levy (ID: ${txId})`,txId?txId+'-ELEVY':''))items.push({...base,isTransFlow:false,description:`MoMo E-Levy${txId?' (ID: '+txId+')':''}`,amount:Number(levy.toFixed(2)),type:'Expense',category:'Charges & Fees',importStatus:'Confirmed',sourceEngine:'MTN MoMo',sourceTransactionType:'E_LEVY',sourceDirection:'out',txId:txId?txId+'-ELEVY':'',src:'stmt',notes:`${txId?'TxID: '+txId+'-ELEVY':'Statement E-Levy'} | E-Levy for ${txId||'transaction'}`});
@@ -4212,6 +4212,12 @@ function readBulkText(){
     stagedImportDiagnostics.partialExtraction=true;
     stagedImportDiagnostics.missingRows=detectedMomoRows-parsedMomoRows;
     stagedImportDiagnostics.warnings.push(`Partial MoMo extraction: ${parsedMomoRows} of ${detectedMomoRows} dated source rows passed numeric validation. ${stagedImportDiagnostics.missingRows} source row(s) were not safely parsed, including any malformed numeric fields. Re-upload a clearer or corrected statement. No missing transaction will be invented.`);
+  }
+  if(stagedImportDiagnostics.momoDuplicateRows>0){
+    stagedImportDiagnostics.warnings.push(stagedImportDiagnostics.momoDuplicateRows+' valid MoMo transaction row(s) were recognised but skipped because their F_ID or transaction signature already exists. These were treated as duplicates and were not saved again.');
+  }
+  if(stagedImportDiagnostics.momoZeroAmountRows>0){
+    stagedImportDiagnostics.warnings.push(stagedImportDiagnostics.momoZeroAmountRows+' MoMo row(s) had a zero transaction amount. They were not added as wallet movements; verify whether they represent statement-only information.');
   }
   if(looksLikeMomoStatement&&!matchedMomo){
     stagedImportDiagnostics.blocking=true;
@@ -6190,7 +6196,7 @@ function exportCSV(){
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.1"></script>
 <script src="personal-dashboard.js?v=2.26.1"></script>
-<script src="statement-import-engine.js?v=2.26.1&rev=momo-table-parser-v8"></script>
+<script src="statement-import-engine.js?v=2.26.1&rev=momo-duplicate-diagnostics-v9"></script>
 <script src="business-intelligence.js?v=2.26.1"></script>
 <script src="global-navigation.js?v=2.26.1"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
