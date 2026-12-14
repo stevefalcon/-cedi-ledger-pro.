@@ -226,7 +226,7 @@ const goodMomoBalance=engine.reconcileMomoBalanceRow(150,1.5,0,179.36,27.86);
 assert.equal(goodMomoBalance.mismatch,false,'valid cash-out amount plus fee must reconcile to the statement balance movement');
 const sequenceGap=engine.reconcileMomoBalanceSequence(324.53,355);
 assert.equal(sequenceGap.mismatch,true,'adjacent 4-Nov statement rows must expose the GH₵30.47 balance continuity gap');
-assert.equal(sequenceGap.difference,-30.47);
+assert.ok(Math.abs(sequenceGap.difference+30.47)<0.001,'balance sequence difference must be accurate to the pesewa');
 
 
 assert.equal(engine.extractMomoFid('no transaction identifier present'),'','missing F_ID must remain empty rather than being invented');
