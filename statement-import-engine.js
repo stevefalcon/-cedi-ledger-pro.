@@ -26,6 +26,12 @@
     return ids.length?ids[ids.length-1][1]:'';
   }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
+  function parseMoneyToken(value){
+    const text=String(value||'').trim();
+    if(!/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$/.test(text))return null;
+    const amount=Number(text.replace(/,/g,''));
+    return Number.isFinite(amount)?round(amount):null;
+  }
   function extractBareNotebookAmount(source, options={}){
     let text=String(source||'');
     if(options.datePattern)text=text.replace(options.datePattern,' ');
@@ -39,33 +45,33 @@
       .replace(/\b(?:20\d{2}|\d{8,})\b/g,' ')
       .replace(/\b\d+(?:\.\d+)?\s*(?:baskets?|coconuts?|nuts?|gallons?|gals?|litres?|liters?|containers?|shares?|units?|bags?|crates?|trays?|boxes?|pieces?|pcs?\.?|kilograms?|kgs?|tonnes?|tons?|bunches?|loads?|trips?|hours?|days?)\b/gi,' ')
       .replace(/\b(?:qty|quantity|phone|account|ref(?:erence)?|id)\s*[:#-]?\s*\d+[\w-]*/gi,' ');
-    const rhs=text.match(/=\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([0-9][0-9,]*(?:\.\d{1,2})?)(?![\w.])/i);
-    if(rhs){const n=Number(rhs[1].replace(/,/g,''));if(Number.isFinite(n)&&n>0)return round(n);}
-    const labelled=text.match(/\b(?:total|amount|cost|cash sales?|received|paid|earned|income|expense|spent)\b[^0-9]{0,32}(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([0-9][0-9,]*(?:\.\d{1,2})?)(?![\w.])/i);
-    if(labelled){const n=Number(labelled[1].replace(/,/g,''));if(Number.isFinite(n)&&n>0)return round(n);}
-    const matches=[...text.matchAll(/(?:^|[^\w.])([0-9][0-9,]*(?:\.\d{1,2})?)(?![\w.])/g)];
+    const rhs=text.match(/=\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.])/i);
+    if(rhs){const n=parseMoneyToken(rhs[1]);if(n!==null&&n>0)return n;}
+    const labelled=text.match(/\b(?:total|amount|cost|cash sales?|received|paid|earned|income|expense|spent)\b[^0-9]{0,32}(?:GH₵|GHS|GH\s*₵?|GHC)?\s*((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.])/i);
+    if(labelled){const n=parseMoneyToken(labelled[1]);if(n!==null&&n>0)return n;}
+    const matches=[...text.matchAll(/(?:^|[^\w.])((?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.\d{1,2})?)(?![\w.])/g)];
     if(!matches.length)return 0;
-    const amount=Number(matches[matches.length-1][1].replace(/,/g,''));
-    return Number.isFinite(amount)&&amount>0?round(amount):0;
+    const amount=parseMoneyToken(matches[matches.length-1][1]);
+    return amount!==null&&amount>0?amount:0;
   }
   function extractPaidNotebookAmount(source){
     const text=String(source||'');
     const patterns=[
-      /\(\s*([\d,]+(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^)]{0,40}\bpaid\b/gi,
-      /(?:^|[;,])\s*([\d,]+(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^,;)]{0,35}\bpaid\b/gi
+      /\(\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^)]{0,40}\bpaid\b/gi,
+      /(?:^|[;,])\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^,;)]{0,35}\bpaid\b/gi
     ];
     let matches=patterns.flatMap(rx=>[...text.matchAll(rx)]).filter(m=>!/\bunpaid\b/i.test(m[0]));
     if(!matches.length&&!text.includes('(')){
-      const direct=text.match(/^\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*([\d,]+(?:\.\d{1,2})?)[^,;)]{0,35}\bpaid\b/i);
+      const direct=text.match(/^\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)[^,;)]{0,35}\bpaid\b/i);
       if(direct)matches=[direct];
     }
     if(!matches.length)return 0;
-    return round(matches.reduce((n,m)=>n+Number(m[1].replace(/,/g,'')),0));
+    return round(matches.reduce((n,m)=>n+(parseMoneyToken(m[1])??0),0));
   }
   function parseCoconutCashAmount(source){
     const line=String(source||'');
-    const currency=[...line.matchAll(/(?:GH₵|GHS|GH\s*₵?|\bGHC\b)\s*([\d,]+(?:\.\d{1,2})?)/gi)];
-    if(currency.length)return round(Number(currency[currency.length-1][1].replace(/,/g,'')));
+    const currency=[...line.matchAll(/(?:GH₵|GHS|GH\s*₵?|\bGHC\b)\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)/gi)];
+    if(currency.length)return parseMoneyToken(currency[currency.length-1][1])??0;
     // Strip complete dates before extracting a bare amount. A date such as
     // 12/11/2026 must never be mistaken for a GH₵ amount.
     const dateFree=line
@@ -76,7 +82,7 @@
       .replace(/\b\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/gi,' ')
       .replace(/\b\d{1,2}[\/-]\d{1,2}(?:[\/-]\d{2,4})?\b/g,' ');
     const labelled=dateFree.match(/(?:cash\s+sales?|cash\s+sale|direct\s+cash|cash\s+received)[^\d]{0,30}([\d,]+(?:\.\d{1,2})?)/i);
-    if(labelled)return round(Number(labelled[1].replace(/,/g,'')));
+    if(labelled)return parseMoneyToken(labelled[1])??0;
     return extractBareNotebookAmount(dateFree);
   }
   function isCoconutRepayment(source, inCreditSection=false){
