@@ -40,7 +40,7 @@ jobs:
       - name: Prepare Capacitor web assets
         run: |
           mkdir -p www
-          cp index.html *.js *.css *.webmanifest *.svg www/ 2>/dev/null || true
+          cp index.html manifest.webmanifest icon.svg sw.js import-date.js financial-planning.js enhancements.js integrity-controls.js ledger-core.js momo-reconciliation.js finance-integrity.js backup-validation.js business-dashboard.js personal-dashboard.js statement-import-engine.js business-intelligence.js global-navigation.js global-interactions.js www/
           mkdir -p www/node_modules/xlsx/dist www/node_modules/pdfjs-dist/build
           cp node_modules/xlsx/dist/xlsx.full.min.js www/node_modules/xlsx/dist/
           cp node_modules/pdfjs-dist/build/pdf.mjs node_modules/pdfjs-dist/build/pdf.worker.mjs www/node_modules/pdfjs-dist/build/
