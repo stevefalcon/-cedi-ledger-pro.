@@ -63,7 +63,13 @@
     const accounts=arr(db.accounts).filter(a=>(typeof wsOf==='function'?wsOf(a):(a.ws||(/business/i.test(a.name)?'business':'personal'))) === 'personal');
     const ids=new Set(accounts.map(a=>a.id));
     const transactions=arr(db.transactions).filter(t=>t.ws==='personal'||(!t.ws&&ids.has(t.account)));
-    return {accounts,transactions,cash:round(accounts.reduce((n,a)=>n+(typeof balance==='function'?num(balance(a)):num(a.balance)),0))};
+    // Never turn an invalid wallet balance (null) into zero: doing so would
+    // make the safe-to-spend estimate look valid while silently omitting cash.
+    const balances=accounts.map(account=>({account,value:typeof balance==='function'?balance(account):account.balance}));
+    const invalidAccounts=balances.filter(row=>row.value===null||row.value===undefined||!Number.isFinite(Number(row.value))).map(row=>({id:row.account.id,name:row.account.name||'',balance:row.value}));
+    const verified=invalidAccounts.length===0;
+    const cash=verified?round(balances.reduce((n,row)=>n+Number(row.value),0)):null;
+    return {accounts,transactions,cash,verified,invalidAccounts};
   }
   root.personalBudgetTransactions=function(){return personalRows().transactions;};
   function legacyBillOccurrences(transactions,start,end){
@@ -98,7 +104,9 @@
     const debtTotal=round(debts.reduce((n,x)=>n+num(x.amount),0));
     const susuTotal=round(susu.reduce((n,x)=>n+num(x.amount),0));
     const spent=round(p.transactions.filter(t=>t.type==='Expense'&&t.date===today&&!t.bill&&!EXCLUDED.has(t.category)).reduce((n,t)=>n+num(t.amount),0));
-    const safe=computeSafeToSpend({cash:p.cash,bills:billsTotal,debts:debtTotal,susu:susuTotal,goals:goalReserve,days,spent});
+    const safe=p.verified
+      ?computeSafeToSpend({cash:p.cash,bills:billsTotal,debts:debtTotal,susu:susuTotal,goals:goalReserve,days,spent})
+      :{cash:null,bills:billsTotal,debts:debtTotal,susu:susuTotal,goals:goalReserve,days,reserve:null,daily:null,spent,left:null,shortfall:null};
     const forecastLegacy=legacyBillOccurrences(p.transactions,today,forecastUntil),forecastRecurring=recurringOccurrences(db.recurringPlans,today,forecastUntil).map(x=>({date:x.date,name:x.name,amount:x.amount}));
     const forecastDebts=arr(db.debts).filter(d=>d.direction==='I owe'&&num(d.balance)>0&&validDate(d.due)&&d.due<=forecastUntil).map(d=>({date:d.due<today?today:d.due,name:'Repayment: '+(d.person||'Personal debt'),amount:num(d.balance)}));
     const forecastSusu=typeof susuDues==='function'?arr(susuDues(forecastUntil)).filter(x=>x.kind==='out').map(x=>({date:x.date,name:x.t,amount:num(x.amt)})):[];
@@ -112,7 +120,8 @@
   }
   root.safeToSpend=function(){
     const data=planData(),x=data.safe;
-    return {pd:data.payday,dl:x.days,cash:x.cash,bills:x.bills,debts:x.debts,susu:x.susu,goals:x.goals,pool:x.reserve,allow:x.daily,spent:x.spent,left:x.left};
+    if(!data.personal.verified)return {verified:false,invalidWallets:data.personal.invalidAccounts||[],pd:data.payday,dl:x.days,cash:null,bills:x.bills,debts:x.debts,susu:x.susu,goals:x.goals,pool:null,allow:null,spent:x.spent,left:null};
+    return {verified:true,invalidWallets:[],pd:data.payday,dl:x.days,cash:x.cash,bills:x.bills,debts:x.debts,susu:x.susu,goals:x.goals,pool:x.reserve,allow:x.daily,spent:x.spent,left:x.left};
   };
   function budgetSuggestions(){
     const p=personalRows(),month=typeof monthKey==='function'?monthKey():today.slice(0,7);
