@@ -44,6 +44,14 @@ const layout=engine.reconstructPdfText([
 assert.match(layout,/Date \| Description \| Credit/);
 assert.match(layout,/2026-11-01 \| Contribution \| 352\.95/);
 assert.match(layout,/2026-11-02 \| Withdrawal \| 125\.00/);
+const reorderedLayout=engine.reconstructPdfText([
+  {str:'Header',transform:[1,0,0,1,10,700],width:30},
+  {str:'Lower',transform:[1,0,0,1,10,696],width:30},
+  // This item is nearer to the lower row (1.6pt) than the header row (2.4pt).
+  {str:'Continuation',transform:[1,0,0,1,100,697.6],width:60}
+]);
+assert.match(reorderedLayout,/Lower \| Continuation|Lower Continuation/,'out-of-order PDF text must be assigned to its nearest baseline');
+assert.doesNotMatch(reorderedLayout,/Header.*Continuation/,'a nearby first row must not steal an item belonging to a closer row');
 assert.deepEqual(engine.findRepeatedStatementHeaders([['Date','Description','Debit','Credit'],['01/12/2026','Transfer','10','0'],['Date','Description','Debit','Credit'],['02/12/2026','Cash out','5','0']]),[3],'repeated statement headers should be detected without discarding source rows');
 assert.deepEqual(engine.findRepeatedStatementHeaders([['Date','Description','Debit','Credit'],['01/12/2026','Transfer','10','0']]),[],'a single statement header is not a repeated header');
 assert.equal(engine.shouldOcrPdfPage('Page 1 of 12', [{str:'Page 1 of 12'}]),true,'sparse selectable footer text must trigger OCR');
