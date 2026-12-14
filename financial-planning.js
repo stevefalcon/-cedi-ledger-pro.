@@ -115,7 +115,7 @@
     const forecastEvents=forecastBills.concat(forecastDebts,forecastSusu),events=forecastEvents.map(x=>({date:x.date,name:x.name,amount:x.amount,type:'out'}));
     const from=dateAdd(today,-30),daily=round(p.transactions.filter(t=>t.type==='Expense'&&!t.bill&&!EXCLUDED.has(t.category)&&validDate(t.date)&&t.date>=from&&t.date<=today).reduce((n,t)=>n+num(t.amount),0)/30);
     const out30=events.filter(x=>x.date<=forecastUntil).reduce((n,x)=>n+x.amount,0);
-    const forecast=round(p.cash-out30-daily*30);
+    const forecast=p.verified?round(p.cash-out30-daily*30):null;
     return {personal:p,payday:pd,days,until,billRows,debts,susu,safe,daily,out30,forecast};
   }
   root.safeToSpend=function(){
