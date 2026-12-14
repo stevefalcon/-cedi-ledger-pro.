@@ -93,7 +93,7 @@ const compactICFixture=[
   '1 30/11/2026 Sold38MTNGHat6.51foraconsiderationof247.38andtotalchargesof',
   '6.18',
   '241.20 0.00'
-].join('\\n');
+].join('\n');
 const compactIC=engine.normalizeICWealthStatementText(compactICFixture);
 assert.equal(compactIC.matched,true,'compact PDF section headings must still identify an IC Wealth statement');
 assert.equal(compactIC.diagnostics.holdings,1,'compact TradeLive holding rows must be recognised');
