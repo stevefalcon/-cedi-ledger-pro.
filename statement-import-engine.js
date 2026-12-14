@@ -42,7 +42,9 @@
     }
     const recipient=(tail.match(/^(?:\d+\s+)?(.*?)\s*(?:\|\s*)?\d{8,9}\s*(?:\|\s*)?\d{11}/)||[])[1]||'';
     const beforeId=txId?tail.split(String(txId))[0]:tail;
-    return clean(recipient)||clean(beforeId)||'Unknown';
+    const at=txId?tail.lastIndexOf(String(txId)):-1;
+    const reference=at>=0?tail.slice(at+String(txId).length).split('|').map(clean).find(Boolean)||'':'';
+    return clean(recipient)||clean(beforeId)||clean(reference)||'Unknown';
   }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
   function parseMoneyToken(value){
