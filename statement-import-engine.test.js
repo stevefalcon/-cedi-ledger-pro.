@@ -26,6 +26,8 @@ assert.equal(engine.extractMomoFid('233531048194 TransFlow 87783496 94964894601 
 assert.equal(engine.extractMomoFid('233547003347 STEPHEN KWABENA SAAH 60188049 94964912432 Tradelive Internal'),'94964912432');
 assert.equal(engine.extractMomoFid('0 39011161 94779761004 MTNONLINEAIRTIMEVENDOR'),'94779761004');
 assert.equal(engine.extractMomoFid('recipient details without a source F_ID'),'');
+assert.equal(engine.extractMomoFid('recipient details 233547003347 payment reference 12345678901'),'', 'an unrelated 11-digit reference must not be mistaken for an F_ID');
+assert.equal(engine.extractMomoFid('recipient account 60188049 94964912432 reference 12345678901'),'94964912432', 'the adjacent account/F_ID pair takes precedence over a later reference number');
 
 
 const layout=engine.reconstructPdfText([
