@@ -231,10 +231,10 @@
     const period=raw.match(/Period:\s*\|?\s*\d{1,2}\/\d{1,2}\/(20\d{2})\s*[–-]\s*(\d{1,2})\/(\d{1,2})\/(20\d{2})/i);
     if(report){const m=month[report[2].slice(0,3).toLowerCase()];if(m)reportDate=report[3]+'-'+m+'-'+String(report[1]).padStart(2,'0');}
     if(!reportDate&&period)reportDate=period[4]+'-'+String(period[3]).padStart(2,'0')+'-'+String(period[2]).padStart(2,'0');
-    const hasPortfolioSummary=/Portfolio Summary/i.test(raw);
+    const hasPortfolioSummary=/Portfolio\s*Summary/i.test(raw);
     const out=['IC Wealth'];if(reportDate)out.push(reportDate);out.push('IC TradeLive Equities');
     const tickers='MTNGH|CAL|GCB|ETI|GOIL|ADB|SIC|IIL|KASA|EGH|CLYD|ACCESS';
-    const holdingRx=new RegExp('^('+tickers+')\\s*\\(\\s*TradeLive\\s*Portfolio\\s*\\)\\s*([A-Z0-9]+)\\s+([\\d,]+)\\s+([\\d,.]+)\\s+([\\d,.]+)\\s+([\\d,.]+)
+    const holdingRx=/^(MTNGH|CAL|GCB|ETI|GOIL|ADB|SIC|IIL|KASA|EGH|CLYD|ACCESS)\s*\(\s*TradeLive\s*Portfolio\s*\)\s*([A-Z0-9]+)\s+([\d,]+)\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)$/i;
     let holdings=0,contributions=0,withdrawals=0,contributionTotal=0,withdrawalTotal=0;
     let tradeLiveDeposits=0,tradeLiveWithdrawals=0,tradeLiveTrades=0,tradeLiveDepositTotal=0,tradeLiveWithdrawalTotal=0;
     let summaryClasses=0,activeSection='';
