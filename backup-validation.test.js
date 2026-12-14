@@ -40,6 +40,16 @@ const verifyEnd=html.indexOf('function exportAuditCSV(){',verifyStart);
 const verifyCode=html.slice(verifyStart,verifyEnd);
 assert.ok(verifyCode.includes('ledgerContentSignature(localData)')&&verifyCode.includes('ledgerContentSignature(mirrorData)'),'storage diagnostics must compare actual stored financial data, not merely attempt a write');
 assert.ok(html.includes("db.storageMeta?.lastLocalSave||db.storageMeta?.lastSaved"),'settings must display the actual successful local-save timestamp');
+const encryptionStart=html.indexOf('async function enableActiveDatabaseEncryption');
+const encryptionEnd=html.indexOf('function sum(',encryptionStart);
+const encryptionCode=html.slice(encryptionStart,encryptionEnd);
+assert.ok(encryptionCode.includes('verifyEncryptedCopies')&&encryptionCode.includes('await verifyEncryptedCopies()'),'encryption migration must verify matching decrypted data in both encrypted copies before success');
+const persistStart=html.indexOf('function persist(){');
+const persistEnd=html.indexOf('async function enableActiveDatabaseEncryption',persistStart);
+const persistCode=html.slice(persistStart,persistEnd);
+assert.ok(persistCode.includes('finalEnvelope')&&persistCode.includes('finalEncoded'),'encrypted save metadata must be written into the encrypted local and recovery copies');
+assert.ok(persistCode.includes("vaultStatus:'failed'"),'storage failures must not leave a stale success status');
+
 
 
 const arithmeticWarning=validate({...good(),business:{palm:{sales:[{date:'2026-11-01',customer:'A',quantity:2,unitPrice:10,total:25,paid:30,balance:0}],costs:[{date:'2026-11-01',amount:50,paid:60}]},coconut:{purchases:[{date:'2026-11-01',quantity:3,total:30}]}}});
