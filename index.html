@@ -4156,7 +4156,7 @@ function readBulkText(){
   const detectedMomoRows=(raw.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s*\d{1,2}:\d{2}:\d{2}/g)||[]).length;
   stagedImportDiagnostics.momoRows=detectedMomoRows;
   let parsedMomoRows=0;
-  const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw)&&detectedMomoRows>0;
+  const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw);
   const seenStatementIds=new Set(),seenStatementKeys=new Set();
   const parseMomoAmount=x=>window.PocketFinanceStatementEngine?.parseMomoStatementAmount(x)??null;
   const statementKey=(date,type,amount,description)=>[date,type,r2(amount),String(description||'').toLowerCase().replace(/\(id:\s*[^)]+\)/g,'').replace(/[^a-z0-9]+/g,' ').trim()].join('|');
