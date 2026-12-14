@@ -221,7 +221,16 @@
   function shouldOcrPdfPage(text,items){
     const clean=String(text||'').replace(/\s+/g,' ').trim();
     const count=(Array.isArray(items)?items:[]).filter(x=>String(x&&x.str||'').trim()).length;
-    return clean.length<120||count<8;
+    if(clean.length<120||count<8)return true;
+    // Statement headings alone do not prove that the transaction table was extracted.
+    if(/MOBILE MONEY TRANSACTION HISTORY/i.test(clean)){
+      const dates=(clean.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}/g)||[]).length;
+      const types=(clean.match(/\b(?:DEBT_REPAYMENT|CUSTOM_PAYMENT|CASH_OUT|CASH_IN|TRANSFER|PAYMENT|DEBIT)\b/g)||[]).length;
+      if(!dates||types<Math.max(1,Math.floor(dates*0.6)))return true;
+    }
+    if(/ICLF\s*Transactions/i.test(clean)&&!(/\b\d+\s+\d{2}\/\d{2}\/20\d{2}\b/.test(clean)))return true;
+    if(/TradeLive\s*Transactions/i.test(clean)&&!(/\b\d+\s+\d{2}\/\d{2}\/20\d{2}\b/.test(clean)))return true;
+    return false;
   }
   function normalizeICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
