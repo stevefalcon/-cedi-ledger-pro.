@@ -5763,6 +5763,7 @@ function restoreBackup(e){
 }
 
 function clearAll(){
+  let resetInProgress=false;
   openModal('Permanently Delete All Financial Records',`
     <div class="notice danger">This permanently deletes all existing personal and business financial records on this installation. No backup will be created or retained.</div>
     <p><b>Records to be deleted:</b> personal transactions, budgets, debts, savings, investments, transfers, collections, import history, reconciliations, cash-ups, customer and supplier balances, palm-oil purchases, production, costs and sales, coconut sales, costs and harvest records, and recently deleted records.</p>
@@ -5772,6 +5773,10 @@ function clearAll(){
       notify('Confirm permanent deletion before proceeding. No records were changed.');
       return false;
     }
+    if(resetInProgress)return false;
+    resetInProgress=true;
+    const resetButton=document.getElementById('saveModal');
+    if(resetButton){resetButton.disabled=true;resetButton.textContent='Deleting…';}
     (async()=>{
       const previous=db;
       try{
@@ -5891,6 +5896,8 @@ function clearAll(){
       }catch(error){
         db=previous;
         try{persist();await vaultWriteQueue;}catch(rollbackError){console.error('Reset rollback persistence failed',rollbackError);}
+        resetInProgress=false;
+        if(resetButton){resetButton.disabled=false;resetButton.textContent='Permanently delete';}
         notify('Deletion was not completed safely: '+error.message+'. Previous in-memory records were restored where possible.');
       }
     })();
