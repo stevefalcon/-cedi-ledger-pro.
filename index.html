@@ -5223,6 +5223,7 @@ async function testAiConnection(){
 }
 
 function openModal(title,html,save){
+  document.getElementById('saveModal').disabled=false;
   document.getElementById('saveModal').textContent='Save record';
   document.getElementById('modalTitle').textContent=title;
   document.getElementById('modalBody').innerHTML=html;
@@ -5933,6 +5934,7 @@ function clearAll(){
         stagedExcludedRecords=[];
         stagedImportSource=null;
         stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,bluePenguinExcluded:0};
+        if(resetButton){resetButton.disabled=false;resetButton.textContent='Save record';}
         closeModal();
         render();
         notify('All personal and business financial records permanently deleted from this installation. No backup was created.');
