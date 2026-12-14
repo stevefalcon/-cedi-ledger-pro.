@@ -29,6 +29,20 @@
     // Without the labelled field or adjacent account/F_ID pair, identity is unknown.
     return structured.length?structured[structured.length-1][1]:'';
   }
+  function extractMomoCounterparty(fromField,rowTail,txId,direction){
+    const clean=value=>String(value||'').replace(/\|/g,' ').replace(/\b\d+\b/g,' ').replace(/\s+/g,' ').trim();
+    const fromName=clean(fromField);
+    const tail=String(rowTail||'').replace(/\s+/g,' ').trim();
+    if(direction==='in'){
+      if(fromName)return fromName;
+      const id=String(txId||'');
+      const at=id?tail.lastIndexOf(id):-1;
+      const reference=at>=0?tail.slice(at+id.length).split('|')[0]:tail;
+      return clean(reference)||'Unknown';
+    }
+    const recipient=(tail.match(/^(?:\d+\s+)?(.*?)\s*(?:\|\s*)?\d{8,9}\s*(?:\|\s*)?\d{11}/)||[])[1]||'';
+    return clean(recipient)||clean(tail.split(String(txId||'')).filter(Boolean)[0])||'Unknown';
+  }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
   function parseMoneyToken(value){
     const text=String(value||'').trim();
@@ -304,6 +318,6 @@
     const matched=holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0;
     return {matched,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
-  root.PocketFinanceStatementEngine={classifyMomo,parseMomoStatementAmount,extractMomoFid,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
+  root.PocketFinanceStatementEngine={classifyMomo,parseMomoStatementAmount,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);
