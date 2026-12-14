@@ -87,6 +87,7 @@ const compactICFixture=[
   'Equities 1,692.73 94.34%',
   'Cash 0.71 0.04%',
   'MTNGH(TradeLivePortfolio) GHEMTN051541 138 6.62 6.51 651.00',
+  'NEWCO(TradeLivePortfolio) GHENEWCO123456 10 2.00 2.10 21.00',
   'ICLFTransactions',
   '1 02/11/2026 ContributionMonday2November,2026(Tradelive) 352.95 0.00',
   'TradeLiveTransactions',
@@ -102,7 +103,7 @@ assert.equal(incompleteIC.matched,false,'an IC statement with no safely parsed r
 const unrelatedIC=engine.normalizeICWealthStatementText('ordinary notebook text');
 assert.equal(unrelatedIC.detected,false,'ordinary notes must not be blocked as IC Wealth statements');
 
-assert.equal(compactIC.diagnostics.holdings,1,'compact TradeLive holding rows must be recognised');
+assert.equal(compactIC.diagnostics.holdings,2,'compact TradeLive holding rows, including an unfamiliar future ticker, must be recognised');
 assert.equal(compactIC.diagnostics.summaryClasses,3,'compact Portfolio Summary must preserve all three asset classes');
 assert.equal(compactIC.diagnostics.contributions,1,'compact ICLF transaction descriptions must be retained');
 assert.equal(compactIC.diagnostics.tradeLiveTrades,1,'compact TradeLive share-trade descriptions and wrapped charges must be recognised');
