@@ -209,13 +209,13 @@
         const pair=next.match(/^([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/);
         const pairAfter=after.match(/^([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/);
         const feeAfter=after.match(/^([\d,]+\.\d{2})$/);
-        const trailingPair=line.match(/^(.*?total\s+charges\s+of\s*)([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/i);
+        const trailingPair=line.match(/^(.*?total\\s*charges\\s*of\\s*)([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/i);
         const feeNext=next.match(/^([\d,]+\.\d{2})$/);
-        if(/total\s+charges\s+of\s*$/i.test(line)&&feeNext&&pairAfter){
+        if(/total\\s*charges\\s*of\\s*$/i.test(line)&&feeNext&&pairAfter){
           // Actual IC Wealth PDF layout: trade charges wrap onto one line,
           // while credit and debit occupy the following line.
           line=line+' '+feeNext[1]+' '+pairAfter[1]+' '+pairAfter[2];i+=2;
-        }else if(/total\s+charges\s+of\s*$/i.test(line)&&pair&&feeAfter){
+        }else if(/total\\s*charges\\s*of\\s*$/i.test(line)&&pair&&feeAfter){
           line=line+' '+feeAfter[1]+' '+pair[1]+' '+pair[2];i+=2;
         }else if(trailingPair&&feeNext){
           line=trailingPair[1]+feeNext[1]+' '+trailingPair[2]+' '+trailingPair[3];i++;
@@ -282,7 +282,7 @@
         const trade=description.match(/^(Bought|Sold)\s*([\d,.]+)\s*([A-Z0-9]+)\s*at\s*([\d,.]+)\s*for\s*a\s*consideration\s*of\s*([\d,.]+)\s*and\s*total\s*charges\s*of\s*([\d,.]+)?/i);
         if(trade){
           let feeText=trade[6]||'';
-          if(!feeText&&/total\s+charges\s+of\s*$/i.test(description)){
+          if(!feeText&&/total\\s*charges\\s*of\\s*$/i.test(description)){
             const continuation=clean(lines[index+1]||'');
             if(/^[\d,]+\.\d{2}$/.test(continuation)){feeText=continuation;index++;}
           }
