@@ -20,6 +20,10 @@
   // only use the final 11-digit token as a conservative fallback.
   function extractMomoFid(rowTail){
     const text=String(rowTail||'').replace(/\s+/g,' ').trim();
+    // Prefer an explicitly labelled F_ID when PDF text extraction preserves the
+    // column heading; otherwise use the adjacent TO-ACCT / F_ID numeric pair.
+    const labelled=[...text.matchAll(/\bF[_\s-]?ID\s*[:|]?\s*(\d{11})\b/gi)];
+    if(labelled.length)return labelled[labelled.length-1][1];
     const structured=[...text.matchAll(/\b\d{8,9}\s+(\d{11})\b/g)];
     if(structured.length)return structured[structured.length-1][1];
     const ids=[...text.matchAll(/\b(\d{11})\b/g)];
