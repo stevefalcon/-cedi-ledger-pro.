@@ -143,6 +143,8 @@ assert.match(html,/ledgerOf\(t\)==='business'&&t\.type==='Income'/,'MoMo-to-cust
 console.log('Cedi Ledger Pro MoMo separation tests passed: personal default, savings/investments, wallet choice and explicit business-only matching.');
 
 const statementBlock=html.slice(html.indexOf('function readBulkText(){'),html.indexOf('function autoLoadRecords()',html.indexOf('function readBulkText(){')));
+assert.match(html,/momoZeroValueEvents\.push/,'zero-value MoMo statement events must be preserved in import audit history instead of silently discarded');
+assert.match(html,/zero-value MoMo source event\(s\) were retained in the import audit history/,'the import preview must explain why zero-value source events are not posted as cash movements');
 assert.match(statementBlock,/seenStatementIds=new Set\(\)/,'MoMo imports must deduplicate transaction IDs inside a single batch');
 assert.match(statementBlock,/seenStatementKeys=new Set\(\)/,'MoMo imports without IDs must use a fallback duplicate key');
 assert.match(statementBlock,/isDuplicateStatement\(walletKey,date,m\[4\],txType,amount,description,txId\)/,'statement transactions must pass through account-scoped duplicate checking');
