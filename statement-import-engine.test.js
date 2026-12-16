@@ -348,7 +348,7 @@ assert.match(actualICWealth.text,/IC TradeLive Equities market value GH₵1692\.
 assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33/,'aggregate portfolio value must not be emitted again when component snapshots exist');
 const repeatedICLFRows=actualICWealth.text.split('\\n').filter(line=>/2026-11-30 IC Wealth Liquidity Fund Withdrawal GH₵200\\b/.test(line));
 assert.equal(repeatedICLFRows.length,2,'both separate 30 November GH₵200 ICLF withdrawals must be retained');
-assert.match(repeatedICLFRows[0],/Ref: ICW-20261130-ICLF-017/,'first repeated ICLF row must retain its own source row reference');
+assert.match(repeatedICLFRows[0],/Ref: ICW-20261130-ICLF-016/,'first repeated ICLF row must retain its own source row reference');
 assert.match(repeatedICLFRows[1],/Ref: ICW-20261130-ICLF-018/,'second repeated ICLF row must retain its own source row reference');
 assert.notEqual(repeatedICLFRows[0].match(/Ref: ([A-Z0-9-]+)/)[1],repeatedICLFRows[1].match(/Ref: ([A-Z0-9-]+)/)[1],'identical legitimate statement rows must have distinct identities');
 
