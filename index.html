@@ -4199,6 +4199,7 @@ function readBulkText(){
   stagedImportDiagnostics.momoRows=detectedMomoRows;
   let parsedMomoRows=0;
   const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw);
+  const statementOwnerNumber=(raw.match(/\bMSISDN:\s*(\d{10,15})/i)||[])[1]||'';
   const seenStatementIds=new Set(),seenStatementKeys=new Set();
   const parseMomoAmount=x=>window.PocketFinanceStatementEngine?.parseMomoStatementAmount(x)??null;
   const statementKey=(sourceAccount,date,type,amount,description)=>[sourceAccount,date,type,r2(amount),String(description||'').toLowerCase().replace(/\(id:\s*[^)]+\)/g,'').replace(/[^a-z0-9]+/g,' ').trim()].join('|');
@@ -4238,6 +4239,15 @@ function readBulkText(){
     const date=String(yy)+'-'+String(monthIndex+1).padStart(2,'0')+'-'+dd.padStart(2,'0');
     const tail=m[10].split(/MOBILE MONEY TRANSACTION HISTORY/i)[0].replace(/\s+/g,' ').trim();
     const txId=extractMomoFid(tail);
+    const walletKey=String(m[2]||'').trim();
+    const fromNumber=(m[3].match(/\b\d{10,15}\b/)||[])[0]||'';
+    const toNumber=(tail.match(/^\s*(\d{10,15})\b/)||[])[1]||(tail.match(/\b\d{10,15}\b/)||[])[0]||'';
+    let toAccountNumber='';
+    if(statementOwnerNumber&&toNumber===statementOwnerNumber){
+      const afterOwner=tail.slice(tail.indexOf(toNumber)+toNumber.length);
+      toAccountNumber=(afterOwner.match(/\b(\d{8,9})\s*(?:\|\s*)?\d{11}\b/)||[])[1]||'';
+    }
+    const balanceAccountKey=window.PocketFinanceStatementEngine?.momoBalanceAccountNumber?.(statementOwnerNumber,fromNumber,walletKey,toNumber,toAccountNumber)||walletKey;
     // A zero-value source event is not a wallet movement. Do not let it
     // interrupt balance continuity or reserve its F_ID against a real row.
     if(amount<=0){stagedImportDiagnostics.momoZeroAmountRows++;continue;}
@@ -4256,8 +4266,7 @@ function readBulkText(){
     const rowDateTime=timeMatch?Date.UTC(Number(yy),monthIndex,Number(dd),hour,Number(timeMatch[2]),Number(timeMatch[3])):null;
     // A MoMo PDF may contain several wallets. Balance continuity is meaningful
     // only between consecutive rows for the same FROM-ACCT, never across wallets.
-    const walletKey=String(m[2]||'').trim();
-    const prev=prevMomoByAccount.get(walletKey);
+    const prev=prevMomoByAccount.get(balanceAccountKey);
     if(prev&&rowDateTime&&prev.dateTime){
       if(rowDateTime>prev.dateTime)stagedImportDiagnostics.momoBalanceSequenceOrdered=false;
       else if(rowDateTime<prev.dateTime){
@@ -4268,7 +4277,7 @@ function readBulkText(){
         }
       }
     }
-    prevMomoByAccount.set(walletKey,{before,after,dateTime:rowDateTime,date,txId,type:m[4],statementTime});
+    prevMomoByAccount.set(balanceAccountKey,{before,after,dateTime:rowDateTime,date,txId,type:m[4],statementTime});
     const cpSource=[m[3],tail].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
     const cp=window.PocketFinanceStatementEngine?.extractMomoCounterparty?.(m[3],tail,txId,isIncome?'in':'out')||cpSource.replace(/\b\d+\b/g,'').replace(/\s+/g,' ').trim()||'Unknown';
     const isTransFlow=/transflow/i.test(tail);
@@ -6397,7 +6406,7 @@ function exportCSV(){
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.1"></script>
 <script src="personal-dashboard.js?v=2.26.1"></script>
-<script src="statement-import-engine.js?v=2.26.1&rev=momo-source-account-fid-v1"></script>
+<script src="statement-import-engine.js?v=2.26.1&rev=momo-source-account-balance-v2"></script>
 <script src="business-intelligence.js?v=2.26.1"></script>
 <script src="global-navigation.js?v=2.26.1"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
