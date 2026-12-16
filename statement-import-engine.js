@@ -286,9 +286,8 @@
     for(let i=0;i<sourceRows.length;i++){
       const row=sourceRows[i],dateText=String(row[idx.date]||'').trim(),description=String(row[idx.description]||'').trim();
       if(!dateText||!description)continue;
-      const dm=dateText.match(/^(\d{1,2})\/(\d{1,2})\/(20\d{2})$/);
-      if(!dm){invalidRows++;continue;}
-      const date=dm[3]+'-'+dm[2].padStart(2,'0')+'-'+dm[1].padStart(2,'0');
+      const date=root.PocketFinanceImportDate?.parse(dateText)||'';
+      if(!date){invalidRows++;continue;}
       const credit=parseAmount(row[idx.credit]),debit=parseAmount(row[idx.debit]);
       if(credit===null||debit===null){invalidRows++;continue;}
       if(credit===0&&debit===0)continue;
