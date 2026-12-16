@@ -287,7 +287,8 @@ const isDuplicateBusinessRecord=new Function('db','canon','r2','importRecordSign
 assert.equal(isDuplicateBusinessRecord(creditB),true,'re-pasting an existing coconut credit under person/customer aliases must be skipped');
 assert.match(html,/stagedCreditByCustomer/,'same-import coconut credit sales must be included when validating repayments');
 assert.match(html,/stagedPaymentByCustomer/,'multiple staged repayments must not exceed the combined outstanding balance');
-assert.match(html,/Set each missing date in the preview before importing; no records were saved/,'undated source rows must remain staged rather than being silently discarded');
+assert.match(html,/Entry '\+\(index\+1\)\+' was not imported|Entry '\+\(index\+1\)\+' was not imported/,'invalid-date entries must be isolated and reported individually');
+assert.match(html,/const rowsForCorrection=stagedTextRecords\.filter\(x=>!ready\.includes\(x\)&&!isDuplicateBusinessRecord\(x\)\)/,'rejected rows must remain available for correction after valid rows are saved');
 assert.match(html,/sourceTxId/,'imported customer repayment references must be retained for future duplicate detection');
 console.log('Cedi Ledger Pro smart-import regression tests passed: normalized business duplicate matching, staged credit/payment allocation, and safe undated-row handling.');
 
