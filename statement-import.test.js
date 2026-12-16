@@ -482,7 +482,7 @@ assert.ok(html.includes("businessCostId:rec.id,amount:paid,account:wId,ws:'busin
 console.log('Palm customer receipt runtime tests passed: no partial overpayment, oldest-sale allocation, source reference and one wallet posting.');
 
 assert.ok(html.includes("node_modules/xlsx/dist/xlsx.full.min.js"),'spreadsheet parsing must use the pinned local SheetJS build');
-assert.ok(html.includes("row.map(v=>String(v??'').replace(/\\s+/g,' ').trim()).join(' | ')"),'spreadsheet extraction must preserve empty cells so values cannot shift into the wrong columns');
+assert.ok(html.includes("row.map(v=>String(v??'').replace(/\s+/g,' ').trim()).join(' | ')"),'spreadsheet extraction must preserve empty cells so values cannot shift into the wrong columns');
 assert.ok(html.includes("'ROW '+(x.rowIndex+1)"),'spreadsheet extraction must retain source row numbers for traceability');
 assert.ok(html.includes("[HIDDEN SHEET — REVIEW]"),'hidden worksheets must be surfaced for review instead of silently ignored');
 assert.ok(html.includes("[EMPTY"),'empty worksheets must be identified in the extraction preview');
@@ -527,7 +527,8 @@ const actualMomoRows=[
   '25-Nov-2026 07:21:21 PM           67912231    JOSHUA BADABO    233597201824      CASH_IN             200       0          0            868.36          1068.36        233547003347                   60188049   94648096081                          Internal',
   '24-Nov-2026 11:11:04 AM           60188049                         233547003347    CUSTOM_PAYMENT         500       0          0            553.36           53.36         233256463548   IC Liquidity Fund   95526182   94530641262        MOMO              ICLiquidity.sp',
   '04-Nov-2026 12:45:29 PM           60188049                       233547003347    DEBT_REPAYMENT         0        0          0              0                0                  0                       88886443   93066068099                           MoMoBoost'
-].join('\\n');
+].join('\n');
+momoRowRegex.lastIndex=0;
 const actualMomoMatches=[...actualMomoRows.matchAll(momoRowRegex)];
 assert.equal(actualMomoMatches.length,6,'actual MTN statement row layouts across debit, transfer, cash-out, cash-in, custom payment and zero-value debt-repayment must all match');
 assert.deepEqual(actualMomoMatches.map(x=>x[4]),['DEBIT','TRANSFER','CASH_OUT','CASH_IN','CUSTOM_PAYMENT','DEBT_REPAYMENT']);
