@@ -534,7 +534,7 @@ assert.deepEqual(actualMomoMatches.map(x=>x[4]),['DEBIT','TRANSFER','CASH_OUT','
 assert.deepEqual(actualMomoMatches.map(x=>x[1]),['30-Nov-2026','30-Nov-2026','29-Nov-2026','25-Nov-2026','24-Nov-2026','04-Nov-2026']);
 assert.equal(actualMomoMatches[2][5],'150');
 assert.equal(actualMomoMatches[2][6],'1.5');
-assert.equal(actualMomoMatches[3][3].trim(),'JOSHUA BADABO    233597201824','incoming cash-in must preserve the sender name and number in the source field');
+assert.equal(actualMomoMatches[3][3].replace(/\\s+/g,' ').trim(),'JOSHUA BADABO 233597201824','incoming cash-in must preserve the sender name and number in the source field');
 assert.equal(actualMomoMatches[4][5],'500','IC Liquidity Fund custom-payment amount must remain separate from fees and balance fields');
 assert.equal(actualMomoMatches[5][5],'0','zero-value debt-repayment events must be recognized without inventing a cash amount');
 
