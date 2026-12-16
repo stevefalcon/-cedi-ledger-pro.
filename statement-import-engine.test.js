@@ -494,4 +494,4 @@ assert.ok(html.includes("return 'momo:'+String(x.sourceAccountNumber||'').trim()
 assert.match(html,/function importRecordFingerprint\(x\)[\s\S]*?if\(x\.txId\)return sourceTransactionIdentity\(x\)/);
 assert.match(html,/function dedupeStagedRecords\(records\)[\s\S]*?const k=sourceTransactionIdentity\(x\)/);
 assert.match(html,/function reviewStagedImportDuplicates\(records,isDuplicate\)[\s\S]*?const key=sourceTransactionIdentity\(x\)/);
-assert.match(html,/function isDuplicateBusinessRecord\(x\)[\s\S]*?x\.txId\?sourceTransactionIdentity\(x\)/);
+assert.match(html,/function isDuplicateBusinessRecord\(x\)[\s\S]*?const isMomoSource=String\(x\.sourceEngine\|\|''\)\.trim\(\)==='MTN MoMo';[\s\S]*?if\(x\.txId&&!isMomoSource&&isDuplicateTxId\(x\.txId\)\)return true;/,'MoMo business-record duplicate checks must not use a globally unique F_ID lookup');
