@@ -487,3 +487,11 @@ assert.match(positiveDebitICCsvResult.text,/IC TradeLive Cash Withdrawal GH₵35
 assert.match(positiveDebitICCsvResult.text,/IC Wealth Withdrawal GH₵70/,'positive withdrawal debits must be imported');
 
 assert.equal(engine.normalizeICWealthStatementText('Date,Description,Credit,Debit\n01/01/2026,Salary,100.00,0.00').detected,false,'ordinary bank CSVs must not be mistaken for IC Wealth statements');
+
+// Downstream import fingerprints must retain the MoMo source-wallet scope,
+// not collapse valid transactions that share an F_ID across different wallets.
+assert.match(html,/function sourceTransactionIdentity\(x\)[\s\S]*?return 'momo:'\+String\(x\.sourceAccountNumber\|\|'\)\.trim\(\)\+'\|'\+id/);
+assert.match(html,/function importRecordFingerprint\(x\)[\s\S]*?if\(x\.txId\)return sourceTransactionIdentity\(x\)/);
+assert.match(html,/function dedupeStagedRecords\(records\)[\s\S]*?const k=sourceTransactionIdentity\(x\)/);
+assert.match(html,/function reviewStagedImportDuplicates\(records,isDuplicate\)[\s\S]*?const key=sourceTransactionIdentity\(x\)/);
+assert.match(html,/function isDuplicateBusinessRecord\(x\)[\s\S]*?x\.txId\?sourceTransactionIdentity\(x\)/);
