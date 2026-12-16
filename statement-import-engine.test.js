@@ -353,6 +353,8 @@ assert.match(html,/const statementOwnerNumber=/,'MoMo parser must read the state
 assert.match(html,/momoBalanceAccountNumber\?\./,'MoMo balance continuity must follow the statement holder account across incoming and outgoing rows');
 assert.match(html,/sourceAccountNumber:balanceAccountKey/,'each imported MoMo movement must retain the account-holder wallet, not an external sender FROM-ACCT');
 assert.match(html,/isDuplicateStatement\(balanceAccountKey,date,m\[4\],txType,amount,description,txId\)/,'MoMo duplicate identity must use the account-holder wallet for incoming and outgoing rows');
+assert.match(html,/isDuplicateStatement\(balanceAccountKey,date,'TRANSACTION_FEE'/,'MoMo fee identity must remain scoped to the account-holder wallet');
+assert.match(html,/isDuplicateStatement\(balanceAccountKey,date,'E_LEVY'/,'MoMo levy identity must remain scoped to the account-holder wallet');
 assert.match(html,/momoMovementIdentity\?\.\(sourceAccount,txId\)/,'MoMo duplicate identity must be scoped to source account and F_ID');
 assert.match(html,/const prevMomoByAccount=new Map\(\)/,'MoMo balance continuity must maintain independent state for each source wallet');
 assert.match(html,/const balanceAccountKey=window\.PocketFinanceStatementEngine\?\.momoBalanceAccountNumber/,'MoMo balance continuity must identify the statement-holder account on either side of a movement');
