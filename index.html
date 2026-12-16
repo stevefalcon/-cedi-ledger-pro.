@@ -5157,6 +5157,11 @@ async function confirmBulkText(){
   }
 }
 
+function withImportTimeout(task,ms,label){
+  let timer;
+  return Promise.race([Promise.resolve(task),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timed out after '+Math.round(ms/1000)+' seconds. Please retry the file or use its CSV export.')),ms);})]).finally(()=>clearTimeout(timer));
+}
+
 async function handleUniversalFile(e){
   const f=e&&e.target&&e.target.files&&e.target.files[0];
   if(!f)return;
@@ -5210,14 +5215,14 @@ async function handleUniversalFile(e){
     }else if(name.endsWith('.pdf')){
       const pdfjsLib=await import('./node_modules/pdfjs-dist/build/pdf.mjs');
       pdfjsLib.GlobalWorkerOptions.workerSrc='./node_modules/pdfjs-dist/build/pdf.worker.mjs';
-      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,enableScripting:false,useWasm:false}).promise,pages=[];
+      const pdf=await withImportTimeout(pdfjsLib.getDocument({data:await withImportTimeout(f.arrayBuffer(),30000,'PDF file read') ,isEvalSupported:false,enableScripting:false,useWasm:false}).promise,60000,'PDF document opening'),pages=[];
       if(pdf.numPages>250)throw new Error('This PDF has more than 250 pages. Split it into smaller statements before importing.');
       for(let i=1;i<=pdf.numPages;i++){
         if(out)out.textContent='Reading '+(f.name||'file')+' — page '+i+' of '+pdf.numPages+'…';
-        const pg=await pdf.getPage(i);
+        const pg=await withImportTimeout(pdf.getPage(i),30000,'PDF page '+i+' loading');
         let pageText='',items=[],extractionError=null;
         try{
-          const content=await pg.getTextContent();
+          const content=await withImportTimeout(pg.getTextContent(),30000,'PDF page '+i+' text extraction');
           items=content.items||[];
           pageText=window.PocketFinanceStatementEngine?.reconstructPdfText(items)||items.map(x=>x.str).join('\n');
         }catch(error){extractionError=error;}
@@ -5229,8 +5234,8 @@ async function handleUniversalFile(e){
             const viewport=pg.getViewport({scale:2.2}),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
             if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
             canvas.width=viewport.width;canvas.height=viewport.height;
-            await pg.render({canvasContext:ctx,viewport}).promise;
-            const workerPromise=window.__cediOCRWorkerPromise||(window.__cediOCRWorkerPromise=Tesseract.createWorker('eng'));const worker=await workerPromise;const ocr=await worker.recognize(canvas);
+            await withImportTimeout(pg.render({canvasContext:ctx,viewport}).promise,45000,'PDF page '+i+' image rendering');
+            const workerPromise=window.__cediOCRWorkerPromise||(window.__cediOCRWorkerPromise=withImportTimeout(Tesseract.createWorker('eng'),45000,'OCR engine startup'));const worker=await workerPromise;const ocr=await withImportTimeout(worker.recognize(canvas),45000,'PDF page '+i+' OCR');
             ocrPages++;lowestOcrConfidence=Math.min(lowestOcrConfidence,Number(ocr.data.confidence??100));
             const ocrText=String(ocr.data.text||'').trim();
             if(ocrText.length>pageText.trim().length||extractionError)pageText=ocrText;
@@ -5244,7 +5249,7 @@ async function handleUniversalFile(e){
       text=pages.join('\n');
     }else if(/\.(png|jpe?g|webp|bmp|tiff?)$/i.test(name)){
       await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','__cediOCR');
-      const result=await Tesseract.recognize(f,'eng');text=result.data.text||'';ocrPages++;lowestOcrConfidence=Number(result.data.confidence??100);
+      const result=await withImportTimeout(Tesseract.recognize(f,'eng'),60000,'Image OCR');text=result.data.text||'';ocrPages++;lowestOcrConfidence=Number(result.data.confidence??100);
     }else{
       throw new Error('Unsupported file type. Use TXT, CSV, TSV, Excel, PDF, JPG, PNG, WebP, TIFF, or a Cedi JSON backup.');
     }
@@ -5269,7 +5274,7 @@ async function handleUniversalFile(e){
 
 async function loadScriptOnce(src,marker){
   if(window[marker])return;
-  await new Promise((res,rej)=>{let s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+  await withImportTimeout(new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>{s.onload=null;s.onerror=null;res();};s.onerror=()=>{s.remove();rej(new Error('Could not load the required document reader. Check your connection and retry.'));};document.head.appendChild(s);}),30000,'Document reader download');
   window[marker]=true;
 }
 
