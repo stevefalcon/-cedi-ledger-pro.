@@ -24,6 +24,18 @@ assert.equal(report.duplicateStatementIds[0].count,2);
 assert.equal(report.possibleDuplicates.length,1);
 assert.equal(report.unclassifiedCount,2);
 assert.equal(report.unmatchedManualCount,0);
+const walletScopedIds=calculate({transactions:[
+  ...rows.filter(t=>t.id!=='s3'&&t.id!=='s4'),
+  {id:'wallet-a',account:'wallet',date:'2026-11-04',src:'stmt',type:'Expense',amount:10,category:'Other',description:'Transfer pair A',txId:'94964912432',sourceAccountNumber:'60188049'},
+  {id:'wallet-b',account:'wallet',date:'2026-11-04',src:'stmt',type:'Income',amount:10,category:'Other',description:'Transfer pair B',txId:'94964912432',sourceAccountNumber:'65077476'}
+],accountId:'wallet',from:'2026-11-01',to:'2026-11-30',opening:100,closing:120});
+assert.equal(walletScopedIds.duplicateStatementIds.length,0,'the same F_ID on different source wallets must not be reported as a duplicate');
+const sameWalletDuplicate=calculate({transactions:[
+  {id:'same-a',account:'wallet',date:'2026-11-04',src:'stmt',type:'Expense',amount:10,category:'Other',description:'Transfer A',txId:'94964912432',sourceAccountNumber:'60188049'},
+  {id:'same-b',account:'wallet',date:'2026-11-04',src:'stmt',type:'Expense',amount:10,category:'Other',description:'Transfer B',txId:'94964912432',sourceAccountNumber:'60188049'}
+],accountId:'wallet',from:'2026-11-01',to:'2026-11-30',opening:100,closing:80});
+assert.equal(sameWalletDuplicate.duplicateStatementIds.length,1,'the same F_ID repeated on the same source wallet must still be flagged');
+assert.equal(sameWalletDuplicate.duplicateStatementIds[0].sourceAccountNumber,'60188049');
 const other=calculate({transactions:rows,accountId:'other',from:'2026-11-01',to:'2026-11-30',opening:0,closing:0});
 assert.equal(other.statementCount,0);
 assert.equal(other.credits,0);
