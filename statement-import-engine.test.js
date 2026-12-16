@@ -503,7 +503,7 @@ const icContributionOnlyCsv=[
   'index,Date,Description,Credit,Debit',
   '0,02/11/2026,"Contribution Monday, 2 November 2026(Momo)",100.00,0.00',
   '1,03/11/2026,"Contribution Tuesday, 3 November 2026(Tradelive)",200.00,0.00'
-].join('\\n');
+].join('\n');
 const icContributionOnlyResult=engine.normalizeICWealthStatementText(icContributionOnlyCsv);
 assert.equal(icContributionOnlyResult.matched,true,'IC Wealth CSV exports containing only dated contribution rows with commas must still be recognized');
 assert.equal(icContributionOnlyResult.diagnostics.contributions,2);
