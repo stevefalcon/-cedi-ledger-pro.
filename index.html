@@ -4126,7 +4126,11 @@ function isDuplicatePersonalReceivable(x){
 }
 function isDuplicateBusinessRecord(x){
   if(x.txId&&isDuplicateTxId(x.txId))return true;
-  const persistedFingerprint=x.txId?sourceTransactionIdentity(x):'row:'+String(x.sourceEngine||x.src||'').trim().toLowerCase()+'|'+String(x.account||x.accountId||'').trim().toLowerCase()+'|'+(String(x.sourceText||x.statementRaw||'').trim().toLowerCase().replace(/\s+/g,' ')||importRecordSignature(x));
+  const persistedFingerprint=x.txId
+    ?(String(x.sourceEngine||'').trim()==='MTN MoMo'
+      ?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+String(x.txId).trim().toLowerCase()
+      :'tx:'+String(x.txId).trim().toLowerCase())
+    :'row:'+String(x.sourceEngine||x.src||'').trim().toLowerCase()+'|'+String(x.account||x.accountId||'').trim().toLowerCase()+'|'+(String(x.sourceText||x.statementRaw||'').trim().toLowerCase().replace(/\s+/g,' ')||importRecordSignature(x));
   if((db.importHistory||[]).some(h=>(h.recordFingerprints||[]).includes(persistedFingerprint)))return true;
   if(x.kind==='investmentTrade'){
     const platform=canonicalInvestmentPlatform(x.platform||'').toLowerCase();
