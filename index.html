@@ -604,7 +604,7 @@ function payBizCost(k,i){
   openModal('Pay cost',`<div class="notice">${esc(c.description)} · owed <b>${money(due)}</b></div><div class="formgrid">${field('Amount paid (GH₵)','pyAmt','number',due)}${field('Payment date','pyDate','date',today)}${field('Payment method','pyMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from','pyAcc','select','','<option value="">No wallet (already in MoMo import)</option>'+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
     const a=num('pyAmt');if(a<=0||a>due+0.001){notify('Enter up to '+money(due));return false;}
     c.paid=r2((c.paid||0)+a);c.balance=r2(Math.max(0,c.amount-c.paid));c.status=c.paid>=c.amount?'Paid':'Unpaid';c.paymentHistory=c.paymentHistory||[];c.paymentHistory.push({id:id(),date:val('pyDate'),amount:a,method:val('pyMethod'),category:c.category||c.costType||'Unclassified — review',description:c.description||'Business expense'});
-    if(val('pyAcc'))db.transactions.push({id:id(),type:'Expense',date:val('pyDate'),description:`${k==='palm'?'Palm oil':'Coconut'} — ${c.category||c.costType||'Unclassified'}: payment for ${c.description}`,category:'Business expenses',businessLedger:k,businessCostCategory:c.category||c.costType||'Unclassified — review',businessCostId:c.id,amount:a,account:val('pyAcc'),notes:'Payment against '+(c.category||c.costType||'business expense')});
+    if(val('pyAcc'))db.transactions.push({id:id(),type:'Expense',date:val('pyDate'),description:`${k==='palm'?'Palm oil':'Coconut'} — ${c.category||c.costType||'Unclassified'}: payment for ${c.description}`,category:'Business expenses',businessLedger:k,businessCostCategory:c.category||c.costType||'Unclassified — review',businessCostId:c.id,amount:a,account:val('pyAcc'),ws:'business',notes:'Payment against '+(c.category||c.costType||'business expense')});
     audit('Business cost payment recorded',{business:k,description:c.description,category:c.category||c.costType||'Unclassified — review',amount:a,date:val('pyDate'),method:val('pyMethod')});notify('Payment recorded against '+(c.category||c.costType||'this expense')+'.');
   });
 }
@@ -1599,7 +1599,7 @@ function quickParseNotebook(){
     if(coconutCash.quantity>available){notify('Not enough harvested coconut stock. Available: '+available+' nuts.');return;}
     const amount=r2(coconutCash.amount);
     db.business.coconut.sales.push({id:id(),date:today,customer:coconutCash.customer,quantity:coconutCash.quantity,total:amount,product:'Coconuts',paid:amount,balance:0,paymentStatus:'Paid in full',paymentHistory:[{id:id(),date:today,amount,method:'Cash',legacy:false}],notes:raw});
-    if(businessWallet)db.transactions.push({id:id(),type:'Income',date:today,description:'Coconut cash sale: '+coconutCash.customer,category:'Business income',amount,account:businessWallet.id,notes:raw});
+    if(businessWallet)db.transactions.push({id:id(),type:'Income',date:today,description:'Coconut cash sale: '+coconutCash.customer,category:'Business income',amount,account:businessWallet.id,ws:'business',notes:raw});
     persist();render();notify('Recorded coconut cash sale of '+money(amount)+' as fully paid.');
     return;
   }
@@ -1612,7 +1612,7 @@ function quickParseNotebook(){
       const available=Math.max(0,sum(db.business.coconut.harvests||[],x=>Number(x.quantity||0)-Number(x.spoiled||0))-sum(db.business.coconut.sales||[],x=>Number(x.quantity||0)));
       if(sale.quantity>available){notify('Not enough harvested coconut stock. Available: '+available+' nuts.');return;}
       db.business.coconut.sales.push({id:id(),date:today,...sale,notes:raw});
-      if(sale.paid>0&&businessWallet)db.transactions.push({id:id(),type:'Income',date:today,description:'Coconut sale: '+sale.customer,category:'Business income',amount:sale.paid,account:businessWallet.id,notes:raw});
+      if(sale.paid>0&&businessWallet)db.transactions.push({id:id(),type:'Income',date:today,description:'Coconut sale: '+sale.customer,category:'Business income',amount:sale.paid,account:businessWallet.id,ws:'business',notes:raw});
       persist();render();notify('Coconut sale to '+sale.customer+': '+sale.quantity+' nuts, '+money(sale.total)+' total, '+money(sale.balance)+' outstanding.');
       return;
     }
@@ -1642,7 +1642,7 @@ function quickParseNotebook(){
     if(sale){
       db.business.palm.sales.push({id:id(),date:today,...sale,notes:raw});
       if(sale.paid>0&&businessWallet){
-        db.transactions.push({id:id(),type:'Income',date:today,description:`Palm oil sale: ${sale.customer}`,category:'Business income',amount:sale.paid,account:businessWallet.id,notes:raw});
+        db.transactions.push({id:id(),type:'Income',date:today,description:`Palm oil sale: ${sale.customer}`,category:'Business income',amount:sale.paid,account:businessWallet.id,ws:'business',notes:raw});
       }
       persist();render();notify(`Logged Palm Oil sale to ${sale.customer} (${money(sale.total)}, received: ${money(sale.paid)}, owed: ${money(sale.balance)})!`);
       return;
@@ -1672,7 +1672,7 @@ function quickParseNotebook(){
       if(advanceUsed>0)db.business.palm.supplierAdvances.push({id:id(),date:today,supplier,amount:advanceUsed,type:'Applied to purchase',purchaseRef:purchaseRec.id,notes:'Existing supplier prepayment applied through quick entry'});
       audit('Palm fruit purchase recorded',{supplier,total,advanceUsed,cashPaid,balance:bal,quantity:qty,source:'quick entry'});
       if(cashPaid>0&&businessWallet){
-        db.transactions.push({id:id(),type:'Expense',date:today,description:`Palm fruit purchase: ${supplier}`,category:'Business expenses',amount:cashPaid,account:businessWallet.id,notes:raw});
+        db.transactions.push({id:id(),type:'Expense',date:today,description:`Palm fruit purchase: ${supplier}`,category:'Business expenses',amount:cashPaid,account:businessWallet.id,ws:'business',notes:raw});
       }
       persist();render();notify(`Logged ${qty} baskets from ${supplier} (${money(total)})!`);
       return;
@@ -3092,7 +3092,7 @@ function applyUnifiedCustomerPayment(name,amount,date,accountId,method='Cash / M
     left=r2(left-part);allocated=r2(allocated+part);
   });
   if(allocated>0&&accountId){
-    postTx({id:id(),type:'Income',date:date||today,description:'Customer payment: '+customer,category:'Business income',amount:allocated,account:accountId,notes:'Allocated against oldest open palm oil / coconut invoices'});
+    postTx({id:id(),type:'Income',date:date||today,description:'Customer payment: '+customer,category:'Business income',amount:allocated,account:accountId,ws:'business',notes:'Allocated against oldest open palm oil / coconut invoices'});
   }
   audit('Unified customer payment allocated',{customer,amount:allocated,unapplied:r2(total-allocated),method,accountId:accountId||null,date:date||today});
   return {allocated,unapplied:r2(total-allocated)};
@@ -3644,7 +3644,7 @@ function applyBusinessCustomerReceipt(k,name,amt,date,accId,method='Cash / MoMo'
   }
   const applied=r2(amount-left);
   if(applied>0&&accId){
-    db.transactions.push({id:id(),type:'Income',date:paymentDate,description:`${k==='palm'?'Palm oil':'Coconut'} credit payment: ${customer}`,category:'Business income',amount:applied,account:accId,notes:`Customer receipt · ${method||'Unspecified'} · Receipt ${receiptId}`,...(sourceTxId?{txId:sourceTxId,sourceTxId}: {})});
+    db.transactions.push({id:id(),type:'Income',date:paymentDate,description:`${k==='palm'?'Palm oil':'Coconut'} credit payment: ${customer}`,category:'Business income',amount:applied,account:accId,ws:'business',notes:`Customer receipt · ${method||'Unspecified'} · Receipt ${receiptId}`,...(sourceTxId?{txId:sourceTxId,sourceTxId}: {})});
   }
   if(applied>0)audit('Business customer receipt allocated',{business:k,customer,amount:applied,receiptAmount:amount,unapplied:r2(left),receiptId,sourceTxId:sourceTxId||null,date:paymentDate,method:method||'Unspecified',walletPosted:!!accId,saleId:saleId||null,allocations});
   return {applied,remaining:r2(left),receiptId,allocations};
@@ -5038,7 +5038,7 @@ async function confirmBulkText(){
     }else if(x.kind==='coconutCashSale'){
       const saleTotal=r2(x.amount),salePaid=r2(x.paid??x.amount);
       db.business.coconut.sales.push({id:id(),date:x.date,customer:x.customer||x.person||'Cash sales',quantity:Number(x.quantity||0),total:saleTotal,product:'Coconuts',paid:salePaid,balance:r2(Math.max(0,saleTotal-salePaid)),paymentStatus:salePaid>=saleTotal?'Paid':salePaid>0?'Partially Paid':'Unspecified',paymentHistory:salePaid>0?[{id:id(),date:x.date,amount:salePaid,method:'Cash sale',legacy:true}]:[],notes:x.notes||x.description||'Direct coconut sale'});
-      if(salePaid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut cash sale',category:'Business income',amount:salePaid,account:x.account,notes:x.notes||'Imported cash sale'});
+      if(salePaid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut cash sale',category:'Business income',amount:salePaid,account:x.account,ws:'business',notes:x.notes||'Imported cash sale'});
       n++;
     }else if(x.kind==='personalReceivable'){
       recordPersonalReceivable({date:x.date,person:x.person,amount:x.amount,account:x.account,description:x.description,notes:x.notes,due:x.due});n++;
@@ -5067,14 +5067,14 @@ async function confirmBulkText(){
     }else if(x.kind==='palmSale'){
       const quantity=Number(x.quantity||0),unitPrice=Number(x.unitPrice||0),total=r2(Number(x.total||0)>0?x.total:(unitPrice>0?quantity*unitPrice:x.amount)),paid=r2(x.paid||0),delivered=x.containersDelivered||0,returned=x.containersReturned||0;
       db.business.palm.sales.push({id:id(),date:x.date,customer:x.customer,quantity,unitPrice:unitPrice||r2(total/quantity),total,product:x.product,paid,balance:r2(total-paid),paymentStatus:x.paymentStatus||'Unspecified',paymentHistory:paid>0?[{id:id(),date:x.date,amount:paid,method:x.paymentMethod||'Imported payment; method unspecified',legacy:true}]:[],containersDelivered:delivered,containersReturned:returned,containersOwed:Math.max(0,delivered-returned),notes:x.notes});
-      if(paid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:`Palm oil sale: ${x.customer}`,category:'Business income',amount:paid,account:x.account,notes:x.notes||'Imported sale payment'});
+      if(paid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:`Palm oil sale: ${x.customer}`,category:'Business income',amount:paid,account:x.account,ws:'business',notes:x.notes||'Imported sale payment'});
       n++;
     }else if(x.kind==='coconutCredit'){
       const customer=x.person||x.customer,total=r2(x.amount),paid=r2(x.paid||0);
       const dupe=db.business.coconut.sales.some(s=>canon(s.customer)===canon(customer)&&s.date===x.date&&r2(s.total)===total&&s.notes===x.notes);
       if(!dupe){
         db.business.coconut.sales.push({id:id(),date:x.date,customer:canon(customer),quantity:Number(x.quantity||0),total,product:'Coconuts',paid,balance:r2(Math.max(0,total-paid)),paymentStatus:x.paymentStatus||(paid>=total?'Paid':paid>0?'Partially Paid':'Unspecified'),paymentHistory:paid>0?[{id:id(),date:x.date,amount:paid,method:x.paymentMethod||'Imported partial payment',legacy:true,sourceTxId:x.txId||''}]:[],notes:x.notes||''});
-        if(paid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut credit sale payment: '+canon(customer),category:'Business income',amount:paid,account:x.account,txId:x.txId||'',notes:x.notes||'Partial payment received with credit sale'});
+        if(paid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut credit sale payment: '+canon(customer),category:'Business income',amount:paid,account:x.account,ws:'business',txId:x.txId||'',notes:x.notes||'Partial payment received with credit sale'});
         n++;
       }
     }else if(x.kind==='coconutPayment'){
@@ -5607,7 +5607,7 @@ function openSupplierAdvanceModal(){
     sup.advanceBalance=Number(sup.advanceBalance||0)+amt;
     db.business.palm.supplierAdvances.push({id:id(),date:val('saDate'),supplier:sup.name,amount:amt,type:'Advance deposited',notes:val('saNotes')});audit('Supplier advance recorded',{supplier:sup.name,amount:amt,date:val('saDate')});
     if(wId){
-      db.transactions.push({id:id(),type:'Expense',date:val('saDate'),description:`Palm supplier advance: ${sup.name}`,category:'Business expenses',amount:amt,account:wId,notes:val('saNotes')});
+      db.transactions.push({id:id(),type:'Expense',date:val('saDate'),description:`Palm supplier advance: ${sup.name}`,category:'Business expenses',amount:amt,account:wId,ws:'business',notes:val('saNotes')});
     }
     notify(`Recorded ${money(amt)} advance for ${sup.name}!`);
   });
@@ -5640,7 +5640,7 @@ function paySupplierBalance(purchaseId){
   openModal('Pay supplier balance',`<div class="notice">${esc(x.supplier)} · outstanding ${money(due)}</div><div class="formgrid">${field('Amount paid (GH₵)','spAmt','number',due)}${field('Payment date','spDate','date',today)}${field('Payment method','spMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from wallet','spWallet','select','','<option value="">Do not post to wallet</option>'+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
     const a=r2(num('spAmt'));if(a<=0||a>due+0.001){notify('Enter an amount up to '+money(due));return false;}
     x.paid=r2(Number(x.paid||0)+a);x.balance=r2(Math.max(0,Number(x.total||0)-Number(x.advanceUsed||0)-x.paid));x.paymentHistory=x.paymentHistory||[];x.paymentHistory.push({id:id(),date:val('spDate'),amount:a,method:val('spMethod')});
-    if(val('spWallet'))db.transactions.push({id:id(),type:'Expense',date:val('spDate'),description:`Palm supplier balance: ${x.supplier}`,category:'Business expenses',amount:a,account:val('spWallet'),notes:'Supplier payable settlement'});
+    if(val('spWallet'))db.transactions.push({id:id(),type:'Expense',date:val('spDate'),description:`Palm supplier balance: ${x.supplier}`,category:'Business expenses',amount:a,account:val('spWallet'),ws:'business',notes:'Supplier payable settlement'});
     audit('Supplier payment recorded',{supplier:x.supplier,amount:a,date:val('spDate'),method:val('spMethod')});notify('Supplier payment saved.');
   });
 }
@@ -5704,7 +5704,7 @@ function openBiz(k,kind){
       const due=r2(total-advanceUsed-cashPaid);
       Object.assign(rec,{supplier:supName,quantity:qty,unit:qty?total/qty:total,total,paid:cashPaid,advanceUsed,balance:due,paymentHistory:cashPaid>0?[{id:id(),date:val('bizDate'),amount:cashPaid,method:'Initial purchase payment'}]:[],notes:val('bizNotes')});
       db.business.palm.purchases.push(rec);
-      if(wId&&cashPaid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`Palm fruit purchase: ${supName}`,category:'Business expenses',amount:cashPaid,account:wId,notes:'Actual cash paid on purchase'});
+      if(wId&&cashPaid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`Palm fruit purchase: ${supName}`,category:'Business expenses',amount:cashPaid,account:wId,ws:'business',notes:'Actual cash paid on purchase'});
       audit('Palm fruit purchase recorded',{supplier:supName,total,advanceUsed,cashPaid,balance:due,quantity:qty});
       notify(`Purchase saved. Advance applied ${money(advanceUsed)}; cash paid ${money(cashPaid)}; supplier balance ${money(due)}.`);
     }else if(sale){
@@ -5717,7 +5717,7 @@ function openBiz(k,kind){
       const due=r2(total-paid);
       Object.assign(rec,{customer:canon(val('bizName')),quantity:qty,total,product:p?val('bizProd'):'Coconuts',paid,balance:due,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:'Initial payment'}]:[],containersDelivered:contDel,containersReturned:0,containersOwed:contDel});
       db.business[k].sales.push(rec);
-      if(wId&&paid>0)db.transactions.push({id:id(),type:'Income',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} sale: ${rec.customer}`,category:'Business income',amount:paid,account:wId,notes:val('bizNotes')});
+      if(wId&&paid>0)db.transactions.push({id:id(),type:'Income',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} sale: ${rec.customer}`,category:'Business income',amount:paid,account:wId,ws:'business',notes:val('bizNotes')});
       audit('Business sale recorded',{business:k,customer:rec.customer,total,paid,balance:due,quantity:qty,product:rec.product});
       notify(`Sale recorded. Customer balance: ${money(due)}.`);
     }else{
@@ -5726,7 +5726,7 @@ function openBiz(k,kind){
       const category=val('bizCategory');
       Object.assign(rec,{amount:amt,paid,balance:r2(amt-paid),status:paid>=amt?'Paid':'Unpaid',category,costType:category,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:'Initial payment',category,description:val('bizName')}]:[]});
       db.business[k].costs.push(rec);
-      if(wId&&paid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} — ${category}: ${val('bizName')}`,category:'Business expenses',businessLedger:k,businessCostCategory:category,businessCostId:rec.id,amount:paid,account:wId,notes:val('bizNotes')||category});
+      if(wId&&paid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} — ${category}: ${val('bizName')}`,category:'Business expenses',businessLedger:k,businessCostCategory:category,businessCostId:rec.id,amount:paid,account:wId,ws:'business',notes:val('bizNotes')||category});
       audit('Business cost recorded',{business:k,description:val('bizName'),category,amount:amt,paid,balance:amt-paid});
       notify(`Cost recorded under ${category}. Paid ${money(paid)}; outstanding ${money(amt-paid)}.`);
     }
