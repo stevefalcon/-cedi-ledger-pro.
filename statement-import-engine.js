@@ -488,12 +488,16 @@
         if(nums.length)out.push('IC TradeLive Cash cash balance GH₵'+nums[nums.length-1]);
         continue;
       }
-      const tx=line.match(/^\d+\s+(\d{2})\/(\d{2})\/(20\d{2})\s+(.+?)\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/);
+      const tx=line.match(/^(\d+)\s+(\d{2})\/(\d{2})\/(20\d{2})\s+(.+?)\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/);
       if(!tx)continue;
-      const date=tx[3]+'-'+tx[2]+'-'+tx[1],description=tx[4].trim(),credit=Number(tx[5].replace(/,/g,'')),debit=Number(tx[6].replace(/,/g,''));
+      const date=tx[4]+'-'+tx[3]+'-'+tx[2],description=tx[5].trim(),credit=Number(tx[6].replace(/,/g,'')),debit=Number(tx[7].replace(/,/g,''));
+      // The printed row number restarts in each statement section. Include the
+      // section and report date so identical legitimate rows remain distinct.
+      const rowSection=activeSection==='iclf'?'ICLF':activeSection==='tradelive'?'TRADE':'OTHER';
+      const rowRef='ICW-'+(reportDate||date).replace(/-/g,'')+'-'+rowSection+'-'+String(Number(tx[1])).padStart(3,'0');
       if(activeSection==='iclf'){
-        if(credit>0&&debit===0){out.push(date+' IC Wealth Liquidity Fund Contribution GH₵'+credit);contributions++;contributionTotal+=credit;}
-        else if(debit>0&&credit===0){out.push(date+' IC Wealth Liquidity Fund Withdrawal GH₵'+debit);withdrawals++;withdrawalTotal+=debit;}
+        if(credit>0&&debit===0){out.push(date+' IC Wealth Liquidity Fund Contribution GH₵'+credit+' Ref: '+rowRef);contributions++;contributionTotal+=credit;}
+        else if(debit>0&&credit===0){out.push(date+' IC Wealth Liquidity Fund Withdrawal GH₵'+debit+' Ref: '+rowRef);withdrawals++;withdrawalTotal+=debit;}
         continue;
       }
       if(activeSection==='tradelive'){
@@ -507,12 +511,12 @@
           const side=trade[1].toLowerCase()==='sold'?'Sell':'Buy';
           const qty=Number(trade[2].replace(/,/g,'')),symbol=trade[3].toUpperCase(),price=Number(trade[4].replace(/,/g,'')),gross=Number(trade[5].replace(/,/g,'')),fees=Number(String(feeText||'0').replace(/,/g,''));
           const net=credit>0?credit:debit,settlement=credit>0?'cash credited':'cash debited';
-          out.push(date+' '+(side==='Buy'?'Bought':'Sold')+' '+qty+' '+symbol+' at '+price+' for a consideration of '+gross+' and total charges of '+fees+'; '+settlement+' GH₵'+net);
+          out.push(date+' '+(side==='Buy'?'Bought':'Sold')+' '+qty+' '+symbol+' at '+price+' for a consideration of '+gross+' and total charges of '+fees+'; '+settlement+' GH₵'+net+' Ref: '+rowRef);
           tradeLiveTrades++;
           continue;
         }
-        if(credit>0&&debit===0){out.push(date+' IC TradeLive Cash Deposit GH₵'+credit+' - '+description);tradeLiveDeposits++;tradeLiveDepositTotal+=credit;}
-        else if(debit>0&&credit===0){out.push(date+' IC TradeLive Cash Withdrawal GH₵'+debit+' - '+description);tradeLiveWithdrawals++;tradeLiveWithdrawalTotal+=debit;}
+        if(credit>0&&debit===0){out.push(date+' IC TradeLive Cash Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);tradeLiveDeposits++;tradeLiveDepositTotal+=credit;}
+        else if(debit>0&&credit===0){out.push(date+' IC TradeLive Cash Withdrawal GH₵'+debit+' - '+description+' Ref: '+rowRef);tradeLiveWithdrawals++;tradeLiveWithdrawalTotal+=debit;}
       }
     }
     const totalMatch=raw.match(/Total portfolio value[\s\S]{0,160}?GHS\s*([\d,]+\.\d{2})/i);
