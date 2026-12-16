@@ -111,7 +111,7 @@ assert.ok(fileCode.indexOf('if(bulk)bulk.value=text;')<fileCode.indexOf('readBul
 assert.ok(fileCode.includes('No records are saved until you confirm.'),'automatic parsing must remain a review-only step until explicit confirmation');
 
 assert.ok(html.includes('if(stagedTextRecords.length||stagedExcludedRecords.length)'),'a new file must not silently overwrite a pending preview');
-assert.ok(html.includes('finally{\n    if(e&&e.target)e.target.value=\'\';'),'the file picker must allow selecting the same file again after a read attempt');
+assert.ok(fileCode.includes('finally{')&&fileCode.includes('activeFileImportDeadline=0;')&&fileCode.includes("if(e&&e.target)e.target.value='';"),'the file picker must reset after a read attempt and clear its processing deadline');
 
 
 
