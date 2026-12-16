@@ -291,6 +291,8 @@ const mockItems=Array.from({length:20},()=>({str:'statement header'}));
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY',mockItems),true,'MoMo heading without rows must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('ICLF Transactions',mockItems),true,'ICLF heading without dated transactions must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions',mockItems),true,'TradeLive heading without dated transactions must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('ICLF Transactions 1 02/11/2026 Contribution GH₵352.95',mockItems),true,'a single extracted ICLF row must trigger OCR because the rest of the transaction table may have been lost');
+assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions 1 02/11/2026 Transfer 0.00 352.95 2 12/11/2026 Funding 50.00 0.00',mockItems),false,'two or more extracted TradeLive rows are sufficient to retain selectable text');
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY 24-Nov-2026 06:21:07 PM TRANSFER',mockItems),false,'a selectable MoMo transaction row should not force OCR');
 assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=main-audit-20261216-v1/,'recovery changes must bypass the cached importer');
 
