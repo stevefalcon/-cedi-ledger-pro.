@@ -5163,9 +5163,13 @@ async function confirmBulkText(){
   }
 }
 
+let activeFileImportDeadline=0;
 function withImportTimeout(task,ms,label){
   let timer;
-  return Promise.race([Promise.resolve(task),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+' timed out after '+Math.round(ms/1000)+' seconds. Please retry the file or use its CSV export.')),ms);})]).finally(()=>clearTimeout(timer));
+  const remaining=activeFileImportDeadline?activeFileImportDeadline-Date.now():ms;
+  const timeout=Math.max(1,Math.min(ms,remaining));
+  const totalDeadline=remaining<=ms;
+  return Promise.race([Promise.resolve(task),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(totalDeadline?'The complete file import exceeded its 120-second processing limit. The existing ledger was not changed; retry the file or export it as CSV.':label+' timed out after '+Math.ceil(timeout/1000)+' seconds. Please retry the file or use its CSV export.')),timeout);})]).finally(()=>clearTimeout(timer));
 }
 
 async function handleUniversalFile(e){
@@ -5193,16 +5197,17 @@ async function handleUniversalFile(e){
   stagedImportSource=null;
   stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoBalanceMismatches:[],momoBalanceSequenceMismatches:[],momoBalanceSequenceOrdered:true};
   if(out)out.textContent='Reading '+(f.name||'file')+'…';
+  activeFileImportDeadline=Date.now()+120000;
   try{
     const name=String(f.name||'').toLowerCase();
     let text='',lowestOcrConfidence=100,ocrPages=0,spreadsheetWarnings=[];
     if(name.endsWith('.json')||name.endsWith('.cedi')){restoreBackup(e);return;}
     if(/\.(csv|txt|tsv|log|md)$/i.test(name)){
-      text=await f.text();
+      text=await withImportTimeout(f.text(),15000,'Text file read');
       if(name.endsWith('.tsv'))text=text.replace(/\t/g,' | ');
     }else if(/\.(xlsx|xls)$/i.test(name)){
       await loadScriptOnce('node_modules/xlsx/dist/xlsx.full.min.js','__cediXLSX');
-      const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellFormula:false,cellHTML:false,cellStyles:false,WTF:false});
+      const wb=XLSX.read(await withImportTimeout(f.arrayBuffer(),20000,'Spreadsheet file read'),{type:'array',cellFormula:false,cellHTML:false,cellStyles:false,WTF:false});
       const sheetMeta=wb.Workbook?.Sheets||[];
       const sheetBlocks=wb.SheetNames.map((n,index)=>{
         const sheet=wb.Sheets[n];
@@ -5274,6 +5279,7 @@ async function handleUniversalFile(e){
   }catch(err){
     if(out)out.textContent='Could not read '+(f.name||'file')+': '+(err&&err.message?err.message:'Unknown file error')+'. Your existing records were not changed.';
   }finally{
+    activeFileImportDeadline=0;
     if(e&&e.target)e.target.value='';
   }
 }
@@ -5283,7 +5289,8 @@ async function loadScriptOnce(src,marker){
   await new Promise((res,rej)=>{
     const s=document.createElement('script');let settled=false;
     const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);s.onload=null;s.onerror=null;if(error){s.remove();rej(error);}else res();};
-    const timer=setTimeout(()=>finish(new Error('Document reader download timed out after 30 seconds. Check your connection and retry.')),30000);
+    const downloadTimeout=Math.max(1,Math.min(30000,activeFileImportDeadline?activeFileImportDeadline-Date.now():30000));
+    const timer=setTimeout(()=>finish(new Error(activeFileImportDeadline&&Date.now()>=activeFileImportDeadline?'The complete file import exceeded its 120-second processing limit. Retry the file or use its CSV export.':'Document reader download timed out after '+Math.ceil(downloadTimeout/1000)+' seconds. Check your connection and retry.')),downloadTimeout);
     s.src=src;s.onload=()=>finish();s.onerror=()=>finish(new Error('Could not load the required document reader. Check your connection and retry.'));
     document.head.appendChild(s);
   });
