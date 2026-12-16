@@ -291,7 +291,7 @@ assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY',mockItem
 assert.equal(engine.shouldOcrPdfPage('ICLF Transactions',mockItems),true,'ICLF heading without dated transactions must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions',mockItems),true,'TradeLive heading without dated transactions must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY 24-Nov-2026 06:21:07 PM TRANSFER',mockItems),false,'a selectable MoMo transaction row should not force OCR');
-assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=actual-statement-recovery-v22/,'recovery changes must bypass the cached importer');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=momo-and-legacy-ic-v3/,'recovery changes must bypass the cached importer');
 
 
 const actualICWealthFixture = `
