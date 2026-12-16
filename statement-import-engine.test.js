@@ -4,6 +4,8 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
 const engine=require('./statement-import-engine');
+assert.equal(engine.momoMovementIdentity('60188049','93066068099'),'60188049|93066068099','MoMo movement identity must include the originating account');
+assert.notEqual(engine.momoMovementIdentity('60188049','93066068099'),engine.momoMovementIdentity('65077476','93066068099'),'the same F_ID on two source accounts must remain two distinct movements');
 assert.equal(engine.classifyMomo('PAYMENT','out','MTNONLINEAIRTIMEVENDOR','MTN Airtime'),'Airtime');
 assert.equal(engine.classifyMomo('PAYMENT','out','MTN data bundle purchase','MTN'),'Data bundles');
 assert.equal(engine.classifyMomo('CASH_IN','in','cash in from customer','Customer'),'Cash deposit');
@@ -342,6 +344,8 @@ assert.match(actualICWealth.text,/Sold 38 MTNGH at 6\.51 for a consideration of 
 assert.match(actualICWealth.text,/IC TradeLive Equities market value GH₵1692\.73/,'equity snapshot must be preserved as a snapshot');
 assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33/,'aggregate portfolio value must not be emitted again when component snapshots exist');
 
+assert.match(html,/sourceAccountNumber:walletKey/,'each imported MoMo movement must retain its originating statement account');
+assert.match(html,/momoMovementIdentity\?\.\(sourceAccount,txId\)/,'MoMo duplicate identity must be scoped to source account and F_ID');
 assert.match(html,/const prevMomoByAccount=new Map\(\)/,'MoMo balance continuity must maintain independent state for each source wallet');
 assert.match(html,/const walletKey=String\(m\[2\]\|\|''\)\.trim\(\)/,'MoMo balance continuity must key each row by its FROM-ACCT');
 assert.match(html,/prevMomoByAccount\.set\(walletKey/,'MoMo balance continuity must update only the matching wallet account');
