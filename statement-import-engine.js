@@ -394,14 +394,14 @@
         if(/Funding for Purchase of shares/i.test(description)&&credit>0){
           out.push(date+' IC TradeLive Cash Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);tradeLiveDeposits++;tradeLiveDepositTotal+=credit;continue;
         }
-        if(/Transfer\/Payout to client payment account/i.test(description)&&debit<0){
+        if(/Transfer\/Payout to client payment account/i.test(description)&&debit!==0){
           out.push(date+' IC TradeLive Cash Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);tradeLiveWithdrawals++;tradeLiveWithdrawalTotal+=Math.abs(debit);continue;
         }
-        if(/\bWithdrawal\b/i.test(description)&&debit<0){
+        if(/\bWithdrawal\b/i.test(description)&&debit!==0){
           out.push(date+' IC Wealth Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);withdrawals++;withdrawalTotal+=Math.abs(debit);continue;
         }
         if(credit>0)out.push(date+' IC Wealth Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);
-        else if(debit<0)out.push(date+' IC Wealth Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);
+        else if(debit!==0)out.push(date+' IC Wealth Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);
       }
     }
     const totalMatch=raw.match(/(?:Total Value|Total portfolio value)\s*(?:Allocation\s*%)?[\s\S]{0,180}?([\d,]+\.\d{2})\s+100(?:\.00)?/i);
