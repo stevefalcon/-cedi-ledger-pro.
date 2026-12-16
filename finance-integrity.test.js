@@ -27,13 +27,13 @@ assert.equal(report.readOnly,true);
 assert.equal(report.summary.critical,1,'duplicate F_ID should be critical');
 
 const pairedMomoReferences=calculate({transactions:[
- {id:'paired-a',date:'2026-11-04',type:'Expense',amount:0,txId:'93066068099',sourceEngine:'MTN MoMo',sourceAccountNumber:'60188049'},
- {id:'paired-b',date:'2026-11-04',type:'Income',amount:355,txId:'93066068099',sourceEngine:'MTN MoMo',sourceAccountNumber:'65077476'}
+ {id:'paired-a',date:'2026-11-04',type:'Expense',amount:0,txId:'93066068099',sourceEngine:'MTN MoMo',sourceAccountNumber:'source-wallet-A'},
+ {id:'paired-b',date:'2026-11-04',type:'Income',amount:355,txId:'93066068099',sourceEngine:'MTN MoMo',sourceAccountNumber:'source-wallet-B'}
 ]});
 assert.equal(pairedMomoReferences.summary.critical,0,'the same F_ID on two different MoMo source accounts is a valid paired movement, not a duplicate');
 const sameAccountDuplicate=calculate({transactions:[
- {id:'same-a',date:'2026-11-04',type:'Expense',amount:10,txId:'93066068099',sourceEngine:'MTN MoMo',sourceAccountNumber:'60188049'},
- {id:'same-b',date:'2026-11-04',type:'Expense',amount:10,txId:'93066068099',sourceEngine:'MTN MoMo',sourceAccountNumber:'60188049'}
+ {id:'same-a',date:'2026-11-04',type:'Expense',amount:10,txId:'93066068099',sourceEngine:'MTN MoMo',sourceAccountNumber:'source-wallet-A'},
+ {id:'same-b',date:'2026-11-04',type:'Expense',amount:10,txId:'93066068099',sourceEngine:'MTN MoMo',sourceAccountNumber:'source-wallet-A'}
 ]});
 assert.equal(sameAccountDuplicate.summary.critical,1,'repeated F_IDs within one MoMo source account must remain critical');
 assert.equal(report.summary.coconutCashSales,250);
