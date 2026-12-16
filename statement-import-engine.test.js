@@ -487,3 +487,11 @@ assert.match(positiveDebitICCsvResult.text,/IC TradeLive Cash Withdrawal GH₵35
 assert.match(positiveDebitICCsvResult.text,/IC Wealth Withdrawal GH₵70/,'positive withdrawal debits must be imported');
 
 assert.equal(engine.normalizeICWealthStatementText('Date,Description,Credit,Debit\n01/01/2026,Salary,100.00,0.00').detected,false,'ordinary bank CSVs must not be mistaken for IC Wealth statements');
+
+// Downstream import fingerprints must retain the MoMo source-wallet scope,
+// not collapse valid transactions that share an F_ID across different wallets.
+assert.ok(html.includes("return 'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id;"),'MoMo transaction identity must include source wallet and F_ID');
+assert.match(html,/function importRecordFingerprint\(x\)[\s\S]*?if\(x\.txId\)return sourceTransactionIdentity\(x\)/);
+assert.match(html,/function dedupeStagedRecords\(records\)[\s\S]*?const k=sourceTransactionIdentity\(x\)/);
+assert.match(html,/function reviewStagedImportDuplicates\(records,isDuplicate\)[\s\S]*?const key=sourceTransactionIdentity\(x\)/);
+assert.match(html,/function isDuplicateBusinessRecord\(x\)[\s\S]*?const isMomoSource=String\(x\.sourceEngine\|\|''\)\.trim\(\)==='MTN MoMo';[\s\S]*?if\(x\.txId&&!isMomoSource&&isDuplicateTxId\(x\.txId\)\)return true;/,'MoMo business-record duplicate checks must not use a globally unique F_ID lookup');
