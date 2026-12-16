@@ -311,6 +311,18 @@ assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=main-audit-202612
 const actualICWealthFixture = `
 Account Portfolio
 Report Date: 30th November 2026
+MTNGH (TradeLive Portfolio) GHEMTN051541 138 6.62 6.51 651.00
+CAL (TradeLive Portfolio) GH0000000649 158 0.81 0.74 116.92
+GCB (TradeLive Portfolio) GH0000000094 3 39.42 39.78 79.56
+ETI (TradeLive Portfolio) TG0000000132 65 2.16 1.22 79.30
+GOIL (TradeLive Portfolio) GH0000000722 20 7.74 5.60 112.00
+ADB (TradeLive Portfolio) GHEADB043726 4 5.05 5.30 21.20
+SIC (TradeLive Portfolio) GH0000000730 39 5.33 4.13 161.07
+IIL (TradeLive Portfolio) GH0000001258 143 0.65 0.53 75.79
+KASA (TradeLive Portfolio) GHEKCPI00011 203 1.31 1.62 328.86
+EGH (TradeLive Portfolio) GH0000000680 1 33.67 34.00 34.00
+CLYD (TradeLive Portfolio) GH0000000573 4 3.47 3.57 14.28
+ACCESS (TradeLive Portfolio) GHEABG043772 1 31.90 18.75 18.75
 Portfolio Summary
 ICLF 100.89 5.62%
 Equities 1,692.73 94.34%
@@ -347,6 +359,7 @@ TradeLive Transactions
 `;
 const actualICWealth = engine.normalizeICWealthStatementText(actualICWealthFixture);
 assert.equal(actualICWealth.matched,true,'actual IC Wealth statement layout must be recognized');
+assert.equal(actualICWealth.diagnostics.holdings,12,'all 12 equity holdings in the actual November statement must be retained');
 assert.equal(actualICWealth.diagnostics.contributions,6,'all 6 ICLF contributions must be retained');
 assert.equal(actualICWealth.diagnostics.withdrawals,12,'all 12 ICLF withdrawals must be retained');
 assert.equal(actualICWealth.diagnostics.contributionTotal,3642.77,'ICLF credits must reconcile to statement total');
@@ -358,6 +371,8 @@ assert.equal(actualICWealth.diagnostics.tradeLiveDepositTotal,200,'TradeLive cas
 assert.equal(actualICWealth.diagnostics.tradeLiveWithdrawalTotal,572.77,'TradeLive cash debits must reconcile');
 assert.match(actualICWealth.text,/Sold 38 MTNGH at 6\.51 for a consideration of 247\.38 and total charges of 6\.18; cash credited GH₵241\.2/,'wrapped MTNGH sale charges and net settlement must be reconstructed');
 assert.match(actualICWealth.text,/IC TradeLive Equities market value GH₵1692\.73/,'equity snapshot must be preserved as a snapshot');
+assert.match(actualICWealth.text,/2026-11-30 MTNGH ISIN GHEMTN051541 qty 138 average cost GH₵6\.62 market price GH₵6\.51 market value GH₵651/,'the MTNGH holding must preserve its report date, ISIN, quantity and valuation');
+assert.match(actualICWealth.text,/2026-11-30 ACCESS ISIN GHEABG043772 qty 1/,'the final ACCESS holding must not be dropped from the report');
 assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33/,'aggregate portfolio value must not be emitted again when component snapshots exist');
 const repeatedICLFRefs=[...actualICWealth.text.matchAll(/Ref: (ICW-20261130-ICLF-\d{3})/g)].map(match=>match[1]).filter(ref=>ref==='ICW-20261130-ICLF-016'||ref==='ICW-20261130-ICLF-018');
 assert.deepEqual(repeatedICLFRefs,['ICW-20261130-ICLF-016','ICW-20261130-ICLF-018'],'both separate 30 November GH₵200 ICLF withdrawals must retain their distinct printed-row references');
