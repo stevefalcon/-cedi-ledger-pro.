@@ -4936,7 +4936,23 @@ async function confirmBulkText(){
       String(x.notes||x.description||'')
     );
   });
-  if(!ready.length){notify('No valid new records remain. Check amounts, quantities, customer balances and duplicates. Review the import warnings for unallocated customer payments.');return;}
+  if(!ready.length){
+    const reasons=[...(stagedImportDiagnostics.warnings||[])].filter(Boolean);
+    const duplicateCount=orderedRecords.filter(x=>isDuplicateBusinessRecord(x)).length;
+    const reviewCount=stagedTextRecords.filter((x,index)=>{
+      const errors=rowValidationErrors.get(index)||[];
+      return errors.length>0||!!x.needsReview||(x.category==='Unclassified — review'&&x.kind!=='transaction');
+    }).length;
+    const summary=[
+      orderedRecords.length+' record(s) passed basic date/review screening',
+      duplicateCount+' active duplicate(s)',
+      reviewCount+' record(s) requiring review'
+    ].join('; ');
+    const detail=reasons.slice(0,3).join(' | ');
+    notify('Nothing was saved. '+summary+'. '+(detail||'No specific rejection detail was recorded; inspect the row-level warnings and correct the listed validation failures.'));
+    console.warn('Cedi Ledger Pro import rejected all rows',{staged:stagedTextRecords.length,eligible:eligibleRecords.length,ordered:orderedRecords.length,duplicates:duplicateCount,review:reviewCount,warnings:reasons});
+    return;
+  }
   const importRollbackSnapshot=JSON.stringify(db);
   const importStagedSnapshot=stagedTextRecords.slice(),importExcludedSnapshot=stagedExcludedRecords.slice();
   try{
