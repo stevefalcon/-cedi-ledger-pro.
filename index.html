@@ -1129,8 +1129,8 @@ function persist(){
     }).finally(()=>{vaultPendingWrites=Math.max(0,vaultPendingWrites-1);});
     return;
   }
-  try{localStorage.setItem(KEY,serialized);db.storageMeta.lastLocalSave=new Date().toISOString();}
-  catch(e){memoryFallbackStore[KEY]=serialized;db.storageMeta.lastSaveMode='memory-fallback';if(!vaultFailureNotified){notify('⚠ Device storage is unavailable or full. Download a separate JSON backup.');vaultFailureNotified=true;}}
+  try{localStorage.setItem(KEY,serialized);db.storageMeta.lastLocalSave=new Date().toISOString();db.storageMeta.primaryStorageStatus='available';}
+  catch(e){memoryFallbackStore[KEY]=serialized;db.storageMeta.primaryStorageStatus='failed';db.storageMeta.lastSaveMode='memory-fallback';if(!vaultFailureNotified){notify('⚠ Device storage is unavailable or full. Download a separate JSON backup.');vaultFailureNotified=true;}}
   vaultWriteQueue=vaultWriteQueue.catch(()=>{}).then(()=>mirrorToIndexedDB(serialized)).then(()=>{
     db.storageMeta={...(db.storageMeta||{}),lastVaultSave:new Date().toISOString(),vaultStatus:'available'};
     try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
@@ -5101,8 +5101,13 @@ async function confirmBulkText(){
   // Do not clear the review queue until the active encrypted vault confirms
   // that this exact committed snapshot has reached durable local storage.
   await vaultWriteQueue;
-  if(vaultEncryptionEnabled&&db.storageMeta?.vaultStatus!=='available'){
+  const primarySaveAvailable=db.storageMeta?.primaryStorageStatus==='available';
+  const recoverySaveAvailable=db.storageMeta?.vaultStatus==='available';
+  if(vaultEncryptionEnabled&&!recoverySaveAvailable){
     throw new Error('The encrypted ledger did not confirm a durable save. The staged import has been retained for retry.');
+  }
+  if(!vaultEncryptionEnabled&&!primarySaveAvailable&&!recoverySaveAvailable){
+    throw new Error('Neither device storage nor the recovery vault confirmed a durable save. The staged import has been retained for retry.');
   }
   stagedTextRecords=[];stagedExcludedRecords=[];
   notify(`${n} records imported.${rejected?' '+rejected+' invalid or newly duplicated rows skipped.':''}`);
