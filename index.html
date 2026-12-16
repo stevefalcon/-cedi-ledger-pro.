@@ -4021,7 +4021,7 @@ function discardStagedImport(){
   stagedTextRecords=[];
   stagedExcludedRecords=[];
   stagedImportSource=null;
-  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,momoDuplicateRows:0,momoZeroAmountRows:0,momoBalanceMismatches:[],momoBalanceSequenceMismatches:[],momoBalanceSequenceOrdered:true,bluePenguinExcluded:0,unmatchedLines:[]};
+  stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoInvalidRows:0,momoDuplicateRows:0,momoZeroAmountRows:0,momoZeroValueEvents:[],momoBalanceMismatches:[],momoBalanceSequenceMismatches:[],momoBalanceSequenceOrdered:true,bluePenguinExcluded:0,unmatchedLines:[]};
   const bulk=document.getElementById('bulkText'),extracted=document.getElementById('extractedText'),status=document.getElementById('csvPreview');
   if(bulk)bulk.value='';
   if(extracted)extracted.value='';
@@ -4250,7 +4250,12 @@ function readBulkText(){
     const balanceAccountKey=window.PocketFinanceStatementEngine?.momoBalanceAccountNumber?.(statementOwnerNumber,fromNumber,walletKey,toNumber,toAccountNumber)||walletKey;
     // A zero-value source event is not a wallet movement. Do not let it
     // interrupt balance continuity or reserve its F_ID against a real row.
-    if(amount<=0){stagedImportDiagnostics.momoZeroAmountRows++;continue;}
+    if(amount<=0){
+      stagedImportDiagnostics.momoZeroAmountRows++;
+      stagedImportDiagnostics.momoZeroValueEvents=stagedImportDiagnostics.momoZeroValueEvents||[];
+      stagedImportDiagnostics.momoZeroValueEvents.push({date,type:m[4],txId,sourceAccountNumber:walletKey,balanceAccountNumber:balanceAccountKey,amount,fee,levy,before,after,raw:m[0],note:'Zero-value source event retained in import audit history; not posted as a wallet movement.'});
+      continue;
+    }
     const balanceCheck=window.PocketFinanceStatementEngine?.reconcileMomoBalanceRow?.(amount,fee,levy,before,after)||{isIncome:after>before,actualDelta:after-before,expectedDelta:after>before?amount-fee-levy:-(amount+fee+levy),mismatch:Math.abs((after-before)-(after>before?amount-fee-levy:-(amount+fee+levy)))>0.02};
     const isIncome=balanceCheck.isIncome;
     if(balanceCheck.mismatch){
@@ -4292,6 +4297,7 @@ function readBulkText(){
     if(levy>0&&!isDuplicateStatement(walletKey,date,'E_LEVY','Expense',levy,`MoMo E-Levy (ID: ${txId})`,txId?txId+'-ELEVY':''))items.push({...base,isTransFlow:false,description:`MoMo E-Levy${txId?' (ID: '+txId+')':''}`,amount:Number(levy.toFixed(2)),type:'Expense',category:'Charges & Fees',importStatus:'Confirmed',sourceEngine:'MTN MoMo',sourceTransactionType:'E_LEVY',sourceDirection:'out',txId:txId?txId+'-ELEVY':'',src:'stmt',notes:`${txId?'TxID: '+txId+'-ELEVY':'Statement E-Levy'} | E-Levy for ${txId||'transaction'}`});
   }
   stagedImportDiagnostics.momoParsedRows=parsedMomoRows;
+  if(stagedImportDiagnostics.momoZeroAmountRows>0)stagedImportDiagnostics.warnings.push(stagedImportDiagnostics.momoZeroAmountRows+' zero-value MoMo source event(s) were retained in the import audit history and not posted as cash movements.');
   if(detectedMomoRows>parsedMomoRows){
     stagedImportDiagnostics.partialExtraction=true;
     stagedImportDiagnostics.missingRows=detectedMomoRows-parsedMomoRows;
