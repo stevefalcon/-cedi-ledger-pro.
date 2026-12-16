@@ -351,5 +351,5 @@ assert.match(html,/momoBalanceAccountNumber\?\./,'MoMo balance continuity must f
 assert.match(html,/sourceAccountNumber:walletKey/,'each imported MoMo movement must retain its originating statement account');
 assert.match(html,/momoMovementIdentity\?\.\(sourceAccount,txId\)/,'MoMo duplicate identity must be scoped to source account and F_ID');
 assert.match(html,/const prevMomoByAccount=new Map\(\)/,'MoMo balance continuity must maintain independent state for each source wallet');
-assert.match(html,/const walletKey=String\(m\[2\]\|\|''\)\.trim\(\)/,'MoMo balance continuity must key each row by its FROM-ACCT');
-assert.match(html,/prevMomoByAccount\.set\(walletKey/,'MoMo balance continuity must update only the matching wallet account');
+assert.match(html,/const balanceAccountKey=window\.PocketFinanceStatementEngine\?\.momoBalanceAccountNumber/,'MoMo balance continuity must identify the statement-holder account on either side of a movement');
+assert.match(html,/prevMomoByAccount\.set\(balanceAccountKey/,'MoMo balance continuity must update the account-holder wallet balance chain');
