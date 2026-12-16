@@ -4,6 +4,8 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
 const engine=require('./statement-import-engine');
+assert.equal(engine.momoBalanceAccountNumber('233547003347','233547003347','60188049','0','65077476'),'60188049','MoMo balance continuity must use the account-holder FROM-ACCT');
+assert.equal(engine.momoBalanceAccountNumber('233547003347','0','65077476','233547003347','60188049'),'60188049','MoMo balance continuity must use the account-holder TO-ACCT for incoming movements');
 assert.equal(engine.momoMovementIdentity('60188049','93066068099'),'60188049|93066068099','MoMo movement identity must include the originating account');
 assert.notEqual(engine.momoMovementIdentity('60188049','93066068099'),engine.momoMovementIdentity('65077476','93066068099'),'the same F_ID on two source accounts must remain two distinct movements');
 assert.equal(engine.classifyMomo('PAYMENT','out','MTNONLINEAIRTIMEVENDOR','MTN Airtime'),'Airtime');
@@ -344,6 +346,8 @@ assert.match(actualICWealth.text,/Sold 38 MTNGH at 6\.51 for a consideration of 
 assert.match(actualICWealth.text,/IC TradeLive Equities market value GH₵1692\.73/,'equity snapshot must be preserved as a snapshot');
 assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33/,'aggregate portfolio value must not be emitted again when component snapshots exist');
 
+assert.match(html,/const statementOwnerNumber=/,'MoMo parser must read the statement MSISDN to identify the balance-owning account');
+assert.match(html,/momoBalanceAccountNumber\?\./,'MoMo balance continuity must follow the statement holder account across incoming and outgoing rows');
 assert.match(html,/sourceAccountNumber:walletKey/,'each imported MoMo movement must retain its originating statement account');
 assert.match(html,/momoMovementIdentity\?\.\(sourceAccount,txId\)/,'MoMo duplicate identity must be scoped to source account and F_ID');
 assert.match(html,/const prevMomoByAccount=new Map\(\)/,'MoMo balance continuity must maintain independent state for each source wallet');
