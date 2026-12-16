@@ -383,7 +383,7 @@ const legacyICAugust = [
   '14/08/2026 Funding for Purchase of shares 175.43 0.00',
   '18/08/2026 Contribution Tuesday 18 August, 2026(Momo) 2.00 0.00',
   '20/08/2026 Bought 3 ETI at 1.87 for a consideration of 5.61 and total charges of 0.14 0.00 -5.75'
-].join('\\n');
+].join('\n');
 const legacyICAugustResult=engine.normalizeICWealthStatementText(legacyICAugust);
 assert.equal(legacyICAugustResult.matched,true,'the Aug 2026 IC Wealth Account Portfolio / Transaction History layout must be recognized');
 assert.equal(legacyICAugustResult.diagnostics.reportDate,'2026-08-21');
@@ -410,7 +410,7 @@ const legacyICJuly = [
   '02/07/2026 Sold 6 GCB at 40.00 for a consideration of 240.00 and total charges of 6.00 234.00 0.00',
   '08/07/2026 Transfer/Payout to client payment account. 0.00 -234.00',
   '16/07/2026 Funding for Purchase of shares From IC Liquidity Fund 20.03 0.00'
-].join('\\n');
+].join('\n');
 const legacyICJulyResult=engine.normalizeICWealthStatementText(legacyICJuly);
 assert.equal(legacyICJulyResult.matched,true,'the Jul 2026 IC Wealth Account Portfolio / Transaction History layout must be recognized');
 assert.equal(legacyICJulyResult.diagnostics.reportDate,'2026-07-17');
