@@ -4356,6 +4356,8 @@ function readBulkText(){
      let dateRx=/(20\d{2}-\d{2}-\d{2}|20\d{2}[\/-]\d{1,2}|\d{1,2}[\/-]20\d{2}|\d{1,2}[\/-]\d{1,2}[\/-]20\d{2}|(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+)?\d{1,2}(?:st|nd|rd|th)?[-\s]+[A-Za-z]+,?[-\s]+20\d{2}|[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[-\/\s]+20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}|\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?))/i;
     let txIdRx=/\b(60\d{6,}|87\d{6,}|93\d{6,}|23\d{8,})\b/;
 
+    const statementReportDateMatch=raw.match(/(?:Report Date|Statement Date)\\s*:\\s*\\|?\\s*((?:\\d{1,2})(?:st|nd|rd|th)?\\s+[A-Za-z]+,?\\s+20\\d{2}|[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+20\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2}|20\\d{2}-\\d{2}-\\d{2})/i);
+    const statementReportDate=statementReportDateMatch?(window.PocketFinanceImportDate?.parse(statementReportDateMatch[1])||''):'';
     let curDate=null,invalidDateContext=false;
     let currentPerson='';
     let section='';
@@ -4394,7 +4396,12 @@ function readBulkText(){
         const dd=new Date(today);dd.setDate(dd.getDate()-o);
         curDate=dd.toISOString().slice(0,10);date=curDate;invalidDateContext=false;
       }else{
-        date=invalidDateContext?'':(curDate||'');
+        // IC Wealth holdings and valuation rows belong to the statement's dated
+        // portfolio snapshot even when PDF extraction separates the date header
+        // from the table rows. Transaction rows with their own dates still win.
+        const inheritedStatementDate=investmentSection?statementReportDate:'';
+        date=invalidDateContext?(inheritedStatementDate||''):(curDate||inheritedStatementDate||'');
+        if(date&&investmentSection)curDate=date;
       }
       let txIdMatch=line.match(txIdRx);
       let txId=txIdMatch?txIdMatch[1]:'';
