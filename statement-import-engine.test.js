@@ -346,7 +346,7 @@ assert.equal(actualICWealth.diagnostics.tradeLiveWithdrawalTotal,572.77,'TradeLi
 assert.match(actualICWealth.text,/Sold 38 MTNGH at 6\.51 for a consideration of 247\.38 and total charges of 6\.18; cash credited GH₵241\.2/,'wrapped MTNGH sale charges and net settlement must be reconstructed');
 assert.match(actualICWealth.text,/IC TradeLive Equities market value GH₵1692\.73/,'equity snapshot must be preserved as a snapshot');
 assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33/,'aggregate portfolio value must not be emitted again when component snapshots exist');
-const repeatedICLFRows=actualICWealth.text.split('\\n').filter(line=>/2026-11-30 IC Wealth Liquidity Fund Withdrawal GH₵200\\b/.test(line));
+const repeatedICLFRows=actualICWealth.text.split('\n').filter(line=>/2026-11-30 IC Wealth Liquidity Fund Withdrawal GH₵200\\b/.test(line));
 assert.equal(repeatedICLFRows.length,2,'both separate 30 November GH₵200 ICLF withdrawals must be retained');
 assert.match(repeatedICLFRows[0],/Ref: ICW-20261130-ICLF-016/,'first repeated ICLF row must retain its own source row reference');
 assert.match(repeatedICLFRows[1],/Ref: ICW-20261130-ICLF-018/,'second repeated ICLF row must retain its own source row reference');
