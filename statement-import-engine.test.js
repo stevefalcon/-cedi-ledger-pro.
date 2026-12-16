@@ -282,7 +282,7 @@ assert.equal(engine.extractNamedCounterparty('Kwame owes GH₵25','coconut'),'Kw
 assert.equal(engine.extractNamedCounterparty('Customer: Akosua Boateng paid GH₵20','palm'),'Akosua Boateng','explicit customer labels must be recognised in business records');
 assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH₵55','coconut'),'Maa Zalia','existing honorific-based names must remain supported');
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
-assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=momo-and-legacy-ic-v3/,'updated importer logic must bypass previously cached script assets');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=momo-ic-legacy-csv-v4/,'updated importer logic must bypass previously cached script assets');
 console.log('statement-import-engine tests passed');
 
 assert.equal(engine.parseMomoStatementAmount('120'),120,'whole-cedi statement amounts must be accepted');
@@ -291,7 +291,7 @@ assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY',mockItem
 assert.equal(engine.shouldOcrPdfPage('ICLF Transactions',mockItems),true,'ICLF heading without dated transactions must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions',mockItems),true,'TradeLive heading without dated transactions must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY 24-Nov-2026 06:21:07 PM TRANSFER',mockItems),false,'a selectable MoMo transaction row should not force OCR');
-assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=momo-and-legacy-ic-v3/,'recovery changes must bypass the cached importer');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.1&rev=momo-ic-legacy-csv-v4/,'recovery changes must bypass the cached importer');
 
 
 const actualICWealthFixture = `
