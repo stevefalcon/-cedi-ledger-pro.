@@ -4125,7 +4125,9 @@ function isDuplicatePersonalReceivable(x){
   return (db.debts||[]).some(d=>d.direction==='Owed to me'&&pKey(d.person)===who&&String(d.since||'')===date&&r2(d.principal)===amount);
 }
 function isDuplicateBusinessRecord(x){
-  if(x.txId&&isDuplicateTxId(x.txId))return true;
+  const isMomoSource=String(x.sourceEngine||'').trim()==='MTN MoMo';
+  // MoMo F_IDs are unique only within their source wallet; never apply the global ID-only lookup.
+  if(x.txId&&!isMomoSource&&isDuplicateTxId(x.txId))return true;
   const persistedFingerprint=x.txId
     ?(String(x.sourceEngine||'').trim()==='MTN MoMo'
       ?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+String(x.txId).trim().toLowerCase()
