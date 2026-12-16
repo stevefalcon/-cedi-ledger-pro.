@@ -236,8 +236,12 @@
       if(!dates||types<Math.max(1,Math.floor(dates*0.6)))return true;
       return false;
     }
-    if(/ICLF\s*Transactions/i.test(clean))return !(/\b\d+\s+\d{2}\/\d{2}\/20\d{2}\b/.test(clean));
-    if(/TradeLive\s*Transactions/i.test(clean))return !(/\b\d+\s+\d{2}\/\d{2}\/20\d{2}\b/.test(clean));
+    // IC Wealth statements can contain several transactions on one page. A single
+    // extracted row is not enough evidence that PDF.js preserved the whole table:
+    // partially extracted tables must be OCR-recovered before we accept the page.
+    const icRowCount=(clean.match(/\b\d+\s+\d{2}\/\d{2}\/20\d{2}\s+\S+/g)||[]).length;
+    if(/ICLF\s*Transactions/i.test(clean))return icRowCount<2;
+    if(/TradeLive\s*Transactions/i.test(clean))return icRowCount<2;
     if(clean.length<120||count<8)return true;
     return false;
   }
