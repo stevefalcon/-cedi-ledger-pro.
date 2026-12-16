@@ -202,13 +202,13 @@ assert.ok(html.includes('Business wallet reconciliation ·'));
 console.log('Pocket Finance import safety tests passed: portfolio preservation, workspace-safe account assignment, duplicate review, and coconut/palm cost classification.');
 
 // Import confirmation must not clear staged rows when both durable storage copies fail.
-const importCommitStart=html.indexOf('async function confirmBulkText(');
-const importCommitEnd=html.indexOf('\nasync function handleUniversalFile(',importCommitStart);
-assert.ok(importCommitStart>=0&&importCommitEnd>importCommitStart,'bulk import commit handler must exist');
-const importCommit=html.slice(importCommitStart,importCommitEnd);
-assert.ok(importCommit.includes('await vaultWriteQueue'),'import confirmation must wait for queued storage writes');
-assert.ok(importCommit.includes('primarySaveAvailable')&&importCommit.includes('recoverySaveAvailable'),'unencrypted import must require at least one durable storage copy');
-assert.ok(importCommit.includes('if(vaultEncryptionEnabled&&!recoverySaveAvailable)'),'encrypted import must require the encrypted recovery vault confirmation');
-assert.ok(importCommit.includes('stagedTextRecords=importStagedSnapshot'),'failed persistence must retain the staged import for retry');
+const bulkConfirmStart=html.indexOf('async function confirmBulkText(');
+const bulkConfirmEnd=html.indexOf('\nasync function handleUniversalFile(',bulkConfirmStart);
+assert.ok(bulkConfirmStart>=0&&bulkConfirmEnd>bulkConfirmStart,'bulk import commit handler must exist');
+const bulkConfirmCode=html.slice(bulkConfirmStart,bulkConfirmEnd);
+assert.ok(bulkConfirmCode.includes('await vaultWriteQueue'),'import confirmation must wait for queued storage writes');
+assert.ok(bulkConfirmCode.includes('primarySaveAvailable')&&bulkConfirmCode.includes('recoverySaveAvailable'),'unencrypted import must require at least one durable storage copy');
+assert.ok(bulkConfirmCode.includes('if(vaultEncryptionEnabled&&!recoverySaveAvailable)'),'encrypted import must require the encrypted recovery vault confirmation');
+assert.ok(bulkConfirmCode.includes('stagedTextRecords=importStagedSnapshot'),'failed persistence must retain the staged import for retry');
 assert.match(html,/db\.storageMeta\.primaryStorageStatus='available'/,'successful primary local storage writes must be tracked');
 assert.match(html,/db\.storageMeta\.primaryStorageStatus='failed'/,'failed primary local storage writes must be tracked');
