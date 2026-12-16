@@ -353,3 +353,77 @@ assert.match(html,/momoMovementIdentity\?\.\(sourceAccount,txId\)/,'MoMo duplica
 assert.match(html,/const prevMomoByAccount=new Map\(\)/,'MoMo balance continuity must maintain independent state for each source wallet');
 assert.match(html,/const balanceAccountKey=window\.PocketFinanceStatementEngine\?\.momoBalanceAccountNumber/,'MoMo balance continuity must identify the statement-holder account on either side of a movement');
 assert.match(html,/prevMomoByAccount\.set\(balanceAccountKey/,'MoMo balance continuity must update the account-holder wallet balance chain');
+
+
+// Sanitised regression fixtures transcribed from the user's actual IC Wealth
+// statement layouts dated 21 Aug 2026 and 17 Jul 2026. Client identifiers omitted.
+const legacyICAugust = [
+  'IC Securities (Ghana) LTD','Account Portfolio','Report Date:','Report Currency:','21st August 2026',
+  'Funds','IC Liquidity 1,239.77 -1,237.39 1.63 2.2195 4.01',
+  'Fixed Income','91 DAY BILL_ACTUAL_364 GHGGOGI01792 1,012 - 1.00 1,012.00',
+  'Equities',
+  'MTNGH GHEMTN051541 377 6.58 6.99 2,635.23',
+  'CAL GH0000000649 156 0.81 0.76 118.56',
+  'GCB GH0000000094 16 39.47 39.04 624.64',
+  'ETI TG0000000132 50 2.22 1.82 91.00',
+  'GOIL GH0000000722 18 7.97 7.50 135.00',
+  'ADB GHEADB043726 4 5.05 5.30 21.20',
+  'SIC GH0000000730 24 5.36 5.50 132.00',
+  'IIL GH0000001258 23 0.12 0.65 14.95',
+  'KASA GHEKCPI00011 1,413 1.31 1.99 2,811.87',
+  'EGH GH0000000680 1 33.67 39.02 39.02',
+  'CLYD GH0000000573 4 3.47 6.52 26.08',
+  'SOGEGH GH0000000201 2 6.96 5.44 10.88',
+  'ACCESS GHEABG043772 1 31.90 30.95 30.95',
+  'Cash','GHS Cash 5.22 5.22',
+  'Portfolio Summary','Funds 4.01 0.05','Fixed Income 1,012.00 13.12',
+  'Equities 6,691.38 86.76','Cash 5.22 0.07','Total 7,712.61 100.00',
+  'Transaction History',
+  '14/08/2026 Bought 35 MTNGH at 7.05 for a consideration of 246.75 and total charges of 6.16 0.00 -252.91',
+  '14/08/2026 Funding for Purchase of shares 175.43 0.00',
+  '18/08/2026 Contribution Tuesday 18 August, 2026(Momo) 2.00 0.00',
+  '20/08/2026 Bought 3 ETI at 1.87 for a consideration of 5.61 and total charges of 0.14 0.00 -5.75'
+].join('\\n');
+const legacyICAugustResult=engine.normalizeICWealthStatementText(legacyICAugust);
+assert.equal(legacyICAugustResult.matched,true,'the Aug 2026 IC Wealth Account Portfolio / Transaction History layout must be recognized');
+assert.equal(legacyICAugustResult.diagnostics.reportDate,'2026-08-21');
+assert.equal(legacyICAugustResult.diagnostics.holdings,14,'all 13 equities and the 91-day bill must be retained');
+assert.equal(legacyICAugustResult.diagnostics.equityHoldings,13);
+assert.equal(legacyICAugustResult.diagnostics.fixedIncomeHoldings,1);
+assert.equal(legacyICAugustResult.diagnostics.aggregatePortfolioValue,7712.61);
+assert.equal(legacyICAugustResult.diagnostics.aggregateIgnored,true,'component snapshots must prevent a duplicate aggregate portfolio value');
+assert.match(legacyICAugustResult.text,/SOGEGH ISIN GH0000000201/,'SOGEGH must not be dropped from the equity holdings');
+assert.match(legacyICAugustResult.text,/91 DAY BILL_ACTUAL_364 ISIN GHGGOGI01792 nominal 1012/,'fixed-income holdings must preserve nominal value and ISIN');
+assert.match(legacyICAugustResult.text,/cash debited GH₵252\\.91/,'negative debit settlements must be converted to positive debit amounts without losing direction');
+assert.match(legacyICAugustResult.text,/IC TradeLive Cash Deposit GH₵175\\.43/,'funding for share purchases must be retained as TradeLive cash funding');
+assert.match(legacyICAugustResult.text,/IC Wealth Liquidity Fund Contribution GH₵2/,'MoMo contributions must remain in the liquidity-fund ledger');
+
+const legacyICJuly = [
+  'IC Securities (Ghana) LTD','Account Portfolio','Report Date:','Report Currency:','17th July 2026',
+  'Funds','IC Liquidity 1,121.77 -1,123.28 1.51 2.2032 0.00',
+  'Fixed Income','91 DAY BILL_ACTUAL_364 GHGGOGI01792 1,012 - 1.00 1,012.00',
+  'Equities','MTNGH GHEMTN051541 160 6.35 6.59 1,054.40',
+  'Cash','GHS Cash 147.77 147.77',
+  'Portfolio Summary','Funds 0.00 0.00','Fixed Income 1,012.00 18.22',
+  'Equities 4,395.56 79.12','Cash 147.77 2.66','Total 5,555.33 100.00',
+  'Transaction History',
+  '02/07/2026 Sold 6 GCB at 40.00 for a consideration of 240.00 and total charges of 6.00 234.00 0.00',
+  '08/07/2026 Transfer/Payout to client payment account. 0.00 -234.00',
+  '16/07/2026 Funding for Purchase of shares From IC Liquidity Fund 20.03 0.00'
+].join('\\n');
+const legacyICJulyResult=engine.normalizeICWealthStatementText(legacyICJuly);
+assert.equal(legacyICJulyResult.matched,true,'the Jul 2026 IC Wealth Account Portfolio / Transaction History layout must be recognized');
+assert.equal(legacyICJulyResult.diagnostics.reportDate,'2026-07-17');
+assert.equal(legacyICJulyResult.diagnostics.aggregatePortfolioValue,5555.33);
+assert.equal(legacyICJulyResult.diagnostics.tradeLiveTrades,1);
+assert.equal(legacyICJulyResult.diagnostics.tradeLiveWithdrawals,1);
+assert.equal(legacyICJulyResult.diagnostics.tradeLiveDeposits,1);
+assert.match(legacyICJulyResult.text,/cash credited GH₵234/,'share-sale net proceeds must preserve the actual credit');
+assert.match(legacyICJulyResult.text,/IC TradeLive Cash Withdrawal GH₵234/,'client payouts must be classified as TradeLive cash withdrawals');
+assert.match(legacyICJulyResult.text,/IC TradeLive Cash Deposit GH₵20\\.03/,'funding from the liquidity fund must be retained in the TradeLive cash history');
+
+assert.match(html,/const fixedIncomeHolding=line\.match/,'fixed income statement holdings must have a dedicated parser');
+
+assert.match(html,/averageCostProvided===false/,'a source statement dash for weighted average cost must not be invented as zero cost');
+
+assert.match(html,/canonicalInvestmentPlatform\(x\.platform\|\|'IC TradeLive Equities'\)/,'fixed-income holdings must be stored in their own investment portfolio');
