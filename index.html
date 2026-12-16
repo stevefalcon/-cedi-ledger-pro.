@@ -5198,6 +5198,7 @@ async function handleUniversalFile(e){
       const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false,enableScripting:false,useWasm:false}).promise,pages=[];
       if(pdf.numPages>250)throw new Error('This PDF has more than 250 pages. Split it into smaller statements before importing.');
       for(let i=1;i<=pdf.numPages;i++){
+        if(out)out.textContent='Reading '+(f.name||'file')+' — page '+i+' of '+pdf.numPages+'…';
         const pg=await pdf.getPage(i);
         let pageText='',items=[],extractionError=null;
         try{
@@ -5214,7 +5215,7 @@ async function handleUniversalFile(e){
             if(!ctx)throw new Error('This browser cannot prepare a scanned PDF page for OCR.');
             canvas.width=viewport.width;canvas.height=viewport.height;
             await pg.render({canvasContext:ctx,viewport}).promise;
-            const ocr=await Tesseract.recognize(canvas,'eng');
+            const workerPromise=window.__cediOCRWorkerPromise||(window.__cediOCRWorkerPromise=Tesseract.createWorker('eng'));const worker=await workerPromise;const ocr=await worker.recognize(canvas);
             ocrPages++;lowestOcrConfidence=Math.min(lowestOcrConfidence,Number(ocr.data.confidence??100));
             const ocrText=String(ocr.data.text||'').trim();
             if(ocrText.length>pageText.trim().length||extractionError)pageText=ocrText;
