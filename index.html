@@ -4264,8 +4264,8 @@ function readBulkText(){
     if(meridiem==='AM'&&hour===12)hour=0;
     const statementTime=timeMatch?String(hour).padStart(2,'0')+':'+timeMatch[2]+':'+timeMatch[3]:'';
     const rowDateTime=timeMatch?Date.UTC(Number(yy),monthIndex,Number(dd),hour,Number(timeMatch[2]),Number(timeMatch[3])):null;
-    // A MoMo PDF may contain several wallets. Balance continuity is meaningful
-    // only between consecutive rows for the same FROM-ACCT, never across wallets.
+    // The statement balance belongs to the account-holder wallet, which can appear
+    // in either FROM-ACCT or TO-ACCT depending on transaction direction.
     const prev=prevMomoByAccount.get(balanceAccountKey);
     if(prev&&rowDateTime&&prev.dateTime){
       if(rowDateTime>prev.dateTime)stagedImportDiagnostics.momoBalanceSequenceOrdered=false;
@@ -4273,7 +4273,7 @@ function readBulkText(){
         const sequenceCheck=window.PocketFinanceStatementEngine?.reconcileMomoBalanceSequence?.(prev.before,after)||{difference:prev.before-after,mismatch:Math.abs(prev.before-after)>0.02};
         if(sequenceCheck.mismatch){
           stagedImportDiagnostics.momoBalanceSequenceMismatches=stagedImportDiagnostics.momoBalanceSequenceMismatches||[];
-          stagedImportDiagnostics.momoBalanceSequenceMismatches.push({account:walletKey,newerDate:prev.date,newerTime:prev.statementTime,newerType:prev.type,newerId:prev.txId,olderDate:date,olderTime:statementTime,olderType:m[4],olderId:txId,newerBefore:prev.before,olderAfter:after,difference:sequenceCheck.difference});
+          stagedImportDiagnostics.momoBalanceSequenceMismatches.push({account:balanceAccountKey,newerDate:prev.date,newerTime:prev.statementTime,newerType:prev.type,newerId:prev.txId,olderDate:date,olderTime:statementTime,olderType:m[4],olderId:txId,newerBefore:prev.before,olderAfter:after,difference:sequenceCheck.difference});
         }
       }
     }
