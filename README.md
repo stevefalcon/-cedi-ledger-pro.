@@ -2,6 +2,9 @@
 
 ## v2.26.1 security, import integrity, reporting and planning
 
+- Adds account-scoped MTN MoMo F_ID duplicate detection, statement-holder balance continuity across FROM-ACCT and TO-ACCT movements, and audit retention for zero-value source events that are not cash movements.
+- Adds support for the older IC Wealth Account Portfolio / Transaction History statement layout, including Funds, Fixed Income, Equities, Cash, signed debit settlements, share trades, liquidity contributions, TradeLive funding and client payouts. Fixed-income holdings are kept in a separate portfolio; missing weighted-average cost is not fabricated.
+
 - Adds selected-month performance summaries for Palm Oil and Coconut as separate ledgers, including revenue, inventory-based estimated profit, cost of goods sold, recorded payments against sales and customer receivables.
 - Adds independently configurable planning reserve percentages for each business. Estimates apply only to positive estimated profit and are not statutory Ghana tax rates, tax calculations or tax advice.
 - Adds an optional Gemini-powered monthly business review using separate Palm Oil and own-farm Coconut figures, with prior-month comparisons and explicit data-quality limitations. The review runs only after the user chooses it and the existing AI consent/backend checks pass.
