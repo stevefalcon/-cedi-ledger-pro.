@@ -346,7 +346,7 @@ assert.equal(actualICWealth.diagnostics.tradeLiveWithdrawalTotal,572.77,'TradeLi
 assert.match(actualICWealth.text,/Sold 38 MTNGH at 6\.51 for a consideration of 247\.38 and total charges of 6\.18; cash credited GH₵241\.2/,'wrapped MTNGH sale charges and net settlement must be reconstructed');
 assert.match(actualICWealth.text,/IC TradeLive Equities market value GH₵1692\.73/,'equity snapshot must be preserved as a snapshot');
 assert.doesNotMatch(actualICWealth.text,/IC Wealth portfolio value GH₵1794\.33/,'aggregate portfolio value must not be emitted again when component snapshots exist');
-const repeatedICLFRefs=[...actualICWealth.text.matchAll(/Ref: (ICW-20261130-ICLF-\\d{3})/g)].map(match=>match[1]).filter(ref=>ref==='ICW-20261130-ICLF-016'||ref==='ICW-20261130-ICLF-018');
+const repeatedICLFRefs=[...actualICWealth.text.matchAll(/Ref: (ICW-20261130-ICLF-\d{3})/g)].map(match=>match[1]).filter(ref=>ref==='ICW-20261130-ICLF-016'||ref==='ICW-20261130-ICLF-018');
 assert.deepEqual(repeatedICLFRefs,['ICW-20261130-ICLF-016','ICW-20261130-ICLF-018'],'both separate 30 November GH₵200 ICLF withdrawals must retain their distinct printed-row references');
 
 assert.match(html,/const statementOwnerNumber=/,'MoMo parser must read the statement MSISDN to identify the balance-owning account');
