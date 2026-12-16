@@ -449,7 +449,7 @@
     }
     const month={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
     let reportDate='';
-    const report=raw.match(/Report Date:\s*\|?\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3})[A-Za-z]*\s+(20\d{2})/i);
+    const report=raw.match(/Report Date\s*:\s*\|?\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+),?\s+(20\d{2})/i);
     const period=raw.match(/Period:\s*\|?\s*\d{1,2}\/\d{1,2}\/(20\d{2})\s*[–-]\s*(\d{1,2})\/(\d{1,2})\/(20\d{2})/i);
     if(report){const m=month[report[2].slice(0,3).toLowerCase()];if(m)reportDate=report[3]+'-'+m+'-'+String(report[1]).padStart(2,'0');}
     if(!reportDate&&period)reportDate=period[4]+'-'+String(period[3]).padStart(2,'0')+'-'+String(period[2]).padStart(2,'0');
