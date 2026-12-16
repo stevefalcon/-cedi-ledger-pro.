@@ -425,6 +425,17 @@ assert.match(legacyICJulyResult.text,/cash credited GH₵234/,'share-sale net pr
 assert.match(legacyICJulyResult.text,/IC TradeLive Cash Withdrawal GH₵234/,'client payouts must be classified as TradeLive cash withdrawals');
 assert.match(legacyICJulyResult.text,/IC TradeLive Cash Deposit GH₵20\.03/,'funding from the liquidity fund must be retained in the TradeLive cash history');
 
+const legacyICJulyPositiveDebits = legacyICJuly.replace('0.00 -234.00','0.00 234.00');
+const legacyICJulyPositiveResult = engine.normalizeICWealthStatementText(legacyICJulyPositiveDebits);
+assert.equal(legacyICJulyPositiveResult.matched,true,'legacy IC statements with positive debit-column values must be imported');
+assert.equal(legacyICJulyPositiveResult.diagnostics.tradeLiveWithdrawals,1,'positive debit client payouts must be counted as TradeLive withdrawals');
+assert.match(legacyICJulyPositiveResult.text,/IC TradeLive Cash Withdrawal GH₵234/,'positive debit client payouts must retain their withdrawal direction and amount');
+const legacyICPositiveWithdrawal = legacyICJuly.replace('08/07/2026 Transfer/Payout to client payment account. 0.00 -234.00','08/07/2026 Withdrawal 0.00 234.00');
+const legacyICPositiveWithdrawalResult = engine.normalizeICWealthStatementText(legacyICPositiveWithdrawal);
+assert.equal(legacyICPositiveWithdrawalResult.diagnostics.withdrawals,1,'positive debit IC Wealth withdrawals must be counted');
+assert.match(legacyICPositiveWithdrawalResult.text,/IC Wealth Withdrawal GH₵234/,'positive debit IC Wealth withdrawals must not disappear');
+
+
 assert.match(html,/const fixedIncomeHolding=line\.match/,'fixed income statement holdings must have a dedicated parser');
 
 assert.match(html,/averageCostProvided===false/,'a source statement dash for weighted average cost must not be invented as zero cost');
