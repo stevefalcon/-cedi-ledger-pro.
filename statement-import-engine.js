@@ -343,7 +343,7 @@
       if(/^Account Portfolio$/i.test(line))continue;
       if(section==='funds'&&/^IC Liquidity\b/i.test(line)){
         const values=[...line.matchAll(/-?[\d,]+\.\d{2,4}/g)].map(m=>Number(m[0].replace(/,/g,'')));
-        if(values.length){fundValue=values[values.length-1];out.push('IC Wealth Liquidity Fund market value GH₵'+fundValue);}
+        if(values.length){fundValue=values[values.length-1];out.push((reportDate?reportDate+' ':'')+'IC Wealth Liquidity Fund market value GH₵'+fundValue);}
         continue;
       }
       if(section==='fixedIncome'){
@@ -364,7 +364,7 @@
       }
       if(section==='cash'&&/^GHS Cash\b/i.test(line)){
         const values=[...line.matchAll(/[\d,]+\.\d{2}/g)].map(m=>Number(m[0].replace(/,/g,'')));
-        if(values.length){cashValue=values[values.length-1];out.push('IC TradeLive Cash cash balance GH₵'+cashValue);}
+        if(values.length){cashValue=values[values.length-1];out.push((reportDate?reportDate+' ':'')+'IC TradeLive Cash cash balance GH₵'+cashValue);}
         continue;
       }
       if(section==='summary'){
@@ -372,7 +372,7 @@
         if(s){
           const value=Number(s[2].replace(/,/g,'')),kind=s[1].toLowerCase();
           const platform=kind==='funds'?'IC Wealth Liquidity Fund':kind==='fixed income'?'IC Wealth Fixed Income':kind==='equities'?'IC TradeLive Equities':'IC TradeLive Cash';
-          out.push(platform+' market value GH₵'+value);summaryClasses++;
+          out.push((reportDate?reportDate+' ':'')+platform+' market value GH₵'+value);summaryClasses++;
           if(kind==='funds')fundValue=value;else if(kind==='fixed income')fixedIncomeValue=value;else if(kind==='equities')equityValue=value;else cashValue=value;
           continue;
         }
@@ -468,7 +468,7 @@
       const h=line.match(holdingRx);
       if(h){
         const isin=h[2].toUpperCase(),qty=Number(h[3].replace(/,/g,'')),cost=Number(h[4].replace(/,/g,'')),price=Number(h[5].replace(/,/g,'')),value=Number(h[6].replace(/,/g,''));
-        if(qty>0&&cost>0&&price>0&&value>=0){out.push(h[1].toUpperCase()+' ISIN '+isin+' qty '+qty+' average cost GH₵'+cost+' market price GH₵'+price+' market value GH₵'+value);holdings++;}
+        if(qty>0&&cost>0&&price>0&&value>=0){out.push((reportDate?reportDate+' ':'')+h[1].toUpperCase()+' ISIN '+isin+' qty '+qty+' average cost GH₵'+cost+' market price GH₵'+price+' market value GH₵'+value);holdings++;}
         continue;
       }
       if(activeSection==='summary'){
@@ -477,19 +477,19 @@
           const amount=Number(summary[2].replace(/,/g,''));
           const kind=summary[1].toLowerCase();
           const platform=kind==='iclf'?'IC Wealth Liquidity Fund':kind==='equities'?'IC TradeLive Equities':'IC TradeLive Cash';
-          out.push(platform+' market value GH₵'+amount);
+          out.push((reportDate?reportDate+' ':'')+platform+' market value GH₵'+amount);
           summaryClasses++;
           continue;
         }
       }
       if(!hasPortfolioSummary&&/IC Liquidity\s*\(IC Liquidity Fund\)/i.test(line)){
         const nums=[...line.matchAll(/\b([\d,]+\.\d{2,4})\b/g)].map(m=>Number(m[1].replace(/,/g,'')));
-        if(nums.length>=5)out.push('IC Wealth Liquidity Fund market value GH₵'+nums[nums.length-1]);
+        if(nums.length>=5)out.push((reportDate?reportDate+' ':'')+'IC Wealth Liquidity Fund market value GH₵'+nums[nums.length-1]);
         continue;
       }
       if(!hasPortfolioSummary&&/^GHS Cash\b/i.test(line)){
         const nums=[...line.matchAll(/\b([\d,]+\.\d{2})\b/g)].map(m=>Number(m[1].replace(/,/g,'')));
-        if(nums.length)out.push('IC TradeLive Cash cash balance GH₵'+nums[nums.length-1]);
+        if(nums.length)out.push((reportDate?reportDate+' ':'')+'IC TradeLive Cash cash balance GH₵'+nums[nums.length-1]);
         continue;
       }
       const tx=line.match(/^(\d+)\s+(\d{2})\/(\d{2})\/(20\d{2})\s+(.+?)\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/);
