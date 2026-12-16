@@ -263,6 +263,7 @@
       if(field.length||row.length){row.push(field);if(row.some(v=>String(v).trim()!==''))rows.push(row);}
       return rows;
     };
+    const parseStatementDate=root.PocketFinanceImportDate?.parse||(typeof require==='function'?require('./import-date').parse:null);
     const rows=parseCsv();
     const headerIndex=rows.findIndex(row=>{
       const h=row.map(v=>String(v||'').trim().toLowerCase());
@@ -286,7 +287,7 @@
     for(let i=0;i<sourceRows.length;i++){
       const row=sourceRows[i],dateText=String(row[idx.date]||'').trim(),description=String(row[idx.description]||'').trim();
       if(!dateText||!description)continue;
-      const date=root.PocketFinanceImportDate?.parse(dateText)||'';
+      const date=parseStatementDate?.(dateText)||'';
       if(!date){invalidRows++;continue;}
       const credit=parseAmount(row[idx.credit]),debit=parseAmount(row[idx.debit]);
       if(credit===null||debit===null){invalidRows++;continue;}
