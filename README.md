@@ -2,6 +2,8 @@
 
 ## v2.26.1 security, import integrity, reporting and planning
 
+- Adds recognition for the IC Wealth CSV transaction-history export, preserving separate identical trade executions with stable generated source-row references.
+
 - Adds account-scoped MTN MoMo F_ID duplicate detection, statement-holder balance continuity across FROM-ACCT and TO-ACCT movements, and audit retention for zero-value source events that are not cash movements.
 - Adds support for the older IC Wealth Account Portfolio / Transaction History statement layout, including Funds, Fixed Income, Equities, Cash, signed debit settlements, share trades, liquidity contributions, TradeLive funding and client payouts. Fixed-income holdings are kept in a separate portfolio; missing weighted-average cost is not fabricated.
 
