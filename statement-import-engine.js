@@ -241,6 +241,82 @@
     if(clean.length<120||count<8)return true;
     return false;
   }
+  function normalizeICWealthCsvStatementText(source){
+    const raw=String(source||'').replace(/\u0000/g,'').trim();
+    const parseCsv=()=>{
+      const rows=[];let row=[],field='',quoted=false;
+      for(let i=0;i<raw.length;i++){
+        const ch=raw[i];
+        if(ch==='"'){
+          if(quoted&&raw[i+1]==='"'){field+='"';i++;}
+          else quoted=!quoted;
+        }else if(ch===','&&!quoted){row.push(field);field='';}
+        else if((ch==='\n'||ch==='\r')&&!quoted){
+          if(ch==='\r'&&raw[i+1]==='\n')i++;
+          row.push(field);field='';if(row.some(v=>String(v).trim()!==''))rows.push(row);row=[];
+        }else field+=ch;
+      }
+      if(field.length||row.length){row.push(field);if(row.some(v=>String(v).trim()!==''))rows.push(row);}
+      return rows;
+    };
+    const rows=parseCsv();
+    const headerIndex=rows.findIndex(row=>{
+      const h=row.map(v=>String(v||'').trim().toLowerCase());
+      return h.includes('date')&&h.includes('description')&&h.includes('credit')&&h.includes('debit');
+    });
+    if(headerIndex<0)return {matched:false,detected:false,text:raw};
+    const headers=rows[headerIndex].map(v=>String(v||'').trim().toLowerCase());
+    const idx={date:headers.indexOf('date'),description:headers.indexOf('description'),credit:headers.indexOf('credit'),debit:headers.indexOf('debit'),row:headers.indexOf('index')};
+    const sourceRows=rows.slice(headerIndex+1).filter(row=>row.length>Math.max(idx.date,idx.description,idx.credit,idx.debit));
+    const icPatterns=/\b(?:Bought|Sold)\s+[\d,]+\s+[A-Z0-9]+\s+at\b|Funding for Purchase of shares|Contribution[^,]*(?:Momo|Tradelive)|Transfer\/Payout to client payment account/i;
+    const icEvidence=sourceRows.filter(row=>icPatterns.test(String(row[idx.description]||''))).length;
+    if(icEvidence<2)return {matched:false,detected:false,text:raw};
+    const out=['IC Wealth','IC TradeLive Equities'];
+    let transactionRows=0,tradeLiveTrades=0,tradeLiveDeposits=0,tradeLiveWithdrawals=0,contributions=0,withdrawals=0,invalidRows=0;
+    let tradeLiveDepositTotal=0,tradeLiveWithdrawalTotal=0,contributionTotal=0,withdrawalTotal=0,creditTotal=0,debitTotal=0;
+    const parseAmount=value=>{
+      const text=String(value??'').trim().replace(/,/g,'');
+      if(!/^-?(?:\d+|\d*\.\d{1,2})$/.test(text))return null;
+      const n=Number(text);return Number.isFinite(n)?n:null;
+    };
+    for(let i=0;i<sourceRows.length;i++){
+      const row=sourceRows[i],dateText=String(row[idx.date]||'').trim(),description=String(row[idx.description]||'').trim();
+      if(!dateText||!description)continue;
+      const dm=dateText.match(/^(\d{1,2})\/(\d{1,2})\/(20\d{2})$/);
+      if(!dm){invalidRows++;continue;}
+      const date=dm[3]+'-'+dm[2].padStart(2,'0')+'-'+dm[1].padStart(2,'0');
+      const credit=parseAmount(row[idx.credit]),debit=parseAmount(row[idx.debit]);
+      if(credit===null||debit===null){invalidRows++;continue;}
+      if(credit===0&&debit===0)continue;
+      const amount=credit>0?credit:Math.abs(debit);
+      if(!(amount>0)){invalidRows++;continue;}
+      transactionRows++;creditTotal+=Math.max(0,credit);debitTotal+=Math.abs(Math.min(0,debit));
+      const rawIndex=idx.row>=0?String(row[idx.row]??'').trim():'';
+      const rowNumber=/^\d+$/.test(rawIndex)?Number(rawIndex)+1:i+1;
+      const rowRef='ICWCSV-'+date.replace(/-/g,'')+'-'+String(rowNumber).padStart(4,'0');
+      const trade=description.match(/^(Bought|Sold)\s+([\d,]+)\s+([A-Z0-9]+)\s+at\s+([\d,.]+)\s+for\s+a\s+consideration\s+of\s+([\d,.]+)\s+and\s+total\s+charges\s+of\s+([\d,.]+)/i);
+      if(trade){
+        const side=trade[1].toLowerCase()==='sold'?'Sold':'Bought',net=credit>0?credit:Math.abs(debit),settlement=credit>0?'cash credited':'cash debited';
+        out.push(date+' IC TradeLive Equities '+side+' '+Number(trade[2].replace(/,/g,''))+' '+trade[3].toUpperCase()+' at '+Number(trade[4].replace(/,/g,''))+' for a consideration of '+Number(trade[5].replace(/,/g,''))+' and total charges of '+Number(trade[6].replace(/,/g,''))+'; '+settlement+' GH₵'+net+' Ref: '+rowRef);
+        tradeLiveTrades++;continue;
+      }
+      if(/\bContribution\b/i.test(description)&&credit>0){
+        out.push(date+' IC Wealth Liquidity Fund Contribution GH₵'+credit+' Ref: '+rowRef);contributions++;contributionTotal+=credit;continue;
+      }
+      if(/Funding for Purchase of shares/i.test(description)&&credit>0){
+        out.push(date+' IC TradeLive Cash Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);tradeLiveDeposits++;tradeLiveDepositTotal+=credit;continue;
+      }
+      if(/Transfer\/Payout to client payment account/i.test(description)&&debit<0){
+        out.push(date+' IC TradeLive Cash Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);tradeLiveWithdrawals++;tradeLiveWithdrawalTotal+=Math.abs(debit);continue;
+      }
+      if(/\bWithdrawal\b/i.test(description)&&debit<0){
+        out.push(date+' IC Wealth Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);withdrawals++;withdrawalTotal+=Math.abs(debit);continue;
+      }
+      if(credit>0)out.push(date+' IC Wealth Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);
+      else if(debit<0)out.push(date+' IC Wealth Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);
+    }
+    return {matched:transactionRows>0,detected:true,text:transactionRows?out.join('\n'):raw,diagnostics:{reportDate:'',transactionRows,tradeLiveTrades,tradeLiveDeposits,tradeLiveWithdrawals,contributions,withdrawals,invalidRows,creditTotal:Number(creditTotal.toFixed(2)),debitTotal:Number(debitTotal.toFixed(2)),tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),sourceRowReferences:true,holdingsIncluded:false}};
+  }
   function normalizeLegacyICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
     const clean=value=>String(value||'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ').trim();
@@ -337,6 +413,8 @@
   }
   function normalizeICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
+    const csvIC=normalizeICWealthCsvStatementText(raw);
+    if(csvIC.detected)return csvIC;
     const legacyIC=/IC Securities\s*\(Ghana\)/i.test(raw)&&/Account\s*Portfolio/i.test(raw)&&/Portfolio\s*Summary/i.test(raw)&&/Transaction\s*History/i.test(raw);
     if(legacyIC)return normalizeLegacyICWealthStatementText(raw);
     if(!/ICLF\s*Transactions/i.test(raw)||!/(?:Account\s*Portfolio|Portfolio\s*Summary|TradeLive\s*Transactions)/i.test(raw))return {matched:false,detected:false,text:raw};
