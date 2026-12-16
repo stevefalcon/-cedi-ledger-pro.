@@ -493,6 +493,25 @@ assert.match(positiveDebitICCsvResult.text,/IC Wealth Withdrawal GH₵70/,'posit
 
 assert.equal(engine.normalizeICWealthStatementText('Date,Description,Credit,Debit\n01/01/2026,Salary,100.00,0.00').detected,false,'ordinary bank CSVs must not be mistaken for IC Wealth statements');
 
+const actualICNovember2026 = [
+  'Account Portfolio','Client Name: Stephen Kwabena Saah Report Date: 30th November 2026',
+  'Period: 01/11/2026 – 30/11/2026','ICLF',
+  'IC Liquidity (IC Liquidity Fund) 5,744.54 5,649.51 5.86 2.2688 100.89',
+  'Equities','MTNGH (TradeLive Portfolio) GHEMTN051541 138 6.62 6.51 651.00',
+  'CAL (TradeLive Portfolio) GH0000000649 158 0.81 0.74 116.92',
+  'Portfolio Summary','ICLF 100.89 5.62%','Equities 1,692.73 94.34%','Cash 0.71 0.04%',
+  'ICLF Transactions','1 02/11/2026 Contribution Monday 2 November, 2026(Momo) 352.95 0.00',
+  '2 04/11/2026 Withdrawal Wednesday 4 November, 2026 0.00 355.00'
+].join('\\n');
+const actualICNovemberResult=engine.normalizeICWealthStatementText(actualICNovember2026);
+assert.equal(actualICNovemberResult.matched,true,'the actual Nov 2026 IC Wealth portfolio layout must be recognised');
+assert.equal(actualICNovemberResult.diagnostics.reportDate,'2026-11-30');
+assert.equal(actualICNovemberResult.diagnostics.holdings,2);
+assert.match(actualICNovemberResult.text,/2026-11-30 MTNGH ISIN GHEMTN051541/,'every undated holding must carry the statement report date for strict import validation');
+assert.match(actualICNovemberResult.text,/2026-11-30 IC Wealth Liquidity Fund market value GH₵100.89/,'portfolio snapshot records must carry the report date');
+assert.match(actualICNovemberResult.text,/2026-11-02 IC Wealth Liquidity Fund Contribution GH₵352.95/,'transaction rows must retain their exact transaction date');
+
+
 // Downstream import fingerprints must retain the MoMo source-wallet scope,
 // not collapse valid transactions that share an F_ID across different wallets.
 assert.ok(html.includes("return 'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id;"),'MoMo transaction identity must include source wallet and F_ID');
