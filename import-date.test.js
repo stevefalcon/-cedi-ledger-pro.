@@ -5,6 +5,10 @@ assert.equal(parse('10/11/2026'),'2026-11-10','Ghana DD/MM/YYYY must not be inte
 assert.equal(parse('10-11-2026'),'2026-11-10');
 assert.equal(parse('10-Nov-2026'),'2026-11-10');
 assert.equal(parse('10 November 2026'),'2026-11-10');
+assert.equal(parse('30th November 2026'),'2026-11-30');
+assert.equal(parse('Monday 2 November, 2026'),'2026-11-02');
+assert.equal(parse('Wednesday 4th November, 2026'),'2026-11-04');
+assert.equal(parse('November 30th, 2026'),'2026-11-30');
 assert.equal(parse('November 10, 2026'),'2026-11-10');
 assert.equal(parse('31/11/2026'),'','impossible dates must be rejected');
 assert.equal(parse('29/02/2025'),'','invalid leap days must be rejected');
