@@ -4816,19 +4816,31 @@ async function categorizeWithOpenAI(){
 async function confirmBulkText(){
   if(!stagedTextRecords.length&&!stagedExcludedRecords.length)return;
   const batchValidator=globalThis.PocketLedgerCore?.validateImportBatch;
+  const rowValidationErrors=new Map();
   if(batchValidator&&stagedTextRecords.length){
     const batchCheck=batchValidator(stagedTextRecords);
-    if(!batchCheck.valid){const detail=batchCheck.errors.slice(0,3).map(x=>x.message).join(' ');notify('Import validation stopped before saving: '+detail+' No records were saved.');return;}
+    (batchCheck.errors||[]).forEach(error=>{
+      const index=Number(error.index);
+      if(Number.isInteger(index)&&index>=0&&index<stagedTextRecords.length){
+        const messages=rowValidationErrors.get(index)||[];
+        messages.push(error.message);rowValidationErrors.set(index,messages);
+      }
+    });
     if(batchCheck.warnings.length)stagedImportDiagnostics.warnings=[...(stagedImportDiagnostics.warnings||[]),...batchCheck.warnings.map(x=>x.message)];
   }
   if(stagedImportDiagnostics.blocking){notify('Import blocked: correct the unresolved business or investment errors before saving.');return;}
   if(stagedImportDiagnostics.partialExtraction&&!confirm('This is a PARTIAL import. Save the '+stagedImportDiagnostics.momoParsedRows+' recognised MoMo rows now? '+stagedImportDiagnostics.missingRows+' source row(s) were not extracted and will NOT be saved. You can re-upload the complete statement later.'))return;
-  if(stagedTextRecords.some(x=>(x.needsReview&&!(x.kind==='transaction'&&x.category==='Unclassified — review'&&!x.duplicateWarning&&!x.error&&!!x.date&&Number(x.amount)>0))||(x.category==='Unclassified — review'&&x.kind!=='transaction'))){notify('Resolve flagged business, investment or incomplete records before saving. Unclassified wallet transactions can be saved and reviewed later.');return;}
-  const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return false;const x=new Date(String(d)+'T00:00:00');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===String(d);};
-  const missingDates=stagedTextRecords.filter(x=>!validDate(x.date));
-  if(missingDates.length){notify('Some staged entries have no exact date. Set each missing date in the preview before importing; no records were saved.');return;}
+  const validDate=d=>{if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(d||'')))return false;const x=new Date(String(d)+'T00:00:00');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===String(d);};
   const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5};
-  const orderedRecords=[...stagedTextRecords].sort((a,b)=>String(a.date).localeCompare(String(b.date))||((importPriority[a.kind]??10)-(importPriority[b.kind]??10)));
+  const eligibleRecords=stagedTextRecords.filter((x,index)=>{
+    const errors=rowValidationErrors.get(index)||[];
+    const needsReview=!!(x.needsReview&&!(x.kind==='transaction'&&x.category==='Unclassified — review'&&!x.duplicateWarning&&!x.error&&!!x.date&&Number(x.amount)>0))||(x.category==='Unclassified — review'&&x.kind!=='transaction');
+    if(!validDate(x.date))errors.push('Missing or invalid exact calendar date.');
+    if(needsReview)errors.push('This entry requires review before it can be saved.');
+    if(errors.length){stagedImportDiagnostics.warnings.push('Entry '+(index+1)+' was not imported: '+[...new Set(errors)].join(' '));return false;}
+    return true;
+  });
+  const orderedRecords=[...eligibleRecords].sort((a,b)=>String(a.date).localeCompare(String(b.date))||((importPriority[a.kind]??10)-(importPriority[b.kind]??10)));
   const stagedCreditByCustomer={};
   const stagedPaymentByCustomer={};
   const stagedPalmPaymentByCustomer={};
@@ -5131,9 +5143,12 @@ async function confirmBulkText(){
   if(!vaultEncryptionEnabled&&!primarySaveAvailable&&!recoverySaveAvailable){
     throw new Error('Neither device storage nor the recovery vault confirmed a durable save. The staged import has been retained for retry.');
   }
-  stagedTextRecords=[];stagedExcludedRecords=[];
-  notify(`${n} records imported.${rejected?' '+rejected+' invalid or newly duplicated rows skipped.':''}`);
+  const rowsForCorrection=stagedTextRecords.filter(x=>!ready.includes(x)&&!isDuplicateBusinessRecord(x));
+  stagedTextRecords=rowsForCorrection;
+  stagedExcludedRecords=[];
+  notify(`${n} records imported.${rejected?' '+rejected+' invalid or newly duplicated rows skipped.':''}${rowsForCorrection.length?' '+rowsForCorrection.length+' rejected row(s) remain in the preview for correction.':''}`);
   render();
+  if(stagedTextRecords.length)renderStagedPreview();
   }catch(importError){
     try{db=JSON.parse(importRollbackSnapshot);normalize();persist();}catch(rollbackError){console.error('Import rollback failed',rollbackError);}
     stagedTextRecords=importStagedSnapshot;stagedExcludedRecords=importExcludedSnapshot;
