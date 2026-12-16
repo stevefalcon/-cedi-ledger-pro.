@@ -463,7 +463,7 @@ const positiveDebitICCsvFixture = [
   '1,04/11/2026,Transfer/Payout to client payment account.,0.00,355.00',
   '2,05/11/2026,Withdrawal,0.00,70.00',
   '3,06/11/2026,Funding for Purchase of shares,50.00,0.00'
-].join('\\n');
+].join('\n');
 const positiveDebitICCsvResult=engine.normalizeICWealthStatementText(positiveDebitICCsvFixture);
 assert.equal(positiveDebitICCsvResult.matched,true,'IC Wealth CSV exports with positive debit-column values must be recognized');
 assert.equal(positiveDebitICCsvResult.diagnostics.transactionRows,4);
