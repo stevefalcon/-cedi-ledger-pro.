@@ -6,7 +6,13 @@
   function momoBalanceAccountNumber(ownerNumber,fromNumber,fromAccount,toNumber,toAccount){
     const owner=String(ownerNumber||'').trim(),from=String(fromNumber||'').trim(),to=String(toNumber||'').trim();
     if(owner&&from===owner)return String(fromAccount||'').trim();
-    if(owner&&to===owner)return String(toAccount||fromAccount||'').trim();
+    if(owner&&to===owner){
+      // When FROM-NO is blank/zero, MTN is reporting an internal wallet
+      // movement (for example TradeLive). Its balance columns belong to
+      // FROM-ACCT, not the destination account-holder wallet.
+      if(!from||from==='0')return String(fromAccount||toAccount||'').trim();
+      return String(toAccount||fromAccount||'').trim();
+    }
     return String(fromAccount||toAccount||'').trim();
   }
   function classifyMomo(sourceType,direction,description,counterparty){
