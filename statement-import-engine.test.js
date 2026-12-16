@@ -287,6 +287,10 @@ assert.match(html,/palmCustomerPayment:'Palm customer repayment'/,'palm customer
 console.log('statement-import-engine tests passed');
 
 assert.equal(engine.parseMomoStatementAmount('120'),120,'whole-cedi statement amounts must be accepted');
+assert.match(html,/function withImportTimeout\(task,ms,label\)/,'file extraction must fail with a bounded timeout instead of remaining on Reading indefinitely');
+assert.match(html,/PDF document opening/,'PDF loading must have a finite timeout');
+assert.match(html,/PDF page \+i\+' OCR'/,'OCR recognition must have a finite per-page timeout');
+assert.match(html,/Document reader download/,'external OCR/XLSX reader downloads must have a finite timeout');
 const mockItems=Array.from({length:20},()=>({str:'statement header'}));
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY',mockItems),true,'MoMo heading without rows must trigger OCR');
 assert.equal(engine.shouldOcrPdfPage('ICLF Transactions',mockItems),true,'ICLF heading without dated transactions must trigger OCR');
