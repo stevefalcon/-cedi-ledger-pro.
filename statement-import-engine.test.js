@@ -394,8 +394,8 @@ assert.equal(legacyICAugustResult.diagnostics.aggregatePortfolioValue,7712.61);
 assert.equal(legacyICAugustResult.diagnostics.aggregateIgnored,true,'component snapshots must prevent a duplicate aggregate portfolio value');
 assert.match(legacyICAugustResult.text,/SOGEGH ISIN GH0000000201/,'SOGEGH must not be dropped from the equity holdings');
 assert.match(legacyICAugustResult.text,/91 DAY BILL_ACTUAL_364 ISIN GHGGOGI01792 nominal 1012/,'fixed-income holdings must preserve nominal value and ISIN');
-assert.match(legacyICAugustResult.text,/cash debited GH₵252\\.91/,'negative debit settlements must be converted to positive debit amounts without losing direction');
-assert.match(legacyICAugustResult.text,/IC TradeLive Cash Deposit GH₵175\\.43/,'funding for share purchases must be retained as TradeLive cash funding');
+assert.match(legacyICAugustResult.text,/cash debited GH₵252\.91/,'negative debit settlements must be converted to positive debit amounts without losing direction');
+assert.match(legacyICAugustResult.text,/IC TradeLive Cash Deposit GH₵175\.43/,'funding for share purchases must be retained as TradeLive cash funding');
 assert.match(legacyICAugustResult.text,/IC Wealth Liquidity Fund Contribution GH₵2/,'MoMo contributions must remain in the liquidity-fund ledger');
 
 const legacyICJuly = [
@@ -420,7 +420,7 @@ assert.equal(legacyICJulyResult.diagnostics.tradeLiveWithdrawals,1);
 assert.equal(legacyICJulyResult.diagnostics.tradeLiveDeposits,1);
 assert.match(legacyICJulyResult.text,/cash credited GH₵234/,'share-sale net proceeds must preserve the actual credit');
 assert.match(legacyICJulyResult.text,/IC TradeLive Cash Withdrawal GH₵234/,'client payouts must be classified as TradeLive cash withdrawals');
-assert.match(legacyICJulyResult.text,/IC TradeLive Cash Deposit GH₵20\\.03/,'funding from the liquidity fund must be retained in the TradeLive cash history');
+assert.match(legacyICJulyResult.text,/IC TradeLive Cash Deposit GH₵20\.03/,'funding from the liquidity fund must be retained in the TradeLive cash history');
 
 assert.match(html,/const fixedIncomeHolding=line\.match/,'fixed income statement holdings must have a dedicated parser');
 
