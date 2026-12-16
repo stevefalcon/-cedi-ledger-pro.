@@ -385,6 +385,12 @@ assert.equal(duplicateCheck('123456'),false,'a transaction ID prefix must not su
 assert.equal(duplicateCheck('1234567'),true,'an exact imported transaction ID must be detected');
 assert.equal(duplicateCheck('BP-1'),true,'an archived excluded transaction ID must prevent repeated archiving');
 
+const deletedImportCheck=new Function('db',html.slice(duplicateStart,duplicateEnd)+';return isDuplicateTxId;')({
+  importHistory:[{txIds:['ICW-20261130-TRADE-007'],recordFingerprints:['tx:icw-20261130-trade-007']}],
+  transactions:[],excludedRecords:[]
+});
+assert.equal(deletedImportCheck('ICW-20261130-TRADE-007'),false,'an import-history receipt alone must not block re-import after its ledger record was deleted');
+
 assert.ok(html.includes('Number(x.averageCost??x.avgCost??x.cost??0)<=0'),'holdings without a stated average cost must be flagged for review');
 assert.ok(html.includes('Number(x.averageCost||0)>0'),'holdings without a verified cost basis must not be imported as zero-cost shares');
 
