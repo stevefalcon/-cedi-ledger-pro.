@@ -5281,7 +5281,13 @@ async function handleUniversalFile(e){
 
 async function loadScriptOnce(src,marker){
   if(window[marker])return;
-  await withImportTimeout(new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>{s.onload=null;s.onerror=null;res();};s.onerror=()=>{s.remove();rej(new Error('Could not load the required document reader. Check your connection and retry.'));};document.head.appendChild(s);}),30000,'Document reader download');
+  await new Promise((res,rej)=>{
+    const s=document.createElement('script');let settled=false;
+    const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);s.onload=null;s.onerror=null;if(error){s.remove();rej(error);}else res();};
+    const timer=setTimeout(()=>finish(new Error('Document reader download timed out after 30 seconds. Check your connection and retry.')),30000);
+    s.src=src;s.onload=()=>finish();s.onerror=()=>finish(new Error('Could not load the required document reader. Check your connection and retry.'));
+    document.head.appendChild(s);
+  });
   window[marker]=true;
 }
 
