@@ -528,7 +528,7 @@ const actualICNovember2026 = [
   'Portfolio Summary','ICLF 100.89 5.62%','Equities 1,692.73 94.34%','Cash 0.71 0.04%',
   'ICLF Transactions','1 02/11/2026 Contribution Monday 2 November, 2026(Momo) 352.95 0.00',
   '2 04/11/2026 Withdrawal Wednesday 4 November, 2026 0.00 355.00'
-].join('\\n');
+].join('\n');
 const actualICNovemberResult=engine.normalizeICWealthStatementText(actualICNovember2026);
 assert.equal(actualICNovemberResult.matched,true,'the actual Nov 2026 IC Wealth portfolio layout must be recognised');
 assert.equal(actualICNovemberResult.diagnostics.reportDate,'2026-11-30');
