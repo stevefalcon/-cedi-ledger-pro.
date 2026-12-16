@@ -1865,7 +1865,10 @@ function openLedgerMove(){
 }
 /* ===== 30-day cash forecast with shortfall warning ===== */
 function cashForecast(days){
-  const cash=sum(db.accounts,balance),from=addDays(today,-30);
+  const core=globalThis.PocketLedgerCore;
+  const wallets=core&&typeof core.walletBalanceSummary==='function'?core.walletBalanceSummary(db.accounts,db.transactions):{verified:false,totalMinor:null,invalidAccounts:[]};
+  if(!wallets.verified)return {verified:false,invalidAccounts:wallets.invalidAccounts||[]};
+  const cash=core.minorToMoney(wallets.totalMinor),from=addDays(today,-30);
   const h=horizon(days).filter(x=>x.kind==='out'||x.kind==='in').map(x=>Object.assign({},x,{date:x.date<today?today:x.date}));
   const skip=['Internal Transfer','Loan received','Savings / investments','Debt repayment','Loan receivable','Loan repayment received'];
   const daily=r2(sum(db.transactions.filter(t=>t.type==='Expense'&&!t.xfer&&t.date>from&&t.date<=today&&!skip.includes(t.category)),t=>t.amount)/30);
@@ -1879,10 +1882,15 @@ function cashForecast(days){
     }
     return {min:r2(min),date:date,end:r2(b)};
   };
-  return {cash:cash,daily:daily,out:sum(h.filter(x=>x.kind==='out'),x=>x.amt),worst:run(false),best:run(true),noDue:db.debts.filter(d=>d.direction==='I owe'&&d.balance>0&&!d.due).length};
+  return {verified:true,cash:cash,daily:daily,out:sum(h.filter(x=>x.kind==='out'),x=>x.amt),worst:run(false),best:run(true),noDue:db.debts.filter(d=>d.direction==='I owe'&&d.balance>0&&!d.due).length};
 }
 function forecastCard(){
-  const f=cashForecast(30),bad=f.worst.min<0,dl=d=>d===today?'Today':d;
+  const f=cashForecast(30);
+  if(!f.verified){
+    const names=f.invalidAccounts.map(x=>esc(x.name||x.accountId)).join(', ');
+    return `<section class="card" style="margin-top:14px"><div class="cardtitle"><h3>30-day cash forecast</h3><b class="negative">Review required</b></div><div class="notice">A reliable forecast cannot be calculated because one or more wallet balances are unverified. Correct the transaction or opening balance in: ${names||'your wallet accounts'}. No cash forecast is shown until the balances are verified.</div></section>`;
+  }
+  const bad=f.worst.min<0,dl=d=>d===today?'Today':d;
   return `<section class="card" style="margin-top:14px"><div class="cardtitle"><h3>30-day cash forecast</h3><b class="${bad?'negative':'positive'}">${bad?'Shortfall ahead':'Covered'}</b></div>
   <div class="histrow"><span>Cash in your wallets today</span><b>${money(f.cash)}</b></div>
   <div class="histrow"><span>Bills, dues and debts due<br><span class="muted small">Plus everyday spending of about ${money(f.daily)} a day (your last 30 days)</span></span><b class="negative">−${money(f.out)}</b></div>
@@ -5413,6 +5421,7 @@ function openTx(defaultType='Expense'){
 
 function openTxEdit(idv){
   let t=db.transactions.find(x=>x.id===idv);if(!t)return;
+  if(t.xfer){notify('This entry is one half of a linked transfer. Edit or delete the complete transfer so both wallets stay balanced.');return;}
   if(t.ws==='business'){notify('Edit business records in their Palm oil or Coconut ledger.');return;}
   openModal('Edit personal transaction',`<div class="formgrid">
     ${field('Type','tType','select','','<option'+(t.type==='Expense'?' selected':'')+'>Expense</option><option'+(t.type==='Income'?' selected':'')+'>Income</option>')}
