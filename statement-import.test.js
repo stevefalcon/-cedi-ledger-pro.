@@ -196,7 +196,8 @@ assert.ok(bulkConfirmCode.includes('stagedPalmPaymentByCustomer[customer]||0'),'
 assert.ok(bulkConfirmCode.includes('palmPaymentAvailableByRecord.set(x,available)'),'rejected repayment explanations must preserve the balance available when each row was checked');
 assert.ok(bulkConfirmCode.includes('async function confirmBulkText()'),'import confirmation must wait for the durable save result');
 assert.ok(bulkConfirmCode.includes('await vaultWriteQueue'),'the import review queue must remain available until queued vault persistence completes');
-assert.ok(bulkConfirmCode.includes("vaultEncryptionEnabled&&db.storageMeta?.vaultStatus!=='available'"),'encrypted imports must not report success or clear staged records when durable storage fails');
+assert.ok(bulkConfirmCode.includes('if(vaultEncryptionEnabled&&!recoverySaveAvailable)'),'encrypted imports must not report success or clear staged records when durable storage fails');
+assert.ok(bulkConfirmCode.includes('if(!vaultEncryptionEnabled&&!primarySaveAvailable&&!recoverySaveAvailable)'),'unencrypted imports must not report success when both durable storage copies fail');
 assert.ok(!bulkConfirmCode.includes("orderedRecords.filter(v=>v.kind==='palmCustomerPayment'"),'palm repayment validation must not subtract later repayments from earlier ones');
 assert.ok(html.includes("'palmCustomerPayment'"),'AI import allowlist must accept palm-oil customer repayments');
 assert.ok(server.includes('Palm customer repayments are palmCustomerPayment'),'AI instructions must identify palm-oil repayments as receivable settlements');
