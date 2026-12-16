@@ -4903,6 +4903,29 @@ async function confirmBulkText(){
     return amount>0||qty>0;
   });
   let rejected=stagedTextRecords.length-ready.length;
+  // Give every row rejected by the save gate an actionable reason. The preview
+  // must never imply a customer-balance problem when another record type failed.
+  orderedRecords.forEach((x,index)=>{
+    if(ready.includes(x))return;
+    const duplicate=isDuplicateBusinessRecord(x);
+    const amount=Number(x.amount??x.total??0),qty=Number(x.quantity??0);
+    let reason=duplicate?'an equivalent record or source transaction ID already exists in the active ledger':
+      !validDate(x.date)?'the transaction date is missing or invalid':
+      !Number.isFinite(amount)||!Number.isFinite(qty)||amount<0||qty<0?'the amount or quantity is invalid or negative':'the record failed its type-specific validation';
+    if(!duplicate&&validDate(x.date)&&Number.isFinite(amount)&&Number.isFinite(qty)&&amount>=0&&qty>=0){
+      if(x.kind==='investmentTrade')reason='investment trade requires a platform, ticker, Buy/Sell side, positive quantity and unit price, and valid fee/settlement values';
+      else if(x.kind==='investmentHolding')reason='investment holding requires a ticker, positive quantity and market price, and a valid reported market value';
+      else if(x.kind==='investmentPortfolioSnapshot')reason='portfolio snapshot requires a platform and a valid reported market value';
+      else if(x.kind==='investment')reason='investment movement requires a platform, supported movement type and positive amount';
+      else if(x.kind==='palmSale')reason='palm sale requires a customer, positive quantity and amount, and a paid amount within the sale total';
+      else if(x.kind==='palmPurchase')reason='palm purchase requires a supplier, positive quantity and amount, and valid payment/advance allocations';
+      else if(x.kind==='palmCustomerPayment'||x.kind==='coconutPayment')reason='customer repayment could not be allocated to an outstanding customer balance';
+      else if(x.kind==='coconutCredit')reason='coconut credit requires a customer and a valid positive sale amount and payment';
+      else if(x.kind==='palmProduction')reason='production requires at least one positive production quantity and consistent output quantities';
+      else if(x.kind==='transaction')reason='wallet transaction requires a positive amount and a valid transaction type';
+    }
+    stagedImportDiagnostics.warnings.push('Entry '+(stagedTextRecords.indexOf(x)+1)+' ('+(x.kind||'unknown')+') not saved: '+reason+'.');
+  });
   // Explain rejected customer receipts using the same validation inputs as the
   // import gate. Do not describe malformed records as balance-allocation failures.
   const rejectedReceipts=orderedRecords.filter(x=>
