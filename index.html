@@ -4123,7 +4123,7 @@ function isDuplicateBusinessRecord(x){
       return !x.reference&&samePlatform&&String(t.tradeDate||'')===String(x.tradeDate||x.date||'')&&String(t.symbol||'').toUpperCase()===String(x.symbol||'').toUpperCase()&&t.side===x.side&&Number(t.quantity||0)===Number(x.quantity||0)&&Number(t.unitPrice||0)===Number(x.unitPrice||0)&&Number(t.fees||0)===Number(x.fees||0);
     });
   }
-  if(x.kind==='investmentHolding')return (db.savings||[]).some(p=>canonicalInvestmentPlatform(p.name)==='IC TradeLive Equities'&&p.holdingsAsOf===x.date&&(p.holdings||[]).some(h=>String(h.sym||'').toUpperCase()===String(x.symbol||'').toUpperCase()&&String(h.isin||'').toUpperCase()===String(x.isin||'').toUpperCase()&&Number(h.qty||0)===Number(x.quantity||0)&&Number(h.cost||0)===Number(x.averageCost||0)&&Number(h.price||0)===Number(x.marketPrice||0)&&r2(h.marketValue??Number(h.qty||0)*Number(h.price||0))===r2(x.marketValue??Number(x.quantity||0)*Number(x.marketPrice||0))));
+  if(x.kind==='investmentHolding')return (db.savings||[]).some(p=>canonicalInvestmentPlatform(p.name)===canonicalInvestmentPlatform(x.platform||'IC TradeLive Equities')&&p.holdingsAsOf===x.date&&(p.holdings||[]).some(h=>String(h.sym||'').toUpperCase()===String(x.symbol||'').toUpperCase()&&String(h.isin||'').toUpperCase()===String(x.isin||'').toUpperCase()&&Number(h.qty||0)===Number(x.quantity||0)&&Number(h.cost||0)===Number(x.averageCost||0)&&Number(h.price||0)===Number(x.marketPrice||0)&&r2(h.marketValue??Number(h.qty||0)*Number(h.price||0))===r2(x.marketValue??Number(x.quantity||0)*Number(x.marketPrice||0))));
   if(x.kind==='investmentPortfolioSnapshot')return (db.savings||[]).some(p=>canonicalInvestmentPlatform(p.name)===canonicalInvestmentPlatform(x.platform)&&p.snapshotDate===x.date&&r2(p.marketValue)===r2(x.marketValue??x.amount));
   if(x.kind==='investment'){const platform=canonicalInvestmentPlatform(x.platform||'').toLowerCase();if(!platform)return false;const exactName=(db.savings||[]).find(p=>canonicalInvestmentPlatform(p.name).toLowerCase()===platform);const providerMatches=(db.savings||[]).filter(p=>String(p.provider||'').trim().toLowerCase()===String(x.platform||'').trim().toLowerCase());const portfolioIds=new Set(exactName?[exactName.id]:providerMatches.length===1?[providerMatches[0].id]:[]);return (db.investmentTxs||[]).some(t=>portfolioIds.has(t.portfolioId)&&t.kind===x.invKind&&String(t.date||'')===String(x.date||'')&&r2(t.amount)===r2(x.amount)&&String(t.notes||'')===String(x.notes||''));}
   if(x.kind==='personalReceivable'&&isDuplicatePersonalReceivable(x))return true;
@@ -4420,7 +4420,7 @@ function readBulkText(){
       const fixedIncomeHolding=line.match(/^(.+?)\s+ISIN\s+([A-Z0-9]{8,20})\s+nominal\s+([\d,]+)\s+market price\s+(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)\s+market value\s+(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)/i);
       if(investmentSection==='IC Wealth Fixed Income'&&fixedIncomeHolding){
         const quantity=Number(fixedIncomeHolding[3].replace(/,/g,'')),marketPrice=Number(fixedIncomeHolding[4].replace(/,/g,'')),marketValue=Number(fixedIncomeHolding[5].replace(/,/g,''));
-        items.push({kind:'investmentHolding',date,platform:'IC Wealth Fixed Income',symbol:fixedIncomeHolding[1].trim(),isin:fixedIncomeHolding[2].toUpperCase(),quantity,averageCost:0,marketPrice,marketValue,marketValueProvided:true,amount:marketValue,notes:line,description:line,needsReview:false,txId});
+        items.push({kind:'investmentHolding',date,platform:'IC Wealth Fixed Income',symbol:fixedIncomeHolding[1].trim(),isin:fixedIncomeHolding[2].toUpperCase(),quantity,averageCost:null,averageCostProvided:false,marketPrice,marketValue,marketValueProvided:true,amount:marketValue,notes:line,description:line,needsReview:false,txId});
         return;
       }
       const equityTicker=line.match(/\b(MTNGH|GCB|GOIL|ETI|ADB|IIL|EGH|ACCESS|CLYD|KASA|SIC|SOGEGH|FML|TOTAL|CAL|BOPP|UNIL|CMLT|GGBL)\b/i);
@@ -4846,7 +4846,7 @@ async function confirmBulkText(){
     if(x.kind==='personalReceivable')return !!String(x.person||'').trim()&&amount>0;
     if(x.kind==='investment')return !!String(x.platform||'').trim()&&['Deposit','Withdrawal','Interest / Gain','Fee'].includes(x.invKind)&&amount>0;
     if(x.kind==='investmentTrade')return !!String(x.platform||'').trim()&&!!String(x.symbol||'').trim()&&['Buy','Sell'].includes(x.side)&&qty>0&&Number(x.unitPrice||0)>0&&Number(x.fees||0)>=0&&Number(x.settledQty||0)>=0&&Number(x.settledQty||0)<=qty&&Number(x.settledCash||0)>=0&&Number(x.settledCash||0)<=Math.max(0,r2(qty*Number(x.unitPrice||0)+(x.side==='Sell'?-Number(x.fees||0):Number(x.fees||0))))+0.01;
-    if(x.kind==='investmentHolding')return !!String(x.symbol||'').trim()&&qty>0&&Number(x.averageCost||0)>0&&Number(x.marketPrice||0)>0&&Number(x.marketValue??(qty*Number(x.marketPrice||0)))>=0;
+    if(x.kind==='investmentHolding')return !!String(x.symbol||'').trim()&&qty>0&&(x.averageCostProvided===false||Number(x.averageCost||0)>0)&&Number(x.marketPrice||0)>0&&Number(x.marketValue??(qty*Number(x.marketPrice||0)))>=0;
     if(x.kind==='investmentPortfolioSnapshot')return !!String(x.platform||'').trim()&&x.marketValueProvided===true&&Number(x.marketValue??x.value??x.amount??-1)>=0;
     if(x.kind==='transaction'||x.kind==='investment')return amount>0;
     return amount>0||qty>0;
@@ -4941,19 +4941,19 @@ async function confirmBulkText(){
     }else if(x.kind==='investmentPortfolioSnapshot'){
       const platform=canonicalInvestmentPlatform(x.platform||'IC Wealth Liquidity Fund');
       let portfolio=db.savings.find(s=>canonicalInvestmentPlatform(s.name)===platform);
-      if(!portfolio){portfolio={id:id(),name:platform,provider:'IC Wealth',type:/cash/i.test(platform)?'Money Market / Liquidity':/liquidity|fund/i.test(platform)?'Money Market / Liquidity':'Mutual Fund / Shares',amount:0,marketValue:0,date:x.date,status:'Active',holdings:[]};db.savings.push(portfolio);}
+      if(!portfolio){portfolio={id:id(),name:platform,provider:'IC Wealth',type:/fixed income|treasury|bill/i.test(platform)?'Fixed Income / Treasury Bills':/cash/i.test(platform)?'Money Market / Liquidity':/liquidity|fund/i.test(platform)?'Money Market / Liquidity':'Mutual Fund / Shares',amount:0,marketValue:0,date:x.date,status:'Active',holdings:[]};db.savings.push(portfolio);}
       portfolio.marketValue=r2(x.marketValue??x.amount??0);portfolio.snapshotDate=x.date;portfolio.snapshotSource='IC Wealth statement';portfolio.date=x.date;n++;
     }else if(x.kind==='investmentHolding'){
-      let portfolio=db.savings.find(s=>(s.name||'').toLowerCase().includes('tradelive equities')||(s.name||'').toLowerCase().includes('tradelive shares'));
-      if(!portfolio){portfolio=db.savings.find(s=>(s.provider||'').toLowerCase().includes('ic wealth')&&(s.holdings||[]).length>0);}
-      if(!portfolio){portfolio={id:id(),name:'IC TradeLive Equities',provider:'IC Wealth',type:'Mutual Fund / Shares',amount:0,marketValue:null,date:x.date,status:'Active',holdings:[]};db.savings.push(portfolio);}
+      const platform=canonicalInvestmentPlatform(x.platform||'IC TradeLive Equities');
+      let portfolio=db.savings.find(s=>canonicalInvestmentPlatform(s.name)===platform);
+      if(!portfolio){portfolio={id:id(),name:platform,provider:'IC Wealth',type:/fixed income|treasury|bill/i.test(platform)?'Fixed Income / Treasury Bills':'Mutual Fund / Shares',amount:0,marketValue:null,date:x.date,status:'Active',holdings:[]};db.savings.push(portfolio);}
       portfolio.holdings=portfolio.holdings||[];
       // A new statement date is a full holdings snapshot: remove stale securities once,
       // then add each ticker from this statement. Same-date rows append/update within the snapshot.
       if(portfolio.holdingsAsOf!==x.date)portfolio.holdings=[];
       const symbol=String(x.symbol||'').toUpperCase(),quantity=Number(x.quantity||0),marketPrice=Number(x.marketPrice||0);
       const marketValue=Number(x.marketValue??(quantity*marketPrice));
-      const holding={sym:symbol,isin:String(x.isin||'').toUpperCase(),qty:quantity,cost:Number(x.averageCost||0),price:marketPrice,marketValue:r2(marketValue)};
+      const holding={sym:symbol,isin:String(x.isin||'').toUpperCase(),qty:quantity,cost:x.averageCostProvided===false?null:Number(x.averageCost||0),costProvided:x.averageCostProvided!==false,price:marketPrice,marketValue:r2(marketValue)};
       const existing=portfolio.holdings.find(h=>String(h.sym||'').toUpperCase()===symbol);
       if(existing)Object.assign(existing,holding);else portfolio.holdings.push(holding);
       const holdingsCalculatedValue=r2(sum(portfolio.holdings,h=>Number(h.marketValue??(Number(h.qty||0)*Number(h.price||0)))));
