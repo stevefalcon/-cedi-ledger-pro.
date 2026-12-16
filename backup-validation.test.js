@@ -37,6 +37,21 @@ assert.ok(restoreCode.includes('readLedgerMirror()')&&restoreCode.includes('deco
 assert.ok(restoreCode.includes('matchesRestoredLedger(localData')&&restoreCode.includes('matchesRestoredLedger(mirrorData'),'restores must verify the same restored audit marker in both copies');
 assert.ok(html.includes('return businessOk&&ledgerContentSignature(data)===ledgerContentSignature(db);'),'restore verification must compare complete record contents, not only array counts');
 
+const resetStart=html.indexOf('function clearAll(){');
+const resetEnd=html.indexOf('/* Build a 12-month operational trend',resetStart);
+assert.ok(resetStart>=0&&resetEnd>resetStart,'settings must expose a complete financial reset implementation');
+const resetCode=html.slice(resetStart,resetEnd);
+assert.ok(resetCode.includes('confirmPermanentFinancialReset'),'financial reset must require explicit confirmation');
+assert.ok(resetCode.includes('if(vaultEncryptionEnabled&&!activeVaultKey)'),'encrypted ledgers must be unlocked before reset');
+assert.ok(resetCode.includes('await vaultWriteQueue'),'reset must wait for earlier queued writes');
+assert.ok(resetCode.includes('fresh.transactions=[]')&&resetCode.includes('fresh.importHistory=[]'),'reset must clear transactions and import history');
+assert.ok(resetCode.includes('fresh.business={')&&resetCode.includes('palm:{purchases:[],costs:[],production:[],sales:[]')&&resetCode.includes('coconut:{purchases:[],sales:[],costs:[],harvests:[]}'),'reset must clear every coconut and palm source ledger');
+assert.ok(resetCode.includes('fresh.savings=[]')&&resetCode.includes('fresh.suppliers=[]'),'reset must remove default sample portfolios and supplier rows as well as user data');
+assert.ok(resetCode.includes('readLedgerMirror()')&&resetCode.includes('isEmpty(localData)||!isEmpty(mirrorData)'),'reset must verify empty financial data in both storage copies');
+assert.ok(resetCode.includes('stagedTextRecords=[]')&&resetCode.includes('stagedExcludedRecords=[]'),'reset must clear staged imports to prevent a pending import from recreating deleted records');
+assert.ok(resetCode.includes('db=previous;')&&resetCode.includes('Deletion was not completed safely'),'failed reset verification must restore the previous in-memory ledger and report failure');
+
+
 const verifyStart=html.indexOf('async function verifyStorage(){');
 const verifyEnd=html.indexOf('function exportAuditCSV(){',verifyStart);
 const verifyCode=html.slice(verifyStart,verifyEnd);
