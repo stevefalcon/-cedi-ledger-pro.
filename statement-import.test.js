@@ -520,6 +520,25 @@ assert.equal(momoMatch[3].trim(),'233547003347','recipient account must not cont
 assert.deepEqual(momoMatch.slice(5,10),['5','0','0','97.85','92.85'],'all five monetary columns must align with the MTN statement');
 assert.equal(momoMatch[10].trim(),'0 | 39011161 | 93827415502','tail must begin with the first post-balance field, without a leading pipe');
 
+const actualMomoRows=[
+  '30-Nov-2026 02:39:46 AM           60188049                     233547003347       DEBIT             200       0          0            207.86            7.86         233531048194     TransFlow     87783496   94964894601                         TransFlow',
+  '30-Nov-2026 02:39:05 AM           65077476                          0            TRANSFER           200       0          0             7.86            207.86        233547003347                   60188049   94964912432     Tradelive            Internal',
+  '29-Nov-2026 06:35:13 PM           60188049                     233547003347      CASH_OUT           150       1.5        0            179.36           27.86         233597201824   JOSHUA BADABO   67912231   94946144128    NationalId--          Internal',
+  '25-Nov-2026 07:21:21 PM           67912231    JOSHUA BADABO    233597201824      CASH_IN             200       0          0            868.36          1068.36        233547003347                   60188049   94648096081                          Internal',
+  '24-Nov-2026 11:11:04 AM           60188049                         233547003347    CUSTOM_PAYMENT         500       0          0            553.36           53.36         233256463548   IC Liquidity Fund   95526182   94530641262        MOMO              ICLiquidity.sp',
+  '04-Nov-2026 12:45:29 PM           60188049                       233547003347    DEBT_REPAYMENT         0        0          0              0                0                  0                       88886443   93066068099                           MoMoBoost'
+].join('\\n');
+const actualMomoMatches=[...actualMomoRows.matchAll(momoRowRegex)];
+assert.equal(actualMomoMatches.length,6,'actual MTN statement row layouts across debit, transfer, cash-out, cash-in, custom payment and zero-value debt-repayment must all match');
+assert.deepEqual(actualMomoMatches.map(x=>x[4]),['DEBIT','TRANSFER','CASH_OUT','CASH_IN','CUSTOM_PAYMENT','DEBT_REPAYMENT']);
+assert.deepEqual(actualMomoMatches.map(x=>x[1]),['30-Nov-2026','30-Nov-2026','29-Nov-2026','25-Nov-2026','24-Nov-2026','04-Nov-2026']);
+assert.equal(actualMomoMatches[2][5],'150');
+assert.equal(actualMomoMatches[2][6],'1.5');
+assert.equal(actualMomoMatches[3][3].trim(),'JOSHUA BADABO    233597201824','incoming cash-in must preserve the sender name and number in the source field');
+assert.equal(actualMomoMatches[4][5],'500','IC Liquidity Fund custom-payment amount must remain separate from fees and balance fields');
+assert.equal(actualMomoMatches[5][5],'0','zero-value debt-repayment events must be recognized without inventing a cash amount');
+
+
 assert.ok(html.includes('momoDuplicateRows:0,momoZeroAmountRows:0'),'MoMo importer must separately count duplicate and zero-amount source rows');
 assert.ok(html.includes('stagedImportDiagnostics.momoDuplicateRows++'),'MoMo duplicate rows must be diagnosed rather than silently disappearing');
 assert.ok(html.includes('valid MoMo transaction row(s) were recognised but skipped'),'zero-new-entry previews must explain when rows already exist');
