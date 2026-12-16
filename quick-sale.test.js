@@ -147,7 +147,7 @@ assert.match(html,/momoZeroValueEvents\.push/,'zero-value MoMo statement events 
 assert.match(html,/zero-value MoMo source event\(s\) were retained in the import audit history/,'the import preview must explain why zero-value source events are not posted as cash movements');
 assert.match(statementBlock,/seenStatementIds=new Set\(\)/,'MoMo imports must deduplicate transaction IDs inside a single batch');
 assert.match(statementBlock,/seenStatementKeys=new Set\(\)/,'MoMo imports without IDs must use a fallback duplicate key');
-assert.match(statementBlock,/isDuplicateStatement\(walletKey,date,m\[4\],txType,amount,description,txId\)/,'statement transactions must pass through account-scoped duplicate checking');
+assert.match(statementBlock,/isDuplicateStatement\(balanceAccountKey,date,m\[4\],txType,amount,description,txId\)/,'statement transactions must pass through account-holder-wallet-scoped duplicate checking');
 assert.match(statementBlock,/src:'stmt',notes:/,'imported MoMo rows must retain their statement source marker');
 assert.match(html,/src:x\.src==='stmt'\?'stmt':undefined/,'confirming an import must preserve its statement source marker');
 assert.doesNotMatch(statementBlock,/MoMoBoost advance \(covered a shortfall\)/,'balance differences must not invent loan advances');
