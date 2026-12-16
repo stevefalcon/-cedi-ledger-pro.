@@ -11,6 +11,9 @@
   const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const isCumulativeBalanceSummary=r=>/\b(?:total credit (?:now|is|stands|balance)|total owed|total outstanding|current balance|balance now|currently owes|now owes|owes a total|amount owed)\b/.test(norm([r&&r.description,r&&r.notes,r&&r.reference,r&&r.memo].filter(Boolean).join(' ')));
   const txRef=t=>{const m=String(t.notes||'').match(/(?:F_ID|TxID|ID)\s*[:#]\s*([A-Za-z0-9-]+)/i);return String(t.txId||(m&&m[1])||'').trim();};
+  // MTN can reuse one F_ID for paired movements across different source wallets.
+  // Match duplicate references within the originating MoMo account, not globally.
+  const txSourceAccount=t=>String(t.sourceAccountNumber||t.sourceAccount||t.account||'').trim();
   function calculate(db){
     db=db||{};
     const findings=[];
@@ -19,8 +22,8 @@
     const transactions=arr(db.transactions),investmentTxs=arr(db.investmentTxs),portfolios=arr(db.savings),trades=arr(db.investmentTrades);
     const accounts=arr(db.accounts),accountIds=new Set(accounts.map(a=>a.id));
     const idGroups=new Map();
-    transactions.forEach(t=>{const ref=txRef(t);if(ref){const group=idGroups.get(ref)||[];group.push(t);idGroups.set(ref,group);}});
-    for(const [ref,group] of idGroups)if(group.length>1)add('critical','MoMo duplicates',ref,'Repeated statement transaction reference (F_ID/TxID). Do not delete automatically.', 'One source event',group.length+' imported rows');
+    transactions.forEach(t=>{const ref=txRef(t);if(ref){const source=txSourceAccount(t),identity=(source||'unknown-source')+'|'+ref;const group=idGroups.get(identity)||[];group.push(t);idGroups.set(identity,group);}});
+    for(const [identity,group] of idGroups)if(group.length>1)add('critical','MoMo duplicates',identity,'Repeated statement transaction reference (F_ID/TxID) within the same source account. Do not delete automatically.', 'One source event',group.length+' imported rows');
     transactions.forEach((t,i)=>{
       const ref=t.description||t.id||'Wallet transaction '+(i+1);
       if(!validDate(t.date))add('warning','MoMo data quality',ref,'Missing or invalid transaction date.','YYYY-MM-DD',t.date||'Missing');
