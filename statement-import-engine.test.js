@@ -187,6 +187,10 @@ const actualIcFixture=[
 const actualIc=engine.normalizeICWealthStatementText(actualIcFixture);
 assert.equal(actualIc.matched,true,'actual IC Wealth November 2026 statement must be recognised');
 assert.equal(actualIc.diagnostics.reportDate,'2026-11-30');
+assert.match(actualIc.text,/^2026-11-30 MTNGH ISIN/m,'all holdings must inherit the exact statement report date');
+assert.match(actualIc.text,/^2026-11-30 IC Wealth Liquidity Fund market value/m,'portfolio class valuation must inherit the exact report date');
+assert.match(actualIc.text,/^2026-11-02 IC Wealth Liquidity Fund Contribution/m,'transaction entries must keep their own transaction date rather than the report date');
+assert.equal(engine.normalizeICWealthStatementText(actualIcFixture.replace('Report Date: 30th November 2026','Report Date: 30th November, 2026')).diagnostics.reportDate,'2026-11-30','punctuation in the statement report date must not break date recognition');
 assert.equal(actualIc.diagnostics.holdings,12,'all 12 actual holdings must be extracted');
 assert.equal(actualIc.diagnostics.contributions,6,'all six actual ICLF contributions must be extracted');
 assert.equal(actualIc.diagnostics.withdrawals,12,'all twelve actual ICLF withdrawals must be extracted');
