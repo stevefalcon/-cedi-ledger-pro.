@@ -290,7 +290,7 @@
       if(credit===0&&debit===0)continue;
       const amount=credit>0?credit:Math.abs(debit);
       if(!(amount>0)){invalidRows++;continue;}
-      transactionRows++;creditTotal+=Math.max(0,credit);debitTotal+=Math.abs(Math.min(0,debit));
+      transactionRows++;creditTotal+=Math.max(0,credit);debitTotal+=Math.abs(debit);
       const rawIndex=idx.row>=0?String(row[idx.row]??'').trim():'';
       const rowNumber=/^\d+$/.test(rawIndex)?Number(rawIndex)+1:i+1;
       const rowRef='ICWCSV-'+date.replace(/-/g,'')+'-'+String(rowNumber).padStart(4,'0');
@@ -306,14 +306,14 @@
       if(/Funding for Purchase of shares/i.test(description)&&credit>0){
         out.push(date+' IC TradeLive Cash Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);tradeLiveDeposits++;tradeLiveDepositTotal+=credit;continue;
       }
-      if(/Transfer\/Payout to client payment account/i.test(description)&&debit<0){
+      if(/Transfer\/Payout to client payment account/i.test(description)&&debit!==0){
         out.push(date+' IC TradeLive Cash Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);tradeLiveWithdrawals++;tradeLiveWithdrawalTotal+=Math.abs(debit);continue;
       }
-      if(/\bWithdrawal\b/i.test(description)&&debit<0){
+      if(/\bWithdrawal\b/i.test(description)&&debit!==0){
         out.push(date+' IC Wealth Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);withdrawals++;withdrawalTotal+=Math.abs(debit);continue;
       }
       if(credit>0)out.push(date+' IC Wealth Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);
-      else if(debit<0)out.push(date+' IC Wealth Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);
+      else if(debit!==0)out.push(date+' IC Wealth Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);
     }
     return {matched:transactionRows>0,detected:true,text:transactionRows?out.join('\n'):raw,diagnostics:{reportDate:'',transactionRows,tradeLiveTrades,tradeLiveDeposits,tradeLiveWithdrawals,contributions,withdrawals,invalidRows,creditTotal:Number(creditTotal.toFixed(2)),debitTotal:Number(debitTotal.toFixed(2)),tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),sourceRowReferences:true,holdingsIncluded:false}};
   }

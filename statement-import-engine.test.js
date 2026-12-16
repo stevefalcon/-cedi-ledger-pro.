@@ -456,4 +456,23 @@ assert.match(legacyICCsvResult.text,/IC TradeLive Cash Withdrawal GH₵150/);
 assert.match(legacyICCsvResult.text,/IC Wealth Liquidity Fund Contribution GH₵20/);
 assert.match(legacyICCsvResult.text,/Ref: ICWCSV-20260619-0002/);
 assert.match(legacyICCsvResult.text,/Ref: ICWCSV-20260619-0003/);
+
+const positiveDebitICCsvFixture = [
+  'index,Date,Description,Credit,Debit',
+  '0,02/11/2026,Contribution Monday 2 November 2026(Momo),352.95,0.00',
+  '1,04/11/2026,Transfer/Payout to client payment account.,0.00,355.00',
+  '2,05/11/2026,Withdrawal,0.00,70.00',
+  '3,06/11/2026,Funding for Purchase of shares,50.00,0.00'
+].join('\n');
+const positiveDebitICCsvResult=engine.normalizeICWealthStatementText(positiveDebitICCsvFixture);
+assert.equal(positiveDebitICCsvResult.matched,true,'IC Wealth CSV exports with positive debit-column values must be recognized');
+assert.equal(positiveDebitICCsvResult.diagnostics.transactionRows,4);
+assert.equal(positiveDebitICCsvResult.diagnostics.debitTotal,425,'positive debit values must contribute to debit totals');
+assert.equal(positiveDebitICCsvResult.diagnostics.tradeLiveWithdrawals,1);
+assert.equal(positiveDebitICCsvResult.diagnostics.tradeLiveWithdrawalTotal,355);
+assert.equal(positiveDebitICCsvResult.diagnostics.withdrawals,1);
+assert.equal(positiveDebitICCsvResult.diagnostics.withdrawalTotal,70);
+assert.match(positiveDebitICCsvResult.text,/IC TradeLive Cash Withdrawal GH₵355/,'positive payout debits must be imported');
+assert.match(positiveDebitICCsvResult.text,/IC Wealth Withdrawal GH₵70/,'positive withdrawal debits must be imported');
+
 assert.equal(engine.normalizeICWealthStatementText('Date,Description,Credit,Debit\n01/01/2026,Salary,100.00,0.00').detected,false,'ordinary bank CSVs must not be mistaken for IC Wealth statements');
