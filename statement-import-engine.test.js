@@ -427,3 +427,30 @@ assert.match(html,/const fixedIncomeHolding=line\.match/,'fixed income statement
 assert.match(html,/averageCostProvided===false/,'a source statement dash for weighted average cost must not be invented as zero cost');
 
 assert.match(html,/canonicalInvestmentPlatform\(x\.platform\|\|'IC TradeLive Equities'\)/,'fixed-income holdings must be stored in their own investment portfolio');
+
+
+// Sanitised CSV export rows from the user's actual IC Wealth 17 Jul 2026 statement.
+// Identical SIC executions are separate source rows and must retain separate row references.
+const legacyICCsvFixture = [
+  'index,Date,Description,Credit,Debit',
+  '0,19/06/2026,Bought 52 MTNGH at 6.45 for a consideration of 335.40 and total charges of 8.38,0.0,-343.78',
+  '1,19/06/2026,Bought 1 SIC at 5.60 for a consideration of 5.60 and total charges of 0.14,0.0,-5.74',
+  '2,19/06/2026,Bought 1 SIC at 5.60 for a consideration of 5.60 and total charges of 0.14,0.0,-5.74',
+  '3,19/06/2026,Funding for Purchase of shares,60.0,0.0',
+  '4,22/06/2026,"Contribution Monday, 22 June, 2026(Momo)",20.0,0.0',
+  '5,26/06/2026,Transfer/Payout to client payment account.,0.0,-150.0'
+].join('\n');
+const legacyICCsvResult=engine.normalizeICWealthStatementText(legacyICCsvFixture);
+assert.equal(legacyICCsvResult.matched,true,'IC Wealth CSV transaction exports must be recognized');
+assert.equal(legacyICCsvResult.diagnostics.transactionRows,6);
+assert.equal(legacyICCsvResult.diagnostics.tradeLiveTrades,3);
+assert.equal(legacyICCsvResult.diagnostics.tradeLiveDeposits,1);
+assert.equal(legacyICCsvResult.diagnostics.contributions,1);
+assert.equal(legacyICCsvResult.diagnostics.tradeLiveWithdrawals,1);
+assert.equal(legacyICCsvResult.diagnostics.creditTotal,80);
+assert.equal(legacyICCsvResult.diagnostics.debitTotal,505.26);
+assert.match(legacyICCsvResult.text,/IC TradeLive Cash Withdrawal GH₵150/);
+assert.match(legacyICCsvResult.text,/IC Wealth Liquidity Fund Contribution GH₵20/);
+assert.match(legacyICCsvResult.text,/Ref: ICWCSV-20260619-0002/);
+assert.match(legacyICCsvResult.text,/Ref: ICWCSV-20260619-0003/);
+assert.equal(engine.normalizeICWealthStatementText('Date,Description,Credit,Debit\n01/01/2026,Salary,100.00,0.00').detected,false,'ordinary bank CSVs must not be mistaken for IC Wealth statements');
