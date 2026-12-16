@@ -273,7 +273,7 @@
     const headers=rows[headerIndex].map(v=>String(v||'').trim().toLowerCase());
     const idx={date:headers.indexOf('date'),description:headers.indexOf('description'),credit:headers.indexOf('credit'),debit:headers.indexOf('debit'),row:headers.indexOf('index')};
     const sourceRows=rows.slice(headerIndex+1).filter(row=>row.length>Math.max(idx.date,idx.description,idx.credit,idx.debit));
-    const icPatterns=/\b(?:Bought|Sold)\s+[\d,]+\s+[A-Z0-9]+\s+at\b|Funding for Purchase of shares|Contribution[^,]*(?:Momo|Tradelive)|Transfer\/Payout to client payment account/i;
+    const icPatterns=/\b(?:Bought|Sold)\s+[\d,]+\s+[A-Z0-9]+\s+at\b|Funding for Purchase of shares|Contribution[\s\S]*(?:Momo|Tradelive)|Transfer\/Payout to client payment account/i;
     const icEvidence=sourceRows.filter(row=>icPatterns.test(String(row[idx.description]||''))).length;
     if(icEvidence<2)return {matched:false,detected:false,text:raw};
     const out=['IC Wealth','IC TradeLive Equities'];
