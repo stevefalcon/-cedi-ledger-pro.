@@ -29,13 +29,19 @@
     const balanceChainIssues=[];
     for(let i=1;i<chainEvents.length;i++){const previous=chainEvents[i-1],current=chainEvents[i],gap=round(current.balanceBefore-previous.balanceAfter);if(Math.abs(gap)>0.02)balanceChainIssues.push({previousDate:previous.date,previousDescription:previous.description,currentDate:current.date,currentDescription:current.description,previousClosing:round(previous.balanceAfter),nextOpening:round(current.balanceBefore),difference:gap});}
     const expectedClosing=round(opening+credits-debits+excludedMovementNet);
+    // MTN may reuse an F_ID on different source wallets for a linked transfer
+    // pair. Scope duplicate detection to source wallet + F_ID, matching the
+    // importer identity rule; legacy rows without a source account still group
+    // together under the empty source-account key.
     const ids=new Map();
     statement.forEach(t=>{
       const match=String(t.txId||t.notes||'').match(/(?:TxID:\s*|ID:\s*)([A-Za-z0-9-]+)/i);
       const id=String(t.txId||match&&match[1]||'').trim();
-      if(id){const list=ids.get(id)||[];list.push(t);ids.set(id,list);}
+      const sourceAccountNumber=String(t.sourceAccountNumber||'').trim();
+      const identity=sourceAccountNumber+'|'+id;
+      if(id){const list=ids.get(identity)||[];list.push(t);ids.set(identity,list);}
     });
-    const duplicateStatementIds=[...ids.entries()].filter(([,list])=>list.length>1).map(([txId,list])=>({txId,count:list.length}));
+    const duplicateStatementIds=[...ids.entries()].filter(([,list])=>list.length>1).map(([identity,list])=>({txId:String(list[0].txId||'').trim()||identity.slice(identity.indexOf('|')+1),sourceAccountNumber:String(list[0].sourceAccountNumber||'').trim(),count:list.length}));
     const possibleDuplicates=[],usedManual=new Set();
     statement.forEach(st=>{
       const tokens=norm(st.description).split(/\s+/).filter(x=>x.length>2&&!['payment','received','transfer','business','income','sale','from','momo'].includes(x));
