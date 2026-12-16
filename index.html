@@ -4356,7 +4356,7 @@ function readBulkText(){
      let dateRx=/(20\d{2}-\d{2}-\d{2}|20\d{2}[\/-]\d{1,2}|\d{1,2}[\/-]20\d{2}|\d{1,2}[\/-]\d{1,2}[\/-]20\d{2}|(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+)?\d{1,2}(?:st|nd|rd|th)?[-\s]+[A-Za-z]+,?[-\s]+20\d{2}|[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[-\/\s]+20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}|\d{1,2}\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?))/i;
     let txIdRx=/\b(60\d{6,}|87\d{6,}|93\d{6,}|23\d{8,})\b/;
 
-    const statementReportDateMatch=raw.match(/(?:Report Date|Statement Date)\\s*:\\s*\\|?\\s*((?:\\d{1,2})(?:st|nd|rd|th)?\\s+[A-Za-z]+,?\\s+20\\d{2}|[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+20\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2}|20\\d{2}-\\d{2}-\\d{2})/i);
+    const statementReportDateMatch=raw.match(/(?:Report Date|Statement Date)\s*:\s*\|?\s*((?:\d{1,2})(?:st|nd|rd|th)?\s+[A-Za-z]+,?\s+20\d{2}|[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|20\d{2}-\d{2}-\d{2})/i);
     const statementReportDate=statementReportDateMatch?(window.PocketFinanceImportDate?.parse(statementReportDateMatch[1])||''):'';
     let curDate=null,invalidDateContext=false;
     let currentPerson='';
