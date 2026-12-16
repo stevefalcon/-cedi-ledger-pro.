@@ -4247,7 +4247,6 @@ function readBulkText(){
     const numericFields=m.slice(5,10).map(parseMomoAmount);
     if(numericFields.some(value=>value===null)){
       stagedImportDiagnostics.momoInvalidRows++;
-      stagedImportDiagnostics.blocking=true;
       if(stagedImportDiagnostics.momoInvalidRows<=5)stagedImportDiagnostics.warnings.push('MoMo row contains an invalid amount, fee, levy or balance format and was not staged: '+m[0].replace(/\\s+/g,' ').slice(0,260));
       continue;
     }
@@ -4470,7 +4469,7 @@ function readBulkText(){
         const holdingPrice=line.match(/(?:market price|current price|unit price|price)\s*[:=]?\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
         const holdingValue=line.match(/(?:market value|holding value|value)\s*[:=]?\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i),isinMatch=line.match(/\b([A-Z]{2}[A-Z0-9]{9}\d)\b/i);
         if(holdingQty&&holdingCost&&holdingPrice){const quantity=Number(holdingQty[1].replace(/,/g,'')),marketPrice=Number(holdingPrice[1].replace(/,/g,'')),averageCost=Number((holdingCost||[])[1]?.replace(/,/g,'')||0),marketValue=Number((holdingValue||[])[1]?.replace(/,/g,'')||r2(quantity*marketPrice));items.push({kind:'investmentHolding',date,platform:'IC TradeLive Equities',symbol:equityTicker[1].toUpperCase(),isin:isinMatch?.[1]?.toUpperCase()||'',quantity,averageCost,marketPrice,marketValue,marketValueProvided:!!holdingValue,amount:marketValue,notes:line,description:line,needsReview:!holdingCost||!!holdingValue&&Math.abs(marketValue-quantity*marketPrice)>0.05,txId});}
-        else{stagedImportDiagnostics.blocking=true;stagedImportDiagnostics.warnings.push('IC Wealth security row '+equityTicker[1]+' is missing labelled quantity, average cost or market price. Use AI-assisted import or provide a fully labelled holdings row; this row will not be guessed.');}
+        else{stagedImportDiagnostics.warnings.push('IC Wealth security row +equityTicker[1]+' is missing labelled quantity, average cost or market price. Use AI-assisted import or provide a fully labelled holdings row; this row will not be guessed.');}
         return;
       }
       const snapshotMatch=line.match(/(?:market value|portfolio value|closing value|valuation|balance as at|closing balance|cash balance|fund value|current value)\s*(?:of|is|:)?\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
@@ -4516,7 +4515,7 @@ function readBulkText(){
       if(section==='coconut'&&!isRepayment){
         const coconutCash=parseQuickCoconutCashSale(line,date);
         if(coconutCash&&!coconutCash.error){items.push({...coconutCash,txId});return;}
-        if(coconutCash?.error){stagedImportDiagnostics.blocking=true;stagedImportDiagnostics.warnings.push('Coconut cash-sale row needs correction: '+coconutCash.error+' Source: '+line);items.push({kind:'coconutCashSale',date,customer:'Cash sales',amount:0,quantity:0,needsReview:true,error:coconutCash.error,notes:line,txId});return;}
+        if(coconutCash?.error){stagedImportDiagnostics.warnings.push('Coconut cash-sale row needs correction: '+coconutCash.error+' Source: '+line);items.push({kind:'coconutCashSale',date,customer:'Cash sales',amount:0,quantity:0,needsReview:true,error:coconutCash.error,notes:line,txId});return;}
       }
       if(section==='coconut'&&amount&&person&&isRepayment){
         items.push({kind:'coconutPayment',date,person:canon(person),amount,notes:line,txId});
