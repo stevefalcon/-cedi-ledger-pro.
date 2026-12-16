@@ -11,10 +11,10 @@
   function parse(value){
     let s=String(value||'').trim().replace(/^[,.;]+|[,.;]+$/g,'');
     if(!s)return '';
-    s=s.replace(/^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\s+/i,'')
-       .replace(/^(\\d{1,2})(?:st|nd|rd|th)\\b/i,'$1')
+    s=s.replace(/^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+/i,'')
+       .replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi,'$1')
        .replace(/,(?=\\s*20\\d{2}\\b)/g,'')
-       .replace(/\\s+/g,' ').trim();
+       .replace(/\s+/g,' ').trim();
     let m=s.match(/^(20\d{2})-(\d{1,2})-(\d{1,2})$/);
     if(m)return build(m[1],m[2],m[3]);
     m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](20\d{2})$/);
