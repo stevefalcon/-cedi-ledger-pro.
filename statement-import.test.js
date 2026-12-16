@@ -466,7 +466,16 @@ assert.equal(receiptDb.business.palm.sales[1].paymentHistory[0].sourceTxId,'PAY-
 assert.equal(receiptDb.transactions.length,1);
 assert.equal(receiptDb.transactions[0].amount,90);
 assert.equal(receiptDb.transactions[0].account,'wallet-1');
+assert.equal(receiptDb.transactions[0].ws,'business','palm and coconut customer receipts must remain in the business workspace');
 assert.equal(receiptAudits.length,1);
+
+assert.ok(html.includes("category:'Business income',amount:salePaid,account:x.account,ws:'business'"),'imported coconut cash-sale receipts must be marked as business wallet movements');
+assert.ok(html.includes("category:'Business income',amount:paid,account:x.account,ws:'business'"),'imported palm sale receipts must be marked as business wallet movements');
+assert.ok(html.includes("category:'Business income',amount:paid,account:x.account,ws:'business',txId"),'part-paid coconut credit-sale receipts must be marked as business wallet movements');
+assert.ok(html.includes("category:'Business income',amount:allocated,account:accountId,ws:'business'"),'unified customer receipts must be marked as business wallet movements');
+assert.ok(html.includes("category:'Business expenses',amount:cashPaid,account:businessWallet.id,ws:'business'"),'palm fruit purchase cash payments must remain in the business workspace');
+assert.ok(html.includes("businessCostId:rec.id,amount:paid,account:wId,ws:'business'"),'business operating-cost payments must remain in the business workspace');
+
 console.log('Palm customer receipt runtime tests passed: no partial overpayment, oldest-sale allocation, source reference and one wallet posting.');
 
 assert.ok(html.includes("node_modules/xlsx/dist/xlsx.full.min.js"),'spreadsheet parsing must use the pinned local SheetJS build');
