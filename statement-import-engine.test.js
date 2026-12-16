@@ -296,7 +296,7 @@ assert.match(html,/activeFileImportDeadline=Date\.now\(\)\+120000/,'a multi-page
 assert.match(html,/complete file import exceeded its 120-second processing limit/,'the import must explain when the overall processing deadline is reached');
 assert.match(html,/activeFileImportDeadline=0/,'the import deadline must be cleared after success or failure');
 assert.match(html,/PDF document opening/,'PDF loading must have a finite timeout');
-assert.match(html,/PDF page \+i\+' OCR'/,'OCR recognition must have a finite per-page timeout');
+assert.match(html,/PDF page '\+i\+' OCR/,'OCR recognition must have a finite per-page timeout');
 assert.match(html,/Document reader download/,'external OCR/XLSX reader downloads must have a finite timeout');
 const mockItems=Array.from({length:20},()=>({str:'statement header'}));
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY',mockItems),true,'MoMo heading without rows must trigger OCR');
