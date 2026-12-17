@@ -185,6 +185,7 @@ assert.ok(html.includes("status:stagedImportDiagnostics.partialExtraction?'Parti
 assert.ok(html.includes('recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0)'),'missing extraction count must be retained for later reconciliation');
 assert.ok(importCode.includes('if(!matchedMomo&&!looksLikeMomoStatement)'));
 assert.ok(importCode.includes('parseItemizedNotebookExpenses'),'multiple itemised personal expenses must use the tested all-components parser');
+assert.ok(importCode.includes(String.raw`!/\b(?:earned|income|received|sold|revenue|worked\s+on)\b/i.test(lower)`),'income lines must not be misclassified as itemised expenses');
 assert.ok(importCode.includes("description:part.description,amount:part.amount"),'each split notebook item must retain its own description and exact amount');
 assert.ok(importCode.includes("txId?txId+'-ITEM-'+i:''"),'split items must receive distinct transaction references when the source has an ID');
 assert.ok(importCode.includes("kind:'palmCustomerPayment'"),'Palm Oil customer repayments must be staged as customer payments, not wallet expenses');
