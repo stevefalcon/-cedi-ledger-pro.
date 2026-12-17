@@ -109,20 +109,29 @@
   }
   function allocatePalmCostPayments(parts,detectedPaid=0,saysPaid=false){
     const rows=Array.isArray(parts)?parts:[];
-    const total=round(rows.reduce((n,p)=>n+Math.max(0,Number(p.amount)||0),0));
-    const paidTotal=Math.max(0,Math.min(total,Number(detectedPaid)||0));
-    const explicit=rows.length>0&&rows.every(p=>/\b(?:paid|unpaid)\b/i.test(String(p.part||'')));
-    const explicitPaidAmount=round(rows.reduce((n,p)=>n+(/\bpaid\b/i.test(String(p.part||''))&&!/\bunpaid\b/i.test(String(p.part||''))?Math.max(0,Number(p.amount)||0):0),0));
-    const expected=paidTotal>0?paidTotal:(explicit?explicitPaidAmount:(saysPaid?total:0));
-    const explicitConsistent=explicit&&Math.abs(explicitPaidAmount-expected)<=0.01;
-    let remaining=paidTotal>0?paidTotal:(saysPaid?total:0);
-    return rows.map(p=>{
-      const amount=Math.max(0,Number(p.amount)||0),part=String(p.part||'');
+    const amounts=rows.map(p=>Math.max(0,Number(p&&p.amount)||0));
+    const total=round(amounts.reduce((n,value)=>n+value,0));
+    const aggregate=Number(detectedPaid)||0;
+    const hasAggregate=aggregate>0;
+    const labels=rows.map(p=>{
+      const part=String(p&&p.part||'');
       const unpaid=/\b(?:unpaid|payment pending|awaiting payment)\b/i.test(part);
-      const partPaid=/\bpaid\b/i.test(part)&&!unpaid;
-      const paid=explicit?(partPaid?amount:0):Math.min(amount,remaining);
-      if(!explicit)remaining=round(Math.max(0,remaining-paid));
-      return {paid:round(paid),paymentStatus:paid>=amount&&amount>0?'Paid':paid>0?'Partially Paid':unpaid?'Unpaid':'Unspecified',needsReview:!explicitConsistent&&paidTotal>0&&paidTotal<total-0.01};
+      const paid=/\bpaid\b/i.test(part)&&!unpaid;
+      return {unpaid,paid,explicit:unpaid||paid};
+    });
+    const explicitPaidTotal=round(labels.reduce((n,label,i)=>n+(label.paid?amounts[i]:0),0));
+    const unlabelledTotal=round(labels.reduce((n,label,i)=>n+(!label.explicit?amounts[i]:0),0));
+    const review=hasAggregate&&(aggregate>total+0.01||aggregate+0.01<explicitPaidTotal||aggregate>explicitPaidTotal+unlabelledTotal+0.01);
+    let remaining=hasAggregate?Math.max(0,aggregate-explicitPaidTotal):0;
+    if(!hasAggregate&&!labels.some(label=>label.explicit)&&saysPaid)remaining=total;
+    return rows.map((p,i)=>{
+      const amount=amounts[i],label=labels[i];
+      let paid=0;
+      if(label.paid)paid=amount;
+      else if(label.unpaid)paid=0;
+      else if(remaining>0){paid=Math.min(amount,remaining);remaining=round(Math.max(0,remaining-paid));}
+      const status=paid>=amount&&amount>0?'Paid':paid>0?'Partially Paid':label.unpaid?'Unpaid':'Unspecified';
+      return {paid:round(paid),paymentStatus:status,needsReview:review};
     });
   }
   function extractPaidNotebookAmount(source){
