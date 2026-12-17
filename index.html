@@ -1974,7 +1974,7 @@ function loanActivity(){
   return Object.values(m).sort((a,b)=>(b.in+b.out)-(a.in+a.out));
 }
 function syncLoanTransaction(t){
-  if(!t||t.ws==='business')return;
+  if(!t||resolveTransactionWorkspace(t)==='business')return;
   const borrowed=t.category==='Loan received',repaid=t.category==='Debt repayment';
   const lent=t.category==='Loan receivable',repaidToMe=t.category==='Loan repayment received';
   if(!borrowed&&!repaid&&!lent&&!repaidToMe)return;
@@ -2012,7 +2012,7 @@ function syncLoanTransaction(t){
   t.debtLink={id:d.id,delta:-cut,repaymentId:payment.id};
 }
 function syncInvestmentTransactionFromWallet(t){
-  if(!t||t.ws==='business'||t.category==='Internal Transfer')return;
+  if(!t||resolveTransactionWorkspace(t)==='business'||t.category==='Internal Transfer')return;
   const category=String(t.category||''),source=[t.sourceCounterparty,t.description,t.notes,t.sourceEngine].filter(Boolean).join(' ');
   const explicitProvider=/ic\s*wealth|ic\s*liquidity|liquidity fund|databank|mfund|investment account/i.test(source);
   if(!explicitProvider&&!['Savings / investments','Trading / investment income'].includes(category))return;
@@ -5532,7 +5532,7 @@ function openTx(defaultType='Expense'){
 
 function openTxEdit(idv){
   let t=db.transactions.find(x=>x.id===idv);if(!t)return;
-  if(t.ws==='business'){notify('Edit business records in their Palm oil or Coconut ledger.');return;}
+  if(resolveTransactionWorkspace(t)==='business'){notify('Edit business records in their Palm oil or Coconut ledger.');return;}
   openModal('Edit personal transaction',`<div class="formgrid">
     ${field('Type','tType','select','','<option'+(t.type==='Expense'?' selected':'')+'>Expense</option><option'+(t.type==='Income'?' selected':'')+'>Income</option>')}
     ${field('Date','tDate','date',t.date)}
