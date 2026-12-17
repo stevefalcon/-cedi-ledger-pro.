@@ -6071,6 +6071,30 @@ function applyScopedFinancialClear(scope){
     if(t&&personalAccountIds.has(t.account))return 'personal';
     return '';
   };
+  const removedSourceRows=[];
+  const rememberRemoved=rows=>(rows||[]).forEach(x=>{if(x&&typeof x==='object')removedSourceRows.push(x);});
+  const pruneScopedImportMetadata=()=>{
+    const fingerprints=new Set();
+    removedSourceRows.forEach(x=>{
+      if(x.txId){
+        const id=String(x.txId).trim().toLowerCase();
+        if(id)fingerprints.add(String(x.sourceEngine||'').trim()==='MTN MoMo'
+          ?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id
+          :'tx:'+id);
+      }
+      if(x.sourceTxId){const id=String(x.sourceTxId).trim().toLowerCase();if(id)fingerprints.add('tx:'+id);}
+    });
+    db.importHistory=(db.importHistory||[]).map(entry=>({...entry,recordFingerprints:(entry.recordFingerprints||[]).filter(fp=>!fingerprints.has(fp))}));
+    const isBusinessKind=k=>['palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmContainerReturn','palmCustomerPayment','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement'].includes(k);
+    const isInvestmentKind=k=>['investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot'].includes(k);
+    db.excludedRecords=(db.excludedRecords||[]).filter(x=>{
+      const record=x&&x.record||x||{};
+      if(scope==='business')return !(record.ws==='business'||record.businessLedger||isBusinessKind(record.kind)||businessAccountIds.has(record.account||record.accountId));
+      if(scope==='personal')return !(record.ws==='personal'||record.kind==='personalReceivable'||personalAccountIds.has(record.account||record.accountId));
+      if(scope==='investments')return !isInvestmentKind(record.kind);
+      return true;
+    });
+  };
   const transferRows=Array.isArray(db.transfers)?db.transfers:[];
   const transferIdsFor=workspace=>{
     const ids=workspace==='business'?businessAccountIds:personalAccountIds;
@@ -6078,7 +6102,9 @@ function applyScopedFinancialClear(scope){
   };
   const removeWorkspaceTransactions=workspace=>{
     const transferIds=transferIdsFor(workspace);
-    db.transactions=(db.transactions||[]).filter(t=>{
+    const current=db.transactions||[];
+    rememberRemoved(current.filter(t=>(t.xfer&&transferIds.has(t.xfer))||transactionWorkspace(t)===workspace));
+    db.transactions=current.filter(t=>{
       if(t.xfer&&transferIds.has(t.xfer))return false;
       return transactionWorkspace(t)!==workspace;
     });
@@ -6086,13 +6112,16 @@ function applyScopedFinancialClear(scope){
   };
   if(scope==='personal'){
     removeWorkspaceTransactions('personal');
+    rememberRemoved([...(db.debts||[]),...(db.personalReceivables||[])]);
     db.budgets=[];db.debts=[];db.personalReceivables=[];
     const personalTrashCollections=new Set(['transactions','budgets','debts','personalReceivables']);
     db.trash=(db.trash||[]).filter(x=>!personalTrashCollections.has(x.col));
+    pruneScopedImportMetadata();
     return;
   }
   if(scope==='business'){
     removeWorkspaceTransactions('business');
+    rememberRemoved(['purchases','costs','production','sales','supplierAdvances','stockMovements'].flatMap(k=>db.business?.palm?.[k]||[]).concat(['purchases','sales','costs','harvests'].flatMap(k=>db.business?.coconut?.[k]||[])));
     db.business={palm:{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[],stockMovements:[]},coconut:{purchases:[],sales:[],costs:[],harvests:[]}};
     db.suppliers=[];db.customers={};db.customerAliases={};db.stock=[];db.cashups=[];
     db.containers={purchasedCount:0,returnedCount:0};db.collections=[];
@@ -6100,6 +6129,7 @@ function applyScopedFinancialClear(scope){
     if(Array.isArray(db.recurringPlans))db.recurringPlans=db.recurringPlans.filter(x=>x&&x.ws!=='business'&&!x.business);
     const businessTrashCollections=new Set(['suppliers','stock','cashups','collections','palmPurchases','palmCosts','palmProduction','palmSales','coconutPurchases','coconutCosts','coconutSales','coconutHarvests','supplierAdvances']);
     db.trash=(db.trash||[]).filter(x=>!businessTrashCollections.has(x.col)&&!(x.col==='transactions'&&transactionWorkspace(x.item)==='business'));
+    pruneScopedImportMetadata();
     return;
   }
   if(scope==='investments'){
@@ -6108,15 +6138,21 @@ function applyScopedFinancialClear(scope){
       String(t.category||'').toLowerCase()==='savings / investments'
     ).map(t=>t.id));
     db.transactions=(db.transactions||[]).filter(t=>!investmentWalletIds.has(t.id));
+    rememberRemoved([...(db.investmentTxs||[]),...(db.investmentTrades||[])]);
     db.investmentTxs=[];db.investmentTrades=[];
+    rememberRemoved((db.transactions||[]).filter(t=>investmentWalletIds.has(t.id)));
     db.trash=(db.trash||[]).filter(x=>!['investmentTxs','investmentTrades'].includes(x.col)&&!(x.col==='transactions'&&investmentWalletIds.has(x.item&&x.item.id)));
+    pruneScopedImportMetadata();
     return;
   }
   if(scope==='savings'){
+    rememberRemoved(db.savings||[]);
     db.savings=[];
     db.trash=(db.trash||[]).filter(x=>x.col!=='savings');
+    pruneScopedImportMetadata();
     return;
   }
+  pruneScopedImportMetadata();
   throw new Error('Unknown financial deletion scope: '+scope);
 }
 
@@ -6124,7 +6160,7 @@ function clearDataScope(scope){
   const definitions={
     personal:{title:'Personal finance',description:'personal income and expense transactions, personal budgets, personal debts and personal receivables'},
     business:{title:'Business records',description:'business wallet transactions, palm-oil and coconut purchases, sales, production, harvests, costs, supplier advances, stock movements, customer and supplier balances, and business cash-ups'},
-    investments:{title:'Investment transactions',description:'investment deposits, withdrawals, investment transactions and share trades. Savings portfolio records will remain.'},
+    investments:{title:'Investment transactions',description:'investment deposits, withdrawals, share trades and linked investment wallet movements. Savings portfolio records will remain.'},
     savings:{title:'Savings portfolios',description:'savings and investment portfolio records. Investment transaction history will remain.'}
   };
   const selected=definitions[scope];
