@@ -344,8 +344,17 @@ const invStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
 const invEnd=html.indexOf('\nfunction postTx(t)',invStart);
 assert.ok(invStart>=0&&invEnd>invStart);
 const invDb={savings:[],investmentTxs:[]};
-const syncWalletInvestment=new Function('db','id','r2',html.slice(invStart,invEnd)+';return syncInvestmentTransactionFromWallet;')(
-  invDb,()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100
+const resolveInvestmentWorkspace=t=>{
+  const account=(invDb.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
+  const accountWorkspace=account?(account.ws||(/business/i.test(account.name||'')?'business':'personal')):'';
+  if(accountWorkspace==='business')return 'business';
+  if(t&&(t.ws==='business'||t.businessLedger))return 'business';
+  if(accountWorkspace==='personal')return 'personal';
+  if(t&&t.ws==='personal')return 'personal';
+  return '';
+};
+const syncWalletInvestment=new Function('db','id','r2','resolveTransactionWorkspace',html.slice(invStart,invEnd)+';return syncInvestmentTransactionFromWallet;')(
+  invDb,()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,resolveInvestmentWorkspace
 );
 const momoInvestment={id:'momo-ic-1',date:'2026-11-07',type:'Expense',category:'Savings / investments',amount:2000,sourceCounterparty:'IC Liquidity Fund',sourceEngine:'MTN MoMo',txId:'93318489742'};
 syncWalletInvestment(momoInvestment);
