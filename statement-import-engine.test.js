@@ -556,3 +556,19 @@ assert.match(html,/function importRecordFingerprint\(x\)[\s\S]*?if\(x\.txId\)ret
 assert.match(html,/function dedupeStagedRecords\(records\)[\s\S]*?const k=sourceTransactionIdentity\(x\)/);
 assert.match(html,/function reviewStagedImportDuplicates\(records,isDuplicate\)[\s\S]*?const key=sourceTransactionIdentity\(x\)/);
 assert.match(html,/function isDuplicateBusinessRecord\(x\)[\s\S]*?const isMomoSource=String\(x\.sourceEngine\|\|''\)\.trim\(\)==='MTN MoMo';[\s\S]*?if\(x\.txId&&!isMomoSource&&isDuplicateTxId\(x\.txId\)\)return true;/,'MoMo business-record duplicate checks must not use a globally unique F_ID lookup');
+
+/*
+ * User-provided Cedi Ledger Pro notebook-ledger acceptance examples.
+ * These are exact known examples from the user's earlier records; they are
+ * regression fixtures, not a replacement for the complete historical ledgers.
+ */
+assert.equal(engine.extractBareNotebookAmount('Oct 10, 2026 — Sofo Kwansah: Bought 76 buckets/baskets; GH₵ 1,600.00 paid'),1600,'palm supplier purchase accepts a whole-cedi / currency amount without requiring decimal formatting');
+assert.equal(engine.extractPaidNotebookAmount('Oct 10, 2026 — Sofo Kwansah: Bought 76 buckets/baskets; GH₵ 1,600.00 paid'),1600,'palm purchase payment is extracted separately from its quantity');
+assert.equal(engine.extractBareNotebookAmount('Dec 8, 2026 — Worked on palm fruit for Maa Madina — 20 cedis'),20,'personal income amount is extracted without confusing the date or work description');
+assert.equal(engine.parseCoconutCashAmount('Dec 8, 2026 — Coconut cash sale GH₵40'),40,'coconut cash sale accepts integer cedis');
+assert.equal(engine.extractNamedCounterparty('Oct 10, 2026 — Sofo Kwansah: Bought 76 buckets/baskets; GH₵ 1,600.00 paid','palm'),'Sofo Kwansah','palm supplier name is preserved');
+assert.equal(engine.extractNamedCounterparty('Maa Zalia owes GH₵55','coconut'),'Maa Zalia','coconut customer name is preserved');
+assert.equal(engine.isCoconutRepayment('Maa Zalia paid GH₵10 towards outstanding balance'),true,'a payment against an existing coconut debt is a repayment');
+assert.equal(engine.isCoconutRepayment('Maa Zalia bought coconuts GH₵10 on credit'),false,'a new coconut credit purchase is not misclassified as repayment');
+assert.equal(engine.extractBareNotebookAmount('Nov 25, 2026 — Sent Kobi for sister graduation GH₵230'),230,'personal expense amount is preserved');
+assert.equal(engine.extractBareNotebookAmount('Dec 1, 2026 — Nose mask GH₵1 + tissue GH₵2.50 + food GH₵20'),20,'multi-item personal expense fallback returns the final total candidate; component parser handles itemised entries');
