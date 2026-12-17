@@ -4804,6 +4804,9 @@ async function categorizeWithOpenAI(){
       const paid=Number(x.paid??0);
       const personalDefaultAccId='';
       const importedAccountId=resolveAIImportAccount(recordKind,x.accountId||x.account,db.accounts,defaultAccId,personalDefaultAccId,x.ws||'');
+      const selectedAccount=db.accounts.find(a=>String(a.id)===String(importedAccountId||''));
+      const selectedWorkspace=selectedAccount?wsOf(selectedAccount):'';
+      const importedWorkspace=selectedWorkspace==='business'?'business':(x.ws==='business'||x.businessLedger?'business':selectedWorkspace||x.ws||'personal');
       const aiCategory=bluePenguin?'Other':(PERSONAL_CATS.includes(x.category)?x.category:smartCategory(x.description||x.notes||'',x.type==='Income'));
       return {
         ...x,kind:recordKind,date:window.PocketFinanceImportDate?.parse(x.tradeDate)||window.PocketFinanceImportDate?.parse(x.date)||x.date||x.tradeDate||'',tradeDate:window.PocketFinanceImportDate?.parse(x.tradeDate)||window.PocketFinanceImportDate?.parse(x.date)||x.tradeDate||x.date||'',expectedSettlementDate:window.PocketFinanceImportDate?.parse(x.expectedSettlementDate)||x.expectedSettlementDate||'',description:x.description||x.notes||'AI Parsed Entry',
@@ -4816,7 +4819,7 @@ async function categorizeWithOpenAI(){
         paid,advanceUsed:Number(x.advanceUsed||0),balance:Number(x.balance??Math.max(0,stagedTotal-paid)),spoiled:Number(x.spoiled||0),
         delivered:Number(x.delivered??x.containersDelivered??0),returned:Number(x.returned??x.containersReturned??0),
         containersDelivered:Number(x.containersDelivered??x.delivered??0),containersReturned:Number(x.containersReturned??x.returned??0),
-        edible:Number(x.edible||0),nonEdible:Number(x.nonEdible||0),account:importedAccountId,accountId:importedAccountId,ws:recordKind==='transaction'?(importedAccountId?(db.accounts.find(a=>a.id===importedAccountId)?.ws||(/business/i.test(db.accounts.find(a=>a.id===importedAccountId)?.name||'')?'business':'personal')):(x.ws==='business'?'business':'personal')):x.ws,
+        edible:Number(x.edible||0),nonEdible:Number(x.nonEdible||0),account:importedAccountId,accountId:importedAccountId,ws:recordKind==='transaction'?importedWorkspace:x.ws,
         accountName:db.accounts.find(a=>a.id===importedAccountId)?.name||'Not assigned',txId:x.txId||'',notes:saleAmounts?saleAmounts.notes:(x.notes||x.description||''),
         valuationWarning:recordKind==='investmentHolding'&&(x.marketValue!=null||x.value!=null)&&Math.abs(Number(x.marketValue??x.value??0)-Number(x.quantity||0)*Number(x.marketPrice??x.price??0))>0.05?'Statement market value differs from quantity × market price; the source value is preserved for reconciliation.':''
       };
