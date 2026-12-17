@@ -6115,7 +6115,7 @@ function applyScopedFinancialClear(scope){
     rememberRemoved([...(db.debts||[]),...(db.personalReceivables||[])]);
     db.budgets=[];db.debts=[];db.personalReceivables=[];
     const personalTrashCollections=new Set(['transactions','budgets','debts','personalReceivables']);
-    db.trash=(db.trash||[]).filter(x=>!personalTrashCollections.has(x.col));
+    db.trash=(db.trash||[]).filter(x=>x.col==='transactions'?transactionWorkspace(x.item)!=='personal':!personalTrashCollections.has(x.col));
     pruneScopedImportMetadata();
     return;
   }
@@ -6137,10 +6137,9 @@ function applyScopedFinancialClear(scope){
       t.economicEventType==='investment_transfer'||t.investmentTransactionId||
       String(t.category||'').toLowerCase()==='savings / investments'
     ).map(t=>t.id));
+    rememberRemoved([...(db.transactions||[]).filter(t=>investmentWalletIds.has(t.id)),...(db.investmentTxs||[]),...(db.investmentTrades||[])]);
     db.transactions=(db.transactions||[]).filter(t=>!investmentWalletIds.has(t.id));
-    rememberRemoved([...(db.investmentTxs||[]),...(db.investmentTrades||[])]);
     db.investmentTxs=[];db.investmentTrades=[];
-    rememberRemoved((db.transactions||[]).filter(t=>investmentWalletIds.has(t.id)));
     db.trash=(db.trash||[]).filter(x=>!['investmentTxs','investmentTrades'].includes(x.col)&&!(x.col==='transactions'&&investmentWalletIds.has(x.item&&x.item.id)));
     pruneScopedImportMetadata();
     return;
