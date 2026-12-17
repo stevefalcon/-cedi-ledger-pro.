@@ -573,3 +573,8 @@ assert.equal(engine.isCoconutRepayment('Maa Zalia paid GH₵10 towards outstandi
 assert.equal(engine.isCoconutRepayment('Maa Zalia bought coconuts GH₵10 on credit'),false,'a new coconut credit purchase is not misclassified as repayment');
 assert.equal(engine.extractBareNotebookAmount('Nov 25, 2026 — Sent Kobi for sister graduation GH₵230'),230,'personal expense amount is preserved');
 assert.equal(engine.extractBareNotebookAmount('Dec 1, 2026 — Nose mask GH₵1 + tissue GH₵2.50 + food GH₵20'),20,'multi-item personal expense fallback returns the final total candidate; component parser handles itemised entries');
+const itemizedExpense=engine.parseItemizedNotebookExpenses('Dec 1, 2026 Nose mask 1 + tissue 2.50 + food 20');
+assert.deepEqual(itemizedExpense.map(x=>[x.description,x.amount]),[['Nose mask',1],['tissue',2.5],['food',20]],'personal expenses with whole-cedi and decimal amounts must be split without requiring GH₵ before every amount');
+assert.equal(itemizedExpense.reduce((n,x)=>n+x.amount,0),23.5,'itemised personal expense components must preserve the exact GH₵23.50 total');
+assert.deepEqual(engine.parseItemizedNotebookExpenses('Bought 4 gallons + sold 2 gallons'),[],'quantity-only plus expressions must not be misclassified as itemised expenses');
+assert.deepEqual(engine.parseItemizedNotebookExpenses('Food 20 + tissue'),[],'incomplete component lists must not be partially posted');

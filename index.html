@@ -4644,16 +4644,13 @@ function readBulkText(){
         return;
       }
 
-      // Split personal notebook lines that bundle several separately priced items.
-      // Only split when each component explicitly states its own cedis amount and a
-      // trailing em-dash total is present; never treat the stated total as another item.
-      if((!section||section==='personal')&&!investmentSection&&/(?:GH₵|GHS|GH\s*₵?|\bcedis\b|\bghc\b)/i.test(line)&&/—|–/.test(line)){
-        const divider=Math.max(line.lastIndexOf('—'),line.lastIndexOf('–'));
-        const detail=line.slice(0,divider);
-        const componentRx=/([^,;()—–+]+?)\s*\(?\s*(?:(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:cedis|ghc)\b)\s*\)?/gi;
-        const components=[...detail.matchAll(componentRx)].map(m=>({description:m[1].replace(dateRx,'').replace(/^[\s:;,.()-]+|[\s:;,.()-]+$/g,'').trim(),amount:Number((m[2]||m[3]||'').replace(/,/g,''))})).filter(x=>x.description&&x.amount>0);
-        if(components.length>=2){
-          components.forEach((part,i)=>items.push({kind:'transaction',date,description:part.description,amount:part.amount,type:/\b(?:earned|received|income|sold|revenue)\b/i.test(part.description)?'Income':'Expense',category:guessCategoryOffline(part.description,/earned|received|income|sold|revenue/i.test(part.description)),account:defaultAccId,accountName:defaultAccName,txId:txId?txId+'-ITEM-'+i:'',notes:line}));
+      // Split plus-separated personal expenses into their actual components.
+      // Every component must carry its own explicit trailing amount; otherwise
+      // leave the source line intact for manual review rather than guessing.
+      if((!section||section==='personal')&&!investmentSection&&!/\b(?:earned|income|received|sold|revenue|worked\s+on)\b/i.test(lower)){
+        const itemized=window.PocketFinanceStatementEngine?.parseItemizedNotebookExpenses?.(line,dateRx)||[];
+        if(itemized.length>=2){
+          itemized.forEach((part,i)=>items.push({kind:'transaction',date,description:part.description,amount:part.amount,type:'Expense',category:guessCategoryOffline(part.description,false),account:defaultAccId,accountName:defaultAccName,txId:txId?txId+'-ITEM-'+i:'',notes:line}));
           return;
         }
       }
@@ -4836,7 +4833,7 @@ async function confirmBulkText(){
   }
   if(stagedImportDiagnostics.blocking){notify('Import blocked: correct the unresolved business or investment errors before saving.');return;}
   if(stagedImportDiagnostics.partialExtraction&&!confirm('This is a PARTIAL import. Save the '+stagedImportDiagnostics.momoParsedRows+' recognised MoMo rows now? '+stagedImportDiagnostics.missingRows+' source row(s) were not extracted and will NOT be saved. You can re-upload the complete statement later.'))return;
-  const validDate=d=>{if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(d||'')))return false;const x=new Date(String(d)+'T00:00:00');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===String(d);};
+  const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return false;const x=new Date(String(d)+'T00:00:00');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===String(d);};
   const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5};
   const eligibleRecords=stagedTextRecords.filter((x,index)=>{
     const errors=rowValidationErrors.get(index)||[];
