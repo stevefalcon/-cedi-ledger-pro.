@@ -4833,7 +4833,7 @@ async function confirmBulkText(){
   }
   if(stagedImportDiagnostics.blocking){notify('Import blocked: correct the unresolved business or investment errors before saving.');return;}
   if(stagedImportDiagnostics.partialExtraction&&!confirm('This is a PARTIAL import. Save the '+stagedImportDiagnostics.momoParsedRows+' recognised MoMo rows now? '+stagedImportDiagnostics.missingRows+' source row(s) were not extracted and will NOT be saved. You can re-upload the complete statement later.'))return;
-  const validDate=d=>{if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(d||'')))return false;const x=new Date(String(d)+'T00:00:00');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===String(d);};
+  const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return false;const x=new Date(String(d)+'T00:00:00');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===String(d);};
   const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5};
   const eligibleRecords=stagedTextRecords.filter((x,index)=>{
     const errors=rowValidationErrors.get(index)||[];
