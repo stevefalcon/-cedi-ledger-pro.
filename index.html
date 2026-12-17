@@ -4582,7 +4582,8 @@ function readBulkText(){
         const paid=/paid in full|fully paid|settled in full/i.test(lower)?purchaseTotal:detectedPaid;
         const advanceMatch=line.match(/(?:advance(?:\s+(?:applied|used))?|prepaid advance|deposit applied|prepayment applied)[^\d]{0,15}(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i)||line.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:advance|deposit|prepayment)\s*(?:applied|used)/i);
         const advanceUsed=/from prepaid advance|fully covered by advance/i.test(lower)?purchaseTotal:(advanceMatch?Number(advanceMatch[1].replace(/,/g,'')):0);
-        items.push({kind:'palmPurchase',date,supplier:person||'Supplier',quantity:qty,amount:purchaseTotal,paid:Math.min(purchaseTotal,paid),advanceUsed:Math.min(purchaseTotal-Math.min(purchaseTotal,paid),advanceUsed),paymentStatus:/\bunpaid\b/i.test(lower)?'Unpaid':paid+advanceUsed>=purchaseTotal?'Paid':paid+advanceUsed>0?'Partially Paid':'Unspecified',notes:line,txId});
+        const purchaseOverpaid=paid+advanceUsed>purchaseTotal+0.01;
+        items.push({kind:'palmPurchase',date,supplier:person||'Supplier',quantity:qty,amount:purchaseTotal,paid:Math.min(purchaseTotal,paid),advanceUsed:Math.min(purchaseTotal-Math.min(purchaseTotal,paid),advanceUsed),paymentStatus:/\bunpaid\b/i.test(lower)?'Unpaid':paid+advanceUsed>=purchaseTotal?'Paid':paid+advanceUsed>0?'Partially Paid':'Unspecified',needsReview:purchaseOverpaid,error:purchaseOverpaid?'Recorded payment and advance exceed the purchase total; verify the source record.':'',notes:line,txId});
         return;
       }
 
