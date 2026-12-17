@@ -4647,7 +4647,7 @@ function readBulkText(){
       // Split plus-separated personal expenses into their actual components.
       // Every component must carry its own explicit trailing amount; otherwise
       // leave the source line intact for manual review rather than guessing.
-      if((!section||section==='personal')&&!investmentSection){
+      if((!section||section==='personal')&&!investmentSection&&!/\\b(?:earned|income|received|sold|revenue|worked\\s+on)\\b/i.test(lower)){
         const itemized=window.PocketFinanceStatementEngine?.parseItemizedNotebookExpenses?.(line,dateRx)||[];
         if(itemized.length>=2){
           itemized.forEach((part,i)=>items.push({kind:'transaction',date,description:part.description,amount:part.amount,type:'Expense',category:guessCategoryOffline(part.description,false),account:defaultAccId,accountName:defaultAccName,txId:txId?txId+'-ITEM-'+i:'',notes:line}));
