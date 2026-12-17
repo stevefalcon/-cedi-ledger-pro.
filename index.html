@@ -6087,13 +6087,16 @@ function applyScopedFinancialClear(scope){
     db.importHistory=(db.importHistory||[]).map(entry=>({...entry,recordFingerprints:(entry.recordFingerprints||[]).filter(fp=>!fingerprints.has(fp))}));
     const isBusinessKind=k=>['palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmContainerReturn','palmCustomerPayment','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement'].includes(k);
     const isInvestmentKind=k=>['investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot'].includes(k);
-    db.excludedRecords=(db.excludedRecords||[]).filter(x=>{
+    const excludedBefore=db.excludedRecords||[];
+    const excludedIsInScope=x=>{
       const record=x&&x.record||x||{};
-      if(scope==='business')return !(record.ws==='business'||record.businessLedger||isBusinessKind(record.kind)||businessAccountIds.has(record.account||record.accountId));
-      if(scope==='personal')return !(record.ws==='personal'||record.kind==='personalReceivable'||personalAccountIds.has(record.account||record.accountId));
-      if(scope==='investments')return !isInvestmentKind(record.kind);
-      return true;
-    });
+      if(scope==='business')return record.ws==='business'||record.businessLedger||isBusinessKind(record.kind)||businessAccountIds.has(record.account||record.accountId);
+      if(scope==='personal')return record.ws==='personal'||record.kind==='personalReceivable'||personalAccountIds.has(record.account||record.accountId);
+      if(scope==='investments')return isInvestmentKind(record.kind);
+      return false;
+    };
+    rememberRemoved(excludedBefore.filter(excludedIsInScope).map(x=>x&&x.record||x));
+    db.excludedRecords=excludedBefore.filter(x=>!excludedIsInScope(x));
   };
   const transferRows=Array.isArray(db.transfers)?db.transfers:[];
   const transferIdsFor=workspace=>{
