@@ -291,7 +291,7 @@ assert.ok(importCode.includes("paymentStatus:paid+advanceUsed>=purchaseTotal?'Pa
 assert.ok(importCode.includes("paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid':/\\bunpaid\\b/i.test(lower)?'Unpaid':'Unspecified'"),'single palm cost status must reflect its recorded payment before considering unpaid wording');
 assert.ok(importCode.indexOf("else if(detectedPaid>0){paid=detectedPaid")<importCode.indexOf("else if(/awaiting payment|not yet paid|unpaid|payment pending/i.test(lower)){paid=0"),'palm sales with an explicit partial payment must not be zeroed by an unpaid component in the same line');
 assert.ok(importCode.includes('purchaseUnit? r2(qty*Number(purchaseUnit[1]'));
-assert.ok(importCode.includes("paymentStatus:/\\bunpaid\\b/i"));
+assert.ok(importCode.includes("paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid'"),'palm cost payment status must be derived from the recorded paid amount first');
 assert.ok(html.includes("paymentStatus:x.paymentStatus||"));
 assert.ok(html.includes("'Unspecified'"));
 
