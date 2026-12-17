@@ -310,8 +310,9 @@ assert.match(html,/Use the Palm oil or Coconut business entry forms for business
 assert.match(html,/Financial section/,'wallets must be assignable to a Personal or Business section');
 assert.match(html,/Unassigned — source did not specify an account/,'statement imports must not guess a default wallet');
 assert.match(html,/account:x\.account\|\|''/,'import confirmation must preserve an unassigned account when the source does not identify one');
-assert.match(fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8'),/t\.ws==='personal'\|\|\(!t\.ws&&ids\.has\(t\.account\)\)/,'personal dashboard must include explicitly personal transactions without requiring a wallet');
-assert.match(fs.readFileSync(path.join(__dirname,'./business-dashboard.js'),'utf8'),/t\.ws==='personal'\|\|\(!t\.ws&&ids\.has\(t\.account\)\)/,'combined dashboard personal totals must exclude business transactions');
+assert.match(html,/function resolveTransactionWorkspace\(t\)/,'all workspace-sensitive features must share one account-aware transaction resolver');
+assert.match(fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8'),/resolveTransactionWorkspace\(t\)==='personal'/,'personal dashboard must use account-aware routing and include explicitly personal unassigned transactions');
+assert.match(fs.readFileSync(path.join(__dirname,'./business-dashboard.js'),'utf8'),/resolveTransactionWorkspace\(t\)==='personal'/,'combined dashboard personal totals must use account-aware routing and exclude business transactions');
 console.log('Pocket Finance personal/business ledger separation regression checks passed.');
 
 assert.match(html,/Production — milling/,'palm oil costs must have a distinct milling category');
