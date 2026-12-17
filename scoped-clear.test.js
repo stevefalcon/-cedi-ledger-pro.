@@ -51,7 +51,7 @@ assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='p'),false,'per
 assert.equal(d.trash.some(x=>x.col==='palmSales'),true,'business trash survives personal clearing');
 
 d=run('investments',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','legacy-b','legacy-p','orphan'],'investment clearing removes investment cash movements only');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','legacy-b','legacy-p','orphan','p','tb-credit','tb-debit','tp-credit','tp-debit'],'investment clearing removes investment cash movements only');
 assert.equal(d.investmentTxs.length,0);assert.equal(d.investmentTrades.length,0);assert.equal(d.savings.length,1);
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='investment'),false,'excluded investment rows cannot block re-import');
 
