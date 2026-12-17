@@ -14,6 +14,9 @@ assert.equal(resolve({account:'p1',ws:'personal'}),'personal','personal wallet r
 assert.equal(resolve({account:'unknown',ws:'business'}),'business','explicit business linkage remains classifiable without a known wallet');
 assert.equal(resolve({account:'unknown'}),'','unclassified wallet rows must not be assigned to a workspace by guesswork');
 assert.ok(html.includes("return db.transactions.filter(t=>resolveTransactionWorkspace(t)===WS);"),'global transaction views must use the shared workspace resolver');
+assert.ok(html.includes("if(!t||resolveTransactionWorkspace(t)==='business')return;"),'business-wallet transactions must not be auto-linked to personal debt records');
+assert.ok(html.includes("if(!t||resolveTransactionWorkspace(t)==='business'||t.category==='Internal Transfer')return;"),'business-wallet transactions must not be auto-linked to personal investment records');
+assert.ok(html.includes("if(resolveTransactionWorkspace(t)==='business'){notify('Edit business records in their Palm oil or Coconut ledger.');return;}"),'business-wallet rows must not be edited through the personal transaction editor');
 const business=fs.readFileSync(path.join(__dirname,'business-dashboard.js'),'utf8');
 const personal=fs.readFileSync(path.join(__dirname,'personal-dashboard.js'),'utf8');
 assert.ok(business.includes("resolveTransactionWorkspace(t)==='personal'"),'business dashboard combined cash-flow view must use the shared workspace resolver');
