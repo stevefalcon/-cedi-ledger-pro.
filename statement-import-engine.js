@@ -111,15 +111,15 @@
     const rows=Array.isArray(parts)?parts:[];
     const total=round(rows.reduce((n,p)=>n+Math.max(0,Number(p.amount)||0),0));
     const paidTotal=Math.max(0,Math.min(total,Number(detectedPaid)||0));
-    const explicit=rows.length>0&&rows.every(p=>/\\b(?:paid|unpaid)\\b/i.test(String(p.part||'')));
-    const explicitPaidAmount=round(rows.reduce((n,p)=>n+(/\\bpaid\\b/i.test(String(p.part||''))&&!/\\bunpaid\\b/i.test(String(p.part||''))?Math.max(0,Number(p.amount)||0):0),0));
+    const explicit=rows.length>0&&rows.every(p=>/\b(?:paid|unpaid)\b/i.test(String(p.part||'')));
+    const explicitPaidAmount=round(rows.reduce((n,p)=>n+(/\bpaid\b/i.test(String(p.part||''))&&!/\bunpaid\b/i.test(String(p.part||''))?Math.max(0,Number(p.amount)||0):0),0));
     const expected=paidTotal>0?paidTotal:(explicit?explicitPaidAmount:(saysPaid?total:0));
     const explicitConsistent=explicit&&Math.abs(explicitPaidAmount-expected)<=0.01;
     let remaining=paidTotal>0?paidTotal:(saysPaid?total:0);
     return rows.map(p=>{
       const amount=Math.max(0,Number(p.amount)||0),part=String(p.part||'');
-      const unpaid=/\\b(?:unpaid|payment pending|awaiting payment)\\b/i.test(part);
-      const partPaid=/\\bpaid\\b/i.test(part)&&!unpaid;
+      const unpaid=/\b(?:unpaid|payment pending|awaiting payment)\b/i.test(part);
+      const partPaid=/\bpaid\b/i.test(part)&&!unpaid;
       const paid=explicit?(partPaid?amount:0):Math.min(amount,remaining);
       if(!explicit)remaining=round(Math.max(0,remaining-paid));
       return {paid:round(paid),paymentStatus:paid>=amount&&amount>0?'Paid':paid>0?'Partially Paid':unpaid?'Unpaid':'Unspecified',needsReview:!explicitConsistent&&paidTotal>0&&paidTotal<total-0.01};
