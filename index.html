@@ -5421,6 +5421,13 @@ function settings(v){
     <section class="card">
       <div class="cardtitle"><h3>Data & Privacy</h3></div>
       <div class="notice">Records are stored on this device, with a secondary IndexedDB recovery copy where supported. There is no cloud sync, remote account service or server-side access control. ${vaultEncryptionEnabled?'The active ledger and secondary local recovery copy are encrypted with AES-256-GCM.':'The active ledger is currently not encrypted at rest. Enable active database encryption above to protect stored records.'} Keep your phone locked and retain a separate encrypted backup.</div><p class="small muted">Last successful save: ${esc(db.storageMeta?.lastLocalSave||db.storageMeta?.lastSaved||'Not recorded')} · Secondary local copy: ${esc(db.storageMeta?.lastVaultSave||'Pending / unavailable')}</p><div class="actions"><button class="btn" onclick="exportAuditCSV()">Export audit trail</button><button class="btn" onclick="verifyStorage()">Check storage</button></div>
+      <div class="actions" style="margin-top:10px;flex-wrap:wrap">
+        <button class="btn danger" onclick="clearDataScope('personal')">Clear personal finance</button>
+        <button class="btn danger" onclick="clearDataScope('business')">Clear business records</button>
+        <button class="btn danger" onclick="clearDataScope('investments')">Clear investment transactions</button>
+        <button class="btn danger" onclick="clearDataScope('savings')">Clear savings portfolios</button>
+      </div>
+      <p class="small muted">Each option permanently clears only its selected ledger scope. Use the full reset below only when you intend to remove every financial record.</p>
       <button class="btn danger" onclick="clearAll()">Reset / Clear all data</button>
     </section>
   </div>`;
@@ -6053,6 +6060,161 @@ function restoreBackup(e){
   r.readAsText(f);
 }
 
+function applyScopedFinancialClear(scope){
+  const accounts=Array.isArray(db.accounts)?db.accounts:[];
+  const businessAccountIds=new Set(accounts.filter(a=>wsOf(a)==='business').map(a=>a.id));
+  const personalAccountIds=new Set(accounts.filter(a=>wsOf(a)==='personal').map(a=>a.id));
+  const transactionWorkspace=t=>{
+    if(t&&t.ws==='business'||t&&t.businessLedger)return 'business';
+    if(t&&t.ws==='personal')return 'personal';
+    if(t&&businessAccountIds.has(t.account))return 'business';
+    if(t&&personalAccountIds.has(t.account))return 'personal';
+    return '';
+  };
+  const removedSourceRows=[];
+  const rememberRemoved=rows=>(rows||[]).forEach(x=>{if(x&&typeof x==='object')removedSourceRows.push(x);});
+  const pruneScopedImportMetadata=()=>{
+    const isBusinessKind=k=>['palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmContainerReturn','palmCustomerPayment','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement'].includes(k);
+    const isInvestmentKind=k=>['investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot'].includes(k);
+    const excludedBefore=db.excludedRecords||[];
+    const excludedIsInScope=x=>{
+      const record=x&&x.record||x||{};
+      if(scope==='business')return record.ws==='business'||record.businessLedger||isBusinessKind(record.kind)||businessAccountIds.has(record.account||record.accountId);
+      if(scope==='personal')return record.ws==='personal'||record.kind==='personalReceivable'||personalAccountIds.has(record.account||record.accountId);
+      if(scope==='investments')return isInvestmentKind(record.kind);
+      return false;
+    };
+    rememberRemoved(excludedBefore.filter(excludedIsInScope).map(x=>x&&x.record||x));
+    db.excludedRecords=excludedBefore.filter(x=>!excludedIsInScope(x));
+    const fingerprints=new Set();
+    removedSourceRows.forEach(x=>{
+      if(x.txId){
+        const id=String(x.txId).trim().toLowerCase();
+        if(id)fingerprints.add(String(x.sourceEngine||'').trim()==='MTN MoMo'
+          ?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id
+          :'tx:'+id);
+      }
+      if(x.sourceTxId){const id=String(x.sourceTxId).trim().toLowerCase();if(id)fingerprints.add('tx:'+id);}
+    });
+    db.importHistory=(db.importHistory||[]).map(entry=>({...entry,recordFingerprints:(entry.recordFingerprints||[]).filter(fp=>!fingerprints.has(fp))}));
+  };
+  const transferRows=Array.isArray(db.transfers)?db.transfers:[];
+  const transferIdsFor=workspace=>{
+    const ids=workspace==='business'?businessAccountIds:personalAccountIds;
+    return new Set(transferRows.filter(x=>ids.has(x.from)||ids.has(x.to)).map(x=>x.id));
+  };
+  const removeWorkspaceTransactions=workspace=>{
+    const transferIds=transferIdsFor(workspace);
+    const current=db.transactions||[];
+    rememberRemoved(current.filter(t=>(t.xfer&&transferIds.has(t.xfer))||transactionWorkspace(t)===workspace));
+    db.transactions=current.filter(t=>{
+      if(t.xfer&&transferIds.has(t.xfer))return false;
+      return transactionWorkspace(t)!==workspace;
+    });
+    db.transfers=transferRows.filter(x=>!transferIds.has(x.id));
+  };
+  if(scope==='personal'){
+    removeWorkspaceTransactions('personal');
+    rememberRemoved([...(db.debts||[]),...(db.personalReceivables||[])]);
+    db.budgets=[];db.debts=[];db.personalReceivables=[];
+    const personalTrashCollections=new Set(['transactions','budgets','debts','personalReceivables']);
+    db.trash=(db.trash||[]).filter(x=>x.col==='transactions'?transactionWorkspace(x.item)!=='personal':!personalTrashCollections.has(x.col));
+    pruneScopedImportMetadata();
+    return;
+  }
+  if(scope==='business'){
+    removeWorkspaceTransactions('business');
+    rememberRemoved(['purchases','costs','production','sales','supplierAdvances','stockMovements'].flatMap(k=>db.business?.palm?.[k]||[]).concat(['purchases','sales','costs','harvests'].flatMap(k=>db.business?.coconut?.[k]||[])));
+    db.business={palm:{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[],stockMovements:[]},coconut:{purchases:[],sales:[],costs:[],harvests:[]}};
+    db.suppliers=[];db.customers={};db.customerAliases={};db.stock=[];db.cashups=[];
+    db.containers={purchasedCount:0,returnedCount:0};db.collections=[];
+    db.businessMonthlyReviews=[];db.businessTaxSettings={};
+    if(Array.isArray(db.recurringPlans))db.recurringPlans=db.recurringPlans.filter(x=>x&&x.ws!=='business'&&!x.business);
+    const businessTrashCollections=new Set(['suppliers','stock','cashups','collections','palmPurchases','palmCosts','palmProduction','palmSales','coconutPurchases','coconutCosts','coconutSales','coconutHarvests','supplierAdvances']);
+    db.trash=(db.trash||[]).filter(x=>!businessTrashCollections.has(x.col)&&!(x.col==='transactions'&&transactionWorkspace(x.item)==='business'));
+    pruneScopedImportMetadata();
+    return;
+  }
+  if(scope==='investments'){
+    const investmentWalletIds=new Set((db.transactions||[]).filter(t=>
+      t.economicEventType==='investment_transfer'||t.investmentTransactionId||
+      String(t.category||'').toLowerCase()==='savings / investments'
+    ).map(t=>t.id));
+    rememberRemoved([...(db.transactions||[]).filter(t=>investmentWalletIds.has(t.id)),...(db.investmentTxs||[]),...(db.investmentTrades||[])]);
+    db.transactions=(db.transactions||[]).filter(t=>!investmentWalletIds.has(t.id));
+    db.investmentTxs=[];db.investmentTrades=[];
+    db.trash=(db.trash||[]).filter(x=>!['investmentTxs','investmentTrades'].includes(x.col)&&!(x.col==='transactions'&&investmentWalletIds.has(x.item&&x.item.id)));
+    pruneScopedImportMetadata();
+    return;
+  }
+  if(scope==='savings'){
+    rememberRemoved(db.savings||[]);
+    db.savings=[];
+    db.trash=(db.trash||[]).filter(x=>x.col!=='savings');
+    pruneScopedImportMetadata();
+    return;
+  }
+  pruneScopedImportMetadata();
+  throw new Error('Unknown financial deletion scope: '+scope);
+}
+
+function clearDataScope(scope){
+  const definitions={
+    personal:{title:'Personal finance',description:'personal income and expense transactions, personal budgets, personal debts and personal receivables'},
+    business:{title:'Business records',description:'business wallet transactions, palm-oil and coconut purchases, sales, production, harvests, costs, supplier advances, stock movements, customer and supplier balances, and business cash-ups'},
+    investments:{title:'Investment transactions',description:'investment deposits, withdrawals, share trades and linked investment wallet movements. Savings portfolio records will remain.'},
+    savings:{title:'Savings portfolios',description:'savings and investment portfolio records. Investment transaction history will remain.'}
+  };
+  const selected=definitions[scope];
+  if(!selected){notify('Unknown data-clear scope.');return;}
+  openModal('Permanently delete '+selected.title,`
+    <div class="notice danger">This permanently deletes only the selected records. No backup will be created.</div>
+    <p><b>Records affected:</b> ${selected.description}.</p>
+    <p>Other ledger scopes will be left unchanged. This action cannot be undone.</p>
+    <label style="display:flex;gap:9px;align-items:flex-start"><input id="confirmScopedFinancialClear" type="checkbox" style="margin-top:3px"> I understand that the selected records will be permanently deleted.</label>`,()=>{
+      if(!document.getElementById('confirmScopedFinancialClear')?.checked){notify('Confirm permanent deletion before proceeding.');return false;}
+      if(window.__cediFinancialResetInProgress)return false;
+      if(vaultEncryptionEnabled&&!activeVaultKey){notify('Unlock your encrypted ledger before clearing records. Nothing has been deleted.');return false;}
+      window.__cediFinancialResetInProgress=true;
+      const button=document.getElementById('saveModal');
+      if(button){button.disabled=true;button.textContent='Deleting…';}
+      (async()=>{
+        const previous=JSON.parse(JSON.stringify(db));
+        try{
+          await vaultWriteQueue;
+          applyScopedFinancialClear(scope);
+          // Import history is audit metadata, not an active duplicate blocker.
+          // Duplicate detection checks the active ledger, allowing cleared rows to be re-imported.
+          persist();
+          await vaultWriteQueue;
+          const local=localStorage.getItem(KEY),mirror=await readLedgerMirror();
+          const decode=async raw=>{
+            if(!raw)throw new Error('A storage copy is missing.');
+            if(vaultEncryptionEnabled){
+              if(!isEncryptedVaultRecord(raw))throw new Error('An encrypted storage copy could not be verified.');
+              const e=JSON.parse(raw),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(e.iv)},activeVaultKey,b64ToBytes(e.ciphertext));
+              return JSON.parse(new TextDecoder().decode(plain));
+            }
+            return JSON.parse(raw);
+          };
+          const [primary,secondary]=await Promise.all([decode(local),decode(mirror)]);
+          const same=(a,b)=>ledgerContentSignature(a)===ledgerContentSignature(b);
+          if(!same(primary,db)||!same(secondary,db))throw new Error('The selected deletion could not be verified in both storage copies.');
+          window.__cediFinancialResetInProgress=false;
+          closeModal();render();
+          notify(selected.title+' permanently deleted and verified in both local storage copies.');
+        }catch(error){
+          db=previous;
+          try{persist();await vaultWriteQueue;}catch(rollbackError){console.error('Scoped-clear rollback persistence failed',rollbackError);}
+          window.__cediFinancialResetInProgress=false;
+          if(button){button.disabled=false;button.textContent='Permanently delete';}
+          notify('Deletion was not completed safely: '+error.message+'.');
+        }
+      })();
+      return false;
+    });
+  const save=document.getElementById('saveModal');if(save)save.textContent='Permanently delete';
+}
 function clearAll(){
   openModal('Permanently Delete All Financial Records',`
     <div class="notice danger">This permanently deletes all existing personal and business financial records on this installation. No backup will be created or retained.</div>
