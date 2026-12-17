@@ -24,6 +24,16 @@ assert.equal(orphan.valid,true,'legacy account references are warnings, not auto
 assert.ok(orphan.warnings.some(x=>x.includes('wallet ID')));
 assert.equal(validate({...good(),excludedRecords:[]}).valid,true,'excluded historical rows must remain backup-compatible');
 assert.ok(validate({...good(),excludedRecords:{}}).errors.some(x=>x.includes('excludedRecords must be an array')),'excluded-record archive must be validated as an array');
+assert.ok(validate({...good(),suppliers:{}}).errors.some(x=>x.includes('suppliers must be an array')),'supplier data must be validated before restore');
+assert.ok(validate({...good(),personalReceivables:{}}).errors.some(x=>x.includes('personalReceivables must be an array')),'personal receivables must be validated as an array');
+assert.ok(validate({...good(),business:{palm:{stockMovements:{}},coconut:{sales:[]}}}).errors.some(x=>x.includes('stockMovements must be an array')),'palm stock movement history must be validated before restore');
+assert.ok(validate({...good(),savings:[{id:'p1',name:'IC Wealth',holdings:{}}]}).errors.some(x=>x.includes('holdings must be an array')),'portfolio holdings must be validated as an array');
+assert.ok(validate({...good(),savings:[{id:'p1',name:'IC Wealth',holdings:[{sym:'MTNGH',qty:-1,price:6.5,marketValue:6.5}]}]}).errors.some(x=>x.includes('negative qty')),'negative share quantities must block a corrupt backup restore');
+assert.ok(validate({...good(),investmentTxs:[{id:'it1',date:'2026-11-01',kind:'Deposit',amount:-50}]}).errors.some(x=>x.includes('invalid or negative amount')),'negative investment transaction amounts must block restore');
+assert.ok(validate({...good(),investmentTrades:[{id:'trade1',tradeDate:'2026-11-01',side:'Buy',quantity:2,unitPrice:-5,fees:0}]}).errors.some(x=>x.includes('negative unitPrice')),'negative trade prices must block restore');
+assert.ok(validate({...good(),investmentTxs:[{id:'it1',date:'2026-11-01',kind:'Deposit',amount:50,portfolioId:'missing'}]}).warnings.some(x=>x.includes('portfolio ID not present')),'orphaned investment transactions must be flagged without discarding legacy records');
+assert.ok(validate({...good(),savings:[{id:'p1',name:'IC Wealth',holdings:[{sym:'MTNGH',qty:2,price:6.5,marketValue:12}]}]}).warnings.some(x=>x.includes('market value differs')),'inconsistent holding valuations must be surfaced before restore');
+
 assert.ok(validate({...good(),transactions:[]}).warnings.some(x=>x.includes('no wallet transactions')));
 console.log('Pocket Finance backup validation tests passed.');
 const fs=require('node:fs');
