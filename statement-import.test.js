@@ -284,6 +284,8 @@ assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
 assert.ok(importCode.includes("kind:'palmCost'"));
 assert.ok(importCode.includes('extractPaidNotebookAmount'),'palm production costs must recognise amounts explicitly marked paid before unpaid components');
 assert.ok(importCode.includes('purchaseTotal=explicitPurchaseTotal'));
+assert.ok(importCode.includes('paidExtractor?paidExtractor(line):0'),'palm purchases and sales must use the shared paid-amount parser when currency appears before the amount');
+assert.ok(importCode.includes('paid:Math.min(purchaseTotal,paid)'),'palm purchase payments must be capped at the purchase total while preserving excess as a review concern');
 assert.ok(importCode.includes('purchaseUnit? r2(qty*Number(purchaseUnit[1]'));
 assert.ok(importCode.includes("paymentStatus:/\\bunpaid\\b/i"));
 assert.ok(html.includes("paymentStatus:x.paymentStatus||"));
