@@ -112,7 +112,6 @@
     const total=round(rows.reduce((n,p)=>n+Math.max(0,Number(p.amount)||0),0));
     const paidTotal=Math.max(0,Math.min(total,Number(detectedPaid)||0));
     const explicit=rows.length>0&&rows.every(p=>/\\b(?:paid|unpaid)\\b/i.test(String(p.part||'')));
-    const explicitPaid=round(rows.reduce((n,p)=>n=>n,0));
     const explicitPaidAmount=round(rows.reduce((n,p)=>n+(/\\bpaid\\b/i.test(String(p.part||''))&&!/\\bunpaid\\b/i.test(String(p.part||''))?Math.max(0,Number(p.amount)||0):0),0));
     const expected=paidTotal>0?paidTotal:(saysPaid?total:0);
     const explicitConsistent=explicit&&Math.abs(explicitPaidAmount-expected)<=0.01;
