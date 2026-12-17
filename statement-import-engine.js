@@ -96,11 +96,11 @@
   function parseItemizedNotebookExpenses(source, datePattern){
     const raw=String(source||'');
     if(!raw.includes('+'))return [];
-    const dateRx=datePattern||/(?:20\\d{2}-\\d{1,2}-\\d{1,2}|\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+\\d{1,2}(?:,?\\s+20\\d{2})?)/i;
-    const parts=raw.split(/\\s+\\+\\s+/).map(part=>part.replace(dateRx,' ').replace(/^[\\s:;,.—–()-]+|[\\s:;,.—–()-]+$/g,'').trim());
+    const dateRx=datePattern||/(?:20\d{2}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:,?\s+20\d{2})?)/i;
+    const parts=raw.split(/\s+\+\s+/).map(part=>part.replace(dateRx,' ').replace(/^[\s:;,.—–()-]+|[\s:;,.—–()-]+$/g,'').trim());
     if(parts.length<2)return [];
     const parsed=parts.map(part=>{
-      const match=part.match(/^(.*?)\\s*(?:(?:GH₵|GHS|GH\\s*₵?|GHC)\\s*|\\s+)([\\d,]+(?:\\.\\d{1,2})?)\\s*(?:cedis)?$/i);
+      const match=part.match(/^(.*?)\s*(?:(?:GH₵|GHS|GH\s*₵?|GHC)\s*|\s+)([\d,]+(?:\.\d{1,2})?)\s*(?:cedis)?$/i);
       if(!match||!match[1].trim())return null;
       const amount=parseMoneyToken(match[2]);
       return amount!==null&&amount>0?{description:match[1].trim(),amount}:null;
