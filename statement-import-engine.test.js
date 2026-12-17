@@ -294,7 +294,7 @@ assert.ok(engine.allocatePalmCostPayments([{part:'Milling GH₵25 paid',amount:2
 assert.equal(engine.extractPaidNotebookAmount('GH₵110 (25 food/water paid, 85 processing unpaid)'),25,'outer purchase total must not be counted as an additional paid component');
 assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing paid'),60);
 assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing unpaid'),0);
-assert.equal(engine.extractPaidNotebookAmount('Oct 10, 2026 — Sofo Kwansah: Bought 76 buckets/baskets; GH₵1,600.00 paid'),1600,'currency-before-amount palm supplier payments must be recognised in the user's notebook format');
+assert.equal(engine.extractPaidNotebookAmount("Oct 10, 2026 — Sofo Kwansah: Bought 76 buckets/baskets; GH₵1,600.00 paid"),1600,"currency-before-amount palm supplier payments must be recognised in the notebook format");
 assert.equal(engine.parseCoconutCashAmount('Cash sales Dec 7 — 40'),40);
 assert.equal(engine.parseCoconutCashAmount('Cash sales Nov 26 GH₵250'),250);
 
