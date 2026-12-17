@@ -295,6 +295,8 @@ assert.ok(importCode.indexOf("else if(detectedPaid>0){paid=detectedPaid")<import
 assert.ok(importCode.includes('purchaseUnit? r2(qty*Number(purchaseUnit[1]'));
 assert.ok(importCode.includes("paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid'"),'palm cost payment status must be derived from the recorded paid amount first');
 assert.ok(html.includes("paymentStatus:x.paymentStatus||"));
+assert.ok(html.includes("const accountWorkspace=selectedAccount?wsOf(selectedAccount):''"),'imported wallet rows must derive workspace from the selected account instead of defaulting business-wallet rows to personal');
+assert.ok(html.includes('ws:recordWorkspace'),'saved wallet transactions must retain the resolved account workspace');
 assert.ok(html.includes("'Unspecified'"));
 
 assert.ok(importCode.includes("deposit|prepayment"));
