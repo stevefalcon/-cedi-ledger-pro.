@@ -4483,7 +4483,7 @@ function readBulkText(){
         items.push({kind:'investment',date,platform,invKind,amount,accountId:defaultAccId,accountName:defaultAccName,description:line,reference:sourceRowRef,txId,notes:line});
         return;
       }
-      let qmatch=line.match(/(\d+(?:\.\d+)?)\s*(baskets?|coconuts?|gallons?)/i);
+      let qmatch=line.match(/(\d+(?:\.\d+)?)\s*(?:buckets?(?:\s*\/\s*baskets?)?|baskets?|coconuts?|gallons?)/i);
       let qty=qmatch?Number(qmatch[1]):0;
       const namedPerson=(line.match(/(?:Maa|Maame|Sis|Mr\.?|Mrs\.?|Madam|Kansa|Sofo|Bra|Uncle|Auntie)\s+[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?|\b(?:Efo|Yaw)\b(?:\s+[A-Z][\w'-]+)?/)||[0])[0];
       const importedPerson=window.PocketFinanceStatementEngine?.extractNamedCounterparty?.(line,section)||'';
@@ -4572,7 +4572,7 @@ function readBulkText(){
         items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid':/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified',costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
         return;
       }
-      if(/palm fruit|baskets/.test(lower)&&qty&&amount){
+      if((section==='palm'||/palm fruit|baskets?/.test(lower))&&qty&&amount){
         const explicitPurchaseTotal=line.match(/(?:total|amount due|invoice value)\s*(?:of|is|:|=)?\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i)||line.match(/=\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
         const purchaseUnit=line.match(/(?:@|\bat\b|per basket)\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i)||line.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:each|per basket)/i);
         const purchaseTotal=explicitPurchaseTotal?Number(explicitPurchaseTotal[1].replace(/,/g,'')):purchaseUnit? r2(qty*Number(purchaseUnit[1].replace(/,/g,''))):amount;
