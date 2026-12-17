@@ -6085,12 +6085,11 @@ function applyScopedFinancialClear(scope){
     db.excludedRecords=excludedBefore.filter(x=>!excludedIsInScope(x));
     const fingerprints=new Set();
     removedSourceRows.forEach(x=>{
-      if(x.txId){
-        const id=String(x.txId).trim().toLowerCase();
-        if(id)fingerprints.add(String(x.sourceEngine||'').trim()==='MTN MoMo'
-          ?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id
-          :'tx:'+id);
-      }
+      // Remove the exact active-import fingerprint for every deleted source row,
+      // including notebook/bank rows that have no transaction ID.
+      const fingerprint=importRecordFingerprint(x);
+      if(fingerprint&&fingerprint!=='row:|||')fingerprints.add(fingerprint);
+      // Retain compatibility with legacy sourceTxId fingerprints.
       if(x.sourceTxId){const id=String(x.sourceTxId).trim().toLowerCase();if(id)fingerprints.add('tx:'+id);}
     });
     db.importHistory=(db.importHistory||[]).map(entry=>({...entry,recordFingerprints:(entry.recordFingerprints||[]).filter(fp=>!fingerprints.has(fp))}));
