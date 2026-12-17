@@ -6074,17 +6074,6 @@ function applyScopedFinancialClear(scope){
   const removedSourceRows=[];
   const rememberRemoved=rows=>(rows||[]).forEach(x=>{if(x&&typeof x==='object')removedSourceRows.push(x);});
   const pruneScopedImportMetadata=()=>{
-    const fingerprints=new Set();
-    removedSourceRows.forEach(x=>{
-      if(x.txId){
-        const id=String(x.txId).trim().toLowerCase();
-        if(id)fingerprints.add(String(x.sourceEngine||'').trim()==='MTN MoMo'
-          ?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id
-          :'tx:'+id);
-      }
-      if(x.sourceTxId){const id=String(x.sourceTxId).trim().toLowerCase();if(id)fingerprints.add('tx:'+id);}
-    });
-    db.importHistory=(db.importHistory||[]).map(entry=>({...entry,recordFingerprints:(entry.recordFingerprints||[]).filter(fp=>!fingerprints.has(fp))}));
     const isBusinessKind=k=>['palmPurchase','palmSupplierAdvance','palmCost','palmProduction','palmStockMovement','palmContainerReturn','palmCustomerPayment','palmSale','coconutHarvest','coconutCost','coconutCashSale','coconutCredit','coconutPayment','containerMovement'].includes(k);
     const isInvestmentKind=k=>['investment','investmentTrade','investmentHolding','investmentPortfolioSnapshot'].includes(k);
     const excludedBefore=db.excludedRecords||[];
@@ -6097,6 +6086,17 @@ function applyScopedFinancialClear(scope){
     };
     rememberRemoved(excludedBefore.filter(excludedIsInScope).map(x=>x&&x.record||x));
     db.excludedRecords=excludedBefore.filter(x=>!excludedIsInScope(x));
+    const fingerprints=new Set();
+    removedSourceRows.forEach(x=>{
+      if(x.txId){
+        const id=String(x.txId).trim().toLowerCase();
+        if(id)fingerprints.add(String(x.sourceEngine||'').trim()==='MTN MoMo'
+          ?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id
+          :'tx:'+id);
+      }
+      if(x.sourceTxId){const id=String(x.sourceTxId).trim().toLowerCase();if(id)fingerprints.add('tx:'+id);}
+    });
+    db.importHistory=(db.importHistory||[]).map(entry=>({...entry,recordFingerprints:(entry.recordFingerprints||[]).filter(fp=>!fingerprints.has(fp))}));
   };
   const transferRows=Array.isArray(db.transfers)?db.transfers:[];
   const transferIdsFor=workspace=>{
