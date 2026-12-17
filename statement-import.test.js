@@ -284,6 +284,8 @@ assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
 assert.ok(importCode.includes("kind:'palmCost'"));
 assert.ok(importCode.includes('extractPaidNotebookAmount'),'palm production costs must recognise amounts explicitly marked paid before unpaid components');
 assert.ok(importCode.includes('purchaseTotal=explicitPurchaseTotal'));
+assert.ok(importCode.includes(String.raw`let qmatch=line.match(/(\d+(?:\.\d+)?)\s*(?:buckets?(?:\s*\/\s*baskets?)?`),'palm purchases must recognise the user's exact bucket/basket quantity format');
+assert.ok(importCode.includes("section==='palm'||/palm fruit|baskets?/.test(lower)"),'a bucket quantity under the Palm Oil section must be classified as a palm purchase');
 assert.ok(importCode.includes('paidExtractor?paidExtractor(line):0'),'palm purchases and sales must use the shared paid-amount parser when currency appears before the amount');
 assert.ok(importCode.includes('paid:Math.min(purchaseTotal,paid)'),'palm purchase payments must be capped at the purchase total while preserving excess as a review concern');
 assert.ok(importCode.includes('needsReview:purchaseOverpaid'),'palm supplier purchase overpayments must be flagged rather than silently capped');
