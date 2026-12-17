@@ -306,9 +306,20 @@ const loanStart=html.indexOf('function syncLoanTransaction(t){');
 const loanEnd=html.indexOf('\nfunction syncInvestmentTransactionFromWallet',loanStart);
 assert.ok(loanStart>=0&&loanEnd>loanStart);
 let generatedId=0;
-const makeLoanSync=(db)=>new Function('db','pName','pKey','id','r2','today',html.slice(loanStart,loanEnd)+';return syncLoanTransaction;')(
-  db,value=>String(value||'').trim(),value=>String(value||'').trim().toLowerCase(),()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,'2026-12-08'
-);
+const makeLoanSync=(db)=>{
+  const resolveWorkspace=t=>{
+    const account=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
+    const accountWorkspace=account?(account.ws||(/business/i.test(account.name||'')?'business':'personal')):'';
+    if(accountWorkspace==='business')return 'business';
+    if(t&&(t.ws==='business'||t.businessLedger))return 'business';
+    if(accountWorkspace==='personal')return 'personal';
+    if(t&&t.ws==='personal')return 'personal';
+    return '';
+  };
+  return new Function('db','pName','pKey','id','r2','today','resolveTransactionWorkspace',html.slice(loanStart,loanEnd)+';return syncLoanTransaction;')(
+    db,value=>String(value||'').trim(),value=>String(value||'').trim().toLowerCase(),()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,'2026-12-08',resolveWorkspace
+  );
+};
 const loanDb={debts:[]},syncLoan=makeLoanSync(loanDb);
 const disbursement={id:'momo-loan-1',date:'2026-11-06',type:'Income',category:'Loan received',amount:830,sourceCounterparty:'Fidelity Bosea'};
 syncLoan(disbursement);
