@@ -6060,6 +6060,66 @@ function restoreBackup(e){
   r.readAsText(f);
 }
 
+function applyScopedFinancialClear(scope){
+  const accounts=Array.isArray(db.accounts)?db.accounts:[];
+  const businessAccountIds=new Set(accounts.filter(a=>wsOf(a)==='business').map(a=>a.id));
+  const personalAccountIds=new Set(accounts.filter(a=>wsOf(a)==='personal').map(a=>a.id));
+  const transactionWorkspace=t=>{
+    if(t&&t.ws==='business'||t&&t.businessLedger)return 'business';
+    if(t&&t.ws==='personal')return 'personal';
+    if(t&&businessAccountIds.has(t.account))return 'business';
+    if(t&&personalAccountIds.has(t.account))return 'personal';
+    return '';
+  };
+  const transferRows=Array.isArray(db.transfers)?db.transfers:[];
+  const transferIdsFor=workspace=>{
+    const ids=workspace==='business'?businessAccountIds:personalAccountIds;
+    return new Set(transferRows.filter(x=>ids.has(x.from)||ids.has(x.to)).map(x=>x.id));
+  };
+  const removeWorkspaceTransactions=workspace=>{
+    const transferIds=transferIdsFor(workspace);
+    db.transactions=(db.transactions||[]).filter(t=>{
+      if(t.xfer&&transferIds.has(t.xfer))return false;
+      return transactionWorkspace(t)!==workspace;
+    });
+    db.transfers=transferRows.filter(x=>!transferIds.has(x.id));
+  };
+  if(scope==='personal'){
+    removeWorkspaceTransactions('personal');
+    db.budgets=[];db.debts=[];db.personalReceivables=[];
+    const personalTrashCollections=new Set(['transactions','budgets','debts','personalReceivables']);
+    db.trash=(db.trash||[]).filter(x=>!personalTrashCollections.has(x.col));
+    return;
+  }
+  if(scope==='business'){
+    removeWorkspaceTransactions('business');
+    db.business={palm:{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[],stockMovements:[]},coconut:{purchases:[],sales:[],costs:[],harvests:[]}};
+    db.suppliers=[];db.customers={};db.customerAliases={};db.stock=[];db.cashups=[];
+    db.containers={purchasedCount:0,returnedCount:0};db.collections=[];
+    db.businessMonthlyReviews=[];db.businessTaxSettings={};
+    if(Array.isArray(db.recurringPlans))db.recurringPlans=db.recurringPlans.filter(x=>x&&x.ws!=='business'&&!x.business);
+    const businessTrashCollections=new Set(['suppliers','stock','cashups','collections','palmPurchases','palmCosts','palmProduction','palmSales','coconutPurchases','coconutCosts','coconutSales','coconutHarvests','supplierAdvances']);
+    db.trash=(db.trash||[]).filter(x=>!businessTrashCollections.has(x.col)&&!(x.col==='transactions'&&transactionWorkspace(x.item)==='business'));
+    return;
+  }
+  if(scope==='investments'){
+    const investmentWalletIds=new Set((db.transactions||[]).filter(t=>
+      t.economicEventType==='investment_transfer'||t.investmentTransactionId||
+      String(t.category||'').toLowerCase()==='savings / investments'
+    ).map(t=>t.id));
+    db.transactions=(db.transactions||[]).filter(t=>!investmentWalletIds.has(t.id));
+    db.investmentTxs=[];db.investmentTrades=[];
+    db.trash=(db.trash||[]).filter(x=>!['investmentTxs','investmentTrades'].includes(x.col)&&!(x.col==='transactions'&&investmentWalletIds.has(x.item&&x.item.id)));
+    return;
+  }
+  if(scope==='savings'){
+    db.savings=[];
+    db.trash=(db.trash||[]).filter(x=>x.col!=='savings');
+    return;
+  }
+  throw new Error('Unknown financial deletion scope: '+scope);
+}
+
 function clearDataScope(scope){
   const definitions={
     personal:{title:'Personal finance',description:'personal income and expense transactions, personal budgets, personal debts and personal receivables'},
@@ -6084,19 +6144,7 @@ function clearDataScope(scope){
         const previous=JSON.parse(JSON.stringify(db));
         try{
           await vaultWriteQueue;
-          if(scope==='personal'){
-            db.transactions=(db.transactions||[]).filter(t=>t.ws==='business'||t.businessLedger||t.type==='Transfer');
-            db.budgets=[];db.debts=[];db.personalReceivables=[];
-          }else if(scope==='business'){
-            db.transactions=(db.transactions||[]).filter(t=>t.ws!=='business'&&!t.businessLedger);
-            db.business={palm:{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[],stockMovements:[]},coconut:{purchases:[],sales:[],costs:[],harvests:[]}};
-            db.suppliers=[];db.customers={};db.customerAliases={};db.stock=[];db.cashups=[];
-            db.containers={purchasedCount:0,returnedCount:0};db.collections=[];
-          }else if(scope==='investments'){
-            db.investmentTxs=[];db.investmentTrades=[];
-          }else if(scope==='savings'){
-            db.savings=[];
-          }
+          applyScopedFinancialClear(scope);
           // Import history is audit metadata, not an active duplicate blocker.
           // Duplicate detection checks the active ledger, allowing cleared rows to be re-imported.
           persist();
