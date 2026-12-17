@@ -24,6 +24,8 @@ const base={
   {record:{kind:'palmSale',txId:'old-business-id',ws:'business'}},
   {record:{kind:'personalReceivable',txId:'old-personal-id',ws:'personal'}},
   {record:{kind:'transaction',txId:'keep-id',ws:'personal',account:'p1'}},
+  {record:{kind:'transaction',txId:'stale-personal-business-account',ws:'personal',account:'b1'}},
+  {record:{kind:'transaction',txId:'stale-business-personal-account',ws:'business',account:'p1'}},
   {record:{kind:'investment',txId:'old-investment-id'}}
  ],
  trash:[{col:'transactions',item:{id:'p',account:'p1'}},{col:'transactions',item:{id:'b',account:'b1'}},{col:'palmSales',item:{id:'sale'}}]
@@ -39,6 +41,7 @@ assert.equal(d.savings.length,1,'business clearing preserves savings portfolios'
 assert.deepEqual(d.importHistory[0].recordFingerprints,['tx:old-personal-id'],'deleted business fingerprints are pruned from audit history');
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='palmSale'),false,'excluded business rows cannot block re-import');
 assert.equal(d.excludedRecords.length,3,'unrelated personal and investment exclusions remain');
+assert.equal(d.excludedRecords.some(x=>x.record.txId==='stale-personal-business-account'||x.record.txId==='stale-business-personal-account'),false,'business clearing must remove excluded business transactions even when their workspace tags conflict with wallet ownership');
 assert.equal(d.trash.some(x=>x.col==='palmSales'),false,'business trash copies cannot be restored after clearing');
 assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='p'),true,'personal transaction trash survives business clearing');
 
@@ -47,6 +50,7 @@ assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','le
 assert.equal(d.transfers.length,0,'transfers touching personal wallets are removed as complete pairs');
 assert.equal(d.budgets.length,0);assert.equal(d.debts.length,0);assert.equal(d.personalReceivables.length,0);
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='personalReceivable'),false,'personal excluded rows cannot block re-import');
+assert.deepEqual(d.excludedRecords.map(x=>x.record.txId).sort(),['old-business-id','old-investment-id','stale-business-personal-account','stale-personal-business-account'],'personal clearing must preserve business-linked excluded transactions regardless of conflicting personal account/tag metadata');
 assert.equal(d.business.palm.purchases.length,1,'personal clearing preserves business ledgers');
 assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='p'),false,'personal transaction trash is permanently cleared');
 assert.equal(d.trash.some(x=>x.col==='palmSales'),true,'business trash survives personal clearing');
