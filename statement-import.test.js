@@ -210,8 +210,8 @@ assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm customer receipt
 assert.ok(html.includes("applyBusinessCustomerReceipt('palm'"),'Palm customer payments must reduce oldest outstanding invoices and retain payment history');
 assert.ok(html.includes("['investment','personalReceivable'].includes(kind)"),'only personal-only record types must reject explicitly named business wallets');
 assert.ok(html.includes("kind==='transaction'&&['personal','business'].includes(requestedWorkspace)"),'explicit AI workspace must constrain wallet assignment to the matching workspace');
-assert.ok(html.includes("ws:recordKind==='transaction'?(importedAccountId?"),'AI-imported wallet transactions must inherit the explicitly named wallet workspace');
-assert.ok(html.includes("(x.ws==='business'?'business':'personal')"),'AI-imported unassigned wallet transactions must respect an explicit business workspace rather than being forced into personal');
+assert.ok(html.includes("const importedWorkspace=selectedWorkspace==='business'?'business':(x.ws==='business'||x.businessLedger?'business':selectedWorkspace||x.ws||'personal');")&&html.includes("ws:recordKind==='transaction'?importedWorkspace:x.ws"),'AI-imported wallet transactions must use the same account-aware workspace resolver as other import paths');
+assert.ok(html.includes("selectedWorkspace||x.ws||'personal'"),'AI-imported unassigned wallet transactions must preserve an explicit workspace and must not invent a business wallet');
 assert.ok(html.includes('const allocatedCustomerReceipts=ready.filter(x=>')&&html.includes('r2(receipt.amount)===r2(x.amount)'),'a matching customer receipt and wallet income row with the same source reference, wallet and amount must be posted only once');
 assert.ok(html.includes('containerReturnHistory'),'container returns must retain their date and source note for audit');
 
@@ -306,9 +306,20 @@ const loanStart=html.indexOf('function syncLoanTransaction(t){');
 const loanEnd=html.indexOf('\nfunction syncInvestmentTransactionFromWallet',loanStart);
 assert.ok(loanStart>=0&&loanEnd>loanStart);
 let generatedId=0;
-const makeLoanSync=(db)=>new Function('db','pName','pKey','id','r2','today',html.slice(loanStart,loanEnd)+';return syncLoanTransaction;')(
-  db,value=>String(value||'').trim(),value=>String(value||'').trim().toLowerCase(),()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,'2026-12-08'
-);
+const makeLoanSync=(db)=>{
+  const resolveWorkspace=t=>{
+    const account=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
+    const accountWorkspace=account?(account.ws||(/business/i.test(account.name||'')?'business':'personal')):'';
+    if(accountWorkspace==='business')return 'business';
+    if(t&&(t.ws==='business'||t.businessLedger))return 'business';
+    if(accountWorkspace==='personal')return 'personal';
+    if(t&&t.ws==='personal')return 'personal';
+    return '';
+  };
+  return new Function('db','pName','pKey','id','r2','today','resolveTransactionWorkspace',html.slice(loanStart,loanEnd)+';return syncLoanTransaction;')(
+    db,value=>String(value||'').trim(),value=>String(value||'').trim().toLowerCase(),()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,'2026-12-08',resolveWorkspace
+  );
+};
 const loanDb={debts:[]},syncLoan=makeLoanSync(loanDb);
 const disbursement={id:'momo-loan-1',date:'2026-11-06',type:'Income',category:'Loan received',amount:830,sourceCounterparty:'Fidelity Bosea'};
 syncLoan(disbursement);
@@ -333,8 +344,17 @@ const invStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
 const invEnd=html.indexOf('\nfunction postTx(t)',invStart);
 assert.ok(invStart>=0&&invEnd>invStart);
 const invDb={savings:[],investmentTxs:[]};
-const syncWalletInvestment=new Function('db','id','r2',html.slice(invStart,invEnd)+';return syncInvestmentTransactionFromWallet;')(
-  invDb,()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100
+const resolveInvestmentWorkspace=t=>{
+  const account=(invDb.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
+  const accountWorkspace=account?(account.ws||(/business/i.test(account.name||'')?'business':'personal')):'';
+  if(accountWorkspace==='business')return 'business';
+  if(t&&(t.ws==='business'||t.businessLedger))return 'business';
+  if(accountWorkspace==='personal')return 'personal';
+  if(t&&t.ws==='personal')return 'personal';
+  return '';
+};
+const syncWalletInvestment=new Function('db','id','r2','resolveTransactionWorkspace',html.slice(invStart,invEnd)+';return syncInvestmentTransactionFromWallet;')(
+  invDb,()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,resolveInvestmentWorkspace
 );
 const momoInvestment={id:'momo-ic-1',date:'2026-11-07',type:'Expense',category:'Savings / investments',amount:2000,sourceCounterparty:'IC Liquidity Fund',sourceEngine:'MTN MoMo',txId:'93318489742'};
 syncWalletInvestment(momoInvestment);

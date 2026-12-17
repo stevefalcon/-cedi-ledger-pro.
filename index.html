@@ -1974,7 +1974,7 @@ function loanActivity(){
   return Object.values(m).sort((a,b)=>(b.in+b.out)-(a.in+a.out));
 }
 function syncLoanTransaction(t){
-  if(!t||t.ws==='business')return;
+  if(!t||resolveTransactionWorkspace(t)==='business')return;
   const borrowed=t.category==='Loan received',repaid=t.category==='Debt repayment';
   const lent=t.category==='Loan receivable',repaidToMe=t.category==='Loan repayment received';
   if(!borrowed&&!repaid&&!lent&&!repaidToMe)return;
@@ -2012,7 +2012,7 @@ function syncLoanTransaction(t){
   t.debtLink={id:d.id,delta:-cut,repaymentId:payment.id};
 }
 function syncInvestmentTransactionFromWallet(t){
-  if(!t||t.ws==='business'||t.category==='Internal Transfer')return;
+  if(!t||resolveTransactionWorkspace(t)==='business'||t.category==='Internal Transfer')return;
   const category=String(t.category||''),source=[t.sourceCounterparty,t.description,t.notes,t.sourceEngine].filter(Boolean).join(' ');
   const explicitProvider=/ic\s*wealth|ic\s*liquidity|liquidity fund|databank|mfund|investment account/i.test(source);
   if(!explicitProvider&&!['Savings / investments','Trading / investment income'].includes(category))return;
@@ -2591,8 +2591,17 @@ function ensureNests(){
 }
 let WS='all';
 const wsOf=a=>a.ws||(/business/i.test(a.name)?'business':'personal');
+function resolveTransactionWorkspace(t){
+  const account=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
+  const accountWorkspace=account?wsOf(account):'';
+  if(accountWorkspace==='business')return 'business';
+  if(t&&(t.ws==='business'||t.businessLedger))return 'business';
+  if(accountWorkspace==='personal')return 'personal';
+  if(t&&t.ws==='personal')return 'personal';
+  return '';
+}
 const wsAccounts=()=>db.accounts.filter(a=>WS==='all'||wsOf(a)===WS);
-function txs(){if(WS==='all')return db.transactions;const ids=new Set(wsAccounts().map(a=>a.id));return db.transactions.filter(t=>t.ws===WS||(!t.ws&&ids.has(t.account)));}
+function txs(){if(WS==='all')return db.transactions;return db.transactions.filter(t=>resolveTransactionWorkspace(t)===WS);}
 function updatePersonalQuickNav(){
   const personal=document.getElementById('personalQuickNav');
   const business=document.getElementById('businessQuickNav');
@@ -4795,6 +4804,9 @@ async function categorizeWithOpenAI(){
       const paid=Number(x.paid??0);
       const personalDefaultAccId='';
       const importedAccountId=resolveAIImportAccount(recordKind,x.accountId||x.account,db.accounts,defaultAccId,personalDefaultAccId,x.ws||'');
+      const selectedAccount=db.accounts.find(a=>String(a.id)===String(importedAccountId||''));
+      const selectedWorkspace=selectedAccount?wsOf(selectedAccount):'';
+      const importedWorkspace=selectedWorkspace==='business'?'business':(x.ws==='business'||x.businessLedger?'business':selectedWorkspace||x.ws||'personal');
       const aiCategory=bluePenguin?'Other':(PERSONAL_CATS.includes(x.category)?x.category:smartCategory(x.description||x.notes||'',x.type==='Income'));
       return {
         ...x,kind:recordKind,date:window.PocketFinanceImportDate?.parse(x.tradeDate)||window.PocketFinanceImportDate?.parse(x.date)||x.date||x.tradeDate||'',tradeDate:window.PocketFinanceImportDate?.parse(x.tradeDate)||window.PocketFinanceImportDate?.parse(x.date)||x.tradeDate||x.date||'',expectedSettlementDate:window.PocketFinanceImportDate?.parse(x.expectedSettlementDate)||x.expectedSettlementDate||'',description:x.description||x.notes||'AI Parsed Entry',
@@ -4807,7 +4819,7 @@ async function categorizeWithOpenAI(){
         paid,advanceUsed:Number(x.advanceUsed||0),balance:Number(x.balance??Math.max(0,stagedTotal-paid)),spoiled:Number(x.spoiled||0),
         delivered:Number(x.delivered??x.containersDelivered??0),returned:Number(x.returned??x.containersReturned??0),
         containersDelivered:Number(x.containersDelivered??x.delivered??0),containersReturned:Number(x.containersReturned??x.returned??0),
-        edible:Number(x.edible||0),nonEdible:Number(x.nonEdible||0),account:importedAccountId,accountId:importedAccountId,ws:recordKind==='transaction'?(importedAccountId?(db.accounts.find(a=>a.id===importedAccountId)?.ws||(/business/i.test(db.accounts.find(a=>a.id===importedAccountId)?.name||'')?'business':'personal')):(x.ws==='business'?'business':'personal')):x.ws,
+        edible:Number(x.edible||0),nonEdible:Number(x.nonEdible||0),account:importedAccountId,accountId:importedAccountId,ws:recordKind==='transaction'?importedWorkspace:x.ws,
         accountName:db.accounts.find(a=>a.id===importedAccountId)?.name||'Not assigned',txId:x.txId||'',notes:saleAmounts?saleAmounts.notes:(x.notes||x.description||''),
         valuationWarning:recordKind==='investmentHolding'&&(x.marketValue!=null||x.value!=null)&&Math.abs(Number(x.marketValue??x.value??0)-Number(x.quantity||0)*Number(x.marketPrice??x.price??0))>0.05?'Statement market value differs from quantity × market price; the source value is preserved for reconciliation.':''
       };
@@ -5523,7 +5535,7 @@ function openTx(defaultType='Expense'){
 
 function openTxEdit(idv){
   let t=db.transactions.find(x=>x.id===idv);if(!t)return;
-  if(t.ws==='business'){notify('Edit business records in their Palm oil or Coconut ledger.');return;}
+  if(resolveTransactionWorkspace(t)==='business'){notify('Edit business records in their Palm oil or Coconut ledger.');return;}
   openModal('Edit personal transaction',`<div class="formgrid">
     ${field('Type','tType','select','','<option'+(t.type==='Expense'?' selected':'')+'>Expense</option><option'+(t.type==='Income'?' selected':'')+'>Income</option>')}
     ${field('Date','tDate','date',t.date)}
@@ -6083,8 +6095,8 @@ function applyScopedFinancialClear(scope){
     const excludedBefore=db.excludedRecords||[];
     const excludedIsInScope=x=>{
       const record=x&&x.record||x||{};
-      if(scope==='business')return record.ws==='business'||record.businessLedger||isBusinessKind(record.kind)||businessAccountIds.has(record.account||record.accountId);
-      if(scope==='personal')return record.ws==='personal'||record.kind==='personalReceivable'||personalAccountIds.has(record.account||record.accountId);
+      if(scope==='business')return !!record.businessLedger||isBusinessKind(record.kind)||transactionWorkspace(record)==='business';
+      if(scope==='personal')return record.kind==='personalReceivable'||transactionWorkspace(record)==='personal';
       if(scope==='investments')return isInvestmentKind(record.kind);
       return false;
     };

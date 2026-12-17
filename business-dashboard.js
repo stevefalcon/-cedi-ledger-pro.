@@ -47,8 +47,8 @@
  window.businessMonthStep=d=>{if(sharedPeriod)sharedPeriod.step(d);else offset=Math.max(-24,Math.min(24,offset+d));render()};
  function combinedHome(v){
   const m=month(),label=new Date(m+'-02T12:00:00').toLocaleDateString('en-GH',{month:'long',year:'numeric'});
-  const accounts=db.accounts.filter(a=>wsOf(a)==='personal'),ids=new Set(accounts.map(a=>a.id));
-  const tx=db.transactions.filter(t=>(t.ws==='personal'||(!t.ws&&ids.has(t.account)))&&String(t.date||'').slice(0,7)===m);
+  const accounts=db.accounts.filter(a=>wsOf(a)==='personal');
+  const tx=db.transactions.filter(t=>resolveTransactionWorkspace(t)==='personal'&&String(t.date||'').slice(0,7)===m);
   const excluded=['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
   const income=sum(tx.filter(t=>t.type==='Income'&&!excluded.includes(t.category)),t=>t.amount);
   const expense=sum(tx.filter(t=>t.type==='Expense'&&!excluded.includes(t.category)),t=>t.amount);
