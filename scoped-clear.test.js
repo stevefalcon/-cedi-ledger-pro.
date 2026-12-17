@@ -9,6 +9,7 @@ const base={
  accounts:[{id:'p1',name:'Personal MoMo',ws:'personal'},{id:'b1',name:'Business MoMo',ws:'business'}],
  transactions:[
   {id:'p',account:'p1'},{id:'b',account:'b1'},{id:'legacy-b',ws:'business'},{id:'legacy-p',ws:'personal'},{id:'orphan',account:'unknown'},
+  {id:'b-tagged-personal',account:'b1',ws:'personal'},{id:'p-tagged-business',account:'p1',ws:'business'},
   {id:'invest-wallet',account:'p1',category:'Savings / investments'},
   {id:'tp-debit',account:'p1',xfer:'tp'},{id:'tp-credit',account:'b1',xfer:'tp'},
   {id:'tb-debit',account:'b1',xfer:'tb'},{id:'tb-credit',account:'p1',xfer:'tb'}
@@ -42,7 +43,7 @@ assert.equal(d.trash.some(x=>x.col==='palmSales'),false,'business trash copies c
 assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='p'),true,'personal transaction trash survives business clearing');
 
 d=run('personal',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','legacy-b','orphan'],'personal deletion preserves business and unclassified rows');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','legacy-b','orphan','p-tagged-business'],'personal deletion preserves business-owned wallets and explicitly business-linked entries despite stale personal tags');
 assert.equal(d.transfers.length,0,'transfers touching personal wallets are removed as complete pairs');
 assert.equal(d.budgets.length,0);assert.equal(d.debts.length,0);assert.equal(d.personalReceivables.length,0);
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='personalReceivable'),false,'personal excluded rows cannot block re-import');
@@ -51,12 +52,12 @@ assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='p'),false,'per
 assert.equal(d.trash.some(x=>x.col==='palmSales'),true,'business trash survives personal clearing');
 
 d=run('investments',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','legacy-b','legacy-p','orphan','p','tb-credit','tb-debit','tp-credit','tp-debit'],'investment clearing removes investment cash movements only');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','legacy-b','legacy-p','orphan','p','p-tagged-business','tb-credit','tb-debit','tp-credit','tp-debit'],'investment clearing removes investment cash movements only');
 assert.equal(d.investmentTxs.length,0);assert.equal(d.investmentTrades.length,0);assert.equal(d.savings.length,1);
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='investment'),false,'excluded investment rows cannot block re-import');
 
 d=run('savings',base);
 assert.equal(d.savings.length,0);assert.equal(d.investmentTxs.length,1,'savings-only clearing preserves investment transaction history');
-assert.equal(d.transactions.length,10,'savings-only clearing preserves wallet transaction history');
+assert.equal(d.transactions.length,12,'savings-only clearing preserves wallet transaction history');
 assert.throws(()=>run('unknown',base),/Unknown financial deletion scope/);
 console.log('Scoped permanent-clear regression tests passed: workspace ownership, linked transfers, duplicate fingerprints, excluded rows, trash, investments and savings.');
