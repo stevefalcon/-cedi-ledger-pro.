@@ -180,7 +180,7 @@ assert.ok(importCode.includes('marketValueProvided:true'),'explicitly parsed IC 
 assert.ok(importCode.includes('stagedImportDiagnostics.blocking=true'),'unresolved investment extraction errors must still block unsafe records');
 assert.ok(importCode.includes('stagedImportDiagnostics.partialExtraction=true'),'incomplete MoMo extraction must be recorded as a partial import, not a batch-wide blocker');
 assert.ok(html.includes('if(stagedImportDiagnostics.partialExtraction&&!confirm('),'partial imports must require explicit confirmation and disclose missing source rows');
-assert.ok(/const validDate=d=>\\{if\\(!\\/\^\\\\d\\{4\\}-\\\\d\\{2\\}-\\\\d\\{2\\}\$\\//.test(html),'import confirmation must validate ISO dates with a digit pattern, not a literal backslash-d');
+assert.ok(html.includes(String.raw`const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test`),'import confirmation must validate ISO dates with a digit pattern, not a literal backslash-d');
 assert.ok(html.includes("status:stagedImportDiagnostics.partialExtraction?'Partially imported':'Imported'"),'partial import status must be retained in import history');
 assert.ok(html.includes('recordsMissingFromExtraction:Number(stagedImportDiagnostics.missingRows||0)'),'missing extraction count must be retained for later reconciliation');
 assert.ok(importCode.includes('if(!matchedMomo&&!looksLikeMomoStatement)'));
