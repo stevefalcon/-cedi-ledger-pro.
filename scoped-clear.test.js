@@ -28,7 +28,7 @@ const base={
  trash:[{col:'transactions',item:{id:'p',account:'p1'}},{col:'transactions',item:{id:'b',account:'b1'}},{col:'palmSales',item:{id:'sale'}}]
 };
 let d=run('business',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['invest-wallet','legacy-p','orphan','p'],'business deletion uses wallet workspace and preserves personal transactions');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['invest-wallet','legacy-p','orphan','p','personal-note-no-txid'],'business deletion uses wallet workspace and preserves personal transactions');
 assert.equal(d.transfers.length,0,'cross-workspace transfer touching business wallet is removed as one linked event');
 assert.equal(d.transactions.some(x=>x.xfer),false,'both transfer legs are removed');
 assert.equal(d.business.palm.purchases.length,0);assert.equal(d.business.coconut.harvests.length,0);
