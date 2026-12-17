@@ -161,14 +161,26 @@ console.log('Cedi Ledger Pro statement-import tests passed: source preservation,
 const loanFnStart=html.indexOf('function syncLoanTransaction(t){');
 const loanFnEnd=html.indexOf('const walletOpts=',loanFnStart);
 assert.ok(loanFnStart>=0&&loanFnEnd>loanFnStart,'loan reconciliation function must exist');
-const makeAfterTxSaved=(db)=>new Function('db','pName','pKey','r2','id','today',html.slice(loanFnStart,loanFnEnd)+'; return afterTxSaved;')(
-  db,
-  (n,c)=>String(n).replace(/^(?:Loan received|Loan repayment received|Debt repayment|Loan receivable|Loan repayment|Repayment received|Loan given):\\s*/i,'').trim()||'Unlabelled',
-  n=>String(n).toLowerCase().replace(/[^a-z]/g,''),
-  n=>Math.round((Number(n)||0)*100)/100,
-  (()=>{let i=0;return()=>String(++i)})(),
-  '2026-11-24'
-);
+const makeAfterTxSaved=(db)=>{
+  const resolveWorkspace=t=>{
+    const account=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
+    const accountWorkspace=account?(account.ws||(/business/i.test(account.name||'')?'business':'personal')):'';
+    if(accountWorkspace==='business')return 'business';
+    if(t&&(t.ws==='business'||t.businessLedger))return 'business';
+    if(accountWorkspace==='personal')return 'personal';
+    if(t&&t.ws==='personal')return 'personal';
+    return '';
+  };
+  return new Function('db','pName','pKey','r2','id','today','resolveTransactionWorkspace',html.slice(loanFnStart,loanFnEnd)+'; return afterTxSaved;')(
+    db,
+    (n,c)=>String(n).replace(/^(?:Loan received|Loan repayment received|Debt repayment|Loan receivable|Loan repayment|Repayment received|Loan given):\\s*/i,'').trim()||'Unlabelled',
+    n=>String(n).toLowerCase().replace(/[^a-z]/g,''),
+    n=>Math.round((Number(n)||0)*100)/100,
+    (()=>{let i=0;return()=>String(++i)})(),
+    '2026-11-24',
+    resolveWorkspace
+  );
+};
 const owedToMe={id:'d1',direction:'Owed to me',person:'Ama Serwaa',principal:100,balance:100,since:'2026-01-01'};
 const lentDb={debts:[{...owedToMe}]};
 const lentTx={category:'Loan receivable',type:'Expense',description:'Loan given: Ama Serwaa',amount:40,date:'2026-11-24'};
