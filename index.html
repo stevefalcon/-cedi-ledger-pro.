@@ -4569,7 +4569,7 @@ function readBulkText(){
         const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
         const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
         const paid=/paid in full|fully paid|settled in full/i.test(lower)?amount:detectedPaid;
-        items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus:/\bunpaid\b/i.test(lower)?'Unpaid':paid>=amount?'Paid':paid>0?'Partially Paid':'Unspecified',costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
+        items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid':/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified',costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
         return;
       }
       if(/palm fruit|baskets/.test(lower)&&qty&&amount){
@@ -4583,7 +4583,7 @@ function readBulkText(){
         const advanceMatch=line.match(/(?:advance(?:\s+(?:applied|used))?|prepaid advance|deposit applied|prepayment applied)[^\d]{0,15}(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i)||line.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:advance|deposit|prepayment)\s*(?:applied|used)/i);
         const advanceUsed=/from prepaid advance|fully covered by advance/i.test(lower)?purchaseTotal:(advanceMatch?Number(advanceMatch[1].replace(/,/g,'')):0);
         const purchaseOverpaid=paid+advanceUsed>purchaseTotal+0.01;
-        items.push({kind:'palmPurchase',date,supplier:person||'Supplier',quantity:qty,amount:purchaseTotal,paid:Math.min(purchaseTotal,paid),advanceUsed:Math.min(purchaseTotal-Math.min(purchaseTotal,paid),advanceUsed),paymentStatus:/\bunpaid\b/i.test(lower)?'Unpaid':paid+advanceUsed>=purchaseTotal?'Paid':paid+advanceUsed>0?'Partially Paid':'Unspecified',needsReview:purchaseOverpaid,error:purchaseOverpaid?'Recorded payment and advance exceed the purchase total; verify the source record.':'',notes:line,txId});
+        items.push({kind:'palmPurchase',date,supplier:person||'Supplier',quantity:qty,amount:purchaseTotal,paid:Math.min(purchaseTotal,paid),advanceUsed:Math.min(purchaseTotal-Math.min(purchaseTotal,paid),advanceUsed),paymentStatus:paid+advanceUsed>=purchaseTotal?'Paid':paid+advanceUsed>0?'Partially Paid':/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified',needsReview:purchaseOverpaid,error:purchaseOverpaid?'Recorded payment and advance exceed the purchase total; verify the source record.':'',notes:line,txId});
         return;
       }
 
@@ -4602,15 +4602,12 @@ function readBulkText(){
         const unitPrice=unitMatch?Number(unitMatch[1].replace(/,/g,'')):0;
         const total=explicitTotalMatch?Number(explicitTotalMatch[1].replace(/,/g,'')):(unitPrice>0?quantity*unitPrice:amount);
         let paid=0,paymentStatus='Unspecified';
-        if(/awaiting payment|not yet paid|unpaid|payment pending/i.test(lower)){paid=0;paymentStatus='Unpaid';}
-        else if(/fully settled|fully paid|paid in full|settled in full|cash sale/i.test(lower)){paid=total;paymentStatus='Paid in full';}
-        else if(/balance paid|remaining balance paid/i.test(lower)){paid=total;paymentStatus='Paid in full';}
-        else {
-          const paidMatch=lower.match(/\bpaid\s*(?:an?\s+initial\s+)?(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i);
-          const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
-          const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
-          if(detectedPaid>0){paid=detectedPaid;paymentStatus=paid>total?'Overpayment — review':paid>=total?'Paid in full':'Part-paid';}
-        }
+        const paidMatch=lower.match(/\bpaid\s*(?:an?\s+initial\s+)?(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i);
+        const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
+        const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
+        if(/fully settled|fully paid|paid in full|settled in full|cash sale|balance paid|remaining balance paid/i.test(lower)){paid=total;paymentStatus='Paid in full';}
+        else if(detectedPaid>0){paid=detectedPaid;paymentStatus=paid>total?'Overpayment — review':paid>=total?'Paid in full':'Part-paid';}
+        else if(/awaiting payment|not yet paid|unpaid|payment pending/i.test(lower)){paid=0;paymentStatus='Unpaid';}
         const overpaid=paid>total;const rec={kind:'palmSale',date,customer:custName,person:custName,amount:total,quantity,unitPrice:unitPrice||total/quantity,product,total,paid,paymentStatus,needsReview:overpaid,error:overpaid?'Recorded payment exceeds sale total; verify the amount or record the excess separately.':'',containersDelivered:0,containersReturned:0,notes:line,txId};
         items.push(rec);lastPalmSaleItem=rec;
         return;
