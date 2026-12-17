@@ -15,8 +15,7 @@
   function personalHome(v){
     var m=selectedMonth();
     var accounts=db.accounts.filter(function(a){return wsOf(a)==='personal';});
-    var ids=new Set(accounts.map(function(a){return a.id;}));
-    var tx=db.transactions.filter(function(t){return t.ws==='personal'||(!t.ws&&ids.has(t.account));});
+    var tx=db.transactions.filter(function(t){return resolveTransactionWorkspace(t)==='personal';});
     var excluded=['Internal Transfer','Savings / investments','Cash deposit','Cash withdrawal','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
     var monthTx=tx.filter(function(t){return String(t.date||'').slice(0,7)===m;});
     var income=monthTx.filter(function(t){return t.type==='Income'&&!excluded.includes(t.category);}).reduce(function(n,t){return n+Number(t.amount||0);},0);
