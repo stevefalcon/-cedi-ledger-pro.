@@ -406,7 +406,7 @@ assert.ok(server.includes('For investmentTrade status use exactly Pending, Execu
 assert.ok(html.includes("['Pending','Executed - Unsettled','Partially Settled','Fully Settled','Cancelled'].includes(x.status)"),'unknown trade statuses must be normalized conservatively');
 
 // Palm-oil sale imports must preserve an overpayment for review, never silently cap it.
-assert.ok(importCode.includes("paid=Number(paidMatch[1].replace(/,/g,''));paymentStatus=paid>total?'Overpayment — review'"),'palm-sale paid amount must remain exactly as stated');
+assert.ok(importCode.includes("if(detectedPaid>0){paid=detectedPaid;paymentStatus=paid>total?'Overpayment — review'"),'palm-sale paid amount must remain exactly as stated, including currency-before-amount formats');
 assert.ok(importCode.includes('needsReview:overpaid'),'overpayments must be blocked for review before posting');
 assert.ok(importCode.includes("lastPalmSaleItem.paid=Number(paidMatch[1].replace(/,/g,''))"),'follow-up payment lines must preserve the full stated amount');
 assert.ok(html.includes("stagedTextRecords['+i+'].paid=Number(this.value)||0"),'preview must allow correction of the paid amount');
