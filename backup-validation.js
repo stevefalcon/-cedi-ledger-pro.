@@ -43,7 +43,7 @@
       const ledger=data.business[kind];
       if(ledger!==undefined&&(!ledger||typeof ledger!=='object'||Array.isArray(ledger)))fail(kind+' business ledger is malformed.');
       if(ledger&&typeof ledger==='object'){
-        ['purchases','sales','costs','production','harvests','supplierAdvances'].forEach(key=>{
+        ['purchases','sales','costs','production','harvests','supplierAdvances','stockMovements'].forEach(key=>{
           if(ledger[key]!==undefined&&!Array.isArray(ledger[key]))fail(kind+' '+key+' must be an array.');
           if(Array.isArray(ledger[key]))ledger[key].forEach((row,index)=>{
             const label=kind+' '+key+' row '+(index+1);
@@ -64,6 +64,74 @@
     });
     ['debts','budgets','savings','investmentTxs','investmentTrades','importHistory','auditTrail','transfers','collections','susu','stock','cashups','trash','excludedRecords'].forEach(key=>{
       if(data[key]!==undefined&&!Array.isArray(data[key]))fail(key+' must be an array when present.');
+    });
+    ['suppliers','personalReceivables','businessMonthlyReviews','recurringPlans'].forEach(key=>{
+      if(data[key]!==undefined&&!Array.isArray(data[key]))fail(key+' must be an array when present.');
+    });
+    ['profile','rules','customers','customerAliases','containers','businessTaxSettings'].forEach(key=>{
+      if(data[key]!==undefined&&(!data[key]||typeof data[key]!=='object'||Array.isArray(data[key])))fail(key+' must be an object when present.');
+    });
+    const portfolioIds=new Set(),portfolioRows=Array.isArray(data.savings)?data.savings:[];
+    portfolioRows.forEach((portfolio,index)=>{
+      const label='Investment portfolio '+(index+1);
+      if(!portfolio||typeof portfolio!=='object'||Array.isArray(portfolio)){fail(label+' is not an object.');return;}
+      const id=String(portfolio.id||'').trim();
+      if(id&&portfolioIds.has(id))fail('Duplicate investment portfolio ID: '+id+'.');
+      if(id)portfolioIds.add(id);
+      ['amount','marketValue'].forEach(field=>{
+        const value=portfolio[field];
+        if(value!==undefined&&value!==null&&value!==''&&(!Number.isFinite(Number(value))||Number(value)<0))fail(label+' has an invalid or negative '+field+'.');
+      });
+      ['date','holdingsAsOf','snapshotDate'].forEach(field=>{
+        if(portfolio[field]&&!validDate(portfolio[field]))warnings.push(label+' has an invalid '+field+' date.');
+      });
+      if(portfolio.holdings!==undefined&&!Array.isArray(portfolio.holdings))fail(label+' holdings must be an array.');
+      if(Array.isArray(portfolio.holdings))portfolio.holdings.forEach((holding,holdingIndex)=>{
+        const holdingLabel=label+' holding '+(holdingIndex+1);
+        if(!holding||typeof holding!=='object'||Array.isArray(holding)){fail(holdingLabel+' is not an object.');return;}
+        ['qty','quantity','cost','averageCost','price','marketPrice','marketValue'].forEach(field=>{
+          const value=holding[field];
+          if(value!==undefined&&value!==null&&value!==''&&(!Number.isFinite(Number(value))||Number(value)<0))fail(holdingLabel+' has an invalid or negative '+field+'.');
+        });
+        const qty=Number(holding.qty??holding.quantity),price=Number(holding.price??holding.marketPrice),value=Number(holding.marketValue);
+        if(Number.isFinite(qty)&&Number.isFinite(price)&&Number.isFinite(value)&&qty>0&&price>0&&value>0&&Math.abs(qty*price-value)>0.02)warnings.push(holdingLabel+' market value differs from quantity × market price. Restore preserves the source values unchanged.');
+        if(!String(holding.sym||holding.symbol||'').trim())warnings.push(holdingLabel+' has no ticker/symbol.');
+      });
+    });
+    const investmentTxIds=new Set();
+    (Array.isArray(data.investmentTxs)?data.investmentTxs:[]).forEach((tx,index)=>{
+      const label='Investment transaction '+(index+1);
+      if(!tx||typeof tx!=='object'||Array.isArray(tx)){fail(label+' is not an object.');return;}
+      const id=String(tx.id||'').trim();
+      if(id&&investmentTxIds.has(id))fail('Duplicate investment transaction ID: '+id+'.');
+      if(id)investmentTxIds.add(id);
+      if(tx.amount!==undefined&&(tx.amount===null||tx.amount===''||!Number.isFinite(Number(tx.amount))||Number(tx.amount)<0))fail(label+' has an invalid or negative amount.');
+      if(tx.date&&!validDate(tx.date))warnings.push(label+' has an invalid exact date.');
+      if(!tx.date)warnings.push(label+' has no exact date.');
+      if(tx.portfolioId&&!portfolioIds.has(String(tx.portfolioId)))warnings.push(label+' refers to a portfolio ID not present in the backup.');
+      if(tx.kind&&!['Deposit','Withdrawal','Interest / Gain','Fee'].includes(tx.kind))warnings.push(label+' has an unrecognised investment transaction kind.');
+    });
+    const investmentTradeIds=new Set();
+    (Array.isArray(data.investmentTrades)?data.investmentTrades:[]).forEach((trade,index)=>{
+      const label='Investment trade '+(index+1);
+      if(!trade||typeof trade!=='object'||Array.isArray(trade)){fail(label+' is not an object.');return;}
+      const id=String(trade.id||'').trim();
+      if(id&&investmentTradeIds.has(id))fail('Duplicate investment trade ID: '+id+'.');
+      if(id)investmentTradeIds.add(id);
+      const tradeDate=trade.tradeDate||trade.date;
+      if(tradeDate&&!validDate(tradeDate))warnings.push(label+' has an invalid exact trade date.');
+      if(!tradeDate)warnings.push(label+' has no exact trade date.');
+      if(trade.side&&!['Buy','Sell'].includes(trade.side))warnings.push(label+' has an unrecognised Buy/Sell side.');
+      ['quantity','qty','unitPrice','fees','grossAmount','netAmount','settledQty','settledCash'].forEach(field=>{
+        const value=trade[field];
+        if(value!==undefined&&value!==null&&value!==''&&(!Number.isFinite(Number(value))||Number(value)<0))fail(label+' has an invalid or negative '+field+'.');
+      });
+      const qty=Number(trade.quantity??trade.qty),unitPrice=Number(trade.unitPrice),gross=Number(trade.grossAmount);
+      if(Number.isFinite(qty)&&Number.isFinite(unitPrice)&&Number.isFinite(gross)&&qty>0&&unitPrice>0&&gross>0&&Math.abs(qty*unitPrice-gross)>0.02)warnings.push(label+' gross amount differs from quantity × unit price. Restore preserves the source values unchanged.');
+      if(Number(trade.settledQty)>Number(trade.quantity??trade.qty)+0.000001)warnings.push(label+' settled quantity exceeds the trade quantity.');
+      const settlementCeiling=Number(trade.netAmount??trade.grossAmount);
+      if(Number.isFinite(settlementCeiling)&&Number(trade.settledCash)>settlementCeiling+0.02)warnings.push(label+' settled cash exceeds the recorded trade value.');
+      if(trade.portfolioId&&!portfolioIds.has(String(trade.portfolioId)))warnings.push(label+' refers to a portfolio ID not present in the backup.');
     });
     if(Array.isArray(data.business.coconut?.purchases)&&data.business.coconut.purchases.length)warnings.push('Coconut purchase rows exist although this business is recorded as own-farm produce. Verify their meaning; restore will preserve them unchanged.');
     const transferRows=Array.isArray(data.transfers)?data.transfers:[];
