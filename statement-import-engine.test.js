@@ -262,6 +262,23 @@ assert.equal(engine.extractBareNotebookAmount('12 Nov 2026 coconut sales 240'),2
 assert.equal(engine.extractPaidNotebookAmount('Batch 3: GH₵100 (40 food/water paid, 60 processing unpaid)'),40);
 assert.equal(engine.extractPaidNotebookAmount('Batch 6: GH₵50 (30 food/water paid, 20 production unpaid)'),30);
 assert.equal(engine.extractPaidNotebookAmount('GH₵85 (25 food/water paid, 60 processing unpaid)'),25);
+const palmCostComponents=[
+  {part:'Milling GH₵25 paid',amount:25},
+  {part:'Processing GH₵60 unpaid',amount:60}
+];
+assert.deepEqual(engine.allocatePalmCostPayments(palmCostComponents,25,false),[
+  {paid:25,paymentStatus:'Paid',needsReview:false},
+  {paid:0,paymentStatus:'Unpaid',needsReview:false}
+],'explicit paid and unpaid palm cost components must retain their own payment statuses without a false review flag');
+assert.deepEqual(engine.allocatePalmCostPayments([...palmCostComponents].reverse(),25,false),[
+  {paid:0,paymentStatus:'Unpaid',needsReview:false},
+  {paid:25,paymentStatus:'Paid',needsReview:false}
+],'component payment allocation must not depend on the order of paid and unpaid components');
+assert.deepEqual(engine.allocatePalmCostPayments([{part:'Milling GH₵25',amount:25},{part:'Processing GH₵60',amount:60}],25,false),[
+  {paid:25,paymentStatus:'Partially Paid',needsReview:true},
+  {paid:0,paymentStatus:'Unspecified',needsReview:true}
+],'ambiguous aggregate partial payments must remain flagged for review rather than guessed');
+assert.deepEqual(engine.allocatePalmCostPayments([{part:'Milling GH₵25 paid',amount:25},{part:'Processing GH₵60 unpaid',amount:60}],40,false).map(x=>x.needsReview),[true,true],'conflicting explicit component labels and payment totals must be flagged');
 assert.equal(engine.extractPaidNotebookAmount('GH₵110 (25 food/water paid, 85 processing unpaid)'),25,'outer purchase total must not be counted as an additional paid component');
 assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing paid'),60);
 assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing unpaid'),0);
