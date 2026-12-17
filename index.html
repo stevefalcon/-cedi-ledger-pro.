@@ -2591,8 +2591,17 @@ function ensureNests(){
 }
 let WS='all';
 const wsOf=a=>a.ws||(/business/i.test(a.name)?'business':'personal');
+function resolveTransactionWorkspace(t){
+  const account=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
+  const accountWorkspace=account?wsOf(account):'';
+  if(accountWorkspace==='business')return 'business';
+  if(t&&(t.ws==='business'||t.businessLedger))return 'business';
+  if(accountWorkspace==='personal')return 'personal';
+  if(t&&t.ws==='personal')return 'personal';
+  return '';
+}
 const wsAccounts=()=>db.accounts.filter(a=>WS==='all'||wsOf(a)===WS);
-function txs(){if(WS==='all')return db.transactions;const ids=new Set(wsAccounts().map(a=>a.id));return db.transactions.filter(t=>t.ws===WS||(!t.ws&&ids.has(t.account)));}
+function txs(){if(WS==='all')return db.transactions;return db.transactions.filter(t=>resolveTransactionWorkspace(t)===WS);}
 function updatePersonalQuickNav(){
   const personal=document.getElementById('personalQuickNav');
   const business=document.getElementById('businessQuickNav');
