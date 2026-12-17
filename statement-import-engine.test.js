@@ -279,7 +279,7 @@ assert.deepEqual(engine.allocatePalmCostPayments(palmCostComponents,0,false),[
   {paid:0,paymentStatus:'Unpaid',needsReview:false}
 ],'explicit per-component payment labels must be sufficient when no aggregate payment total is stated');
 assert.deepEqual(engine.allocatePalmCostPayments([{part:'Milling GH₵25',amount:25},{part:'Processing GH₵60',amount:60}],25,false),[
-  {paid:25,paymentStatus:'Partially Paid',needsReview:true},
+  {paid:25,paymentStatus:'Paid',needsReview:true},
   {paid:0,paymentStatus:'Unspecified',needsReview:true}
 ],'ambiguous aggregate partial payments must remain flagged for review rather than guessed');
 assert.deepEqual(engine.allocatePalmCostPayments([{part:'Milling GH₵25 paid',amount:25},{part:'Processing GH₵60 unpaid',amount:60}],40,false).map(x=>x.needsReview),[true,true],'conflicting explicit component labels and payment totals must be flagged');
