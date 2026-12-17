@@ -100,7 +100,10 @@
       /\(\s*(?:(?:GH₵|GHS|GH\s*₵?|GHC)\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^)]{0,40}\bpaid\b/gi,
       /(?:^|;|,(?=\s))\s*(?:(?:GH₵|GHS|GH\s*₵?|GHC)\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^,;)]{0,35}\bpaid\b/gi
     ];
-    let matches=patterns.flatMap(rx=>[...text.matchAll(rx)]).filter(m=>!/\bunpaid\b/i.test(m[0]));
+    // Prefer explicit paid components inside parentheses. The outer invoice
+    // total is context, not another payment; counting both inflates paid totals.
+    const componentMatches=[...text.matchAll(patterns[0])].filter(m=>!/\bunpaid\b/i.test(m[0]));
+    let matches=componentMatches.length?componentMatches:[...text.matchAll(patterns[1])].filter(m=>!/\bunpaid\b/i.test(m[0]));
     if(!matches.length&&!text.includes('(')){
       const direct=text.match(/^\s*(?:GH₵|GHS|GH\s*₵?|GHC)?\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)[^,;)]{0,35}\bpaid\b/i);
       if(direct)matches=[direct];
