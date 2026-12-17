@@ -262,6 +262,7 @@ assert.equal(engine.extractBareNotebookAmount('12 Nov 2026 coconut sales 240'),2
 assert.equal(engine.extractPaidNotebookAmount('Batch 3: GH₵100 (40 food/water paid, 60 processing unpaid)'),40);
 assert.equal(engine.extractPaidNotebookAmount('Batch 6: GH₵50 (30 food/water paid, 20 production unpaid)'),30);
 assert.equal(engine.extractPaidNotebookAmount('GH₵85 (25 food/water paid, 60 processing unpaid)'),25);
+assert.equal(engine.extractPaidNotebookAmount('GH₵110 (25 food/water paid, 85 processing unpaid)'),25,'outer purchase total must not be counted as an additional paid component');
 assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing paid'),60);
 assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing unpaid'),0);
 assert.equal(engine.parseCoconutCashAmount('Cash sales Dec 7 — 40'),40);
