@@ -5006,7 +5006,10 @@ async function confirmBulkText(){
     if(x.txId)txIds.push(x.txId);
     acceptedImportFingerprints.push(importRecordFingerprint(x));
     const suggestedCategory=x.category||'Unclassified — review';
-    const record={id:id(),type:x.type,date:x.date,description:x.description,category:'Unclassified — review',suggestedCategory,amount:x.amount,account:x.account||'',ws:x.ws||'personal',notes:x.notes,src:x.src==='stmt'?'stmt':undefined,isTransFlow:!!x.isTransFlow,statementBalanceBefore:x.statementBalanceBefore,statementBalanceAfter:x.statementBalanceAfter,statementFee:x.statementFee,statementLevy:x.statementLevy,statementTime:x.statementTime,txId:x.txId||'',importStatus:'Unclassified',sourceEngine:x.sourceEngine||(x.src==='stmt'?'MTN MoMo':'Text import'),sourceTransactionType:x.sourceTransactionType||'',sourceDirection:x.sourceDirection||'',sourceCounterparty:x.sourceCounterparty||'',statementRaw:x.statementRaw||''};
+    const selectedAccount=(db.accounts||[]).find(a=>String(a.id)===String(x.account||''));
+    const accountWorkspace=selectedAccount?wsOf(selectedAccount):'';
+    const recordWorkspace=accountWorkspace==='business'?'business':(x.ws==='business'||x.businessLedger?'business':accountWorkspace||x.ws||'personal');
+    const record={id:id(),type:x.type,date:x.date,description:x.description,category:'Unclassified — review',suggestedCategory,amount:x.amount,account:x.account||'',ws:recordWorkspace,notes:x.notes,src:x.src==='stmt'?'stmt':undefined,isTransFlow:!!x.isTransFlow,statementBalanceBefore:x.statementBalanceBefore,statementBalanceAfter:x.statementBalanceAfter,statementFee:x.statementFee,statementLevy:x.statementLevy,statementTime:x.statementTime,txId:x.txId||'',importStatus:'Unclassified',sourceEngine:x.sourceEngine||(x.src==='stmt'?'MTN MoMo':'Text import'),sourceTransactionType:x.sourceTransactionType||'',sourceDirection:x.sourceDirection||'',sourceCounterparty:x.sourceCounterparty||'',statementRaw:x.statementRaw||''};
     db.transactions.push(record);
     return {source:x,record};
   });
@@ -6064,10 +6067,12 @@ function applyScopedFinancialClear(scope){
   const businessAccountIds=new Set(accounts.filter(a=>wsOf(a)==='business').map(a=>a.id));
   const personalAccountIds=new Set(accounts.filter(a=>wsOf(a)==='personal').map(a=>a.id));
   const transactionWorkspace=t=>{
-    if(t&&t.ws==='business'||t&&t.businessLedger)return 'business';
-    if(t&&t.ws==='personal')return 'personal';
+    // A wallet's configured workspace is authoritative over a stale/default ws tag.
+    // Explicit business-ledger linkage still takes precedence over a personal wallet.
     if(t&&businessAccountIds.has(t.account))return 'business';
+    if(t&&(t.ws==='business'||t.businessLedger))return 'business';
     if(t&&personalAccountIds.has(t.account))return 'personal';
+    if(t&&t.ws==='personal')return 'personal';
     return '';
   };
   const removedSourceRows=[];
