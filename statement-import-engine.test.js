@@ -273,7 +273,12 @@ assert.deepEqual(engine.allocatePalmCostPayments(palmCostComponents,25,false),[
 assert.deepEqual(engine.allocatePalmCostPayments([...palmCostComponents].reverse(),25,false),[
   {paid:0,paymentStatus:'Unpaid',needsReview:false},
   {paid:25,paymentStatus:'Paid',needsReview:false}
-],'component payment allocation must not depend on the order of paid and unpaid components');
+],
+assert.deepEqual(engine.allocatePalmCostPayments(palmCostComponents,0,false),[
+  {paid:25,paymentStatus:'Paid',needsReview:false},
+  {paid:0,paymentStatus:'Unpaid',needsReview:false}
+],'explicit per-component payment labels must be sufficient when no aggregate payment total is stated');
+'component payment allocation must not depend on the order of paid and unpaid components');
 assert.deepEqual(engine.allocatePalmCostPayments([{part:'Milling GH₵25',amount:25},{part:'Processing GH₵60',amount:60}],25,false),[
   {paid:25,paymentStatus:'Partially Paid',needsReview:true},
   {paid:0,paymentStatus:'Unspecified',needsReview:true}
