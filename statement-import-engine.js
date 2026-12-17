@@ -121,7 +121,7 @@
     });
     const explicitPaidTotal=round(labels.reduce((n,label,i)=>n+(label.paid?amounts[i]:0),0));
     const unlabelledTotal=round(labels.reduce((n,label,i)=>n+(!label.explicit?amounts[i]:0),0));
-    const review=hasAggregate&&(aggregate>total+0.01||aggregate+0.01<explicitPaidTotal||aggregate>explicitPaidTotal+unlabelledTotal+0.01);
+    const review=hasAggregate&&(aggregate>total+0.01||aggregate+0.01<explicitPaidTotal||aggregate>explicitPaidTotal+unlabelledTotal+0.01||(aggregate>explicitPaidTotal+0.01&&aggregate<total-0.01));
     let remaining=hasAggregate?Math.max(0,aggregate-explicitPaidTotal):0;
     if(!hasAggregate&&!labels.some(label=>label.explicit)&&saysPaid)remaining=total;
     return rows.map((p,i)=>{
