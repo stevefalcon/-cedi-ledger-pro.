@@ -97,8 +97,8 @@
     const text=String(source||'');
     const patterns=[
       // Accept both "1,600 paid" and "GH₵ 1,600 paid" notebook formats.
-      /\\(\\s*(?:(?:GH₵|GHS|GH\\s*₵?|GHC)\\s*)?((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d{1,2})?)\\s*(?:GH₵|GHS|GH\\s*₵?|GHC)?[^)]{0,40}\\bpaid\\b/gi,
-      /(?:^|;|,(?=\\s))\\s*(?:(?:GH₵|GHS|GH\\s*₵?|GHC)\\s*)?((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d{1,2})?)\\s*(?:GH₵|GHS|GH\\s*₵?|GHC)?[^,;)]{0,35}\\bpaid\\b/gi
+      /\(\s*(?:(?:GH₵|GHS|GH\s*₵?|GHC)\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^)]{0,40}\bpaid\b/gi,
+      /(?:^|;|,(?=\s))\s*(?:(?:GH₵|GHS|GH\s*₵?|GHC)\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)\s*(?:GH₵|GHS|GH\s*₵?|GHC)?[^,;)]{0,35}\bpaid\b/gi
     ];
     let matches=patterns.flatMap(rx=>[...text.matchAll(rx)]).filter(m=>!/\bunpaid\b/i.test(m[0]));
     if(!matches.length&&!text.includes('(')){
