@@ -107,6 +107,33 @@
     });
     return parsed.every(Boolean)?parsed:[];
   }
+  function allocatePalmCostPayments(parts,detectedPaid=0,saysPaid=false){
+    const rows=Array.isArray(parts)?parts:[];
+    const amounts=rows.map(p=>Math.max(0,Number(p&&p.amount)||0));
+    const total=round(amounts.reduce((n,value)=>n+value,0));
+    const aggregate=Number(detectedPaid)||0;
+    const hasAggregate=aggregate>0;
+    const labels=rows.map(p=>{
+      const part=String(p&&p.part||'');
+      const unpaid=/\b(?:unpaid|payment pending|awaiting payment)\b/i.test(part);
+      const paid=/\bpaid\b/i.test(part)&&!unpaid;
+      return {unpaid,paid,explicit:unpaid||paid};
+    });
+    const explicitPaidTotal=round(labels.reduce((n,label,i)=>n+(label.paid?amounts[i]:0),0));
+    const unlabelledTotal=round(labels.reduce((n,label,i)=>n+(!label.explicit?amounts[i]:0),0));
+    const review=hasAggregate&&(aggregate>total+0.01||aggregate+0.01<explicitPaidTotal||aggregate>explicitPaidTotal+unlabelledTotal+0.01||(aggregate>explicitPaidTotal+0.01&&aggregate<total-0.01));
+    let remaining=hasAggregate?Math.max(0,aggregate-explicitPaidTotal):0;
+    if(!hasAggregate&&!labels.some(label=>label.explicit)&&saysPaid)remaining=total;
+    return rows.map((p,i)=>{
+      const amount=amounts[i],label=labels[i];
+      let paid=0;
+      if(label.paid)paid=amount;
+      else if(label.unpaid)paid=0;
+      else if(remaining>0){paid=Math.min(amount,remaining);remaining=round(Math.max(0,remaining-paid));}
+      const status=paid>=amount&&amount>0?'Paid':paid>0?'Partially Paid':label.unpaid?'Unpaid':'Unspecified';
+      return {paid:round(paid),paymentStatus:status,needsReview:review};
+    });
+  }
   function extractPaidNotebookAmount(source){
     const text=String(source||'');
     const patterns=[
@@ -548,6 +575,6 @@
     const matched=holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0;
     return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
-  root.PocketFinanceStatementEngine={momoMovementIdentity,momoBalanceAccountNumber,classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,parseItemizedNotebookExpenses,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
+  root.PocketFinanceStatementEngine={momoMovementIdentity,momoBalanceAccountNumber,classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,parseItemizedNotebookExpenses,allocatePalmCostPayments,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);

@@ -284,8 +284,16 @@ assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
 assert.ok(importCode.includes("kind:'palmCost'"));
 assert.ok(importCode.includes('extractPaidNotebookAmount'),'palm production costs must recognise amounts explicitly marked paid before unpaid components');
 assert.ok(importCode.includes('purchaseTotal=explicitPurchaseTotal'));
+assert.ok(importCode.includes('let qmatch=line.match(')&&importCode.includes('buckets?(?:')&&importCode.includes('baskets?)?'));
+assert.ok(importCode.includes("section==='palm'||/palm fruit|baskets?/.test(lower)"),'a bucket quantity under the Palm Oil section must be classified as a palm purchase');
+assert.ok(importCode.includes('paidExtractor?paidExtractor(line):0'),'palm purchases and sales must use the shared paid-amount parser when currency appears before the amount');
+assert.ok(importCode.includes('paid:Math.min(purchaseTotal,paid)'),'palm purchase payments must be capped at the purchase total while preserving excess as a review concern');
+assert.ok(importCode.includes('needsReview:purchaseOverpaid'),'palm supplier purchase overpayments must be flagged rather than silently capped');
+assert.ok(importCode.includes("paymentStatus:paid+advanceUsed>=purchaseTotal?'Paid':paid+advanceUsed>0?'Partially Paid':/\\bunpaid\\b/i.test(lower)?'Unpaid':'Unspecified'"),'palm purchase status must reflect actual paid and advance amounts before considering unpaid wording');
+assert.ok(importCode.includes("paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid':/\\bunpaid\\b/i.test(lower)?'Unpaid':'Unspecified'"),'single palm cost status must reflect its recorded payment before considering unpaid wording');
+assert.ok(importCode.indexOf("else if(detectedPaid>0){paid=detectedPaid")<importCode.indexOf("else if(/awaiting payment|not yet paid|unpaid|payment pending/i.test(lower)){paid=0"),'palm sales with an explicit partial payment must not be zeroed by an unpaid component in the same line');
 assert.ok(importCode.includes('purchaseUnit? r2(qty*Number(purchaseUnit[1]'));
-assert.ok(importCode.includes("paymentStatus:/\\bunpaid\\b/i"));
+assert.ok(importCode.includes("paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid'"),'palm cost payment status must be derived from the recorded paid amount first');
 assert.ok(html.includes("paymentStatus:x.paymentStatus||"));
 assert.ok(html.includes("'Unspecified'"));
 
@@ -403,7 +411,7 @@ assert.ok(server.includes('For investmentTrade status use exactly Pending, Execu
 assert.ok(html.includes("['Pending','Executed - Unsettled','Partially Settled','Fully Settled','Cancelled'].includes(x.status)"),'unknown trade statuses must be normalized conservatively');
 
 // Palm-oil sale imports must preserve an overpayment for review, never silently cap it.
-assert.ok(importCode.includes("paid=Number(paidMatch[1].replace(/,/g,''));paymentStatus=paid>total?'Overpayment — review'"),'palm-sale paid amount must remain exactly as stated');
+assert.ok(importCode.includes("if(detectedPaid>0){paid=detectedPaid;paymentStatus=paid>total?'Overpayment — review'"),'palm-sale paid amount must remain exactly as stated, including currency-before-amount formats');
 assert.ok(importCode.includes('needsReview:overpaid'),'overpayments must be blocked for review before posting');
 assert.ok(importCode.includes("lastPalmSaleItem.paid=Number(paidMatch[1].replace(/,/g,''))"),'follow-up payment lines must preserve the full stated amount');
 assert.ok(html.includes("stagedTextRecords['+i+'].paid=Number(this.value)||0"),'preview must allow correction of the paid amount');

@@ -262,9 +262,39 @@ assert.equal(engine.extractBareNotebookAmount('12 Nov 2026 coconut sales 240'),2
 assert.equal(engine.extractPaidNotebookAmount('Batch 3: GH₵100 (40 food/water paid, 60 processing unpaid)'),40);
 assert.equal(engine.extractPaidNotebookAmount('Batch 6: GH₵50 (30 food/water paid, 20 production unpaid)'),30);
 assert.equal(engine.extractPaidNotebookAmount('GH₵85 (25 food/water paid, 60 processing unpaid)'),25);
+const palmCostComponents=[
+  {part:'Milling GH₵25 paid',amount:25},
+  {part:'Processing GH₵60 unpaid',amount:60}
+];
+assert.deepEqual(engine.allocatePalmCostPayments(palmCostComponents,25,false),[
+  {paid:25,paymentStatus:'Paid',needsReview:false},
+  {paid:0,paymentStatus:'Unpaid',needsReview:false}
+],'explicit paid and unpaid palm cost components must retain their own payment statuses without a false review flag');
+assert.deepEqual(engine.allocatePalmCostPayments([...palmCostComponents].reverse(),25,false),[
+  {paid:0,paymentStatus:'Unpaid',needsReview:false},
+  {paid:25,paymentStatus:'Paid',needsReview:false}
+],'component payment allocation must not depend on the order of paid and unpaid components');
+assert.deepEqual(engine.allocatePalmCostPayments(palmCostComponents,0,false),[
+  {paid:25,paymentStatus:'Paid',needsReview:false},
+  {paid:0,paymentStatus:'Unpaid',needsReview:false}
+],'explicit per-component payment labels must be sufficient when no aggregate payment total is stated');
+assert.deepEqual(engine.allocatePalmCostPayments([{part:'Milling GH₵25',amount:25},{part:'Processing GH₵60',amount:60}],25,false),[
+  {paid:25,paymentStatus:'Paid',needsReview:true},
+  {paid:0,paymentStatus:'Unspecified',needsReview:true}
+],'ambiguous aggregate partial payments must remain flagged for review rather than guessed');
+assert.deepEqual(engine.allocatePalmCostPayments([{part:'Milling GH₵25 paid',amount:25},{part:'Processing GH₵60 unpaid',amount:60}],40,false).map(x=>x.needsReview),[true,true],'conflicting explicit component labels and payment totals must be flagged');
+assert.deepEqual(engine.allocatePalmCostPayments([{part:'Milling GH₵25 paid',amount:25},{part:'Processing GH₵60 unpaid',amount:60},{part:'Freight GH₵10',amount:10}],0,true),[
+  {paid:25,paymentStatus:'Paid',needsReview:false},
+  {paid:0,paymentStatus:'Unpaid',needsReview:false},
+  {paid:0,paymentStatus:'Unspecified',needsReview:false}
+],'a general paid word must not mark explicitly unpaid or unlabelled cost components as paid');
+assert.ok(engine.allocatePalmCostPayments([{part:'Milling GH₵25',amount:25},{part:'Processing GH₵60',amount:60}],100,false).every(x=>x.needsReview),'aggregate palm cost payments above the component total must be flagged, not silently capped');
+assert.ok(engine.allocatePalmCostPayments([{part:'Milling GH₵25 paid',amount:25},{part:'Processing GH₵60 unpaid',amount:60}],40,false).every(x=>x.needsReview),'aggregate payment that conflicts with explicit paid/unpaid components must be flagged');
+
 assert.equal(engine.extractPaidNotebookAmount('GH₵110 (25 food/water paid, 85 processing unpaid)'),25,'outer purchase total must not be counted as an additional paid component');
 assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing paid'),60);
 assert.equal(engine.extractPaidNotebookAmount('GH₵60 processing unpaid'),0);
+assert.equal(engine.extractPaidNotebookAmount("Oct 10, 2026 — Sofo Kwansah: Bought 76 buckets/baskets; GH₵1,600.00 paid"),1600,"currency-before-amount palm supplier payments must be recognised in the notebook format");
 assert.equal(engine.parseCoconutCashAmount('Cash sales Dec 7 — 40'),40);
 assert.equal(engine.parseCoconutCashAmount('Cash sales Nov 26 GH₵250'),250);
 
