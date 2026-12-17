@@ -6081,7 +6081,7 @@ function clearDataScope(scope){
       const button=document.getElementById('saveModal');
       if(button){button.disabled=true;button.textContent='Deleting…';}
       (async()=>{
-        const previous=db;
+        const previous=JSON.parse(JSON.stringify(db));
         try{
           await vaultWriteQueue;
           if(scope==='personal'){
