@@ -6095,8 +6095,8 @@ function applyScopedFinancialClear(scope){
     const excludedBefore=db.excludedRecords||[];
     const excludedIsInScope=x=>{
       const record=x&&x.record||x||{};
-      if(scope==='business')return record.ws==='business'||record.businessLedger||isBusinessKind(record.kind)||businessAccountIds.has(record.account||record.accountId);
-      if(scope==='personal')return record.ws==='personal'||record.kind==='personalReceivable'||personalAccountIds.has(record.account||record.accountId);
+      if(scope==='business')return !!record.businessLedger||isBusinessKind(record.kind)||transactionWorkspace(record)==='business';
+      if(scope==='personal')return record.kind==='personalReceivable'||transactionWorkspace(record)==='personal';
       if(scope==='investments')return isInvestmentKind(record.kind);
       return false;
     };
