@@ -6064,10 +6064,12 @@ function applyScopedFinancialClear(scope){
   const businessAccountIds=new Set(accounts.filter(a=>wsOf(a)==='business').map(a=>a.id));
   const personalAccountIds=new Set(accounts.filter(a=>wsOf(a)==='personal').map(a=>a.id));
   const transactionWorkspace=t=>{
-    if(t&&t.ws==='business'||t&&t.businessLedger)return 'business';
-    if(t&&t.ws==='personal')return 'personal';
+    // A wallet's configured workspace is authoritative over a stale/default ws tag.
+    // Explicit business-ledger linkage still takes precedence over a personal wallet.
     if(t&&businessAccountIds.has(t.account))return 'business';
+    if(t&&(t.ws==='business'||t.businessLedger))return 'business';
     if(t&&personalAccountIds.has(t.account))return 'personal';
+    if(t&&t.ws==='personal')return 'personal';
     return '';
   };
   const removedSourceRows=[];
