@@ -4561,20 +4561,8 @@ function readBulkText(){
             const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
             const saysPaid=/\bpaid\b/i.test(lower)&&! /\bunpaid\b/i.test(lower);
             let paidRemaining=detectedPaid>0?detectedPaid:saysPaid?sum(parsedParts,p=>p.amount):0;
-            const totalParts=sum(parsedParts,p=>p.amount),partialPaid=paidRemaining>0&&paidRemaining<totalParts-0.01;
-            const explicitPartStatus=parsedParts.every(p=>/\b(?:paid|unpaid)\b/i.test(p.part));
-            const explicitPaidTotal=sum(parsedParts,p=>/\bpaid\b/i.test(p.part)&&!/\bunpaid\b/i.test(p.part)?p.amount:0);
-            const expectedExplicitPaid=detectedPaid>0?detectedPaid:(saysPaid?totalParts:0);
-            const explicitBreakdownConsistent=explicitPartStatus&&Math.abs(explicitPaidTotal-expectedExplicitPaid)<=0.01;
-            parsedParts.forEach((p,i)=>{
-              const cat=/transport|freight|fuel/i.test(p.part)?'Transport':/food|water/i.test(p.part)?'Food & Water':/labou?r/i.test(p.part)?'Labor':'Processing';
-              const partUnpaid=/\b(?:unpaid|payment pending|awaiting payment)\b/i.test(p.part);
-              const partPaid=/\bpaid\b/i.test(p.part)&&!partUnpaid;
-              const paid=explicitPartStatus?(partPaid?p.amount:0):Math.min(p.amount,paidRemaining);
-              if(!explicitPartStatus)paidRemaining=r2(Math.max(0,paidRemaining-paid));
-              const paymentStatus=paid>=p.amount?'Paid':paid>0?'Partially Paid':partUnpaid?'Unpaid':'Unspecified';
-              items.push({kind:'palmCost',date,description:p.part.replace(dateRx,'').trim(),amount:p.amount,paid,paymentStatus,costCategory:cat,needsReview:partialPaid&&!explicitBreakdownConsistent,notes:line,txId:txId?txId+'-COST-'+i:''});
-            });return;
+            const allocations=window.PocketFinanceStatementEngine?.allocatePalmCostPayments?.(parsedParts,detectedPaid,saysPaid)||[];
+            parsedParts.forEach((p,i)=>{const cat=/transport|freight|fuel/i.test(p.part)?'Transport':/food|water/i.test(p.part)?'Food & Water':/labou?r/i.test(p.part)?'Labor':'Processing';const allocation=allocations[i]||{paid:0,paymentStatus:'Unspecified',needsReview:true};items.push({kind:'palmCost',date,description:p.part.replace(dateRx,'').trim(),amount:p.amount,paid:allocation.paid,paymentStatus:allocation.paymentStatus,costCategory:cat,needsReview:allocation.needsReview,notes:line,txId:txId?txId+'-COST-'+i:''});});return;
           }
         }
         const paidMatch=line.match(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i);
