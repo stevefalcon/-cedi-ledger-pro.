@@ -105,6 +105,11 @@ assert.ok(html.includes('diagnostics:JSON.parse(JSON.stringify(stagedImportDiagn
 
 
 assert.ok(importCode.includes('const looksLikeMomoStatement=/MOBILE MONEY TRANSACTION HISTORY/i.test(raw);'),'a MoMo statement must not fall through to generic notebook parsing when row extraction fails');
+const rowLoopStart=importCode.indexOf('while((m=rowRx.exec(raw))!==null){');
+const momoValidMatch=importCode.indexOf('matchedMomo=true;',rowLoopStart);
+const momoNumericValidation=importCode.indexOf('numericFields.some(value=>value===null)',rowLoopStart);
+assert.ok(rowLoopStart>=0&&momoNumericValidation>rowLoopStart&&momoValidMatch>momoNumericValidation,'a MoMo row must not count as successfully parsed until every monetary column passes validation');
+assert.ok(importCode.includes("if(looksLikeMomoStatement&&!matchedMomo)"),'a statement with no valid MoMo rows must be blocked rather than silently accepted as a successful import');
 assert.ok(html.includes("else if(icStatement?.detected)throw new Error("),'a detected but unparsed IC Wealth PDF must not fall through to generic notebook parsing');
 assert.ok(html.includes("const ocrText=String(ocr.data.text||'').trim();")&&html.includes('if(ocrText.length>pageText.trim().length||extractionError)pageText=ocrText;'),'OCR must replace longer or failed PDF extraction, while preserving richer selectable PDF text when OCR is shorter');
 assert.ok(html.includes('spreadsheetWarnings=[]')&&html.includes('spreadsheetWarnings};'),'spreadsheet header and hidden-sheet warnings must survive file metadata creation');
