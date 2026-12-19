@@ -110,7 +110,7 @@
       const id=String(tx.id||'').trim();
       if(id&&investmentTxIds.has(id))fail('Duplicate investment transaction ID: '+id+'.');
       if(id)investmentTxIds.add(id);
-      if(tx.amount!==undefined&&(tx.amount===null||tx.amount===''||!validMoney(tx.amount)||Number(tx.amount)<0))fail(label+' has an invalid amount, negative amount or more than two decimal places.');
+      if(tx.amount!==undefined&&(tx.amount===null||tx.amount===''||!validMoney(tx.amount)||Number(tx.amount)<0))fail(label+' has an invalid or negative amount, or more than two decimal places.');
       if(tx.date&&!validDate(tx.date))warnings.push(label+' has an invalid exact date.');
       if(!tx.date)warnings.push(label+' has no exact date.');
       if(tx.portfolioId&&!portfolioIds.has(String(tx.portfolioId)))warnings.push(label+' refers to a portfolio ID not present in the backup.');
