@@ -1,0 +1,56 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const start=html.indexOf('function applyScopedFinancialClear(scope){');
+const end=html.indexOf('function clearDataScope(scope){',start);
+assert.ok(start>=0&&end>start,'scoped clear implementation must exist');
+const source=html.slice(start,end);
+function run(scope,initial){
+  const db=JSON.parse(JSON.stringify(initial));
+  const wsOf=a=>a.ws||(/business/i.test(a.name||'')?'business':'personal');
+  const importRecordFingerprint=x=>x.txId?(String(x.sourceEngine||'')==='MTN MoMo'?'momo:'+String(x.sourceAccountNumber||'')+'|'+String(x.txId).toLowerCase():'tx:'+String(x.txId).toLowerCase()):'row:'+String(x.sourceEngine||x.src||'').toLowerCase()+'|'+String(x.account||'').toLowerCase()+'|'+String(x.statementRaw||x.sourceText||'').toLowerCase();
+  new Function('db','wsOf','importRecordFingerprint',source+';applyScopedFinancialClear('+JSON.stringify(scope)+');')(db,wsOf,importRecordFingerprint);
+  return db;
+}
+const base={
+ accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'},{id:'cash',name:'Personal cash',ws:'personal'},{id:'biz',name:'Palm business',ws:'business'}],
+ transactions:[
+  {id:'momo1',account:'momo',sourceEngine:'MTN MoMo',src:'stmt',txId:'MOMO-1',sourceAccountNumber:'233000000001'},
+  {id:'momo2',account:'momo',sourceEngine:'MTN MoMo',description:'Manual MoMo wallet movement'},
+  {id:'income',account:'cash',ws:'personal',type:'Income'},
+  {id:'expense',account:'cash',ws:'personal',type:'Expense'},
+  {id:'business',account:'biz',ws:'business',type:'Expense'}
+ ],
+ transfers:[],budgets:[{}],debts:[{}],personalReceivables:[{}],business:{palm:{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[],stockMovements:[]},coconut:{purchases:[],sales:[],costs:[],harvests:[]}},
+ investmentTxs:[{}],investmentTrades:[],savings:[{}],excludedRecords:[
+  {record:{kind:'transaction',sourceEngine:'MTN MoMo',src:'stmt',txId:'OLD-MOMO',sourceAccountNumber:'233000000001'}},
+  {record:{kind:'transaction',ws:'personal',txId:'OLD-PERSONAL'}},
+  {record:{kind:'palmSale',ws:'business'}}
+ ],importHistory:[{recordFingerprints:['momo:233000000001|momo-1','tx:old-momo','tx:old-personal']}],
+ trash:[{col:'transactions',item:{id:'momo1',account:'momo',sourceEngine:'MTN MoMo'}},{col:'transactions',item:{id:'income',account:'cash',ws:'personal'}}]
+};
+let d=run('personal',base);
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['business','momo1','momo2'],'personal clearing must preserve the independent MoMo register and business ledger');
+assert.equal(d.budgets.length,0);assert.equal(d.debts.length,0);assert.equal(d.personalReceivables.length,0);
+assert.equal(d.trash.some(x=>x.item&&x.item.id==='momo1'),true,'personal clear must preserve MoMo trash');
+assert.equal(d.excludedRecords.some(x=>(x.record||x).txId==='OLD-MOMO'),true,'personal clear must preserve MoMo excluded source rows');
+d=run('momo',base);
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['business','expense','income'],'MoMo clear must delete only wallet-register rows');
+assert.equal(d.savings.length,1);assert.equal(d.investmentTxs.length,1);assert.equal(d.business.palm.purchases.length,0);
+assert.equal(d.trash.some(x=>x.item&&x.item.id==='momo1'),false,'MoMo clear must permanently remove MoMo trash');
+assert.equal(d.excludedRecords.some(x=>(x.record||x).txId==='OLD-MOMO'),false,'MoMo clear must remove excluded MoMo rows to permit re-import');
+assert.equal(d.excludedRecords.some(x=>(x.record||x).txId==='OLD-PERSONAL'),true);
+assert.equal(d.importHistory[0].recordFingerprints.includes('momo:233000000001|momo-1'),false,'MoMo clear must prune source fingerprints for re-import');
+
+const accountFnStart=html.indexOf('function defaultImportAccountId(){');
+const accountFnEnd=html.indexOf('function importRecords(',accountFnStart);
+assert.ok(accountFnStart>=0&&accountFnEnd>accountFnStart,'MoMo import account resolver must exist');
+const accountResolver=new Function('db','wsOf',html.slice(accountFnStart,accountFnEnd)+';return defaultImportAccountId;');
+const resolveAccount=accountResolver({settings:{importDefaultAccount:'biz'},accounts:[{id:'biz',name:'Business MoMo',ws:'business'},{id:'cash',name:'Personal cash',ws:'personal'},{id:'momo',name:'MTN MoMo',ws:'personal'}]},a=>a.ws);
+assert.equal(resolveAccount(),'momo','MoMo statement import must choose the personal MTN MoMo wallet, never a business wallet');
+const noWalletResolver=accountResolver({settings:{importDefaultAccount:'cash'},accounts:[{id:'cash',name:'Personal cash',ws:'personal'}]},a=>a.ws);
+assert.equal(noWalletResolver(),'','MoMo statement import must remain unassigned rather than silently using cash');
+
+console.log('MoMo/personal ledger separation regression tests passed.');

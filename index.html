@@ -3781,11 +3781,10 @@ function importFingerprint(value){let h=2166136261;for(let i=0;i<String(value||'
 function defaultImportAccountId(){
   db.settings=db.settings||{};
   const configured=db.settings.importDefaultAccount;
-  if(configured&&db.accounts.some(a=>a.id===configured))return configured;
-  // Prefer the personal MoMo wallet for statement imports; never infer a business destination.
-  const personalMomo=db.accounts.find(a=>wsOf(a)==='personal'&&/momo/i.test(a.name));
-  const personalCash=db.accounts.find(a=>wsOf(a)==='personal');
-  return (personalMomo||personalCash||db.accounts[0]||{}).id||'';
+  if(configured&&db.accounts.some(a=>a.id===configured&&wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))))return configured;
+  // MTN MoMo is the only wallet destination for MoMo statements.
+  const personalMomo=db.accounts.find(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||'')));
+  return (personalMomo||{}).id||'';
 }
 function importRecords(v){
   v.innerHTML=`
@@ -4320,7 +4319,9 @@ function readBulkText(){
     const cp=window.PocketFinanceStatementEngine?.extractMomoCounterparty?.(m[3],tail,txId,isIncome?'in':'out')||cpSource.replace(/\b\d+\b/g,'').replace(/\s+/g,' ').trim()||'Unknown';
     const isTransFlow=/transflow/i.test(tail);
     const category=isTransFlow?'Unclassified — review':momoCategory(m[4],isIncome,m[2]+' '+cp+' '+tail,cp);
-    const base={kind:'transaction',date,account:defaultAccId,accountName:defaultAccName,sourceAccountNumber:balanceAccountKey,statementBalanceBefore:before,statementBalanceAfter:after,statementFee:fee,statementLevy:levy,statementTime};
+    const momoAccountId=defaultImportAccountId();
+    const momoAccount=db.accounts.find(a=>a.id===momoAccountId);
+    const base={kind:'transaction',date,account:momoAccountId,accountName:momoAccount?.name||'Unassigned — MTN MoMo wallet not configured',sourceAccountNumber:balanceAccountKey,statementBalanceBefore:before,statementBalanceAfter:after,statementFee:fee,statementLevy:levy,statementTime};
     const description='MoMo '+m[4].toLowerCase().replace(/_/g,' ')+': '+cp+(txId?' (ID: '+txId+')':'');
 
     const txType=isIncome?'Income':'Expense';
@@ -5444,7 +5445,8 @@ function settings(v){
       <div class="cardtitle"><h3>Data & Privacy</h3></div>
       <div class="notice">Records are stored on this device, with a secondary IndexedDB recovery copy where supported. There is no cloud sync, remote account service or server-side access control. ${vaultEncryptionEnabled?'The active ledger and secondary local recovery copy are encrypted with AES-256-GCM.':'The active ledger is currently not encrypted at rest. Enable active database encryption above to protect stored records.'} Keep your phone locked and retain a separate encrypted backup.</div><p class="small muted">Last successful save: ${esc(db.storageMeta?.lastLocalSave||db.storageMeta?.lastSaved||'Not recorded')} · Secondary local copy: ${esc(db.storageMeta?.lastVaultSave||'Pending / unavailable')}</p><div class="actions"><button class="btn" onclick="exportAuditCSV()">Export audit trail</button><button class="btn" onclick="verifyStorage()">Check storage</button></div>
       <div class="actions" style="margin-top:10px;flex-wrap:wrap">
-        <button class="btn danger" onclick="clearDataScope('personal')">Clear personal finance</button>
+        <button class="btn danger" onclick="clearDataScope('momo')">Clear MTN MoMo register</button>
+        <button class="btn danger" onclick="clearDataScope('personal')">Clear personal income &amp; expenses</button>
         <button class="btn danger" onclick="clearDataScope('business')">Clear business records</button>
         <button class="btn danger" onclick="clearDataScope('investments')">Clear investment transactions</button>
         <button class="btn danger" onclick="clearDataScope('savings')">Clear savings portfolios</button>
@@ -5529,11 +5531,11 @@ function openTx(defaultType='Expense'){
     ${field('Description','tDesc')}
     ${field('Category','tCat','select','',PERSONAL_CATS.map(c=>`<option>${c}</option>`).join(''))}
     ${field('Amount (GH₵)','tAmount','number')}
-    ${field('Wallet / Account (optional)','tAccount','select','','<option value="">Not specified / leave unassigned</option>'+db.accounts.filter(a=>wsOf(a)==='personal').map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
+    <p class="small muted">Not specified / leave unassigned — personal income and expenses are recorded separately from MTN MoMo wallet movements.</p>
     ${field('Notes','tNotes','textarea')}
   </div>`,()=>{
     if(!val('tDesc')||num('tAmount')<=0){notify('Enter description and positive amount.');return false;}
-    postTx({id:id(),type:val('tType'),date:val('tDate'),description:val('tDesc'),category:val('tCat'),amount:num('tAmount'),account:val('tAccount')||'',ws:'personal',notes:val('tNotes')});audit('Transaction recorded',{type:val('tType'),description:val('tDesc'),amount:num('tAmount')});
+    postTx({id:id(),type:val('tType'),date:val('tDate'),description:val('tDesc'),category:val('tCat'),amount:num('tAmount'),account:'',ws:'personal',notes:val('tNotes')});audit('Transaction recorded',{type:val('tType'),description:val('tDesc'),amount:num('tAmount')});
     learnMerchant(val('tDesc'),val('tCat'));
     notify('Transaction saved!');
   });
@@ -5550,11 +5552,10 @@ function openTxEdit(idv){
     ${field('Description','tDesc','text',t.description)}
     ${field('Category','tCat','select','',EXPENSE_CATS.map(c=>`<option${t.category===c?' selected':''}>${c}</option>`).join(''))}
     ${field('Amount (GH₵)','tAmount','number',t.amount)}
-    ${field('Wallet / Account (optional)','tAccount','select','','<option value="">Not specified / leave unassigned</option>'+db.accounts.filter(a=>wsOf(a)==='personal').map(a=>`<option value="${a.id}" ${t.account===a.id?'selected':''}>${esc(a.name)}</option>`).join(''))}
     ${field('Notes','tNotes','textarea',t.notes||'')}
   </div>`,()=>{
     if(!val('tDesc')||num('tAmount')<=0)return false;
-    Object.assign(t,{ws:'personal',type:val('tType'),date:val('tDate'),description:val('tDesc'),category:val('tCat'),amount:num('tAmount'),account:val('tAccount')||'',notes:val('tNotes'),importStatus:val('tCat')==='Unclassified — review'?'Unclassified':'Confirmed'});
+    Object.assign(t,{ws:'personal',type:val('tType'),date:val('tDate'),description:val('tDesc'),category:val('tCat'),amount:num('tAmount'),account:'',notes:val('tNotes'),importStatus:val('tCat')==='Unclassified — review'?'Unclassified':'Confirmed'});
     if(t.category==='Loan received'||t.category==='Loan repayment received')t.type='Income';if(t.category==='Debt repayment'||t.category==='Loan receivable')t.type='Expense';
     afterTxSaved(t);
     learnMerchant(val('tDesc'),val('tCat'));audit('Transaction edited',{id:idv,type:t.type,description:t.description,amount:t.amount});
@@ -6086,6 +6087,16 @@ function applyScopedFinancialClear(scope){
   const accounts=Array.isArray(db.accounts)?db.accounts:[];
   const businessAccountIds=new Set(accounts.filter(a=>wsOf(a)==='business').map(a=>a.id));
   const personalAccountIds=new Set(accounts.filter(a=>wsOf(a)==='personal').map(a=>a.id));
+  // MTN MoMo is the user's sole wallet. Keep its statement/register rows out of
+  // the separate personal income-and-expense ledger.
+  const momoAccountIds=new Set(accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>a.id));
+  // Classify MoMo rows by explicit source metadata, not wallet name alone.
+  // Legacy personal entries assigned to an old wallet must not be silently
+  // reclassified as statement movements.
+  const isMomoTransaction=t=>!!t&&(
+    String(t.sourceEngine||'').trim()==='MTN MoMo' ||
+    (String(t.src||'').trim()==='stmt'&&String(t.sourceTransactionType||'').trim()!=='')
+  );
   const transactionWorkspace=t=>{
     // A wallet's configured workspace is authoritative over a stale/default ws tag.
     // Explicit business-ledger linkage still takes precedence over a personal wallet.
@@ -6104,7 +6115,8 @@ function applyScopedFinancialClear(scope){
     const excludedIsInScope=x=>{
       const record=x&&x.record||x||{};
       if(scope==='business')return !!record.businessLedger||isBusinessKind(record.kind)||transactionWorkspace(record)==='business';
-      if(scope==='personal')return record.kind==='personalReceivable'||transactionWorkspace(record)==='personal';
+      if(scope==='personal')return record.kind==='personalReceivable'||(transactionWorkspace(record)==='personal'&&!isMomoTransaction(record));
+      if(scope==='momo')return isMomoTransaction(record);
       if(scope==='investments')return isInvestmentKind(record.kind);
       return false;
     };
@@ -6143,11 +6155,27 @@ function applyScopedFinancialClear(scope){
     db.transfers=transferRows.filter(x=>!transferIds.has(x.id));
   };
   if(scope==='personal'){
-    removeWorkspaceTransactions('personal');
+    const current=db.transactions||[];
+    const personalTransferIds=transferIdsFor('personal');
+    // Personal finance clear preserves explicitly tagged MoMo statement rows,
+    // but removes complete legacy transfer pairs touching personal wallets.
+    rememberRemoved(current.filter(t=>(t.xfer&&personalTransferIds.has(t.xfer))||(transactionWorkspace(t)==='personal'&&!isMomoTransaction(t))));
+    db.transactions=current.filter(t=>!(t.xfer&&personalTransferIds.has(t.xfer))&&(transactionWorkspace(t)!=='personal'||isMomoTransaction(t)));
+    db.transfers=transferRows.filter(x=>!personalTransferIds.has(x.id));
     rememberRemoved([...(db.debts||[]),...(db.personalReceivables||[])]);
     db.budgets=[];db.debts=[];db.personalReceivables=[];
     const personalTrashCollections=new Set(['transactions','budgets','debts','personalReceivables']);
-    db.trash=(db.trash||[]).filter(x=>x.col==='transactions'?transactionWorkspace(x.item)!=='personal':!personalTrashCollections.has(x.col));
+    db.trash=(db.trash||[]).filter(x=>x.col==='transactions'?(transactionWorkspace(x.item)!=='personal'||isMomoTransaction(x.item)):!personalTrashCollections.has(x.col));
+    pruneScopedImportMetadata();
+    return;
+  }
+  if(scope==='momo'){
+    const current=db.transactions||[];
+    const momoTransferIds=new Set((db.transfers||[]).filter(x=>momoAccountIds.has(x.from)||momoAccountIds.has(x.to)).map(x=>x.id));
+    rememberRemoved(current.filter(t=>isMomoTransaction(t)||(t.xfer&&momoTransferIds.has(t.xfer))));
+    db.transactions=current.filter(t=>!isMomoTransaction(t)&&!(t.xfer&&momoTransferIds.has(t.xfer)));
+    db.transfers=(db.transfers||[]).filter(x=>!momoTransferIds.has(x.id));
+    db.trash=(db.trash||[]).filter(x=>x.col!=='transactions'||(!isMomoTransaction(x.item)&&!(x.item&&x.item.xfer&&momoTransferIds.has(x.item.xfer))));
     pruneScopedImportMetadata();
     return;
   }
@@ -6189,7 +6217,8 @@ function applyScopedFinancialClear(scope){
 
 function clearDataScope(scope){
   const definitions={
-    personal:{title:'Personal finance',description:'personal income and expense transactions, personal budgets, personal debts and personal receivables'},
+    momo:{title:'MTN MoMo register',description:'MTN MoMo wallet transactions and linked transfer legs. Personal income, expenses, business records, savings and investments will remain.'},
+    personal:{title:'Personal income & expenses',description:'personal income and expense transactions, personal budgets, personal debts and personal receivables. The separate MTN MoMo register will remain.'},
     business:{title:'Business records',description:'business wallet transactions, palm-oil and coconut purchases, sales, production, harvests, costs, supplier advances, stock movements, customer and supplier balances, and business cash-ups'},
     investments:{title:'Investment transactions',description:'investment deposits, withdrawals, share trades and linked investment wallet movements. Savings portfolio records will remain.'},
     savings:{title:'Savings portfolios',description:'savings and investment portfolio records. Investment transaction history will remain.'}
