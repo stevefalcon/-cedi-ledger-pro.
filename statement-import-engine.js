@@ -98,11 +98,11 @@
     // Notebook entries sometimes append a parenthetical running total after the
     // final item (for example: "yam 5 + gave Kobi 150 (155 total)"). Treat
     // that as a reconciliation value, not as part of the final description.
-    const summary=raw.match(/\\(\\s*(?:(?:GH₵|GHS|GH\\s*₵?|GHC)\\s*)?([\\d,]+(?:\\.\\d{1,2})?)\\s+total\\s*\\)\\s*$/i);
+    const summary=raw.match(/\(\s*(?:(?:GH₵|GHS|GH\s*₵?|GHC)\s*)?([\d,]+(?:\.\d{1,2})?)\s+total\s*\)\s*$/i);
     const itemText=summary?raw.slice(0,summary.index).trim():raw;
     if(!itemText.includes('+'))return [];
     const dateRx=datePattern||/(?:20\d{2}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:,?\s+20\d{2})?)/i;
-    const parts=raw.split(/\s+\+\s+/).map(part=>part.replace(dateRx,' ').replace(/^[\s:;,.—–()-]+|[\s:;,.—–()-]+$/g,'').trim());
+    const parts=itemText.split(/\s+\+\s+/).map(part=>part.replace(dateRx,' ').replace(/^[\s:;,.—–()-]+|[\s:;,.—–()-]+$/g,'').trim());
     if(parts.length<2)return [];
     const parsed=parts.map(part=>{
       const match=part.match(/^(.*?)\s*(?:(?:GH₵|GHS|GH\s*₵?|GHC)\s*|\s+)([\d,]+(?:\.\d{1,2})?)\s*(?:cedis)?$/i);
