@@ -4,7 +4,7 @@ const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const start=html.indexOf('function applyScopedFinancialClear(scope){'),end=html.indexOf('function clearDataScope(scope){',start);
 assert.ok(start>=0&&end>start,'scoped-clear helper must exist');
 const source=html.slice(start,end);
-function run(scope,initial){const db=JSON.parse(JSON.stringify(initial));const wsOf=a=>a.ws||(/business/i.test(a.name||'')?'business':'personal');new Function('db','wsOf',source+';applyScopedFinancialClear('+JSON.stringify(scope)+');')(db,wsOf);return db;}
+function run(scope,initial){const db=JSON.parse(JSON.stringify(initial));const wsOf=a=>a.ws||(/business/i.test(a.name||'')?'business':'personal');const fingerprint=x=>{if(x.txId){const id=String(x.txId).trim().toLowerCase();return String(x.sourceEngine||'').trim()==='MTN MoMo'?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id:'tx:'+id;}const source=String(x.sourceEngine||x.src||'').trim().toLowerCase(),account=String(x.account||x.accountId||'').trim().toLowerCase(),raw=String(x.sourceText||x.statementRaw||'').trim().toLowerCase().replace(/\\s+/g,' ');return 'row:'+source+'|'+account+'|'+(raw||'fallback-signature');};new Function('db','wsOf','importRecordFingerprint',source+';applyScopedFinancialClear('+JSON.stringify(scope)+');')(db,wsOf,fingerprint);return db;}
 const base={
  accounts:[{id:'p1',name:'Personal MoMo',ws:'personal'},{id:'b1',name:'Business MoMo',ws:'business'}],
  transactions:[
