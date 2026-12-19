@@ -7,6 +7,7 @@
     const [y,m,d]=s.split('-').map(Number),x=new Date(Date.UTC(y,m-1,d));
     return x.getUTCFullYear()===y&&x.getUTCMonth()===m-1&&x.getUTCDate()===d;
   };
+  const validMoney=value=>Number.isFinite(Number(value))&&Math.abs(Number(value)*100-Math.round(Number(value)*100))<1e-7;
   function validate(data){
     const errors=[],warnings=[];
     const fail=message=>errors.push(message);
@@ -25,7 +26,7 @@
       else if(accountIds.has(id))fail('Duplicate account ID: '+id+'.');
       else accountIds.add(id);
       if(typeof account.name!=='string'||!account.name.trim())warnings.push('Account '+(id||index+1)+' has no display name.');
-      if(account.opening!==undefined&&(!Number.isFinite(Number(account.opening))))fail('Account '+(id||index+1)+' has an invalid opening balance.');
+      if(account.opening!==undefined&&(!validMoney(account.opening)))fail('Account '+(id||index+1)+' has an invalid opening balance or more than two decimal places.');
     });
     const transactionIds=new Set();
     data.transactions.forEach((tx,index)=>{
@@ -36,7 +37,7 @@
       if(id)transactionIds.add(id);
       if(!validDate(tx.date))fail(label+' has a missing or impossible calendar date.');
       if(tx.type!=='Income'&&tx.type!=='Expense')fail(label+' has an unsupported transaction direction.');
-      if(tx.amount===null||tx.amount===undefined||tx.amount===''||!Number.isFinite(Number(tx.amount))||Number(tx.amount)<0)fail(label+' has an invalid or negative amount.');
+      if(tx.amount===null||tx.amount===undefined||tx.amount===''||!validMoney(tx.amount)||Number(tx.amount)<0)fail(label+' has an invalid amount, negative amount or more than two decimal places.');
       if(tx.account&&!accountIds.has(String(tx.account)))warnings.push(label+' refers to a wallet ID not present in the backup.');
     });
     ['palm','coconut'].forEach(kind=>{
@@ -50,6 +51,9 @@
             if(!row||typeof row!=='object'||Array.isArray(row)){fail(label+' is not an object.');return;}
             ['amount','total','paid','balance','quantity','unitPrice','advanceUsed','spoiled','edible','nonEdible','delivered','returned','containersDelivered','containersReturned'].forEach(field=>{
               if(row[field]!==undefined&&row[field]!==null&&row[field]!==''&&(!Number.isFinite(Number(row[field]))||Number(row[field])<0))fail(label+' has an invalid or negative '+field+'.');
+            });
+            ['amount','total','paid','balance','unitPrice','advanceUsed'].forEach(field=>{
+              if(row[field]!==undefined&&row[field]!==null&&row[field]!==''&&!validMoney(row[field]))fail(label+' has a '+field+' value with more than two decimal places.');
             });
             const total=row.total!==undefined?Number(row.total):Number(row.amount);
             const hasTotal=row.total!==undefined||row.amount!==undefined;
@@ -92,6 +96,7 @@
         ['qty','quantity','cost','averageCost','price','marketPrice','marketValue'].forEach(field=>{
           const value=holding[field];
           if(value!==undefined&&value!==null&&value!==''&&(!Number.isFinite(Number(value))||Number(value)<0))fail(holdingLabel+' has an invalid or negative '+field+'.');
+          if(['cost','averageCost','price','marketPrice','marketValue'].includes(field)&&value!==undefined&&value!==null&&value!==''&&!validMoney(value))fail(holdingLabel+' has a '+field+' value with more than two decimal places.');
         });
         const qty=Number(holding.qty??holding.quantity),price=Number(holding.price??holding.marketPrice),value=Number(holding.marketValue);
         if(Number.isFinite(qty)&&Number.isFinite(price)&&Number.isFinite(value)&&qty>0&&price>0&&value>0&&Math.abs(qty*price-value)>0.02)warnings.push(holdingLabel+' market value differs from quantity × market price. Restore preserves the source values unchanged.');
@@ -105,7 +110,7 @@
       const id=String(tx.id||'').trim();
       if(id&&investmentTxIds.has(id))fail('Duplicate investment transaction ID: '+id+'.');
       if(id)investmentTxIds.add(id);
-      if(tx.amount!==undefined&&(tx.amount===null||tx.amount===''||!Number.isFinite(Number(tx.amount))||Number(tx.amount)<0))fail(label+' has an invalid or negative amount.');
+      if(tx.amount!==undefined&&(tx.amount===null||tx.amount===''||!validMoney(tx.amount)||Number(tx.amount)<0))fail(label+' has an invalid amount, negative amount or more than two decimal places.');
       if(tx.date&&!validDate(tx.date))warnings.push(label+' has an invalid exact date.');
       if(!tx.date)warnings.push(label+' has no exact date.');
       if(tx.portfolioId&&!portfolioIds.has(String(tx.portfolioId)))warnings.push(label+' refers to a portfolio ID not present in the backup.');
@@ -125,6 +130,9 @@
       ['quantity','qty','unitPrice','fees','grossAmount','netAmount','settledQty','settledCash'].forEach(field=>{
         const value=trade[field];
         if(value!==undefined&&value!==null&&value!==''&&(!Number.isFinite(Number(value))||Number(value)<0))fail(label+' has an invalid or negative '+field+'.');
+      });
+      ['unitPrice','fees','grossAmount','netAmount','settledCash'].forEach(field=>{
+        if(trade[field]!==undefined&&trade[field]!==null&&trade[field]!==''&&!validMoney(trade[field]))fail(label+' has a '+field+' value with more than two decimal places.');
       });
       const qty=Number(trade.quantity??trade.qty),unitPrice=Number(trade.unitPrice),gross=Number(trade.grossAmount);
       if(Number.isFinite(qty)&&Number.isFinite(unitPrice)&&Number.isFinite(gross)&&qty>0&&unitPrice>0&&gross>0&&Math.abs(qty*unitPrice-gross)>0.02)warnings.push(label+' gross amount differs from quantity × unit price. Restore preserves the source values unchanged.');
