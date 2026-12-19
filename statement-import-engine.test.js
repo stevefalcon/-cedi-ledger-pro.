@@ -612,3 +612,27 @@ assert.equal(notebookWithRunningTotal.reduce((sum,item)=>sum+item.amount,0),155,
 assert.deepEqual(engine.parseItemizedNotebookExpenses('Nov 25, 2026 — yam 5 + gave Kobi 150 (156 total)'),[],'itemised entries with a conflicting stated total must be held for review rather than silently posted');
 assert.deepEqual(engine.parseItemizedNotebookExpenses('Bought 4 gallons + sold 2 gallons'),[],'quantity-only plus expressions must not be misclassified as itemised expenses');
 assert.deepEqual(engine.parseItemizedNotebookExpenses('Food 20 + tissue'),[],'incomplete component lists must not be partially posted');
+
+/*
+ * Sanitised reconciliation acceptance cases from the user's actual Nov 2026
+ * MTN statement. Amounts/balances are unchanged; names and phone numbers are
+ * intentionally omitted from this source-controlled regression test.
+ */
+// 02-Nov 17:30:25 TRANSFER: statement amount GH₵100, but balance moved
+// only GH₵71.26 (GH₵71.26 -> GH₵0.00). Preserve the source and flag it.
+const actualNovAmountMismatch=engine.reconcileMomoBalanceRow(100,0,0,71.26,0);
+assert.equal(actualNovAmountMismatch.isIncome,false);
+assert.equal(actualNovAmountMismatch.actualDelta,-71.26);
+assert.equal(actualNovAmountMismatch.expectedDelta,-100);
+assert.equal(actualNovAmountMismatch.mismatch,true,'the actual Nov 2 GH₵100 transfer must remain visible as a GH₵28.74 source discrepancy');
+// 04-Nov 12:45:29 incoming TradeLive movement and the later 14:13:21 debit.
+// The newer row starts at GH₵324.53, while the older row ended at GH₵355.00.
+const actualNovSequenceGap=engine.reconcileMomoBalanceSequence(324.53,355);
+assert.equal(Math.round(actualNovSequenceGap.difference*100)/100,-30.47);
+assert.equal(actualNovSequenceGap.mismatch,true,'the actual Nov 4 adjacent MoMo balance chain must flag its GH₵30.47 gap');
+// The same F_ID is printed on a zero-value DEBT_REPAYMENT event and the
+// positive GH₵355 TradeLive transfer. Zero-value event is audit metadata,
+// not a second cash movement or a duplicate of the positive row.
+assert.equal(engine.parseMomoStatementAmount('0'),0);
+assert.equal(engine.momoMovementIdentity('60188049','93066068099'),'60188049|93066068099');
+assert.equal(engine.momoMovementIdentity('65077476','93066068099'),'65077476|93066068099');
