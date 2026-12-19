@@ -96,3 +96,10 @@ const matchingTransfer=validate({...good(),accounts:[{id:'wallet-1',name:'Person
  {id:'in',date:'2026-11-01',type:'Income',amount:50,account:'wallet-2',category:'Internal Transfer',xfer:'move-1'}
 ]});
 assert.equal(matchingTransfer.warnings.some(x=>x.includes('does not reconcile to exactly one matching source debit')),false,'paired transfers reconcile when both wallet movements match');
+
+const precisionMoney=validate({...good(),transactions:[{id:'precision-tx',date:'2026-11-01',type:'Expense',amount:1.005,account:'wallet-1'}]});
+assert.equal(precisionMoney.valid,false,'wallet money with fractions smaller than one pesewa must block restore');
+assert.ok(precisionMoney.errors.some(x=>x.includes('two decimal places')));
+assert.equal(validate({...good(),accounts:[{id:'wallet-1',name:'Personal',opening:10.001}]}).valid,false,'opening balances must use exact pesewa precision');
+assert.equal(validate({...good(),investmentTxs:[{id:'it-precision',kind:'Deposit',date:'2026-11-01',amount:10.005}]}).valid,false,'investment cash movements must use exact pesewa precision');
+assert.equal(validate({...good(),investmentTrades:[{id:'trade-precision',tradeDate:'2026-11-01',side:'Buy',quantity:1,unitPrice:1.005,fees:0}]}).valid,false,'broker monetary values must use exact pesewa precision');
