@@ -33,6 +33,6 @@ assert.ok(full.includes('stagedTextRecords=[]')&&full.includes('stagedExcludedRe
 assert.ok(full.includes("['bulkText','extractedText','csvPreview','textPreview','universalFile']"),'Full reset must clear visible import inputs');
 assert.ok(full.includes('isEmpty(localData)||!isEmpty(mirrorData)'),'Full reset must verify both persisted copies are empty');
 assert.ok(full.includes('db=previous'),'Full reset must restore the prior in-memory ledger when verification fails');
-assert.ok(full.includes('closeButtons.forEach(button=>button.disabled=true)'),'Full reset must prevent closing while deletion is running');
+assert.ok(full.includes('resetCloseButtons.forEach(button=>button.disabled=true)'),'Full reset must prevent closing while deletion is running');
 
 console.log('Permanent-clear hardening tests passed: scoped controls, confirmation, encrypted unlock, write serialization, dual-copy verification, rollback, auxiliary ledgers and staged-import cleanup.');
