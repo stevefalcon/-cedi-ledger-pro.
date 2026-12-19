@@ -601,7 +601,7 @@ function payCost(i){return payBizCost('palm',i);}
 function payBizCost(k,i){
   const c=db.business[k].costs.find(x=>x.id===i);if(!c)return;
   const due=r2(c.amount-(c.paid||0));
-  openModal('Pay cost',`<div class="notice">${esc(c.description)} · owed <b>${money(due)}</b></div><div class="formgrid">${field('Amount paid (GH₵)','pyAmt','number',due)}${field('Payment date','pyDate','date',today)}${field('Payment method','pyMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from','pyAcc','select','','<option value="">No wallet (already in MoMo import)</option>'+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+  openModal('Pay cost',`<div class="notice">${esc(c.description)} · owed <b>${money(due)}</b></div><div class="formgrid">${field('Amount paid (GH₵)','pyAmt','number',due)}${field('Payment date','pyDate','date',today)}${field('Payment method','pyMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from','pyAcc','select','','<option value="">No wallet (already in MoMo import)</option>'+db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
     const a=num('pyAmt');if(a<=0||a>due+0.001){notify('Enter up to '+money(due));return false;}
     c.paid=r2((c.paid||0)+a);c.balance=r2(Math.max(0,c.amount-c.paid));c.status=c.paid>=c.amount?'Paid':'Unpaid';c.paymentHistory=c.paymentHistory||[];c.paymentHistory.push({id:id(),date:val('pyDate'),amount:a,method:val('pyMethod'),category:c.category||c.costType||'Unclassified — review',description:c.description||'Business expense'});
     if(val('pyAcc'))db.transactions.push({id:id(),type:'Expense',date:val('pyDate'),description:`${k==='palm'?'Palm oil':'Coconut'} — ${c.category||c.costType||'Unclassified'}: payment for ${c.description}`,category:'Business expenses',businessLedger:k,businessCostCategory:c.category||c.costType||'Unclassified — review',businessCostId:c.id,amount:a,account:val('pyAcc'),ws:'business',notes:'Payment against '+(c.category||c.costType||'business expense')});
@@ -1758,7 +1758,7 @@ function transactions(v){
     <div class="filters">
       <input id="txSearch" placeholder="Search description or category..." value="${esc(window.txQuickSearch||'')}" oninput="window.txQuickSearch=this.value;filterTx();updatePersonalQuickNav()">
       <select id="txType" onchange="filterTx()"><option value="">All types</option><option>Income</option><option>Expense</option></select>
-      <select id="txAcctFilter" onchange="filterTx()"><option value="">All wallets</option>${db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
+      <select id="txAcctFilter" onchange="filterTx()"><option value="">All wallets</option>${db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
       <input type="month" id="txMonth" value="" onchange="filterTx()">
     </div>
     <div id="txTable">${table(['Date','Description','Category','Wallet','Type','Amount','Actions'],rows)}</div>
@@ -1852,7 +1852,7 @@ function openLedgerMove(){
   openModal('Move money between ledgers',`<div class="notice">Use this when you take money out of the business for yourself (owner's draw) or put your own money in (capital). It is recorded on both ledgers. No wallet money moves and it is not counted as income or expense.</div><div class="formgrid">
     ${field('From','lmFrom','select','',ls)}${field('To','lmTo','select','',ls)}
     ${field('Amount (GH₵)','lmAmt','number')}${field('Date','lmDate','date',today)}
-    ${field('Note (optional)','lmNote')}${field('Wallet','lmAcc','select','',db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+    ${field('Note (optional)','lmNote')}${field('Wallet','lmAcc','select','',db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
     const f=val('lmFrom'),t=val('lmTo'),a=num('lmAmt');
     if(f===t||!(a>0)){notify('Pick two different ledgers and an amount.');return false;}
     const x=id(),d=val('lmDate')||today,n=val('lmNote'),acc=val('lmAcc');
@@ -2500,7 +2500,7 @@ function autoLoadRecords(){
 }
 
 function moveStatementWallet(){
-  openModal('Move statement entries',`<div class="notice">Moves the ${db.transactions.filter(t=>t.src==='stmt').length} MoMo statement entries to the wallet you choose.</div><div class="formgrid">${field('Move to','mvAcc','select','',db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+  openModal('Move statement entries',`<div class="notice">Moves the ${db.transactions.filter(t=>t.src==='stmt').length} MoMo statement entries to the wallet you choose.</div><div class="formgrid">${field('Move to','mvAcc','select','',db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
     db.transactions.forEach(t=>{if(t.src==='stmt')t.account=val('mvAcc')});notify('Statement entries moved.');
   });
 }
@@ -3540,7 +3540,7 @@ function settleInvestmentTrade(idv){
     ${field('Shares settled in this update','stQty','number','0')}
     ${field('Cash settled in this update (GH₵)','stCash','number',cRemain)}
     ${field('Settlement date','stDate','date',today)}
-    ${field('Wallet / account (optional)','stAccount','select','','<option value="">Do not post to wallet</option>'+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
+    ${field('Wallet / account (optional)','stAccount','select','','<option value="">Do not post to wallet</option>'+db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
     ${field('Settlement reference / notes','stNotes','textarea')}
   </div><p class="small muted">Enter only the shares and cash actually settled in this update. You can record shares and cash on separate dates.</p>`,()=>{
     const q=num('stQty'),cash=num('stCash'),acc=val('stAccount'),date=val('stDate');
@@ -5679,7 +5679,7 @@ function openInvestmentTx(defaultPortfolioId=''){
     ${field('Type','itKind','select','','<option>Deposit</option><option>Withdrawal</option><option>Interest / Gain</option><option>Fee</option>')}
     ${field('Date','itDate','date',today)}
     ${field('Amount (GH₵)','itAmount','number')}
-    ${field('Linked wallet','itAccount','select','','<option value="">None (Yield / Internal)</option>'+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
+    ${field('Linked wallet','itAccount','select','','<option value="">None (Yield / Internal)</option>'+db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
     ${field('Notes','itNotes','textarea')}
   </div>`,()=>{
     let amt=num('itAmount'),kind=val('itKind'),accId=val('itAccount'),pId=val('itPortfolio');
@@ -5718,7 +5718,7 @@ function openSupplierAdvanceModal(){
     ${field('Supplier name','saSupplier','text','Sofo Kwansah')}
     ${field('Advance amount (GH₵)','saAmount','number')}
     ${field('Date','saDate','date',today)}
-    ${field('Deduct from wallet','saWallet','select','','<option value="">None (Already paid)</option>'+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
+    ${field('Deduct from wallet','saWallet','select','','<option value="">None (Already paid)</option>'+db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
     ${field('Notes','saNotes','textarea')}
   </div>`,()=>{
     let amt=num('saAmount'),supName=val('saSupplier'),wId=val('saWallet');
@@ -5758,7 +5758,7 @@ function supplierPayables(){return (db.business.palm.purchases||[]).filter(x=>Nu
 function paySupplierBalance(purchaseId){
   const x=db.business.palm.purchases.find(y=>y.id===purchaseId);if(!x)return;
   const due=r2(x.balance||0);
-  openModal('Pay supplier balance',`<div class="notice">${esc(x.supplier)} · outstanding ${money(due)}</div><div class="formgrid">${field('Amount paid (GH₵)','spAmt','number',due)}${field('Payment date','spDate','date',today)}${field('Payment method','spMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from wallet','spWallet','select','','<option value="">Do not post to wallet</option>'+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+  openModal('Pay supplier balance',`<div class="notice">${esc(x.supplier)} · outstanding ${money(due)}</div><div class="formgrid">${field('Amount paid (GH₵)','spAmt','number',due)}${field('Payment date','spDate','date',today)}${field('Payment method','spMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from wallet','spWallet','select','','<option value="">Do not post to wallet</option>'+db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
     const a=r2(num('spAmt'));if(a<=0||a>due+0.001){notify('Enter an amount up to '+money(due));return false;}
     x.paid=r2(Number(x.paid||0)+a);x.balance=r2(Math.max(0,Number(x.total||0)-Number(x.advanceUsed||0)-x.paid));x.paymentHistory=x.paymentHistory||[];x.paymentHistory.push({id:id(),date:val('spDate'),amount:a,method:val('spMethod')});
     if(val('spWallet'))db.transactions.push({id:id(),type:'Expense',date:val('spDate'),description:`Palm supplier balance: ${x.supplier}`,category:'Business expenses',amount:a,account:val('spWallet'),ws:'business',notes:'Supplier payable settlement'});
