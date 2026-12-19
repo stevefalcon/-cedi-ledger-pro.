@@ -16,6 +16,13 @@ assert.doesNotThrow(()=>new Function(html.slice(bodyStart,bodyEnd)));
 // Unknown transactions must not silently become income.
 assert.ok(html.includes("return 'Unclassified — review';"));
 assert.ok(html.includes("'Unclassified — review'"));
+// Imported wallet rows must let the user select their real destination account.
+// The selected account's workspace is carried into the saved transaction so
+// business MoMo rows cannot silently land in the personal workspace.
+assert.ok(html.includes('Destination wallet'),'import review must expose a destination-wallet selector for each wallet transaction');
+assert.ok(html.includes('stagedTextRecords[${i}].account=this.value'),'wallet selection must update the staged account ID');
+assert.ok(html.includes('stagedTextRecords[${i}].ws=a?wsOf(a):\'\''),'wallet selection must preserve the selected account workspace');
+assert.ok(html.includes("${wsOf(a)==='business'?'Business':'Personal'}"),'wallet choices must visibly identify their personal/business workspace');
 const categoryStart=html.indexOf('function momoCategory(');
 const categoryEnd=html.indexOf('/* Re-run the matcher',categoryStart);
 const momoCategory=new Function('isBluePenguinText','smartCategory',html.slice(categoryStart,categoryEnd)+'; return momoCategory;')(
