@@ -1791,7 +1791,7 @@ function filterTx(){
 
 function accounts(v){
   v.innerHTML=`
-  <div class="pagehead"><div><h2>Accounts & Wallets</h2><div class="muted">Separate Personal MoMo, Business MoMo, Cash Wallet, and Bank balances.</div></div><div class="actions"><button class="btn" onclick="openTransfer()">⇄ Transfer</button><button class="btn primary" onclick="openAccount()">＋ Add wallet</button></div></div>
+  <div class="pagehead"><div><h2>Accounts & Wallets</h2><div class="muted">One wallet only: MTN MoMo. Personal income, expenses, savings, investments, palm and coconut records stay in separate ledgers.</div></div><div class="actions"><button class="btn" onclick="openTransfer()">⇄ Transfer</button><button class="btn primary" onclick="openAccount()">＋ Add wallet</button></div></div>
   <div class="grid three">
     ${db.accounts.map(a=>`
       <div class="card" data-clp-record-type="account" data-clp-record-id="${esc(a.id)}" tabindex="0" role="button" aria-label="Open wallet account ${esc(a.name)}">
@@ -5564,30 +5564,21 @@ function openTxEdit(idv){
 }
 
 function openTransfer(){
-  const opts=db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
-  openModal('Transfer between your own wallets',`<div class="notice">A transfer records one expense from the source wallet and one matching income into the destination wallet. It is excluded from income/expense performance totals.</div><div class="formgrid">${field('Date','trDate','date',today)}${field('From wallet','trFrom','select','',opts)}${field('To wallet','trTo','select','',opts)}${field('Amount (GH₵)','trAmount','number')}${field('Reference / note','trNote')}</div>`,()=>{
-    const from=val('trFrom'),to=val('trTo'),amount=r2(num('trAmount'));if(!from||!to||from===to||amount<=0){notify('Choose two different wallets and enter a positive amount.');return false;}
-    const date=val('trDate'),note=val('trNote'),core=globalThis.PocketLedgerCore;
-    if(!core?.createWalletTransfer){notify('The transfer integrity service is unavailable. Refresh the app and try again.');return false;}
-    let bundle;try{bundle=core.createWalletTransfer({from,to,amount,date,note,fromName:db.accounts.find(a=>a.id===from)?.name||from,toName:db.accounts.find(a=>a.id===to)?.name||to,idFactory:id});}catch(error){notify(error.message);return false;}
-    db.transfers.push(bundle.transfer);
-    db.transactions.push(...bundle.transactions);
-    audit('Wallet transfer recorded',{from,to,amount,date});notify('Wallet transfer recorded.');
-  });
+  notify('Only one wallet is configured: MTN MoMo. Savings and investments are separate financial ledgers, not additional wallets.');
 }
 function openAccount(){
-  openModal('Add wallet / account',`
-    ${field('Wallet Name','aName')}
-    ${field('Financial section','aWs','select','','<option value="personal">Personal</option><option value="business">Business</option>')}
-    ${field('Type','aType','select','','<option>Mobile Money</option><option>Cash</option><option>Bank</option><option>Other</option>')}
+  const existing=db.accounts.find(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||'')));
+  if(existing){notify('MTN MoMo is already configured as your only wallet. Other financial sections are separate ledgers, not wallets.');return;}
+  openModal('Set up the MTN MoMo wallet',`
+    <div class="notice">This app uses one wallet only: MTN MoMo. Business, personal income and expenses, savings and investments remain separate records.</div>
     ${field('Opening balance (GH₵)','aOpening','number','0')}
   `,()=>{
-    if(!val('aName'))return false;
-    db.accounts.push({id:id(),name:val('aName'),ws:val('aWs')||'personal',type:val('aType'),opening:num('aOpening')});
-    notify('Wallet added!');
+    const opening=num('aOpening');
+    if(!Number.isFinite(opening)||opening<0){notify('Enter a valid non-negative opening balance.');return false;}
+    db.accounts.push({id:id(),name:'MTN MoMo',ws:'personal',type:'Mobile Money',opening});
+    notify('MTN MoMo wallet configured.');
   });
 }
-
 function openAccountEdit(idv){
   let a=db.accounts.find(x=>x.id===idv);if(!a)return;
   openModal('Edit wallet / account',`
