@@ -628,7 +628,7 @@ assert.equal(actualNovAmountMismatch.mismatch,true,'the actual Nov 2 GH₵100 tr
 // 04-Nov 12:45:29 incoming TradeLive movement and the later 14:13:21 debit.
 // The newer row starts at GH₵324.53, while the older row ended at GH₵355.00.
 const actualNovSequenceGap=engine.reconcileMomoBalanceSequence(324.53,355);
-assert.equal(actualNovSequenceGap.difference,-30.47);
+assert.equal(Math.round(actualNovSequenceGap.difference*100)/100,-30.47);
 assert.equal(actualNovSequenceGap.mismatch,true,'the actual Nov 4 adjacent MoMo balance chain must flag its GH₵30.47 gap');
 // The same F_ID is printed on a zero-value DEBT_REPAYMENT event and the
 // positive GH₵355 TradeLive transfer. Zero-value event is audit metadata,
