@@ -350,7 +350,7 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
       <button data-page="dashboard" class="active"><span class="ico">▦</span>Dashboard</button>
       <button data-page="transactions"><span class="ico">⇄</span>Transactions</button>
       <button data-page="parties"><span class="ico">☷</span>People & Organisations</button>
-      <button data-page="accounts"><span class="ico">▣</span>Accounts & Wallets</button>
+      <button data-page="accounts"><span class="ico">▣</span>MTN MoMo Wallet</button>
     </nav>
     <div class="navlabel">FINANCIAL MANAGEMENT</div>
     <nav class="nav">
@@ -1791,7 +1791,7 @@ function filterTx(){
 
 function accounts(v){
   v.innerHTML=`
-  <div class="pagehead"><div><h2>Accounts & Wallets</h2><div class="muted">One wallet only: MTN MoMo. Personal income, expenses, savings, investments, palm and coconut records stay in separate ledgers.</div></div><div class="actions"><button class="btn" onclick="openTransfer()">⇄ Transfer</button><button class="btn primary" onclick="openAccount()">＋ Add wallet</button></div></div>
+  <div class="pagehead"><div><h2>Accounts & Wallets</h2><div class="muted">MTN MoMo is the only wallet. Savings and investments are separate products; palm and coconut operations are business ledgers, not wallets.</div></div><div class="actions"><button class="btn primary" onclick="openAccount()">＋ Set up MTN MoMo</button></div></div>
   <div class="grid three">
     ${db.accounts.map(a=>`
       <div class="card" data-clp-record-type="account" data-clp-record-id="${esc(a.id)}" tabindex="0" role="button" aria-label="Open wallet account ${esc(a.name)}">
