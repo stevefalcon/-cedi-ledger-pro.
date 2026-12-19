@@ -5531,6 +5531,7 @@ function openTx(defaultType='Expense'){
     ${field('Description','tDesc')}
     ${field('Category','tCat','select','',PERSONAL_CATS.map(c=>`<option>${c}</option>`).join(''))}
     ${field('Amount (GH₵)','tAmount','number')}
+    <p class="small muted">Not specified / leave unassigned — personal income and expenses are recorded separately from MTN MoMo wallet movements.</p>
     ${field('Notes','tNotes','textarea')}
   </div>`,()=>{
     if(!val('tDesc')||num('tAmount')<=0){notify('Enter description and positive amount.');return false;}
