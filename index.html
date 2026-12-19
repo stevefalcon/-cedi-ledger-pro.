@@ -6160,7 +6160,7 @@ function applyScopedFinancialClear(scope){
     rememberRemoved([...(db.debts||[]),...(db.personalReceivables||[])]);
     db.budgets=[];db.debts=[];db.personalReceivables=[];
     const personalTrashCollections=new Set(['transactions','budgets','debts','personalReceivables']);
-    db.trash=(db.trash||[]).filter(x=>x.col==='transactions'?transactionWorkspace(x.item)!=='personal':!personalTrashCollections.has(x.col));
+    db.trash=(db.trash||[]).filter(x=>x.col==='transactions'?(transactionWorkspace(x.item)!=='personal'||isMomoTransaction(x.item)):!personalTrashCollections.has(x.col));
     pruneScopedImportMetadata();
     return;
   }
