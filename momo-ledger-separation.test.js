@@ -18,7 +18,7 @@ const base={
  accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'},{id:'cash',name:'Personal cash',ws:'personal'},{id:'biz',name:'Palm business',ws:'business'}],
  transactions:[
   {id:'momo1',account:'momo',sourceEngine:'MTN MoMo',src:'stmt',txId:'MOMO-1',sourceAccountNumber:'233000000001'},
-  {id:'momo2',account:'momo',description:'Manual MoMo wallet movement'},
+  {id:'momo2',account:'momo',sourceEngine:'MTN MoMo',description:'Manual MoMo wallet movement'},
   {id:'income',account:'cash',ws:'personal',type:'Income'},
   {id:'expense',account:'cash',ws:'personal',type:'Expense'},
   {id:'business',account:'biz',ws:'business',type:'Expense'}
@@ -43,4 +43,13 @@ assert.equal(d.trash.some(x=>x.item&&x.item.id==='momo1'),false,'MoMo clear must
 assert.equal(d.excludedRecords.some(x=>(x.record||x).txId==='OLD-MOMO'),false,'MoMo clear must remove excluded MoMo rows to permit re-import');
 assert.equal(d.excludedRecords.some(x=>(x.record||x).txId==='OLD-PERSONAL'),true);
 assert.equal(d.importHistory[0].recordFingerprints.includes('momo:233000000001|momo-1'),false,'MoMo clear must prune source fingerprints for re-import');
-console.log('MoMo/personal ledger separation regression tests passed.');
+
+const accountFnStart=html.indexOf('function defaultImportAccountId(){');
+const accountFnEnd=html.indexOf('function importRecords(',accountFnStart);
+assert.ok(accountFnStart>=0&&accountFnEnd>accountFnStart,'MoMo import account resolver must exist');
+const accountResolver=new Function('db','wsOf',html.slice(accountFnStart,accountFnEnd)+';return defaultImportAccountId;');
+const resolveAccount=accountResolver({settings:{importDefaultAccount:'biz'},accounts:[{id:'biz',name:'Business MoMo',ws:'business'},{id:'cash',name:'Personal cash',ws:'personal'},{id:'momo',name:'MTN MoMo',ws:'personal'}]},a=>a.ws);
+assert.equal(resolveAccount(),'momo','MoMo statement import must choose the personal MTN MoMo wallet, never a business wallet');
+const noWalletResolver=accountResolver({settings:{importDefaultAccount:'cash'},accounts:[{id:'cash',name:'Personal cash',ws:'personal'}]},a=>a.ws);
+assert.equal(noWalletResolver(),'','MoMo statement import must remain unassigned rather than silently using cash');
+\nconsole.log('MoMo/personal ledger separation regression tests passed.');
