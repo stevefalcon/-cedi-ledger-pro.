@@ -6091,10 +6091,12 @@ function applyScopedFinancialClear(scope){
   // MTN MoMo is the user's sole wallet. Keep its statement/register rows out of
   // the separate personal income-and-expense ledger.
   const momoAccountIds=new Set(accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>a.id));
+  // Classify MoMo rows by explicit source metadata, not wallet name alone.
+  // Legacy personal entries assigned to an old wallet must not be silently
+  // reclassified as statement movements.
   const isMomoTransaction=t=>!!t&&(
     String(t.sourceEngine||'').trim()==='MTN MoMo' ||
-    (String(t.src||'').trim()==='stmt'&&/momo/i.test(String(t.sourceEngine||t.source||''))) ||
-    (t.account&&momoAccountIds.has(t.account))
+    (String(t.src||'').trim()==='stmt'&&String(t.sourceTransactionType||'').trim()!=='')
   );
   const transactionWorkspace=t=>{
     // A wallet's configured workspace is authoritative over a stale/default ws tag.
@@ -6155,9 +6157,12 @@ function applyScopedFinancialClear(scope){
   };
   if(scope==='personal'){
     const current=db.transactions||[];
-    // Personal finance clear deliberately preserves the independent MTN MoMo register.
-    rememberRemoved(current.filter(t=>transactionWorkspace(t)==='personal'&&!isMomoTransaction(t)));
-    db.transactions=current.filter(t=>transactionWorkspace(t)!=='personal'||isMomoTransaction(t));
+    const personalTransferIds=transferIdsFor('personal');
+    // Personal finance clear preserves explicitly tagged MoMo statement rows,
+    // but removes complete legacy transfer pairs touching personal wallets.
+    rememberRemoved(current.filter(t=>(t.xfer&&personalTransferIds.has(t.xfer))||(transactionWorkspace(t)==='personal'&&!isMomoTransaction(t))));
+    db.transactions=current.filter(t=>!(t.xfer&&personalTransferIds.has(t.xfer))&&(transactionWorkspace(t)!=='personal'||isMomoTransaction(t)));
+    db.transfers=transferRows.filter(x=>!personalTransferIds.has(x.id));
     rememberRemoved([...(db.debts||[]),...(db.personalReceivables||[])]);
     db.budgets=[];db.debts=[];db.personalReceivables=[];
     const personalTrashCollections=new Set(['transactions','budgets','debts','personalReceivables']);
