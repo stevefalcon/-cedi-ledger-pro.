@@ -4249,7 +4249,6 @@ function readBulkText(){
   };
   const rowRx=/(\d{1,2}-[A-Za-z]{3}-20\d{2})\s*\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM)?\s*(?:\|\s*)?(\d{1,12})\s*(?:\|\s*)?(.*?)\s*(?:\|\s*)?(DEBT_REPAYMENT|CUSTOM_PAYMENT|CASH_OUT|CASH_IN|TRANSFER|PAYMENT|DEBIT)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?([\d,.]+)\s*(?:\|\s*)?(.*?)(?=\d{1,2}-[A-Za-z]{3}-20\d{2}\s*\d{1,2}:\d{2}:\d{2}|$)/gis;
   while((m=rowRx.exec(raw))!==null){
-    matchedMomo=true;
     // Validate every monetary column before any value is converted or staged.
     // A malformed grouping such as "1,2" must never become 12 cedis.
     const numericFields=m.slice(5,10).map(parseMomoAmount);
@@ -4258,6 +4257,10 @@ function readBulkText(){
       if(stagedImportDiagnostics.momoInvalidRows<=5)stagedImportDiagnostics.warnings.push('MoMo row contains an invalid amount, fee, levy or balance format and was not staged: '+m[0].replace(/\\s+/g,' ').slice(0,260));
       continue;
     }
+    // A structurally matched row is not a successfully parsed movement until all
+    // monetary columns pass validation. If every row is malformed, block this
+    // statement instead of treating it as a successful MoMo match with no entries.
+    matchedMomo=true;
     parsedMomoRows++;
     // Search the entire source row, including continuation lines, before extracting a counterparty.
     // Every valid source movement, including Blue Penguin, is retained in the ordinary wallet ledger.
