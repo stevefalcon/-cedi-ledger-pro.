@@ -14,8 +14,9 @@
   };
   function personalHome(v){
     var m=selectedMonth();
-    var accounts=db.accounts.filter(function(a){return wsOf(a)==='personal';});
-    var tx=db.transactions.filter(function(t){return resolveTransactionWorkspace(t)==='personal';});
+    var accounts=db.accounts.filter(function(a){return wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''));});
+    // The MoMo register is a wallet statement ledger, not personal income/expense.
+    var tx=db.transactions.filter(function(t){return resolveTransactionWorkspace(t)==='personal'&&String(t.sourceEngine||'').trim()!=='MTN MoMo'&&!(t.src==='stmt'&&String(t.sourceTransactionType||'').trim());});
     var excluded=['Internal Transfer','Savings / investments','Cash deposit','Cash withdrawal','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
     var monthTx=tx.filter(function(t){return String(t.date||'').slice(0,7)===m;});
     var income=monthTx.filter(function(t){return t.type==='Income'&&!excluded.includes(t.category);}).reduce(function(n,t){return n+Number(t.amount||0);},0);
@@ -35,7 +36,7 @@
       '<div class="personal-hero-main"><strong class="'+(net>=0?'up':'down')+'">'+(net<0?'−':'+')+money(Math.abs(net))+'</strong><span>Income less everyday expenses<br><small>Transfers, loan movements and savings movements excluded</small></span></div>'+
       '<div class="personal-hero-stats"><button type="button" data-clp-tx-type="Income" data-clp-tx-month="'+m+'"><span>Income</span><b>'+money(income)+'</b></button><button type="button" data-clp-tx-type="Expense" data-clp-tx-month="'+m+'"><span>Expenses</span><b>'+money(expense)+'</b></button><button type="button" data-clp-tx-month="'+m+'"><span>Net cash flow</span><b>'+money(net)+'</b></button></div><p class="personal-hero-note">selected month filters income, expenses, net cash flow, budget progress and recent activity. Cash flow is a period measure, not your total account balance or investment return.</p></section>'+
       '<div class="personal-stat-grid">'+
-      '<button class="personal-stat-card" onclick="go(\'accounts\')"><span class="personal-stat-icon">▣</span><small>Wallet balances</small><b>'+money(cash)+'</b><em>Current cash & wallet balances</em></button>'+
+      '<button class="personal-stat-card" onclick="go(\'accounts\')"><span class="personal-stat-icon">▣</span><small>MTN MoMo wallet</small><b>'+money(cash)+'</b><em>Sole personal wallet balance</em></button>'+
       '<button class="personal-stat-card" onclick="go(\'savings\')"><span class="personal-stat-icon">◈</span><small>Investments</small><b>'+money(investments)+'</b><em>Portfolio value</em></button>'+
       '<button class="personal-stat-card" onclick="go(\'debts\')"><span class="personal-stat-icon">↗</span><small>Owed to you</small><b>'+money(owed)+'</b><em>Receivables</em></button>'+
       '<button class="personal-stat-card" onclick="go(\'debts\')"><span class="personal-stat-icon">↘</span><small>You owe</small><b>'+money(owe)+'</b><em>Loans and liabilities</em></button></div>'+
