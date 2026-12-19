@@ -37,7 +37,7 @@
       if(id)transactionIds.add(id);
       if(!validDate(tx.date))fail(label+' has a missing or impossible calendar date.');
       if(tx.type!=='Income'&&tx.type!=='Expense')fail(label+' has an unsupported transaction direction.');
-      if(tx.amount===null||tx.amount===undefined||tx.amount===''||!validMoney(tx.amount)||Number(tx.amount)<0)fail(label+' has an invalid amount, negative amount or more than two decimal places.');
+      if(tx.amount===null||tx.amount===undefined||tx.amount===''||!validMoney(tx.amount)||Number(tx.amount)<0)fail(label+' has an invalid or negative amount, or more than two decimal places.');
       if(tx.account&&!accountIds.has(String(tx.account)))warnings.push(label+' refers to a wallet ID not present in the backup.');
     });
     ['palm','coconut'].forEach(kind=>{
