@@ -307,7 +307,10 @@ assert.match(html,/const PERSONAL_CATS=\[/,'personal transaction categories must
 assert.match(html,/ws:'personal'/,'manually entered personal transactions must carry an explicit personal ledger tag');
 assert.match(html,/Not specified \/ leave unassigned/,'personal transaction entry must not force a wallet selection');
 assert.match(html,/Use the Palm oil or Coconut business entry forms for business records/,'business records must use their structured business ledgers');
-assert.match(html,/Financial section/,'wallets must be assignable to a Personal or Business section');
+assert.match(html,/Set up the MTN MoMo wallet/,'the app must offer setup for the single MTN MoMo wallet');
+assert.match(html,/MTN MoMo is already configured as your only wallet/,'the app must prevent adding a second wallet');
+assert.match(html,/function openTransfer\(\)\{\s*notify\('Only one wallet is configured: MTN MoMo/,'wallet-to-wallet transfers must be disabled under the single-wallet model');
+assert.match(html,/db\.accounts\.filter\(a=>wsOf\(a\)==='personal'&&\/mtn\|momo\/i/,'wallet selectors must only offer the personal MTN MoMo wallet');
 assert.match(html,/Unassigned — source did not specify an account/,'statement imports must not guess a default wallet');
 assert.match(html,/account:x\.account\|\|''/,'import confirmation must preserve an unassigned account when the source does not identify one');
 assert.match(html,/function resolveTransactionWorkspace\(t\)/,'all workspace-sensitive features must share one account-aware transaction resolver');

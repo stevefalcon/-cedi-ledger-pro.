@@ -91,7 +91,7 @@
     const from=document.getElementById('mrcFrom')?.value||'',to=document.getElementById('mrcTo')?.value||'';
     const openingText=document.getElementById('mrcOpening')?.value||'',closingText=document.getElementById('mrcClosing')?.value||'';
     const opening=Number(openingText),closing=Number(closingText);
-    if(!accountId||!from||!to||from>to||openingText.trim()===''||closingText.trim()===''||!Number.isFinite(opening)||!Number.isFinite(closing)||opening<0||closing<0){notify('Select a wallet and valid statement dates, opening balance and closing balance.');return;}
+    if(!accountId||!from||!to||from>to||openingText.trim()===''||closingText.trim()===''||!Number.isFinite(opening)||!Number.isFinite(closing)||opening<0||closing<0){notify('Configure the MTN MoMo wallet and enter valid statement dates, opening balance and closing balance.');return;}
     const result=calculate({transactions:db.transactions,excludedRecords:db.excludedRecords,accountId,from,to,opening,closing});
     db.recon=db.recon||{};db.recon.statementReports=Array.isArray(db.recon.statementReports)?db.recon.statementReports:[];
     db.recon.statementReports.unshift(result);db.recon.statementReports=db.recon.statementReports.slice(0,20);
@@ -108,11 +108,11 @@
     const view=document.getElementById('view'),title=document.getElementById('topTitle');
     if(!view||!title||!/^MoMo ledgers$/i.test((title.textContent||'').trim())||document.getElementById('momoStatementReconCard'))return;
     if(typeof db==='undefined'||!db||!Array.isArray(db.accounts))return;
-    const options=db.accounts.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
+    const options=db.accounts.filter(a=>/mtn|momo/i.test(String(a.name||''))&&String(a.ws||'personal')!=='business').map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
     const card=document.createElement('section');card.className='card';card.id='momoStatementReconCard';card.style.marginBottom='14px';
     card.innerHTML='<div class="cardtitle"><h3>Full MoMo statement reconciliation</h3><span class="pill">Review before correction</span></div>'
       +'<p class="small muted">Enter opening and closing balances for the same statement period. This checks imported statement credits and debits, duplicate IDs, possible double-entry with manual records, unclassified items and unmatched manual wallet entries. It does not change or delete transactions.</p>'
-      +'<div class="formgrid"><div class="field"><label>Wallet</label><select id="mrcAccount">'+options+'</select></div>'
+      +'<div class="formgrid"><div class="field"><label>MTN MoMo wallet</label><select id="mrcAccount">'+options+'</select></div>'
       +'<div class="field"><label>Statement start date</label><input id="mrcFrom" type="date"></div><div class="field"><label>Statement end date</label><input id="mrcTo" type="date"></div>'
       +'<div class="field"><label>Opening balance (GH₵)</label><input id="mrcOpening" type="number" min="0" step="0.01" placeholder="Statement opening balance"></div>'
       +'<div class="field"><label>Closing balance (GH₵)</label><input id="mrcClosing" type="number" min="0" step="0.01" placeholder="Statement closing balance"></div></div>'
