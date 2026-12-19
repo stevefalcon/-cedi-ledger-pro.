@@ -2057,7 +2057,7 @@ function afterTxSaved(t){
 function syncAllPersonalTransactionLedgers(){
   (db.transactions||[]).filter(t=>t.ws!=='business').forEach(afterTxSaved);
 }
-const walletOpts=()=>"<option value=\"\">Don't record in a wallet</option>"+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+const walletOpts=()=>'<option value="">Don\'t record in a wallet</option>'+db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
 function trackLender(i){const x=LOAN_ACT[i];if(x)openDebt(x.name);}
 function debts(v){
   syncAllPersonalTransactionLedgers();
@@ -5907,6 +5907,7 @@ function openBatchEdit(idv){
 }
 
 function deleteItem(col,idv){
+  if(col==='accounts'&&db.accounts.some(a=>a.id===idv&&wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||'')))){notify('The MTN MoMo wallet is the only wallet and cannot be deleted from this screen.');return;}
   if(col==='accounts'&&db.transactions.some(t=>t.account===idv)){notify('This wallet has transactions. Delete or edit them first.');return;}
   openModal('Confirm Deletion',`<p>This moves the record to <b>Recently Deleted</b> (Settings), where you can restore it for 30 days.</p>`,()=>{    const item=db[col].find(x=>x.id===idv);
     if(col==='transactions'&&item&&item.debtLink){const dl=item.debtLink,dd=db.debts.find(x=>x.id===dl.id);if(dd){dd.balance=Math.max(0,r2(Number(dd.balance||0)-dl.delta));if(dl.delta>0)dd.principal=Math.max(0,r2(Number(dd.principal||0)-dl.delta));}}
