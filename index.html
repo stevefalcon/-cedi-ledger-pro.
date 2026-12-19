@@ -5581,18 +5581,17 @@ function openAccount(){
 }
 function openAccountEdit(idv){
   let a=db.accounts.find(x=>x.id===idv);if(!a)return;
-  openModal('Edit wallet / account',`
-    ${field('Wallet Name','aName','text',a.name)}
-    ${field('Financial section','aWs','select','','<option value="personal" '+(wsOf(a)==='personal'?'selected':'')+'>Personal</option><option value="business" '+(wsOf(a)==='business'?'selected':'')+'>Business</option>')}
-    ${field('Type','aType','select','','<option'+(a.type==='Mobile Money'?' selected':'')+'>Mobile Money</option><option'+(a.type==='Cash'?' selected':'')+'>Cash</option><option'+(a.type==='Bank'?' selected':'')+'>Bank</option><option'+(a.type==='Other'?' selected':'')+'>Other</option>')}
+  if(wsOf(a)!=='personal'||!/mtn|momo/i.test(String(a.name||''))){notify('This is a legacy account record. Its identity cannot be changed into another wallet.');return;}
+  openModal('Edit MTN MoMo opening balance',`
+    <div class="notice">The wallet identity is fixed to MTN MoMo. Current balance is calculated from the opening balance and recorded wallet movements.</div>
     ${field('Opening balance (GH₵)','aOpening','number',a.opening)}
   `,()=>{
-    if(!val('aName'))return false;
-    Object.assign(a,{name:val('aName'),ws:val('aWs')||'personal',type:val('aType'),opening:num('aOpening')});
-    notify('Wallet updated!');
+    const opening=num('aOpening');
+    if(!Number.isFinite(opening)||opening<0){notify('Enter a valid non-negative opening balance.');return false;}
+    a.opening=opening;
+    notify('MTN MoMo opening balance updated.');
   });
 }
-
 function openBudget(){
   openModal('Set monthly budget',`<div class="formgrid">
     ${field('Month','bMonth','month',monthKey())}
