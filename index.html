@@ -5444,7 +5444,8 @@ function settings(v){
       <div class="cardtitle"><h3>Data & Privacy</h3></div>
       <div class="notice">Records are stored on this device, with a secondary IndexedDB recovery copy where supported. There is no cloud sync, remote account service or server-side access control. ${vaultEncryptionEnabled?'The active ledger and secondary local recovery copy are encrypted with AES-256-GCM.':'The active ledger is currently not encrypted at rest. Enable active database encryption above to protect stored records.'} Keep your phone locked and retain a separate encrypted backup.</div><p class="small muted">Last successful save: ${esc(db.storageMeta?.lastLocalSave||db.storageMeta?.lastSaved||'Not recorded')} · Secondary local copy: ${esc(db.storageMeta?.lastVaultSave||'Pending / unavailable')}</p><div class="actions"><button class="btn" onclick="exportAuditCSV()">Export audit trail</button><button class="btn" onclick="verifyStorage()">Check storage</button></div>
       <div class="actions" style="margin-top:10px;flex-wrap:wrap">
-        <button class="btn danger" onclick="clearDataScope('personal')">Clear personal finance</button>
+        <button class="btn danger" onclick="clearDataScope('momo')">Clear MTN MoMo register</button>
+        <button class="btn danger" onclick="clearDataScope('personal')">Clear personal income &amp; expenses</button>
         <button class="btn danger" onclick="clearDataScope('business')">Clear business records</button>
         <button class="btn danger" onclick="clearDataScope('investments')">Clear investment transactions</button>
         <button class="btn danger" onclick="clearDataScope('savings')">Clear savings portfolios</button>
@@ -6086,6 +6087,14 @@ function applyScopedFinancialClear(scope){
   const accounts=Array.isArray(db.accounts)?db.accounts:[];
   const businessAccountIds=new Set(accounts.filter(a=>wsOf(a)==='business').map(a=>a.id));
   const personalAccountIds=new Set(accounts.filter(a=>wsOf(a)==='personal').map(a=>a.id));
+  // MTN MoMo is the user's sole wallet. Keep its statement/register rows out of
+  // the separate personal income-and-expense ledger.
+  const momoAccountIds=new Set(accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>a.id));
+  const isMomoTransaction=t=>!!t&&(
+    String(t.sourceEngine||'').trim()==='MTN MoMo' ||
+    (String(t.src||'').trim()==='stmt'&&/momo/i.test(String(t.sourceEngine||t.source||''))) ||
+    (t.account&&momoAccountIds.has(t.account))
+  );
   const transactionWorkspace=t=>{
     // A wallet's configured workspace is authoritative over a stale/default ws tag.
     // Explicit business-ledger linkage still takes precedence over a personal wallet.
@@ -6104,7 +6113,8 @@ function applyScopedFinancialClear(scope){
     const excludedIsInScope=x=>{
       const record=x&&x.record||x||{};
       if(scope==='business')return !!record.businessLedger||isBusinessKind(record.kind)||transactionWorkspace(record)==='business';
-      if(scope==='personal')return record.kind==='personalReceivable'||transactionWorkspace(record)==='personal';
+      if(scope==='personal')return record.kind==='personalReceivable'||(transactionWorkspace(record)==='personal'&&!isMomoTransaction(record));
+      if(scope==='momo')return isMomoTransaction(record);
       if(scope==='investments')return isInvestmentKind(record.kind);
       return false;
     };
@@ -6143,11 +6153,24 @@ function applyScopedFinancialClear(scope){
     db.transfers=transferRows.filter(x=>!transferIds.has(x.id));
   };
   if(scope==='personal'){
-    removeWorkspaceTransactions('personal');
+    const current=db.transactions||[];
+    // Personal finance clear deliberately preserves the independent MTN MoMo register.
+    rememberRemoved(current.filter(t=>transactionWorkspace(t)==='personal'&&!isMomoTransaction(t)));
+    db.transactions=current.filter(t=>transactionWorkspace(t)!=='personal'||isMomoTransaction(t));
     rememberRemoved([...(db.debts||[]),...(db.personalReceivables||[])]);
     db.budgets=[];db.debts=[];db.personalReceivables=[];
     const personalTrashCollections=new Set(['transactions','budgets','debts','personalReceivables']);
     db.trash=(db.trash||[]).filter(x=>x.col==='transactions'?transactionWorkspace(x.item)!=='personal':!personalTrashCollections.has(x.col));
+    pruneScopedImportMetadata();
+    return;
+  }
+  if(scope==='momo'){
+    const current=db.transactions||[];
+    const momoTransferIds=new Set((db.transfers||[]).filter(x=>momoAccountIds.has(x.from)||momoAccountIds.has(x.to)).map(x=>x.id));
+    rememberRemoved(current.filter(t=>isMomoTransaction(t)||(t.xfer&&momoTransferIds.has(t.xfer))));
+    db.transactions=current.filter(t=>!isMomoTransaction(t)&&!(t.xfer&&momoTransferIds.has(t.xfer)));
+    db.transfers=(db.transfers||[]).filter(x=>!momoTransferIds.has(x.id));
+    db.trash=(db.trash||[]).filter(x=>x.col!=='transactions'||(!isMomoTransaction(x.item)&&!(x.item&&x.item.xfer&&momoTransferIds.has(x.item.xfer))));
     pruneScopedImportMetadata();
     return;
   }
@@ -6189,7 +6212,8 @@ function applyScopedFinancialClear(scope){
 
 function clearDataScope(scope){
   const definitions={
-    personal:{title:'Personal finance',description:'personal income and expense transactions, personal budgets, personal debts and personal receivables'},
+    momo:{title:'MTN MoMo register',description:'MTN MoMo wallet transactions and linked transfer legs. Personal income, expenses, business records, savings and investments will remain.'},
+    personal:{title:'Personal income & expenses',description:'personal income and expense transactions, personal budgets, personal debts and personal receivables. The separate MTN MoMo register will remain.'},
     business:{title:'Business records',description:'business wallet transactions, palm-oil and coconut purchases, sales, production, harvests, costs, supplier advances, stock movements, customer and supplier balances, and business cash-ups'},
     investments:{title:'Investment transactions',description:'investment deposits, withdrawals, share trades and linked investment wallet movements. Savings portfolio records will remain.'},
     savings:{title:'Savings portfolios',description:'savings and investment portfolio records. Investment transaction history will remain.'}
