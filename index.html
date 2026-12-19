@@ -5531,11 +5531,10 @@ function openTx(defaultType='Expense'){
     ${field('Description','tDesc')}
     ${field('Category','tCat','select','',PERSONAL_CATS.map(c=>`<option>${c}</option>`).join(''))}
     ${field('Amount (GH₵)','tAmount','number')}
-    ${field('Wallet / Account (optional)','tAccount','select','','<option value="">Not specified / leave unassigned</option>'+db.accounts.filter(a=>wsOf(a)==='personal').map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
     ${field('Notes','tNotes','textarea')}
   </div>`,()=>{
     if(!val('tDesc')||num('tAmount')<=0){notify('Enter description and positive amount.');return false;}
-    postTx({id:id(),type:val('tType'),date:val('tDate'),description:val('tDesc'),category:val('tCat'),amount:num('tAmount'),account:val('tAccount')||'',ws:'personal',notes:val('tNotes')});audit('Transaction recorded',{type:val('tType'),description:val('tDesc'),amount:num('tAmount')});
+    postTx({id:id(),type:val('tType'),date:val('tDate'),description:val('tDesc'),category:val('tCat'),amount:num('tAmount'),account:'',ws:'personal',notes:val('tNotes')});audit('Transaction recorded',{type:val('tType'),description:val('tDesc'),amount:num('tAmount')});
     learnMerchant(val('tDesc'),val('tCat'));
     notify('Transaction saved!');
   });
@@ -5552,11 +5551,10 @@ function openTxEdit(idv){
     ${field('Description','tDesc','text',t.description)}
     ${field('Category','tCat','select','',EXPENSE_CATS.map(c=>`<option${t.category===c?' selected':''}>${c}</option>`).join(''))}
     ${field('Amount (GH₵)','tAmount','number',t.amount)}
-    ${field('Wallet / Account (optional)','tAccount','select','','<option value="">Not specified / leave unassigned</option>'+db.accounts.filter(a=>wsOf(a)==='personal').map(a=>`<option value="${a.id}" ${t.account===a.id?'selected':''}>${esc(a.name)}</option>`).join(''))}
     ${field('Notes','tNotes','textarea',t.notes||'')}
   </div>`,()=>{
     if(!val('tDesc')||num('tAmount')<=0)return false;
-    Object.assign(t,{ws:'personal',type:val('tType'),date:val('tDate'),description:val('tDesc'),category:val('tCat'),amount:num('tAmount'),account:val('tAccount')||'',notes:val('tNotes'),importStatus:val('tCat')==='Unclassified — review'?'Unclassified':'Confirmed'});
+    Object.assign(t,{ws:'personal',type:val('tType'),date:val('tDate'),description:val('tDesc'),category:val('tCat'),amount:num('tAmount'),account:'',notes:val('tNotes'),importStatus:val('tCat')==='Unclassified — review'?'Unclassified':'Confirmed'});
     if(t.category==='Loan received'||t.category==='Loan repayment received')t.type='Income';if(t.category==='Debt repayment'||t.category==='Loan receivable')t.type='Expense';
     afterTxSaved(t);
     learnMerchant(val('tDesc'),val('tCat'));audit('Transaction edited',{id:idv,type:t.type,description:t.description,amount:t.amount});
