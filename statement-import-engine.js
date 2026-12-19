@@ -95,9 +95,14 @@
   }
   function parseItemizedNotebookExpenses(source, datePattern){
     const raw=String(source||'');
-    if(!raw.includes('+'))return [];
+    // Notebook entries sometimes append a parenthetical running total after the
+    // final item (for example: "yam 5 + gave Kobi 150 (155 total)"). Treat
+    // that as a reconciliation value, not as part of the final description.
+    const summary=raw.match(/\(\s*(?:(?:GH₵|GHS|GH\s*₵?|GHC)\s*)?([\d,]+(?:\.\d{1,2})?)\s+total\s*\)\s*$/i);
+    const itemText=summary?raw.slice(0,summary.index).trim():raw;
+    if(!itemText.includes('+'))return [];
     const dateRx=datePattern||/(?:20\d{2}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}(?:,?\s+20\d{2})?)/i;
-    const parts=raw.split(/\s+\+\s+/).map(part=>part.replace(dateRx,' ').replace(/^[\s:;,.—–()-]+|[\s:;,.—–()-]+$/g,'').trim());
+    const parts=itemText.split(/\s+\+\s+/).map(part=>part.replace(dateRx,' ').replace(/^[\s:;,.—–()-]+|[\s:;,.—–()-]+$/g,'').trim());
     if(parts.length<2)return [];
     const parsed=parts.map(part=>{
       const match=part.match(/^(.*?)\s*(?:(?:GH₵|GHS|GH\s*₵?|GHC)\s*|\s+)([\d,]+(?:\.\d{1,2})?)\s*(?:cedis)?$/i);
@@ -105,7 +110,13 @@
       const amount=parseMoneyToken(match[2]);
       return amount!==null&&amount>0?{description:match[1].trim(),amount}:null;
     });
-    return parsed.every(Boolean)?parsed:[];
+    if(!parsed.every(Boolean))return [];
+    if(summary){
+      const statedTotal=parseMoneyToken(summary[1]);
+      const itemTotal=round(parsed.reduce((sum,item)=>sum+item.amount,0));
+      if(statedTotal===null||Math.abs(itemTotal-statedTotal)>0.01)return [];
+    }
+    return parsed;
   }
   function allocatePalmCostPayments(parts,detectedPaid=0,saysPaid=false){
     const rows=Array.isArray(parts)?parts:[];

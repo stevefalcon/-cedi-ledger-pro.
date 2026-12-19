@@ -606,5 +606,9 @@ assert.equal(engine.extractBareNotebookAmount('Dec 1, 2026 — Nose mask GH₵1 
 const itemizedExpense=engine.parseItemizedNotebookExpenses('Dec 1, 2026 Nose mask 1 + tissue 2.50 + food 20');
 assert.deepEqual(itemizedExpense.map(x=>[x.description,x.amount]),[['Nose mask',1],['tissue',2.5],['food',20]],'personal expenses with whole-cedi and decimal amounts must be split without requiring GH₵ before every amount');
 assert.equal(itemizedExpense.reduce((n,x)=>n+x.amount,0),23.5,'itemised personal expense components must preserve the exact GH₵23.50 total');
+const notebookWithRunningTotal=engine.parseItemizedNotebookExpenses('Nov 25, 2026 — yam 5 + gave Kobi 150 (155 total)');
+assert.deepEqual(notebookWithRunningTotal.map(x=>[x.description,x.amount]),[['yam',5],['gave Kobi',150]],'a parenthetical notebook total must not be attached to the last expense description');
+assert.equal(notebookWithRunningTotal.reduce((sum,item)=>sum+item.amount,0),155,'the itemised entries must reconcile to the stated notebook total');
+assert.deepEqual(engine.parseItemizedNotebookExpenses('Nov 25, 2026 — yam 5 + gave Kobi 150 (156 total)'),[],'itemised entries with a conflicting stated total must be held for review rather than silently posted');
 assert.deepEqual(engine.parseItemizedNotebookExpenses('Bought 4 gallons + sold 2 gallons'),[],'quantity-only plus expressions must not be misclassified as itemised expenses');
 assert.deepEqual(engine.parseItemizedNotebookExpenses('Food 20 + tissue'),[],'incomplete component lists must not be partially posted');
