@@ -5581,9 +5581,9 @@ function openAccount(){
 }
 function openAccountEdit(idv){
   let a=db.accounts.find(x=>x.id===idv);if(!a)return;
-  if(wsOf(a)!=='personal'||!/mtn|momo/i.test(String(a.name||''))){notify('This is a legacy account record. Its identity cannot be changed into another wallet.');return;}
+  if(wsOf(a)!=='personal'||!/mtn|momo/i.test(String(a.name||''))){notify('This is a retained legacy account record. It cannot be converted into another wallet.');return;}
   openModal('Edit MTN MoMo opening balance',`
-    <div class="notice">The wallet identity is fixed to MTN MoMo. Current balance is calculated from the opening balance and recorded wallet movements.</div>
+    <div class="notice">The wallet identity is fixed to MTN MoMo. Current balance is calculated from the opening balance and recorded movements.</div>
     ${field('Opening balance (GH₵)','aOpening','number',a.opening)}
   `,()=>{
     const opening=num('aOpening');
