@@ -52,4 +52,5 @@ const resolveAccount=accountResolver({settings:{importDefaultAccount:'biz'},acco
 assert.equal(resolveAccount(),'momo','MoMo statement import must choose the personal MTN MoMo wallet, never a business wallet');
 const noWalletResolver=accountResolver({settings:{importDefaultAccount:'cash'},accounts:[{id:'cash',name:'Personal cash',ws:'personal'}]},a=>a.ws);
 assert.equal(noWalletResolver(),'','MoMo statement import must remain unassigned rather than silently using cash');
-\nconsole.log('MoMo/personal ledger separation regression tests passed.');
+
+console.log('MoMo/personal ledger separation regression tests passed.');
