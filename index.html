@@ -3785,7 +3785,8 @@ function defaultImportAccountId(){
   // Prefer the personal MoMo wallet for statement imports; never infer a business destination.
   const personalMomo=db.accounts.find(a=>wsOf(a)==='personal'&&/momo/i.test(a.name));
   const personalCash=db.accounts.find(a=>wsOf(a)==='personal');
-  return (personalMomo||personalCash||db.accounts[0]||{}).id||'';
+  // Never route a MoMo statement into cash, business or another account.
+  return (personalMomo||{}).id||'';
 }
 function importRecords(v){
   v.innerHTML=`
@@ -4320,7 +4321,9 @@ function readBulkText(){
     const cp=window.PocketFinanceStatementEngine?.extractMomoCounterparty?.(m[3],tail,txId,isIncome?'in':'out')||cpSource.replace(/\b\d+\b/g,'').replace(/\s+/g,' ').trim()||'Unknown';
     const isTransFlow=/transflow/i.test(tail);
     const category=isTransFlow?'Unclassified — review':momoCategory(m[4],isIncome,m[2]+' '+cp+' '+tail,cp);
-    const base={kind:'transaction',date,account:defaultAccId,accountName:defaultAccName,sourceAccountNumber:balanceAccountKey,statementBalanceBefore:before,statementBalanceAfter:after,statementFee:fee,statementLevy:levy,statementTime};
+    const momoAccountId=defaultImportAccountId();
+    const momoAccount=db.accounts.find(a=>a.id===momoAccountId);
+    const base={kind:'transaction',date,account:momoAccountId,accountName:momoAccount?.name||'Unassigned — MTN MoMo wallet not configured',sourceAccountNumber:balanceAccountKey,statementBalanceBefore:before,statementBalanceAfter:after,statementFee:fee,statementLevy:levy,statementTime};
     const description='MoMo '+m[4].toLowerCase().replace(/_/g,' ')+': '+cp+(txId?' (ID: '+txId+')':'');
 
     const txType=isIncome?'Income':'Expense';
