@@ -4,7 +4,7 @@ const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const start=html.indexOf('function applyScopedFinancialClear(scope){'),end=html.indexOf('function clearDataScope(scope){',start);
 assert.ok(start>=0&&end>start,'scoped-clear helper must exist');
 const source=html.slice(start,end);
-function run(scope,initial){const db=JSON.parse(JSON.stringify(initial));const wsOf=a=>a.ws||(/business/i.test(a.name||'')?'business':'personal');new Function('db','wsOf',source+';applyScopedFinancialClear('+JSON.stringify(scope)+');')(db,wsOf);return db;}
+function run(scope,initial){const db=JSON.parse(JSON.stringify(initial));const wsOf=a=>a.ws||(/business/i.test(a.name||'')?'business':'personal');const fingerprint=x=>{if(x.txId){const id=String(x.txId).trim().toLowerCase();return String(x.sourceEngine||'').trim()==='MTN MoMo'?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id:'tx:'+id;}const source=String(x.sourceEngine||x.src||'').trim().toLowerCase(),account=String(x.account||x.accountId||'').trim().toLowerCase(),raw=String(x.sourceText||x.statementRaw||'').trim().toLowerCase().replace(/\\s+/g,' ');return 'row:'+source+'|'+account+'|'+(raw||'fallback-signature');};new Function('db','wsOf','importRecordFingerprint',source+';applyScopedFinancialClear('+JSON.stringify(scope)+');')(db,wsOf,fingerprint);return db;}
 const base={
  accounts:[{id:'p1',name:'Personal MoMo',ws:'personal'},{id:'b1',name:'Business MoMo',ws:'business'}],
  transactions:[
@@ -15,11 +15,11 @@ const base={
   {id:'tb-debit',account:'b1',xfer:'tb'},{id:'tb-credit',account:'p1',xfer:'tb'}
  ],
  transfers:[{id:'tp',from:'p1',to:'b1'},{id:'tb',from:'b1',to:'p1'}],
- business:{palm:{purchases:[{}],costs:[{}],production:[{}],sales:[{}],supplierAdvances:[{}],stockMovements:[{}]},coconut:{purchases:[{}],sales:[{}],costs:[{}],harvests:[{}]}},
+ business:{palm:{purchases:[{}],costs:[{}],production:[{}],sales:[{}],supplierAdvances:[{}],stockMovements:[{}]},coconut:{purchases:[{description:'business notebook purchase row',sourceEngine:'Manual / AI import',account:'',statementRaw:'business notebook purchase row'}],sales:[{}],costs:[{}],harvests:[{}]}},
  budgets:[{}],debts:[{}],personalReceivables:[{}],suppliers:[{}],customers:{ama:'123'},customerAliases:{ama:['a']},stock:[{}],cashups:[{}],
  containers:{purchasedCount:2,returnedCount:1},collections:[{}],investmentTxs:[{id:'inv'}],investmentTrades:[{id:'trade'}],savings:[{id:'port'}],
  businessMonthlyReviews:[{}],businessTaxSettings:{taxRate:.1},recurringPlans:[{id:'bp',ws:'business'},{id:'pp',ws:'personal'}],
- importHistory:[{id:'history',recordFingerprints:['tx:old-business-id','tx:old-personal-id']}],
+ importHistory:[{id:'history',recordFingerprints:['tx:old-business-id','tx:old-personal-id','row:manual / ai import||business notebook purchase row']}],
  excludedRecords:[
   {record:{kind:'palmSale',txId:'old-business-id',ws:'business'}},
   {record:{kind:'personalReceivable',txId:'old-personal-id',ws:'personal'}},
@@ -39,7 +39,9 @@ assert.equal(d.suppliers.length,0);assert.equal(d.collections.length,0);assert.e
 assert.deepEqual(d.recurringPlans.map(x=>x.id),['pp'],'personal recurring plans survive business clearing');
 assert.equal(d.savings.length,1,'business clearing preserves savings portfolios');
 assert.deepEqual(d.importHistory[0].recordFingerprints,['tx:old-personal-id'],'deleted business fingerprints are pruned from audit history');
+assert.equal(d.importHistory[0].recordFingerprints.includes('row:manual / ai import||business notebook purchase row'),false,'deleted no-ID business row fingerprints are pruned so the same row can be re-imported');
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='palmSale'),false,'excluded business rows cannot block re-import');
+assert.equal(d.excludedRecords.some(x=>x.record.kind==='coconutPurchase'),false,'excluded coconut purchases must be cleared with business records');
 assert.equal(d.excludedRecords.length,3,'unrelated personal and investment exclusions remain');
 assert.equal(d.excludedRecords.some(x=>x.record.txId==='stale-personal-business-account'||x.record.txId==='stale-business-personal-account'),false,'business clearing must remove excluded business transactions even when their workspace tags conflict with wallet ownership');
 assert.equal(d.trash.some(x=>x.col==='palmSales'),false,'business trash copies cannot be restored after clearing');
