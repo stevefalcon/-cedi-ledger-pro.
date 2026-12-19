@@ -3816,7 +3816,7 @@ function importRecords(v){
     <input type="file" id="universalFile" accept=".txt,.csv,.tsv,.log,.md,.json,.cedi,.xlsx,.xls,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff" onchange="handleUniversalFile(event)">
     <div id="csvPreview" class="small muted" style="margin-top:10px"></div>
     <div class="field" style="margin-top:12px"><label>Extracted text</label><textarea id="extractedText" rows="7" placeholder="Extracted text from PDF/Excel/CSV/photo OCR will appear here..."></textarea></div>
-    <button class="btn primary" onclick="readExtractedText()">Read extracted text</button>
+    <button class="btn primary" id="readExtractedTextBtn" onclick="readExtractedText()" disabled>Extracting file text…</button>
   </div>`;
 }
 
@@ -5253,6 +5253,8 @@ async function handleUniversalFile(e){
   if(bulkInput)bulkInput.value='';
   stagedImportSource=null;
   stagedImportDiagnostics={warnings:[],blocking:false,partialExtraction:false,missingRows:0,momoRows:0,momoParsedRows:0,momoBalanceMismatches:[],momoBalanceSequenceMismatches:[],momoBalanceSequenceOrdered:true};
+  const readButton=document.getElementById('readExtractedTextBtn');
+  if(readButton){readButton.disabled=true;readButton.textContent='Extracting file text…';}
   if(out)out.textContent='Reading '+(f.name||'file')+'…';
   activeFileImportDeadline=Date.now()+120000;
   try{
@@ -5329,11 +5331,13 @@ async function handleUniversalFile(e){
     stagedImportSource={type:name.split('.').pop()||'file',fileName:f.name,fileSizeBytes:Number(f.size||0),contentFingerprint:importFingerprint(text),extractedCharacters:text.length,ocrPages,ocrConfidence:ocrPages?lowestOcrConfidence:null,ocrLowConfidence:ocrPages>0&&lowestOcrConfidence<55,spreadsheetWarnings};
     const extText=document.getElementById('extractedText');
     if(extText)extText.value=text;
+    if(readButton){readButton.disabled=false;readButton.textContent='Read extracted text';}
     const bulk=document.getElementById('bulkText');
     if(bulk)bulk.value=text;
     if(out)out.textContent='File read successfully. '+text.length.toLocaleString()+' characters extracted.'+(ocrPages?' OCR used on '+ocrPages+' page(s); lowest OCR confidence '+lowestOcrConfidence+'%.':'')+' Preparing the import review automatically. No records are saved until you confirm.';
     readBulkText();
   }catch(err){
+    if(readButton){readButton.disabled=true;readButton.textContent='Extraction failed — choose file again';}
     if(out)out.textContent='Could not read '+(f.name||'file')+': '+(err&&err.message?err.message:'Unknown file error')+'. Your existing records were not changed.';
   }finally{
     activeFileImportDeadline=0;
