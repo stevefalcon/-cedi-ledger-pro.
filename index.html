@@ -3781,11 +3781,9 @@ function importFingerprint(value){let h=2166136261;for(let i=0;i<String(value||'
 function defaultImportAccountId(){
   db.settings=db.settings||{};
   const configured=db.settings.importDefaultAccount;
-  if(configured&&db.accounts.some(a=>a.id===configured))return configured;
-  // Prefer the personal MoMo wallet for statement imports; never infer a business destination.
-  const personalMomo=db.accounts.find(a=>wsOf(a)==='personal'&&/momo/i.test(a.name));
-  const personalCash=db.accounts.find(a=>wsOf(a)==='personal');
-  // Never route a MoMo statement into cash, business or another account.
+  if(configured&&db.accounts.some(a=>a.id===configured&&wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))))return configured;
+  // MTN MoMo is the only wallet destination for MoMo statements.
+  const personalMomo=db.accounts.find(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||'')));
   return (personalMomo||{}).id||'';
 }
 function importRecords(v){
