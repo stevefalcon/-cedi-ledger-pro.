@@ -79,9 +79,9 @@ const addMomoPdfItem=(str,x,y,width=40)=>momoPdfItems.push({str,transform:[1,0,0
   ['ELIEZER',850,690,35],['BINDITIM',850,670,40]
 ].forEach(([str,x,y,width])=>addMomoPdfItem(str,x,y,width));
 const momoPdfLayout=engine.reconstructPdfText(momoPdfItems);
-const reconstructedMomoRow=momoPdfLayout.split('\\n').find(line=>line.startsWith('28-Nov-2026'));
+const reconstructedMomoRow=momoPdfLayout.split('\n').find(line=>line.startsWith('28-Nov-2026'));
 assert.ok(reconstructedMomoRow,'column-aware PDF reconstruction must preserve the dated MoMo row');
-assert.match(reconstructedMomoRow,/233547719261 \\| ELIEZER MANYIOBAYATE BINDITIM \\| 95421653/,'wrapped TO NAME fragments above and below the transaction baseline must be joined in the correct cell');
+assert.ok(reconstructedMomoRow.includes('233547719261 | ELIEZER MANYIOBAYATE BINDITIM | 95421653'),'wrapped TO NAME fragments above and below the transaction baseline must be joined in the correct cell');
 assert.equal(engine.extractMomoCounterparty('', '233547719261 | ELIEZER MANYIOBAYATE BINDITIM | 95421653 | 94885746174 | Internal','94885746174','out'),'ELIEZER MANYIOBAYATE BINDITIM','the complete wrapped recipient name must be retained for grouping');
 assert.equal(engine.extractMomoCounterparty('', '0 |  | 39011161 | 94779761004 |  | MTNONLINEAIRTIMEVEND OR','94779761004','out'),'MTN Online Airtime Vendor','split MTN airtime vendor text must not be mistaken for a person');
 
