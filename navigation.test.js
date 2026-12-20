@@ -48,6 +48,8 @@ assert.ok(businessDashboard.includes('biz-compact-stack'),'Business dashboard mu
 assert.ok(businessDashboard.includes('!isMomoLedgerTransaction(t)'),'Combined dashboard must not count MoMo statement movements as personal income or expenses');
 assert.ok(businessDashboard.includes('isInvestmentPortfolio'),'Combined dashboard must distinguish savings from investments');
 assert.ok(businessDashboard.includes('MTN MoMo balance'),'Combined dashboard must label the single personal wallet accurately');
+assert.ok(businessDashboard.includes("t.type==='Income'&&!isTopup(t)&&!excluded.includes(t.category)"),'Combined dashboard must never classify airtime/data top-ups as income');
+assert.ok(businessDashboard.includes("(t.type==='Expense'||isTopup(t))&&!excluded.includes(t.category)"),'Combined dashboard must count airtime/data top-ups as expenses');
 assert.ok(businessDashboard.includes('.biz-compact-stack{grid-template-columns:1fr;gap:10px}'),'Business dashboard cards must stack on narrow mobile screens');
 assert.ok(businessDashboard.includes('.biz-combined-stats{grid-template-columns:repeat(2,minmax(0,1fr))}'),'Combined dashboard metrics must use readable two-column mobile layout');
 assert.ok(businessDashboard.includes("recordType:'business-sale'"),'Recent business sales must retain exact-record drill-down');
