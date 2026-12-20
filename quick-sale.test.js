@@ -171,14 +171,15 @@ const makeAfterTxSaved=(db)=>{
     if(t&&t.ws==='personal')return 'personal';
     return '';
   };
-  return new Function('db','pName','pKey','r2','id','today','resolveTransactionWorkspace',html.slice(loanFnStart,loanFnEnd)+'; return afterTxSaved;')(
+  return new Function('db','pName','pKey','r2','id','today','resolveTransactionWorkspace','mobileTopupCategory',html.slice(loanFnStart,loanFnEnd)+'; return afterTxSaved;')(
     db,
     (n,c)=>String(n).replace(/^(?:Loan received|Loan repayment received|Debt repayment|Loan receivable|Loan repayment|Repayment received|Loan given):\\s*/i,'').trim()||'Unlabelled',
     n=>String(n).toLowerCase().replace(/[^a-z]/g,''),
     n=>Math.round((Number(n)||0)*100)/100,
     (()=>{let i=0;return()=>String(++i)})(),
     '2026-11-24',
-    resolveWorkspace
+    resolveWorkspace,
+    ()=>''
   );
 };
 const owedToMe={id:'d1',direction:'Owed to me',person:'Ama Serwaa',principal:100,balance:100,since:'2026-01-01'};
