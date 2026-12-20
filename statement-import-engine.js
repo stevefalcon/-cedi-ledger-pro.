@@ -467,7 +467,7 @@
     const sourceRows=rows.slice(headerIndex+1).filter(row=>row.length>Math.max(idx.date,idx.description,idx.credit,idx.debit));
     const icPatterns=/\b(?:Bought|Sold)\s+[\d,]+\s+[A-Z0-9]+\s+at\b|Funding for Purchase of shares|Contribution[\s\S]*(?:Momo|Tradelive)|Transfer\/Payout to client payment account/i;
     const icEvidence=sourceRows.filter(row=>icPatterns.test(String(row[idx.description]||''))).length;
-    if(icEvidence<2)return {matched:false,detected:false,text:raw};
+    if(icEvidence<1)return {matched:false,detected:false,text:raw};
     const out=['IC Wealth','IC TradeLive Equities'];
     let transactionRows=0,tradeLiveTrades=0,tradeLiveDeposits=0,tradeLiveWithdrawals=0,contributions=0,withdrawals=0,invalidRows=0;
     let tradeLiveDepositTotal=0,tradeLiveWithdrawalTotal=0,contributionTotal=0,withdrawalTotal=0,creditTotal=0,debitTotal=0;
