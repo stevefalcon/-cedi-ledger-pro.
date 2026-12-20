@@ -138,6 +138,9 @@
     const contextReference=String(leadingContext||'').split(/\r?\n/).map(line=>line.split('|').map(clean)).flat()
       .find(value=>value&&!noise.test(value)&&!isOwner(value)&&!channel.test(value)&&!/^\d+$/.test(value));
     if(contextReference)return contextReference;
+    // When the account mapping identifies a provider rail and the statement
+    // contains no usable REF/OVA or person name, preserve the mapped rail label.
+    if(mappedRecipient)return mappedRecipient;
     return '';
   }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
