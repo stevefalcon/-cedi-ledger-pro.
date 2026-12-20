@@ -16,6 +16,7 @@ assert.equal(engine.classifyMomo('TRANSFER','out','transfer to Tradelive','Trade
 assert.equal(engine.classifyMomo('DEBT_REPAYMENT','out','loan repayment','QWIKLOAN'),'Debt repayment');
 assert.equal(engine.classifyMomo('DEBIT','out','unrecognised merchant','Unknown'),'Unclassified — review');
 assert.equal(engine.classifyMomo('TRANSFER','in','Blue Penguin Company Limited','Blue Penguin'),'Other');
+assert.equal(engine.classifyMomo('TRANSFER','in','Tradelive Internal MTNONLINEAIRTIMEVENDOR','Tradelive'),'Internal Transfer','an incoming transfer must not inherit an airtime label from a neighbouring wrapped PDF row');
 const portfolio={id:'ic1',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'};
 const investment={id:'i1',portfolioId:'ic1',kind:'Deposit',date:'2026-11-07',amount:2000};
 const wallet={id:'w1',type:'Expense',date:'2026-11-07',amount:2000,description:'MoMo debit: IC Liquidity Fund'};
@@ -243,6 +244,8 @@ assert.equal(engine.extractMomoCounterparty('0','233547003347 | 60188049 | 94964
 assert.equal(engine.extractMomoCounterparty('233547003347','233547719261 | MANYIOBAYATE BINDITIM | 95421653 | 94885746174 | Internal','94885746174','out'),'MANYIOBAYATE BINDITIM','outgoing MoMo rows must use the recipient name before the recipient account and F_ID');
 assert.equal(engine.extractMomoCounterparty('233547003347','IC Liquidity Fund | 0 | 0','', 'out'),'IC Liquidity Fund','outgoing MoMo rows without an F_ID must retain the available recipient description');
 assert.equal(engine.extractMomoCounterparty('233547003347','0 | 47941167 | 92917900303 | QWIKLOAN-PERSONAL | Powered by MTNGH','92917900303','out'),'QWIKLOAN-PERSONAL','outgoing payment rows must use the reference field when recipient-name columns are blank');
+assert.equal(engine.extractMomoCounterparty('233547003347','233257007950 | 69611345 | 93199363568 | sj | Internal\\nSAAH | ANDOH-HAGAN\\nSTEPHENKWABENA | MTNONLINEAIRTIMEVENDOR','93199363568','out','STEPHEN KWABENA | JACOB YAW'),'JACOB YAW ANDOH-HAGAN','wrapped recipient names must be recovered from the continuation rows rather than the REF memo');
+assert.equal(engine.extractMomoCounterparty('233547003347','0 | 39011161 | 93162757509\\nSAAH | OR\\nSTEPHENKWABENA | MTNONLINEAIRTIMEVENDOR','93162757509','out',''),'MTNONLINEAIRTIMEVENDOR','a payment with no named recipient must retain its MTN airtime vendor');
 
 
 
@@ -410,6 +413,8 @@ assert.deepEqual(repeatedICLFRefs,['ICW-20261130-ICLF-016','ICW-20261130-ICLF-01
 
 assert.match(html,/const statementOwnerNumber=/,'MoMo parser must read the statement MSISDN to identify the balance-owning account');
 assert.match(html,/momoBalanceAccountNumber\?\./,'MoMo balance continuity must follow the statement holder account across incoming and outgoing rows');
+assert.match(html,/const txType=isIncome\?'Income':'Expense'/,'MoMo movement direction must follow the wallet balance direction, not a neighbouring-row category label');
+assert.match(html,/isOutgoingPurchase=!inc&&\/\^\(\?:PAYMENT\|DEBIT\|CUSTOM_PAYMENT\)\$\//,'airtime and data classification must be limited to outgoing purchase types');
 assert.match(html,/sourceAccountNumber:balanceAccountKey/,'each imported MoMo movement must retain the account-holder wallet, not an external sender FROM-ACCT');
 assert.match(html,/isDuplicateStatement\(balanceAccountKey,date,m\[4\],txType,amount,description,txId\)/,'MoMo duplicate identity must use the account-holder wallet for incoming and outgoing rows');
 assert.match(html,/isDuplicateStatement\(balanceAccountKey,date,'TRANSACTION_FEE'/,'MoMo fee identity must remain scoped to the account-holder wallet');
