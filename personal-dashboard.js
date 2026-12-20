@@ -2,6 +2,15 @@
   var priorDash=window.dash;
   var monthOffset=0;
   var sharedPeriod=window.PocketLedgerCore?window.PocketLedgerCore.periodState():null;
+  // Only classify actual outgoing top-up purchases; never infer them from a transfer rail.
+  var isTopup=function(t){
+    var source=String(t&&t.source||'');
+    var sourceType=String(t&&(t.sourceType||t.transactionType)||'').toUpperCase();
+    var text=[t&&t.description,t&&t.notes,t&&t.counterparty,t&&t.sourceCounterparty,t&&t.statementRaw].filter(Boolean).join(' ');
+    var isPurchase=/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(text+' '+String(t&&t.merchant||'')));
+    if(source==='MTN MoMo'&&sourceType&&!(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(text+' '+String(t&&t.merchant||'')))))return false;
+    return isPurchase&&typeof mobileTopupCategory==='function'&&!!mobileTopupCategory(text,t&&t.merchant||'');
+  };
   function selectedMonth(){
     if(sharedPeriod)return sharedPeriod.selected();
     var d=new Date();d.setDate(1);d.setMonth(d.getMonth()+monthOffset);
@@ -45,6 +54,8 @@
       '<section class="personal-panel personal-navigation-panel"><div class="personal-section-head"><div><h3>Personal finance modules</h3><p>Separate registers with clear links where money moves between them</p></div></div><div class="personal-tools-grid">'+
       shortcut('＋','Income & expenses','Everyday personal earnings and spending','openTxQuickFilter(\'personal\')')+
       shortcut('▣','MTN MoMo register','Only MTN wallet movements, fees and counterparty analysis','openTxQuickFilter(\'momo\')')+
+      shortcut('▤','Data bundle purchases','Mobile data purchases recorded as expenses','openTxQuickFilter(\'data\')')+
+      shortcut('◉','Airtime purchases','Airtime top-ups recorded as expenses','openTxQuickFilter(\'airtime\')')+
       shortcut('◈','Savings & investments','Savings goals, IC Wealth and investment portfolios','go(\'savings\')')+
       shortcut('⇅','Loans & repayments','Borrowed/lent principal, outstanding balances and repayments','go(\'debts\')')+
       '</div><div class="personal-module-note"><b>How the registers work</b><p>MoMo records the actual movement in your single MTN MoMo wallet. Personal income and expenses record the purpose of your money. Savings and investments track balances and portfolio activity. Loans track principal and repayments. A MoMo transaction linked to borrowing or repayment remains visible in the MoMo register and is linked to the relevant loan record; it must not be counted again as ordinary income or expense.</p></div></section>'+
