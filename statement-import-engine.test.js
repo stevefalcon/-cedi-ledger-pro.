@@ -380,7 +380,7 @@ const outgoingCounterparties=[
  ['51240438','NANCY NYAMEWAH'],['85771948','PRISCILLA ASARE'],['66462911','SAMUEL NUAMAH'],
  ['81649663','HANNAH BINDITIM'],['65077476','IC Securities (ICS3)']
 ];
-for(const [account,name] of outgoingCounterparties)assert.equal(engine.extractMomoCounterparty('233547003347','0 | '+account+' | 12345678901 | REF | Internal','12345678901','out'),name,'outgoing recipient account '+account+' must resolve to '+name);
+for(const [account,name] of outgoingCounterparties)assert.equal(engine.extractMomoCounterparty('233547003347','0 | '+account+' | 12345678901 | REF | Internal','12345678901','out','','',account),name,'outgoing recipient account '+account+' must resolve to '+name);
 console.log('statement-import-engine tests passed');
 
 assert.equal(engine.parseMomoStatementAmount('120'),120,'whole-cedi statement amounts must be accepted');
