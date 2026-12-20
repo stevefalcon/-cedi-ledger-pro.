@@ -52,7 +52,7 @@
     const clean=value=>String(value||'').replace(/\|/g,' ').replace(/\b\d+\b/g,' ').replace(/\s+/g,' ').trim();
     const tail=String(rowTail||'').trim(),id=String(txId||'');
     const noise=/^(?:internal|mobile money(?: payment)?|transflow|stephen(?:\s*kwabena)?(?:\s*saah)?|kwabena(?:\s*saah)?|saah|or|ref|ova|unknown|sj|gift from dk|powered by mtngh)$/i;
-    const isOwner=name=>/^(?:stephen\s*kwabena\s*saah|stephenkwabenasaa?h|kwabenasaa?h)$/i.test(String(name||'').replace(/\s+/g,''));
+    const isOwner=name=>/^(?:stephen\s*kwabena(?:\s*saah)?|stephenkwabena(?:saah)?|kwabenasaa?h)$/i.test(String(name||'').replace(/\s+/g,''));
     const collect=value=>{
       const left=[],right=[];
       String(value||'').split(/\r?\n/).forEach(line=>{
