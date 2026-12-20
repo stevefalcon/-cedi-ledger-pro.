@@ -21,7 +21,7 @@ assert.match(html,/Airtime\/data purchases are expenses/);
 assert.match(html,/id="txSummary"/);
 
 assert.match(smart,/data\[ -\]\?\(\?:bundle\|package\|plan\)/);
-assert.match(smart,/airtime\|mtnonlineairtimevendor\|airtimevendor\|top\[ -\]\?up/);
+assert.ok(smart.includes('airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up'),'airtime must be recognized independently of learned merchant rules');
 assert.match(dashboard,/Data bundle purchases/);
 assert.match(dashboard,/var isTopup=function\(t\)/);
 assert.match(dashboard,/!isTopup\(t\).*excluded/);
