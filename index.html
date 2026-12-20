@@ -1471,8 +1471,19 @@ function render(){
 function personalBudgetBars(personalTx,month){
   const rows=db.budgets.filter(x=>x.month===month);
   if(!rows.length)return '<div class="empty">No personal budgets set for this month.</div>';
+  const topupCategory=t=>{
+    const sourceType=String(t&&(t.sourceTransactionType||t.sourceType||t.transactionType)||'').toUpperCase();
+    const text=[t&&t.description,t&&t.notes,t&&t.counterparty,t&&t.sourceCounterparty,t&&t.statementRaw].filter(Boolean).join(' ');
+    const purchase=/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(text+' '+String(t&&t.merchant||'')));
+    return purchase&&typeof mobileTopupCategory==='function'?mobileTopupCategory(text,t&&t.merchant||''):'';
+  };
   return rows.map(x=>{
-    const used=sum(personalTx.filter(t=>t.type==='Expense'&&t.category===x.category&&t.date.startsWith(month)),t=>t.amount);
+    const used=sum(personalTx.filter(t=>{
+      if(!t||!String(t.date||'').startsWith(month))return false;
+      const topup=topupCategory(t);
+      const category=topup||String(t.category||'');
+      return (t.type==='Expense'||!!topup)&&category===x.category;
+    }),t=>t.amount);
     const pct=Math.min(100,x.amount?used/x.amount*100:0);
     return '<div class="barline"><label>'+esc(x.category)+'</label><div class="track"><div class="fill" style="width:'+pct+'%"></div></div><strong>'+Math.round(pct)+'%</strong></div><div class="small muted" style="margin:-8px 0 10px 135px">'+money(used)+' of '+money(x.amount)+'</div>';
   }).join('');
