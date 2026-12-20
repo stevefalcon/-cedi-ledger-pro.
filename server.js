@@ -135,6 +135,23 @@ function createServer(options = {}) {
     res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=()');
     res.setHeader('Cross-Origin-Opener-Policy','same-origin');
     res.setHeader('Cross-Origin-Resource-Policy','same-origin');
+    // Begin CSP monitoring without breaking the existing inline UI or PDF.js worker.
+    // Move to an enforcing Content-Security-Policy only after reviewing browser reports.
+    res.setHeader('Content-Security-Policy-Report-Only',[
+      "default-src 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "script-src 'self' 'unsafe-inline' blob: https://accounts.google.com",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      "connect-src 'self' https://generativelanguage.googleapis.com https://accounts.google.com",
+      "worker-src 'self' blob:",
+      "frame-src https://accounts.google.com",
+      "form-action 'self' https://accounts.google.com",
+      "manifest-src 'self'"
+    ].join('; '));
     // Render terminates TLS before forwarding to Node; only emit HSTS for verified HTTPS requests.
     if(req.socket.encrypted||String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https')res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
     if (req.url==='/api/ai' && req.method==='OPTIONS') {
