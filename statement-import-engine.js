@@ -65,8 +65,8 @@
       });
       return {left,right};
     };
-    const leading=String(leadingContext||'').split(/\r?\n/).slice(-3).join('\n');
-    const following=tail.split(/\r?\n/).slice(1,4).join('\n');
+    const leading=String(leadingContext||'').split(/\r?\n/).slice(-1).join('\n');
+    const following=tail.split(/\r?\n/).slice(1,2).join('\n');
     const lead=collect(leading),trail=collect(following);
     const unique=values=>{
       const out=[];
