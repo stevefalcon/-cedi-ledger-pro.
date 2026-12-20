@@ -1398,7 +1398,7 @@ function render(){
     topupNormalizationDone=true;
     let corrected=0;
     (db.transactions||[]).forEach(t=>{
-      const topup=mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' '),t.merchant||'');
+      const topup=typeof mobileTopupCategory==='function'?mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' '),t.merchant||''):'';
       if(!topup)return;
       if(t.type!=='Expense'||t.category!==topup||t.suggestedCategory!==topup){t.type='Expense';t.category=topup;t.suggestedCategory=topup;t.importStatus='Confirmed';corrected++;}
     });
