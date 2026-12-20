@@ -54,4 +54,13 @@ assert.equal(resolveAccount(),'momo','MoMo statement import must choose the pers
 const noWalletResolver=accountResolver({settings:{importDefaultAccount:'cash'},accounts:[{id:'cash',name:'Personal cash',ws:'personal'}]},a=>a.ws);
 assert.equal(noWalletResolver(),'','MoMo statement import must remain unassigned rather than silently using cash');
 
+const reportStart=html.indexOf('function reports(v){');
+const reportEnd=html.indexOf('function businessPage(k){',reportStart);
+assert.ok(reportStart>=0&&reportEnd>reportStart,'financial reports implementation must exist');
+const reportSource=html.slice(reportStart,reportEnd);
+assert.ok(reportSource.includes('!isMomoLedgerTransaction(t)'),'personal P&L must exclude MTN MoMo statement rows');
+const personalDashboard=fs.readFileSync(path.join(__dirname,'personal-dashboard.js'),'utf8');
+assert.ok(personalDashboard.includes("!isMomoLedgerTransaction(t)"),'Personal income and expense dashboard must exclude all MoMo wallet statement rows');
+assert.ok(personalDashboard.includes("go(\\'savings\\')")&&personalDashboard.includes("go(\\'debts\\')"),'Personal dashboard must keep savings and loans in separate modules');
+
 console.log('MoMo/personal ledger separation regression tests passed.');
