@@ -63,7 +63,7 @@ assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='p'),false,'per
 assert.equal(d.trash.some(x=>x.col==='palmSales'),true,'business trash survives personal clearing');
 
 d=run('investments',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','legacy-b','legacy-p','orphan','p','p-tagged-business','tb-credit','tb-debit','tp-credit','tp-debit'],'investment clearing removes investment cash movements only');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','legacy-b','legacy-p','momo-business-legacy','momo-personal','orphan','p','p-tagged-business','tb-credit','tb-debit','tp-credit','tp-debit'],'investment clearing removes investment cash movements only and preserves MTN MoMo history');
 assert.equal(d.investmentTxs.length,0);assert.equal(d.investmentTrades.length,0);assert.deepEqual(d.savings.map(x=>x.id),['port'],'investment clearing removes IC Wealth portfolio snapshots but preserves ordinary savings');
 assert.equal(d.trash.some(x=>x.col==='savings'&&x.item.id==='ic-trash'),false,'investment clearing permanently removes trashed investment portfolios');
 assert.equal(d.trash.some(x=>x.col==='savings'&&x.item.id==='port'),true,'investment clearing preserves ordinary savings trash');
