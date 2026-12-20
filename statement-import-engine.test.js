@@ -664,14 +664,14 @@ const actualICNovember2026 = [
   '16 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 200.00',
   '17 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 70.00',
   '18 30/11/2026 Withdrawal Monday 30 November, 2026 0.00 200.00',
-  'TradeLive Transactions',
+  'TradeLive Transactions','# Date Description Credit Debit',
   '1 02/11/2026 Transfer of Funds to ICLF 0.00 352.95',
   '2 12/11/2026 Funding for Purchase of shares 50.00 0.00',
   '3 17/11/2026 Funding for Purchase of shares 150.00 0.00',
   '4 20/11/2026 Funding for IC Liquidity Fund - MemoPost 0.00 219.82',
-  '5 23/11/2026 Bought 2 GOIL at 5.72 for a consideration of 11.44 and total charges of 0.30; cash debited GH₵11.74',
-  '6 24/11/2026 Bought 3 KASA at 1.67 for a consideration of 5.01 and total charges of 0.13; cash debited GH₵5.14',
-  '7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 6.18; cash credited GH₵241.20'
+  '5 23/11/2026 Bought 2 GOIL at 5.72 for a consideration of 11.44 and total charges of 0.30 0.00 11.74',
+  '6 24/11/2026 Bought 3 KASA at 1.67 for a consideration of 5.01 and total charges of 0.13 0.00 5.14',
+  '7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 6.18 241.20 0.00'
 ].join('\n');
 const actualICNovemberResult=engine.normalizeICWealthStatementText(actualICNovember2026);
 assert.equal(actualICNovemberResult.matched,true,'the full November 2026 IC Wealth statement layout must be recognised');
