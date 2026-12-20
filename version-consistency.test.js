@@ -17,7 +17,7 @@ for(const file of ['business-intelligence.js','financial-planning.js','ledger-co
 }
 assert.ok(sw.includes("'./business-intelligence.js'"),'Business intelligence module must be precached for offline use');
 assert.ok(sw.includes('cedi-ledger-pro-shell-v'+version.replace(/\./g,'-')),'Service-worker cache key must be versioned for this release');
-assert.ok(sw.includes('statement-import-recovery-v30'),'service-worker cache revision must advance when statement-import assets are repaired');
+assert.ok(sw.includes('statement-import-recovery-v31'),'service-worker cache revision must advance when statement-import assets are repaired');
 assert.match(html,/statement-import-engine\.js\?v=\d+\.\d+\.\d+&rev=momo-pdf-column-reconstruction-20261220-v3/,'statement importer must carry the audited release cache revision to avoid stale browser assets');
 assert.ok(readme.includes('Cedi Ledger Pro v'+version),'README must identify the current release');
 assert.equal(manifest.name,'Cedi Ledger Pro','PWA display name must use the product identity');
