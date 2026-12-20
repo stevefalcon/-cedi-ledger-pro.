@@ -11,6 +11,8 @@ const base={
   {id:'p',account:'p1'},{id:'b',account:'b1'},{id:'legacy-b',ws:'business'},{id:'legacy-p',ws:'personal'},{id:'orphan',account:'unknown'},
   {id:'b-tagged-personal',account:'b1',ws:'personal'},{id:'p-tagged-business',account:'p1',ws:'business'},
   {id:'invest-wallet',account:'p1',category:'Savings / investments'},
+  {id:'momo-business-legacy',account:'b1',src:'stmt',sourceEngine:'MTN MoMo',ws:'business',businessLedger:true,txId:'MOMO-BIZ-1'},
+  {id:'momo-personal',account:'p1',src:'stmt',sourceTransactionType:'CASH_IN',txId:'MOMO-PER-1'},
   {id:'tp-debit',account:'p1',xfer:'tp'},{id:'tp-credit',account:'b1',xfer:'tp'},
   {id:'tb-debit',account:'b1',xfer:'tb'},{id:'tb-credit',account:'p1',xfer:'tb'}
  ],
@@ -26,12 +28,13 @@ const base={
   {record:{kind:'transaction',txId:'keep-id',ws:'personal',account:'p1'}},
   {record:{kind:'transaction',txId:'stale-personal-business-account',ws:'personal',account:'b1'}},
   {record:{kind:'transaction',txId:'stale-business-personal-account',ws:'business',account:'p1'}},
-  {record:{kind:'investment',txId:'old-investment-id'}}
+  {record:{kind:'investment',txId:'old-investment-id'}},
+  {record:{kind:'transaction',txId:'momo-excluded',sourceEngine:'MTN MoMo',businessLedger:true,ws:'business'}}
  ],
- trash:[{col:'transactions',item:{id:'p',account:'p1'}},{col:'transactions',item:{id:'b',account:'b1'}},{col:'palmSales',item:{id:'sale'}},{col:'savings',item:{id:'port',name:'Emergency Savings'}},{col:'savings',item:{id:'ic-trash',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'}}]
+ trash:[{col:'transactions',item:{id:'p',account:'p1'}},{col:'transactions',item:{id:'b',account:'b1'}},{col:'transactions',item:{id:'momo-business-legacy',account:'b1',sourceEngine:'MTN MoMo',businessLedger:true,ws:'business'}},{col:'palmSales',item:{id:'sale'}},{col:'savings',item:{id:'port',name:'Emergency Savings'}},{col:'savings',item:{id:'ic-trash',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'}}]
 };
 let d=run('business',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['invest-wallet','legacy-p','orphan','p'],'business deletion uses wallet workspace and preserves personal transactions');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['invest-wallet','legacy-p','momo-business-legacy','momo-personal','orphan','p'],'business deletion preserves both MoMo statement rows, including legacy rows carrying business flags');
 assert.equal(d.transfers.length,0,'cross-workspace transfer touching business wallet is removed as one linked event');
 assert.equal(d.transactions.some(x=>x.xfer),false,'both transfer legs are removed');
 assert.equal(d.business.palm.purchases.length,0);assert.equal(d.business.coconut.harvests.length,0);
@@ -42,13 +45,15 @@ assert.deepEqual(d.importHistory[0].recordFingerprints,['tx:old-personal-id'],'d
 assert.equal(d.importHistory[0].recordFingerprints.includes('row:manual / ai import||business notebook purchase row'),false,'deleted no-ID business row fingerprints are pruned so the same row can be re-imported');
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='palmSale'),false,'excluded business rows cannot block re-import');
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='coconutPurchase'),false,'excluded coconut purchases must be cleared with business records');
-assert.equal(d.excludedRecords.length,3,'unrelated personal and investment exclusions remain');
+assert.equal(d.excludedRecords.length,4,'unrelated personal, investment and MoMo exclusions remain');
+assert.equal(d.excludedRecords.some(x=>x.record.txId==='momo-excluded'),true,'business clearing must preserve excluded MoMo statement rows even when legacy business flags are present');
 assert.equal(d.excludedRecords.some(x=>x.record.txId==='stale-personal-business-account'||x.record.txId==='stale-business-personal-account'),false,'business clearing must remove excluded business transactions even when their workspace tags conflict with wallet ownership');
 assert.equal(d.trash.some(x=>x.col==='palmSales'),false,'business trash copies cannot be restored after clearing');
 assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='p'),true,'personal transaction trash survives business clearing');
+assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='momo-business-legacy'),true,'business clearing preserves trashed MoMo rows even when legacy business flags are present');
 
 d=run('personal',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','legacy-b','orphan','p-tagged-business'],'personal deletion preserves business-owned wallets and explicitly business-linked entries despite stale personal tags');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','legacy-b','momo-business-legacy','momo-personal','orphan','p-tagged-business'],'personal deletion preserves business-owned wallets and both MoMo statement rows');
 assert.equal(d.transfers.length,0,'transfers touching personal wallets are removed as complete pairs');
 assert.equal(d.budgets.length,0);assert.equal(d.debts.length,0);assert.equal(d.personalReceivables.length,0);
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='personalReceivable'),false,'personal excluded rows cannot block re-import');
