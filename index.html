@@ -4432,7 +4432,7 @@ function readBulkText(){
     }
     prevMomoByAccount.set(balanceAccountKey,{before,after,dateTime:rowDateTime,date,txId,type:m[4],statementTime});
     const cpSource=[m[3],tail].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
-    const cp=window.PocketFinanceStatementEngine?.extractMomoCounterparty?.(m[3],tail,txId,isIncome?'in':'out',raw.slice(Math.max(0,m.index-260),m.index),walletKey)||cpSource.replace(/\b\d+\b/g,'').replace(/\s+/g,' ').trim()||'Unknown';
+    const cp=window.PocketFinanceStatementEngine?.extractMomoCounterparty?.(m[3],tail,txId,isIncome?'in':'out',raw.slice(Math.max(0,m.index-260),m.index),walletKey,toAccountNumber)||cpSource.replace(/\b\d+\b/g,'').replace(/\s+/g,' ').trim()||'Unknown';
     const isTransFlow=/transflow/i.test(tail);
     const category=isTransFlow?'Unclassified — review':momoCategory(m[4],isIncome,m[2]+' '+cp+' '+tail,cp);
     const momoAccountId=defaultImportAccountId();
