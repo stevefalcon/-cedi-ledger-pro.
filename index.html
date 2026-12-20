@@ -5146,7 +5146,7 @@ async function confirmBulkText(){
       if(portfolio.holdingsAsOf!==x.date)portfolio.holdings=[];
       const symbol=String(x.symbol||'').toUpperCase(),quantity=Number(x.quantity||0),marketPrice=Number(x.marketPrice||0);
       const marketValue=Number(x.marketValue??(quantity*marketPrice));
-      const holding={sym:symbol,isin:String(x.isin||'').toUpperCase(),qty:quantity,cost:x.averageCostProvided===false?null:Number(x.averageCost||0),costProvided:x.averageCostProvided!==false,price:marketPrice,marketValue:r2(marketValue)};
+      const holding={sym:symbol,isin:String(x.isin||'').toUpperCase(),qty:quantity,cost:x.averageCostProvided===false?null:Number(x.averageCost||0),costProvided:x.averageCostProvided!==false,price:marketPrice,marketValue:r2(marketValue),calculatedMarketValue:r2(x.calculatedMarketValue??quantity*marketPrice),valuationDifference:r2(x.valuationDifference??(marketValue-quantity*marketPrice)),valuationMismatch:!!x.valuationMismatch,reviewReason:String(x.reviewReason||'')};
       const existing=portfolio.holdings.find(h=>String(h.sym||'').toUpperCase()===symbol);
       if(existing)Object.assign(existing,holding);else portfolio.holdings.push(holding);
       const holdingsCalculatedValue=r2(sum(portfolio.holdings,h=>Number(h.marketValue??(Number(h.qty||0)*Number(h.price||0)))));
