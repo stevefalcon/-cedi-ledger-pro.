@@ -48,42 +48,51 @@
     // Without the labelled field or adjacent account/F_ID pair, identity is unknown.
     return structured.length?structured[structured.length-1][1]:'';
   }
-  function extractMomoCounterparty(fromField,rowTail,txId,direction,leadingContext){
+  function extractMomoCounterparty(fromField,rowTail,txId,direction,leadingContext,fromAccount){
     const clean=value=>String(value||'').replace(/\|/g,' ').replace(/\b\d+\b/g,' ').replace(/\s+/g,' ').trim();
-    const fromName=clean(fromField);
-    const tail=String(rowTail||'').trim();
-    const id=String(txId||'');
+    const tail=String(rowTail||'').trim(),id=String(txId||'');
+    const noise=/^(?:internal|mobile money(?: payment)?|transflow|stephen(?:\s*kwabena)?(?:\s*saah)?|kwabena(?:\s*saah)?|saah|or|ref|ova|unknown|sj|gift from dk|powered by mtngh)$/i;
+    const isOwner=name=>/^(?:stephen\s*kwabena\s*saah|stephenkwabenasaa?h|kwabenasaa?h)$/i.test(String(name||'').replace(/\s+/g,''));
+    const collect=value=>{
+      const left=[],right=[];
+      String(value||'').split(/\r?\n/).forEach(line=>{
+        if(!line.includes('|'))return;
+        const cells=line.split('|').map(clean).filter(Boolean);
+        if(cells.length<2)return;
+        const l=cells[0],r=cells[cells.length-1];
+        if(l&&!noise.test(l)&&!isOwner(l)&&l.length>2&&!/^\d+$/.test(l))left.push(l);
+        if(r&&!noise.test(r)&&!isOwner(r)&&r.length>2&&!/^\d+$/.test(r))right.push(r);
+      });
+      return {left,right};
+    };
+    const leading=String(leadingContext||'').split(/\r?\n/).slice(-3).join('\n');
+    const following=tail.split(/\r?\n/).slice(1,4).join('\n');
+    const lead=collect(leading),trail=collect(following);
+    const unique=values=>{
+      const out=[];
+      values.forEach(name=>{if(name&&!out.some(x=>x.toLowerCase()===name.toLowerCase()))out.push(name);});
+      return out;
+    };
+    const accountNames={'47941167':'QWIKLOAN-PERSONAL','65077476':'TradeLive','91326085':'The Blue Penguin Company Limited','59461697':'KWABENA JERRY AWUKU','67912231':'JOSHUA BADABO','66642403':'SHADRACK ANNOH KUSI BIO','53288186':'DERRICK SAAH','91836282':'NS PAYOUTS','135459092':'AccessPay'};
     if(direction==='in'){
-      if(fromName)return fromName;
+      const rawFrom=clean(fromField).replace(/\binternal\b/ig,' ').replace(/\s+/g,' ').trim();
+      const fromParts=rawFrom&&!noise.test(rawFrom)&&!isOwner(rawFrom)?[rawFrom]:[];
+      const wrapped=unique([...lead.left,...trail.left,...fromParts]).filter(name=>!noise.test(name)&&!isOwner(name));
+      if(wrapped.length)return wrapped.slice(0,2).join(' ').trim();
+      const mapped=accountNames[String(fromAccount||'').trim()];
+      if(mapped)return mapped;
       const at=id?tail.lastIndexOf(id):-1;
-      const reference=at>=0?tail.slice(at+id.length).split('|').map(clean).find(Boolean)||'':tail;
-      return clean(reference)||'Unknown';
+      const reference=at>=0?tail.slice(at+id.length).split('|').map(clean).find(value=>value&&!noise.test(value))||'':tail;
+      return clean(reference)||'Unknown sender';
     }
     // The TO NAME column can wrap above or below the dated row in MTN's PDF.
     // First use a name explicitly positioned between TO NO and TO-ACCT.
     const recipient=(tail.match(/^\s*\d{10,15}\s*(?:\|\s*)?([^|]*?)\s*(?:\|\s*)?\d{8,9}\s*(?:\|\s*)?\d{11}/)||[])[1]||'';
     if(clean(recipient))return clean(recipient);
-    const noise=/^(?:internal|mobile money(?: payment)?|transflow|stephen(?: kw[a-z]+)?(?: saah)?|saah|or|ref|ova|unknown|sj|gift from dk|powered by mtngh)$/i;
-    const candidates=[];
-    const addContinuation=value=>{
-      const lines=String(value||'').split(/\r?\n/);
-      lines.forEach(line=>{
-        if(!line.includes('|'))return;
-        const cells=line.split('|').map(clean).filter(Boolean);
-        if(cells.length<2)return;
-        const right=cells[cells.length-1];
-        if(right&&!noise.test(right)&&right.length>2&&!/^\d+$/.test(right))candidates.push(right);
-      });
-    };
-    addContinuation(String(leadingContext||'').split(/\r?\n/).slice(-3).join('\n'));
-    addContinuation(tail.split(/\r?\n/).slice(1,4).join('\n'));
+    const candidates=unique([...lead.right,...trail.right]);
     const isService=name=>/mtnonlineairtimevendor|airtimevendor|cisng\.sp|icliquidity(?:\.sp)?|qwikloan|nsanobilp\.sp|vpos(?:\.sp)?|transflow|mojopay|ns momo/i.test(String(name||''));
     const people=candidates.filter(name=>!isService(name));
-    if(people.length){
-      const combined=[];
-      people.forEach(name=>{if(!combined.some(existing=>existing.toLowerCase()===name.toLowerCase()))combined.push(name);});
-      return combined.slice(0,2).join(' ').trim();
-    }
+    if(people.length)return people.slice(0,2).join(' ').trim();
     // If TO NAME is blank, use a recognisable service name before a REF memo.
     const firstLine=tail.split(/\r?\n/)[0]||'';
     const cells=firstLine.split('|').map(clean).filter(Boolean);
