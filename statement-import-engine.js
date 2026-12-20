@@ -96,7 +96,10 @@
       return canonicalService(recipient)||recipient;
     }
     const mappedRecipient=toAccountNames[String(toAccount||'').trim()];
-    if(mappedRecipient)return mappedRecipient;
+    // Provider rails describe the payment route, not the person or statement
+    // reference. Let the REF/OVA fallback below identify the actual party.
+    const providerRail=/^(?:transflow|mojopay|nsmomo|ns\s*momo|vpos|cisng\.sp|internal|mobile money(?: payment)?)$/i;
+    if(mappedRecipient&&!providerRail.test(mappedRecipient))return mappedRecipient;
     // Search all continuation cells before considering REF text. MTN sometimes
     // wraps the airtime vendor and other service labels across physical lines.
     const service=canonicalService(firstLine)||afterId.map(canonicalService).find(Boolean);
