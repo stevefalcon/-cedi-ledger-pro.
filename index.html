@@ -2117,7 +2117,7 @@ function syncInvestmentTransactionFromWallet(t){
 function postTx(t){db.transactions.push(t);afterTxSaved(t);return t;}
 function afterTxSaved(t){
   if(!t)return;
-  const topup=mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' '),t.merchant||'');
+  const topup=typeof mobileTopupCategory==='function'?mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' '),t.merchant||''):'';
   if(topup){t.type='Expense';t.category=topup;t.suggestedCategory=topup;}
   if(t.category==='Loan received'||t.category==='Loan repayment received')t.type='Income';
   if(t.category==='Debt repayment'||t.category==='Loan receivable')t.type='Expense';
