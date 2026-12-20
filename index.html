@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102a43">
 <meta name="description" content="Cedi Ledger Pro: manage personal finances, palm oil and coconut businesses, MoMo transactions, savings, investments and loans.">
-<title>Cedi Ledger Pro v2.26.1</title>
+<title>Cedi Ledger Pro v2.26.2</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--navy:#0b3d2e;--navy2:#14573f;--teal:#0e7a55;--teal2:#dff0e8;--gold:#c9a227;--bg:#f6f6f3;--card:#fff;--ink:#172b4d;--muted:#62748a;--line:#e3eaf1;--green:#16845b;--red:#c0394b;--amber:#a86b00;--shadow:0 8px 26px rgba(16,42,67,.07)}
@@ -459,11 +459,11 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
 
 <nav class="tabbar" id="tabbar" aria-label="Primary navigation"><button data-go="dashboard" onclick="go('dashboard')"><i>⌂</i>Home</button><button data-go="debts" onclick="go('debts')"><i>⇅</i>Loans</button><button class="fab" onclick="openQuickAdd()" aria-label="Add transaction">+</button><button data-go="savings" onclick="go('savings')"><i>◈</i>Invest</button><button data-go="more" onclick="go('more')"><i>▦</i>More</button></nav>
 <input type="file" id="rcptFile" accept="image/*" capture="environment" hidden onchange="scanReceipt(this.files[0]);this.value=''">
-<script src="import-date.js?v=2.26.1&rev=partial-date-v1"></script>
+<script src="import-date.js?v=2.26.2&rev=partial-date-v1"></script>
 <script>
 let KEY;
 const LEGACY_KEY='cedi-ledger-pro-v3';
-const APP_VERSION='2.26.1';
+const APP_VERSION='2.26.2';
 // Gemini credentials stay on the backend. Only the short-lived backend access token is held in page memory.
 let runtimeAiGateToken='';
 // Optional account-level encryption for the active local ledger. The key exists only in page memory.
@@ -503,8 +503,7 @@ function notify(msg){
 const blank=()=>({
   profile:{name:'',geminiKey:''},
   accounts:[
-    {id:id(),name:'Personal MoMo',type:'Mobile Money',opening:0},
-    {id:id(),name:'Business MoMo',type:'Mobile Money',opening:0},
+    {id:id(),name:'MTN MoMo',ws:'personal',type:'Mobile Money',opening:0},
     {id:id(),name:'Cash Wallet',type:'Cash',opening:0},
     {id:id(),name:'Bank Account',type:'Bank',opening:0}
   ],
@@ -1027,12 +1026,57 @@ function migrateLegacyPersonalReceivables(){
   });
   db.migrations.personalReceivablesToDebtsV1=true;
 }
+function migrateSingleMomoWallet(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.singleMomoWalletV1)return false;
+  db.accounts=Array.isArray(db.accounts)?db.accounts:[];
+  const wallets=db.accounts.filter(a=>/mtn|momo/i.test(String(a.name||'')));
+  let canonical=wallets.find(a=>(a.ws||(/business/i.test(String(a.name||''))?'business':'personal'))==='personal')||wallets[0];
+  let changed=false;
+  if(!canonical){
+    canonical={id:id(),name:'MTN MoMo',ws:'personal',type:'Mobile Money',opening:0};
+    db.accounts.push(canonical);
+    changed=true;
+  }
+  if(canonical.name!=='MTN MoMo'||canonical.ws!=='personal'||canonical.type!=='Mobile Money')changed=true;
+  canonical.name='MTN MoMo';
+  canonical.ws='personal';
+  canonical.type='Mobile Money';
+  canonical.opening=Number(canonical.opening)||0;
+  const mergedIds=new Set();
+  wallets.forEach(account=>{
+    if(account.id===canonical.id)return;
+    mergedIds.add(account.id);
+    changed=true;
+    canonical.opening=Number((canonical.opening+(Number(account.opening)||0)).toFixed(2));
+    (db.transactions||[]).forEach(tx=>{
+      if(tx.account===account.id){
+        tx.account=canonical.id;
+        if(!tx.businessLedger)tx.ws='personal';
+      }
+    });
+    (db.transfers||[]).forEach(transfer=>{
+      if(transfer.from===account.id)transfer.from=canonical.id;
+      if(transfer.to===account.id)transfer.to=canonical.id;
+    });
+    (db.trash||[]).forEach(entry=>{
+      if(entry&&entry.item&&entry.item.account===account.id)entry.item.account=canonical.id;
+    });
+    if(db.recon&&db.recon.closingByAccount)delete db.recon.closingByAccount[account.id];
+  });
+  if(mergedIds.size)db.accounts=db.accounts.filter(account=>!mergedIds.has(account.id));
+  db.settings=db.settings||{};
+  if(!db.settings.importDefaultAccount||mergedIds.has(db.settings.importDefaultAccount))db.settings.importDefaultAccount=canonical.id;
+  db.migrations.singleMomoWalletV1=true;
+  return changed;
+}
+
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
 db.transactions=db.transactions||[];
 db.budgets=db.budgets||[];
-db.debts=db.debts||[];db.ledgerRules=db.ledgerRules||{};db.recon=db.recon||{};db.debts.forEach(d=>{d.principal=Number(d.principal||0);d.balance=Number(d.balance??d.principal);d.payments=Array.isArray(d.payments)?d.payments:[];d.history=Array.isArray(d.history)?d.history:[];});migrateLegacyPersonalReceivables();
+db.debts=db.debts||[];db.ledgerRules=db.ledgerRules||{};db.recon=db.recon||{};migrateSingleMomoWallet();db.debts.forEach(d=>{d.principal=Number(d.principal||0);d.balance=Number(d.balance??d.principal);d.payments=Array.isArray(d.payments)?d.payments:[];d.history=Array.isArray(d.history)?d.history:[];});migrateLegacyPersonalReceivables();
 db.savings=Array.isArray(db.savings)?db.savings:[]; // Preserve every user portfolio; exclusions must be source-specific, never keyword-wide.
 db.investmentTxs=db.investmentTxs||[];
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
@@ -1957,8 +2001,8 @@ function ledgers(v){
     <p class="small muted" style="margin-top:8px">MoMo fees follow the ledger of the transfer they belong to. Unsorted names stay in Needs review and are not counted in any ledger.</p></div>
   ${receiptMatches.length?`<div class="card" style="margin-bottom:14px"><div class="cardtitle"><h3>Match MoMo receipts to customer debts</h3><span class="pill">${receiptMatches.length} to review</span></div><p class="small muted">These are possible matches only. Check the customer and amount before approving. The imported statement entry remains the wallet record; approval allocates it to the customer's oldest open palm-oil or coconut invoices without creating duplicate income.</p>${receiptMatches.map(x=>`<div class="nest"><div><b>${esc(x.raw)}</b> · ${esc(x.tx.date)}<div class="small muted">Statement credit: ${money(x.tx.amount)}</div></div>${x.hits.map(c=>`<div class="histrow"><span>${esc(c.name)} · owes ${money(c.owed)}</span><button class="btn sm primary" data-tx="${esc(x.tx.id)}" data-customer="${esc(c.name)}" onclick="reconcileStatementCustomer(this.dataset.tx,this.dataset.customer)">Match payment</button></div>`).join('')}</div>`).join('')}</div>`:''}
   ${dp.length?`<div class="card" style="margin-bottom:14px"><div class="cardtitle"><h3>Possible double-counted income</h3></div><p class="small muted">A sale-form entry and a statement entry have the same amount within 3 days. Keep the statement entry and remove the sale-form one (the sale and customer balance stay).</p>${dp.map(x=>`<div class="histrow"><span>${esc(x.m.description)} · ${esc(x.m.date)}<br><span class="muted small">Statement: ${esc(x.s.description)} · ${esc(x.s.date)}</span></span><span><b>${money(x.m.amount)}</b> <button class="btn sm danger" onclick="deleteItem('transactions','${x.m.id}')">Remove</button></span></div>`).join('')}</div>`:''}
-  <div class="card"><div class="cardtitle"><h3>Reconcile each wallet to its statement</h3></div>
-    <p class="small muted">Enter the closing balance shown on each wallet's latest statement. Each wallet is checked separately so Personal MoMo and Business MoMo are not combined.</p>
+  <div class="card"><div class="cardtitle"><h3>Reconcile your MTN MoMo wallet to its statement</h3></div>
+    <p class="small muted">Enter the closing balance shown on your single MTN MoMo wallet statement. Other financial accounts remain separate from the MoMo register.</p>
     ${stW.map(a=>{const app=balance(a),cl=db.recon.closingByAccount[a.id],count=db.transactions.filter(t=>t.account===a.id&&t.src==='stmt').length;return `<div class="histrow" style="display:block"><b>${esc(a.name)}</b><div class="small muted">App balance: ${money(app)} · imported statement entries: ${count}</div><div class="field" style="margin-top:8px"><label>Statement closing balance (GH₵)</label><input id="rcClosing_${a.id}" type="number" step="0.01" value="${cl!=null?cl:''}" placeholder="Enter closing balance"></div><button class="btn sm primary" onclick="setClosingForAccount('${a.id}')">Check this wallet</button>${cl!=null?`<div class="${Math.abs(app-Number(cl))<0.01?'positive':'negative'} small" style="margin-top:8px">${Math.abs(app-Number(cl))<0.01?'Matches the statement.':'Difference: '+money(app-Number(cl))+'. Check missing, duplicate or later transactions.'}</div>`:''}</div>`;}).join('')||'<div class="empty">Add a MoMo wallet to reconcile it here.</div>'}</div>`;
 }
 const isLoanTx=t=>['Loan received','Debt repayment','Loan receivable','Loan repayment received'].includes(t.category);
@@ -6751,16 +6795,16 @@ function exportCSV(){
   notify('CSV exported!');
 }
 </script>
-<script src="financial-planning.js?v=2.26.1"></script>
+<script src="financial-planning.js?v=2.26.2"></script>
 <script src="enhancements.js"></script>
-<script src="ledger-core.js?v=2.26.1&rev=pesewa-integrity-v1"></script>
+<script src="ledger-core.js?v=2.26.2&rev=pesewa-integrity-v1"></script>
 <script src="momo-reconciliation.js"></script>
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
-<script src="business-dashboard.js?v=2.26.1"></script>
-<script src="personal-dashboard.js?v=2.26.1"></script>
-<script src="statement-import-engine.js?v=2.26.1&rev=statement-import-recovery-20261216-v4"></script>
-<script src="business-intelligence.js?v=2.26.1"></script>
-<script src="global-navigation.js?v=2.26.1"></script>
+<script src="business-dashboard.js?v=2.26.2"></script>
+<script src="personal-dashboard.js?v=2.26.2"></script>
+<script src="statement-import-engine.js?v=2.26.2&rev=statement-import-recovery-20261216-v4"></script>
+<script src="business-intelligence.js?v=2.26.2"></script>
+<script src="global-navigation.js?v=2.26.2"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
 </body>
 </html>

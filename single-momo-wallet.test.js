@@ -1,0 +1,45 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const start=html.indexOf('function migrateSingleMomoWallet(){');
+const end=html.indexOf('\nfunction normalize(){',start);
+assert.ok(start>=0&&end>start,'single-wallet migration must be defined before normalize');
+const source=html.slice(start,end);
+const run=(db)=>new Function('db','id',source+';return migrateSingleMomoWallet();')(db,()=> 'new-momo-id');
+const db={
+  accounts:[
+    {id:'personal',name:'Personal MoMo',type:'Mobile Money',opening:10},
+    {id:'business',name:'Business MoMo',type:'Mobile Money',opening:5},
+    {id:'cash',name:'Cash Wallet',type:'Cash',opening:20}
+  ],
+  transactions:[
+    {id:'momo-in',account:'business',sourceEngine:'MTN MoMo',type:'Income',amount:50},
+    {id:'manual',account:'business',type:'Expense',amount:7}
+  ],
+  transfers:[{id:'transfer',from:'personal',to:'business'}],
+  trash:[{col:'transactions',item:{id:'old',account:'business'}}],
+  recon:{closingByAccount:{personal:100,business:55}},
+  settings:{importDefaultAccount:'business'}
+};
+assert.equal(run(db),true,'legacy wallet accounts should be consolidated');
+assert.equal(db.accounts.filter(a=>/mtn|momo/i.test(a.name)).length,1,'only one MTN MoMo wallet remains');
+assert.equal(db.accounts.find(a=>a.id==='personal').name,'MTN MoMo');
+assert.equal(db.accounts.find(a=>a.id==='personal').opening,15,'legacy opening balances are preserved');
+assert.equal(db.accounts.some(a=>a.id==='business'),false,'duplicate business wallet is removed');
+assert.deepEqual(db.transactions.map(t=>t.account),['personal','personal'],'all wallet movements remain attached to the sole wallet');
+assert.equal(db.transfers[0].from,'personal');
+assert.equal(db.transfers[0].to,'personal');
+assert.equal(db.trash[0].item.account,'personal');
+assert.equal(db.settings.importDefaultAccount,'personal');
+assert.equal(db.recon.closingByAccount.business,undefined,'stale duplicate-wallet reconciliation is removed');
+assert.equal(run(db),false,'migration is idempotent');
+assert.equal(db.accounts.length,2,'repeat migration does not create or remove more accounts');
+const empty={accounts:[{id:'cash',name:'Cash Wallet',type:'Cash',opening:0}],transactions:[],transfers:[]};
+assert.equal(run(empty),true,'a missing MTN wallet is created');
+assert.equal(empty.accounts.filter(a=>a.name==='MTN MoMo').length,1);
+assert.equal(empty.accounts.find(a=>a.name==='MTN MoMo').ws,'personal');
+assert.ok(html.includes("{id:id(),name:'MTN MoMo',ws:'personal',type:'Mobile Money',opening:0}"),'new ledgers start with one MTN MoMo wallet');
+assert.ok(!html.includes("{id:id(),name:'Business MoMo',type:'Mobile Money',opening:0}"),'new ledgers must not seed a business MoMo wallet');
+console.log('Single MTN MoMo wallet migration tests passed.');
