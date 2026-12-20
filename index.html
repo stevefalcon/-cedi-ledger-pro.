@@ -1051,7 +1051,7 @@ function migrateSingleMomoWallet(){
     if(account.id===canonical.id)return;
     mergedIds.add(account.id);
     changed=true;
-    canonical.opening=Number((canonical.opening+(Number(account.opening)||0)).toFixed(2));
+    // A duplicate legacy wallet is not a second source of funds. Keep the selected personal wallet's opening balance; adding another wallet's opening balance would fabricate cash when the user has only one MTN MoMo wallet.
     (db.transactions||[]).forEach(tx=>{
       if(tx.account===account.id){
         tx.account=canonical.id;
