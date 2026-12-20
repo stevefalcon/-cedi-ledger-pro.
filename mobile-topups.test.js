@@ -15,6 +15,8 @@ const specificClassifier=smart.indexOf('classifyPersonalTransaction(text');
 assert.ok(topupRule>=0&&userRules>topupRule&&specificClassifier>userRules,
   'airtime and data bundle semantics must outrank learned merchant and generic rules');
 assert.match(html,/function mobileTopupCategory/);
+assert.match(html,/type:mobileTopupCategory\(x\.description\|\|x\.notes\|\|''/);
+assert.match(html,/if\(topup&&t\.type!=='Expense'\)\{t\.type='Expense'/);
 assert.match(html,/Airtime\/data purchases are expenses/);
 assert.match(html,/id="txSummary"/);
 
