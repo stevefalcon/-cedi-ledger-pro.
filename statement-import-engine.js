@@ -63,7 +63,7 @@
     // First use a name explicitly positioned between TO NO and TO-ACCT.
     const recipient=(tail.match(/^\s*\d{10,15}\s*(?:\|\s*)?([^|]*?)\s*(?:\|\s*)?\d{8,9}\s*(?:\|\s*)?\d{11}/)||[])[1]||'';
     if(clean(recipient))return clean(recipient);
-    const noise=/^(?:internal|mobile money(?: payment)?|transflow|stephen(?: kw[a-z]+)?(?: saah)?|saah|or|ref|ova|unknown)$/i;
+    const noise=/^(?:internal|mobile money(?: payment)?|transflow|stephen(?: kw[a-z]+)?(?: saah)?|saah|or|ref|ova|unknown|sj|gift from dk|powered by mtngh)$/i;
     const candidates=[];
     const addContinuation=value=>{
       const lines=String(value||'').split(/\r?\n/);
@@ -77,19 +77,25 @@
     };
     addContinuation(String(leadingContext||'').split(/\r?\n/).slice(-3).join('\n'));
     addContinuation(tail.split(/\r?\n/).slice(1,4).join('\n'));
-    const people=candidates.filter(name=>!/mtnonlineairtimevendor|airtimevendor|cisng\.sp|icliquidity\.sp|qwikloan|nsanobilp\.sp|vpos\.sp/i.test(name));
+    const isService=name=>/mtnonlineairtimevendor|airtimevendor|cisng\.sp|icliquidity(?:\.sp)?|qwikloan|nsanobilp\.sp|vpos(?:\.sp)?|transflow|mojopay|ns momo/i.test(String(name||''));
+    const people=candidates.filter(name=>!isService(name));
     if(people.length){
       const combined=[];
       people.forEach(name=>{if(!combined.some(existing=>existing.toLowerCase()===name.toLowerCase()))combined.push(name);});
       return combined.slice(0,2).join(' ').trim();
     }
-    // If TO NAME is blank, the OVA service label is safer than REF text such
-    // as "sj", "gift from dk", or a request memo.
+    // If TO NAME is blank, use a recognisable service name before a REF memo.
     const firstLine=tail.split(/\r?\n/)[0]||'';
     const cells=firstLine.split('|').map(clean).filter(Boolean);
     const idIndex=cells.findIndex(cell=>cell===id);
-    const ova=idIndex>=0?cells.slice(idIndex+1).filter(Boolean).slice(-1)[0]:'';
-    if(ova&&!/^internal$/i.test(ova))return ova;
+    const afterId=idIndex>=0?cells.slice(idIndex+1).filter(Boolean):[];
+    const service=afterId.find(isService);
+    if(service)return service;
+    const reference=afterId.find(cell=>!noise.test(cell)&&!/^internal$/i.test(cell));
+    if(reference)return reference;
+    const continuationService=candidates.find(isService);
+    if(continuationService)return continuationService;
+    if(!idIndex&&cells[0]&&!/^\d+$/.test(cells[0])&&!noise.test(cells[0]))return cells[0];
     return 'Unidentified recipient';
   }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
