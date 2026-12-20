@@ -17,6 +17,8 @@ assert.ok(topupRule>=0&&userRules>topupRule&&specificClassifier>userRules,
 assert.match(html,/function mobileTopupCategory/);
 assert.match(html,/type:mobileTopupCategory\(x\.description\|\|x\.notes\|\|''/);
 assert.match(html,/if\(topup&&t\.type!=='Expense'\)\{t\.type='Expense'/);
+assert.match(html,/function afterTxSaved\(t\)[\s\S]*?if\(topup\)\{t\.type='Expense';t\.category=topup;t\.suggestedCategory=topup;\}/,'newly saved airtime and data purchases must be forced to expenses');
+assert.match(html,/let topupNormalizationDone=false;[\s\S]*?audit\('Mobile top-up direction\/category corrected'/,'existing saved top-up records must be corrected once at app startup and recorded in the audit trail');
 assert.match(html,/Airtime\/data purchases are expenses/);
 assert.match(html,/id="txSummary"/);
 
