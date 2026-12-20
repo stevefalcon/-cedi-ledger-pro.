@@ -20,6 +20,7 @@ assert.match(html,/if\(topup&&t\.type!=='Expense'\)\{t\.type='Expense'/);
 assert.match(html,/function afterTxSaved\(t\)[\s\S]*?if\(topup\)\{t\.type='Expense';t\.category=topup;t\.suggestedCategory=topup;\}/,'newly saved airtime and data purchases must be forced to expenses');
 assert.match(html,/let topupNormalizationDone=false;[\s\S]*?audit\('Mobile top-up direction\/category corrected'/,'existing saved top-up records must be corrected once at app startup and recorded in the audit trail');
 assert.match(html,/Airtime\/data purchases are expenses/);
+assert.match(html,/if\(!isOutgoingPurchase&&\(guess==='Airtime'\|\|guess==='Data bundles'\)\)return 'Unclassified — review'/,'a transfer row must not inherit an airtime/data label from an adjacent PDF continuation row');
 assert.match(html,/id="txSummary"/);
 
 assert.match(smart,/data\[ -\]\?\(\?:bundle\|package\|plan\)/);
