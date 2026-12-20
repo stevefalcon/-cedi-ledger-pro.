@@ -1810,6 +1810,7 @@ function transactions(v){
       <select id="txAcctFilter" onchange="filterTx()"><option value="">All wallets</option>${db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
       <input type="month" id="txMonth" value="" onchange="filterTx()">
     </div>
+    <div id="txSummary" aria-live="polite"></div>
     <div id="txTable">${table(['Date','Description','Category','Wallet','Type','Amount','Actions'],rows)}</div>
   </div>`;
   const quickMonth=document.getElementById('txMonth');if(quickMonth)quickMonth.value=window.txQuickMonth||'';
@@ -1822,6 +1823,13 @@ function filterTx(){
   let acc=document.getElementById('txAcctFilter')?.value||'';
   let m=document.getElementById('txMonth')?.value||'';
   let a=txs().filter(t=>(!q||(t.description+' '+t.category+' '+(t.notes||'')+' '+(db.accounts.find(a=>a.id===t.account)?.name||'')).toLowerCase().includes(q))&&(!typ||t.type===typ)&&(!acc||t.account===acc)&&(!m||t.date.startsWith(m))).sort((x,y)=>y.date.localeCompare(x.date));
+  let summaryEl=document.getElementById('txSummary');
+  if(summaryEl){
+    const incomeTotal=a.filter(t=>t.type==='Income').reduce((n,t)=>n+Number(t.amount||0),0);
+    const expenseTotal=a.filter(t=>t.type==='Expense').reduce((n,t)=>n+Number(t.amount||0),0);
+    const isTopup=/airtime|data bundle/i.test(q);
+    summaryEl.innerHTML='<div class="grid three" style="margin:0 0 12px"><div class="card"><div class="stathead">Matching records</div><div class="statvalue">'+a.length+'</div><div class="statnote">Records in this filtered view</div></div><div class="card"><div class="stathead">Total received</div><div class="statvalue positive">'+money(incomeTotal)+'</div><div class="statnote">Income entries only</div></div><div class="card"><div class="stathead">Total spent</div><div class="statvalue negative">'+money(expenseTotal)+'</div><div class="statnote">'+(isTopup?'Airtime/data purchases are expenses':'Expense entries only')+'</div></div></div>';
+  }
   let tableEl=document.getElementById('txTable');
   if(tableEl) tableEl.innerHTML=table(['Date','Description','Category','Wallet','Type','Amount','Actions'],a.map(t=>`
     <tr data-clp-record-type="transaction" data-clp-record-id="${esc(t.id)}" tabindex="0" role="button" aria-label="Open transaction details for ${esc(t.description)}">
@@ -3984,26 +3992,30 @@ function classifyPersonalTransaction(text,direction){
 }
 function isBluePenguinText(text){return /blue\s*penguin/i.test(String(text||''));}
 function isBluePenguinRecord(x){return isBluePenguinText([x?.description,x?.notes,x?.platform,x?.person,x?.customer,x?.supplier,x?.accountName,x?.name,x?.merchant,x?.counterparty].filter(Boolean).join(' '));}
+function mobileTopupCategory(text,merchantName){
+  const source=(String(text||'')+' '+String(merchantName||'')).toLowerCase();
+  if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(source))return 'Data bundles';
+  if(/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(source))return 'Airtime';
+  return '';
+}
 function smartCategory(text,isIncome,merchantName){
   const lower=String(text||'').toLowerCase();
+  // Dedicated top-up rules outrank merchant memory and generic utility rules.
+  // Airtime and data purchases are expenses, never earnings or investment activity.
+  const topup=mobileTopupCategory(text,merchantName);
+  if(topup)return topup;
   // Blue Penguin is ordinary personal cash flow, never a forex/trading/investment record.
   if(isBluePenguinText(lower))return 'Other';
-  // Explicit user corrections always outrank automatic classification.
+  // Explicit user corrections apply to ordinary transactions, not top-up semantics.
   for(const n of [merchantName,text]){
     if(!n)continue;
     const mk=pKey(n);
     if(mk&&db.merchantMem&&db.merchantMem[mk])return db.merchantMem[mk];
   }
   for(let [kw,cat] of Object.entries(db.rules||{})){if(lower.includes(kw))return cat;}
-  // Mobile top-ups must be classified before broad utility rules. Keep data bundles and airtime separate.
-  if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,20}(?:bundle|data)|(?:bundle|data).{0,20}mtn|broadband bundle/i.test(lower))return 'Data bundles';
-  if(/airtime|mtnonlineairtimevendor|airtimevendor|top[ -]?up/i.test(lower))return 'Airtime';
   const classified=classifyPersonalTransaction(text,isIncome?'in':'out');
   if(classified)return classified;
   if(/transflow/.test(lower))return 'Internal Transfer';
-  // Keep mobile top-ups distinct from general utility bills across every import path.
-  if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,20}(?:bundle|data)|(?:bundle|data).{0,20}mtn|broadband bundle/i.test(lower))return 'Data bundles';
-  if(/airtime|mtnonlineairtimevendor|airtimevendor|top[ -]?up/i.test(lower))return 'Airtime';
   for(const [rx,expCat,incCat] of CATEGORY_KEYWORDS){
     if(rx.test(lower))return isIncome?(incCat||expCat):expCat;
   }
@@ -4013,9 +4025,9 @@ function guessCategoryOffline(line,isIncome){return smartCategory(line,isIncome)
 
 function momoCategory(type,inc,t,merchantName){
   const text=String(t||'').toLowerCase()+' '+String(merchantName||'').toLowerCase();
+  const topup=mobileTopupCategory(t,merchantName);
+  if(topup)return topup;
   if(isBluePenguinText(text))return 'Other';
-  if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,20}(?:bundle|data)|(?:bundle|data).{0,20}mtn|broadband bundle/i.test(text))return 'Data bundles';
-  if(/airtime|mtnonlineairtimevendor|airtimevendor|top[ -]?up/i.test(text))return 'Airtime';
   if(/^debt_repayment$/i.test(type))return 'Debt repayment';
   if(/^(cash_in)$/i.test(type))return 'Cash deposit';
   if(/^(cash_out)$/i.test(type))return 'Cash withdrawal';
