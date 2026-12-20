@@ -17,7 +17,7 @@
     var accounts=db.accounts.filter(function(a){return wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''));});
     // Keep the MoMo statement ledger separate, but bring communication top-ups
     // into personal spending so they are not lost from the dashboard.
-    var isTopup=function(t){var s=[t.category,t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' ').toLowerCase();return /airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|data[ -]?(?:bundle|package|plan)|internet bundle|broadband bundle|buy data|data purchase/.test(s);};
+    var isTopup=function(t){var source=String(t.sourceEngine||'').trim(),sourceType=String(t.sourceTransactionType||'').toUpperCase();if(source==='MTN MoMo'&&sourceType&&(!/^(?:PAYMENT|DEBIT|CUSTOM_PAYMENT)$/.test(sourceType)||t.type!=='Expense'))return false;var fields=[t.category,t.description,t.notes,t.counterparty,t.sourceCounterparty];if(source==='MTN MoMo'&&sourceType==='PAYMENT')fields.push(t.statementRaw);var s=fields.filter(Boolean).join(' ').toLowerCase();return /airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|data[ -]?(?:bundle|package|plan)|internet bundle|broadband bundle|buy data|data purchase/.test(s);};
     var tx=db.transactions.filter(function(t){return resolveTransactionWorkspace(t)==='personal'&&(String(t.sourceEngine||'').trim()!=='MTN MoMo'||isTopup(t))&&!(t.src==='stmt'&&String(t.sourceTransactionType||'').trim()&&!isTopup(t));});
     var excluded=['Internal Transfer','Savings / investments','Cash deposit','Cash withdrawal','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
     var monthTx=tx.filter(function(t){return String(t.date||'').slice(0,7)===m;});
