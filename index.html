@@ -6262,7 +6262,7 @@ function applyScopedFinancialClear(scope){
   // Legacy personal entries assigned to an old wallet must not be silently
   // reclassified as statement movements.
   const isMomoTransaction=t=>!!t&&(
-    String(t.sourceEngine||'').trim()==='MTN MoMo' ||
+    String(t.sourceEngine||'').trim().toLowerCase()==='mtn momo' ||
     (String(t.src||'').trim()==='stmt'&&momoAccountIds.has(t.account)&&String(t.sourceTransactionType||'').trim()!=='')
   );
   const transactionWorkspace=t=>{
@@ -6284,7 +6284,7 @@ function applyScopedFinancialClear(scope){
     const excludedBefore=db.excludedRecords||[];
     const excludedIsInScope=x=>{
       const record=x&&x.record||x||{};
-      if(scope==='business')return !!record.businessLedger||isBusinessKind(record.kind)||transactionWorkspace(record)==='business';
+      if(scope==='business')return !isMomoTransaction(record)&&(!!record.businessLedger||isBusinessKind(record.kind)||transactionWorkspace(record)==='business');
       if(scope==='personal')return record.kind==='personalReceivable'||(transactionWorkspace(record)==='personal'&&!isMomoTransaction(record));
       if(scope==='momo')return isMomoTransaction(record);
       if(scope==='investments')return isInvestmentKind(record.kind);
