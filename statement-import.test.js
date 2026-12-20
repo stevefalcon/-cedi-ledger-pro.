@@ -182,7 +182,8 @@ assert.ok(resetCode.includes('d.business.palm.stockMovements.length===0')&&reset
 
 
 assert.ok(importCode.includes('detectedMomoRows>parsedMomoRows'));
-assert.ok(importCode.includes('const isIncome=balanceCheck.isIncome;'),'MoMo direction must come from the tested balance reconciliation helper before category assignment');
+assert.ok(importCode.includes('const balanceDirectionIncome=balanceCheck.isIncome;')&&importCode.includes('const sourceDirectionMismatch=isIncome!==balanceDirectionIncome;'),'MoMo source direction must be checked against the tested balance reconciliation helper');
+assert.ok(importCode.includes("const isIncome=sourceType==='CASH_IN'?true:/^(?:CASH_OUT|DEBIT|PAYMENT|CUSTOM_PAYMENT|DEBT_REPAYMENT)$/.test(sourceType)?false:balanceDirectionIncome;"),'cash-in/cash-out and debit directions must follow the MTN transaction type while unknown types use the balance helper');
 assert.ok(importCode.includes('const numericFields=m.slice(5,10).map(parseMomoAmount)'),'all MoMo monetary columns must be validated before staging');
 assert.ok(importCode.includes('numericFields.some(value=>value===null)'),'malformed MoMo amounts must block the import rather than being coerced');
 assert.ok(importCode.includes('momoInvalidRows++'),'invalid MoMo rows must be counted for reconciliation');
