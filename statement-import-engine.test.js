@@ -449,7 +449,8 @@ assert.deepEqual(repeatedICLFRefs,['ICW-20261130-ICLF-016','ICW-20261130-ICLF-01
 assert.match(html,/const statementOwnerNumber=/,'MoMo parser must read the statement MSISDN to identify the balance-owning account');
 assert.match(html,/momoBalanceAccountNumber\?\./,'MoMo balance continuity must follow the statement holder account across incoming and outgoing rows');
 assert.match(html,/const txType=isIncome\?'Income':'Expense'/,'MoMo movement direction must follow the wallet balance direction, not a neighbouring-row category label');
-assert.match(html,/isOutgoingPurchase=!inc&&\/\^\(\?:PAYMENT\|DEBIT\|CUSTOM_PAYMENT\)\$\//,'airtime and data classification must be limited to outgoing purchase types');
+assert.ok(html.includes("isOutgoingPurchase=!inc&&(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType)"),'PAYMENT and CUSTOM_PAYMENT rows must be treated as outgoing purchases');
+assert.ok(html.includes("momoType==='DEBIT'&&/airtime|data bundle/i.test(String(merchantName||''))"),'DEBIT rows must only be treated as airtime/data purchases when the merchant identifies one');
 assert.match(html,/sourceAccountNumber:balanceAccountKey/,'each imported MoMo movement must retain the account-holder wallet, not an external sender FROM-ACCT');
 assert.match(html,/isDuplicateStatement\(balanceAccountKey,date,m\[4\],txType,amount,description,txId\)/,'MoMo duplicate identity must use the account-holder wallet for incoming and outgoing rows');
 assert.match(html,/isDuplicateStatement\(balanceAccountKey,date,'TRANSACTION_FEE'/,'MoMo fee identity must remain scoped to the account-holder wallet');
