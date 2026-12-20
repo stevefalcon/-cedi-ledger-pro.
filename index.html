@@ -2782,6 +2782,7 @@ function openTxTypeFilter(type,month){
   const allowed=['Income','Expense'];
   window.txQuickType=allowed.includes(String(type||''))?String(type):'';
   window.txQuickSearch='';
+  window.txQuickScope='';
   window.txQuickMonth=String(month||'');
   go('transactions');
 }
