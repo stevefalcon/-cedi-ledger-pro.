@@ -18,7 +18,9 @@ const db={accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'},{id:'cash',name:'P
  {id:'e',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-12-01',type:'Expense',amount:50,description:'MoMo transfer: Yaw Mensah (ID: 333)',sourceCounterparty:'Yaw Mensah',txId:'333'},
  {id:'f',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-08',type:'Expense',amount:30,description:'MoMo cash out: Ama Owusu (ID: 444)',sourceCounterparty:'Ama Owusu',txId:'444'},
  {id:'g',sourceEngine:'Manual import',src:'',date:'2026-11-08',type:'Expense',amount:999,description:'Not a MoMo movement'},
- {id:'h',src:'stmt',account:'cash',date:'2026-11-09',type:'Expense',amount:40,description:'MoMo transfer: Wrong wallet',sourceTransactionType:'BANK_TRANSFER'}
+ {id:'h',src:'stmt',account:'cash',date:'2026-11-09',type:'Expense',amount:40,description:'MoMo transfer: Wrong wallet',sourceTransactionType:'BANK_TRANSFER'},
+ {id:'i',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-05',type:'Income',amount:300,description:'MoMo transfer: TradeLive (ID: 555)',sourceCounterparty:'TradeLive',txId:'555'},
+ {id:'j',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-06',type:'Expense',amount:100,description:'MoMo transfer: TradeLive (ID: 666)',sourceCounterparty:'TradeLive',txId:'666'}
 ]};
 const api=new Function('db','pName','pKey','r2','money','esc','today','download','notify',source+';return {momoActivityTransactions,momoActivityData};')(db,pName,pKey,round,()=>'',String, '2026-12-20',()=>{},()=>{});
 const rows=api.momoActivityTransactions();
