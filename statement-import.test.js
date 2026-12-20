@@ -37,6 +37,9 @@ assert.equal(momoCategory('CASH_IN',true,'cash in from agent'),'Cash deposit');
 assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Cash withdrawal');
 assert.equal(momoCategory('DEBT_REPAYMENT',false,'loan repayment'),'Debt repayment');
 assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings / investments');
+assert.equal(momoCategory('TRANSFER',false,'MoMo transfer: sj','airtime purchase'),'Unclassified — review','ordinary transfers must never become airtime purchases merely because nearby text contains airtime');
+assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),'Internal Transfer','incoming TradeLive transfers must remain internal transfers even when unrelated text contains airtime');
+
 assert.equal(momoCategory('PAYMENT',true,'unknown sender'),'Unclassified — review');
 
 assert.equal(momoCategory('PAYMENT',true,'Blue Penguin'),'Other');
