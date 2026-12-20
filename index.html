@@ -4388,11 +4388,10 @@ function readBulkText(){
     const walletKey=String(m[2]||'').trim();
     const fromNumber=(m[3].match(/\b\d{10,15}\b/)||[])[0]||'';
     const toNumber=(tail.match(/^\s*(\d{10,15})\b/)||[])[1]||(tail.match(/\b\d{10,15}\b/)||[])[0]||'';
-    let toAccountNumber='';
-    if(statementOwnerNumber&&toNumber===statementOwnerNumber){
-      const afterOwner=tail.slice(tail.indexOf(toNumber)+toNumber.length);
-      toAccountNumber=(afterOwner.match(/\b(\d{8,9})\s*(?:\|\s*)?\d{11}\b/)||[])[1]||'';
-    }
+    // TO-ACCT immediately precedes the source F_ID for both incoming and
+    // outgoing movements. Capture it even when it belongs to the counterparty;
+    // the owner-number check is only needed later for balance-account selection.
+    const toAccountNumber=(tail.match(/\b(\d{8,9})\s*(?:\|\s*)?\d{11}\b/)||[])[1]||'';
     const balanceAccountKey=window.PocketFinanceStatementEngine?.momoBalanceAccountNumber?.(statementOwnerNumber,fromNumber,walletKey,toNumber,toAccountNumber)||walletKey;
     // A zero-value source event is not a wallet movement. Do not let it
     // interrupt balance continuity or reserve its F_ID against a real row.
