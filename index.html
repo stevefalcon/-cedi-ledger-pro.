@@ -2555,7 +2555,10 @@ function moveStatementWallet(){
 }
 /* ===== PEOPLE & ORGANISATIONS (counterparty ledger) ===== */
 const GROUPS=['People','Organisations','Agents (cash in/out)','MTN & charges'];
-function momoActivityTransactions(){return (db.transactions||[]).filter(t=>String(t.sourceEngine||'').toLowerCase()==='mtn momo'||(t.src==='stmt'&&/momo/i.test(String(t.description||''))));}
+function momoActivityTransactions(){
+ const momoAccountIds=new Set((db.accounts||[]).filter(a=>String(a.ws||'personal')!=='business'&&/mtn|momo/i.test(String(a.name||''))).map(a=>a.id));
+ return (db.transactions||[]).filter(t=>String(t.sourceEngine||'').trim().toLowerCase()==='mtn momo'||(t.src==='stmt'&&momoAccountIds.has(t.account)&&String(t.sourceTransactionType||'').trim()!==''));
+}
 function momoActivityCounterparty(t){const direct=String(t.sourceCounterparty||'').trim();if(direct)return pName(direct,t.category);const m=String(t.description||'').match(/^MoMo\s+[a-z _-]+:\s*(.*?)(?:\s*\(ID:\s*[^)]+\))?$/i);return m&&m[1]?pName(m[1],t.category):'Unidentified counterparty';}
 function momoActivityData(from,to){
  const all=momoActivityTransactions().filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))&&(!from||t.date>=from)&&(!to||t.date<=to));
