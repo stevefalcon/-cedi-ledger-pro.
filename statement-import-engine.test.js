@@ -672,7 +672,7 @@ const actualICNovember2026 = [
   '5 23/11/2026 Bought 2 GOIL at 5.72 for a consideration of 11.44 and total charges of 0.30; cash debited GH₵11.74',
   '6 24/11/2026 Bought 3 KASA at 1.67 for a consideration of 5.01 and total charges of 0.13; cash debited GH₵5.14',
   '7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 6.18; cash credited GH₵241.20'
-].join('\\n');
+].join('\n');
 const actualICNovemberResult=engine.normalizeICWealthStatementText(actualICNovember2026);
 assert.equal(actualICNovemberResult.matched,true,'the full November 2026 IC Wealth statement layout must be recognised');
 assert.equal(actualICNovemberResult.diagnostics.reportDate,'2026-11-30');
