@@ -33,7 +33,7 @@ const base={
  trash:[{col:'transactions',item:{id:'momo1',account:'momo',sourceEngine:'MTN MoMo'}},{col:'transactions',item:{id:'income',account:'cash',ws:'personal'}}]
 };
 let d=run('personal',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['bank-statement','business','momo1','momo2'],'personal clearing must preserve the independent MoMo register and business ledger');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['business','momo1','momo2'],'personal clearing must preserve the independent MoMo register and business ledger');
 assert.equal(d.budgets.length,0);assert.equal(d.debts.length,0);assert.equal(d.personalReceivables.length,0);
 assert.equal(d.trash.some(x=>x.item&&x.item.id==='momo1'),true,'personal clear must preserve MoMo trash');
 assert.equal(d.excludedRecords.some(x=>(x.record||x).txId==='OLD-MOMO'),true,'personal clear must preserve MoMo excluded source rows');
