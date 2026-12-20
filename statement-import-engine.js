@@ -299,6 +299,9 @@
   // Rebuild PDF text as rows using the text item's actual page coordinates.
   // Joining every PDF.js item with a space destroys table boundaries and merges
   // holdings/transactions into unrelated text. Keep columns and row boundaries.
+  // Rebuild selectable PDF text by physical rows. MTN statements need an
+  // additional column-aware pass because person names often wrap above and
+  // below the dated transaction row in the TO NAME / FROM NAME cells.
   function reconstructPdfText(items, options={}){
     const tolerance=Number(options.rowTolerance)||2.5;
     const rows=[];
@@ -307,9 +310,6 @@
       if(!value)return;
       const transform=Array.isArray(item.transform)?item.transform:[];
       const x=Number(transform[4]||0),y=Number(transform[5]||0);
-      // PDF.js can return text items in non-reading order. Choose the closest
-      // baseline within tolerance; first-match clustering can attach an item to
-      // the wrong neighbouring row when two baselines are close.
       let row=null,bestDistance=Infinity;
       for(const candidate of rows){
         const distance=Math.abs(candidate.y-y);
@@ -319,7 +319,7 @@
       row.items.push({x,y,text:value,index,width:Number(item.width||0),hasEOL:!!item.hasEOL});
     });
     rows.sort((a,b)=>b.y-a.y);
-    return rows.map(row=>{
+    const genericLine=row=>{
       row.items.sort((a,b)=>a.x-b.x||a.index-b.index);
       let previous=null,out='';
       row.items.forEach(item=>{
@@ -331,6 +331,56 @@
         previous=item;
       });
       return out.trim();
+    };
+    const headerRow=rows.find(row=>row.items.some(item=>/TRANSACTION\s+DATE/i.test(item.text))&&row.items.some(item=>/FROM\s+ACCT/i.test(item.text)));
+    if(!headerRow)return rows.map(genericLine).filter(Boolean).join('\n');
+    const headerLabels=[
+      ['TRANSACTION DATE',/TRANSACTION\s+DATE/i],['FROM ACCT',/FROM\s+ACCT/i],
+      ['FROM NAME',/FROM\s+NAME/i],['FROM NO.',/FROM\s+NO\.?/i],
+      ['TRANS. TYPE',/TRANS\.?\s+TYPE/i],['AMOUNT',/^AMOUNT$/i],['FEES',/^FEES$/i],
+      ['E-LEVY',/E[- ]LEVY/i],['BAL BEFORE',/BAL\s+BEFORE/i],['BAL AFTER',/BAL\s+AFTER/i],
+      ['TO NO.',/TO\s+NO\.?/i],['TO NAME',/TO\s+NAME/i],['TO ACCT',/TO\s+ACCT/i],
+      ['F_ID',/^F[_ ]?ID$/i],['REF',/^REF$/i],['OVA',/^OVA$/i]
+    ];
+    const columns=headerLabels.map(([label,pattern])=>{
+      const item=headerRow.items.find(entry=>pattern.test(entry.text));
+      return item?{label,x:item.x,width:item.width}:null;
+    }).filter(Boolean).sort((a,b)=>a.x-b.x);
+    const hasRequired=['TRANSACTION DATE','FROM ACCT','FROM NAME','TRANS. TYPE','TO NAME','F_ID'].every(label=>columns.some(column=>column.label===label));
+    if(!hasRequired||columns.length<14)return rows.map(genericLine).filter(Boolean).join('\n');
+    const boundaries=[];
+    for(let i=0;i<columns.length-1;i++){
+      const left=columns[i],right=columns[i+1],leftEnd=left.x+Math.max(0,left.width||0);
+      boundaries.push(right.x>leftEnd?(leftEnd+right.x)/2:(left.x+right.x)/2);
+    }
+    const columnFor=x=>{let index=0;while(index<boundaries.length&&x>boundaries[index])index++;return Math.min(index,columns.length-1);};
+    const rowText=row=>row.items.map(item=>item.text).join(' ');
+    const dateRows=rows.filter(row=>/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\b/.test(rowText(row))&&/\b\d{1,2}:\d{2}:\d{2}\b/.test(rowText(row)));
+    if(!dateRows.length)return rows.map(genericLine).filter(Boolean).join('\n');
+    const continuationTolerance=Number(options.momoContinuationTolerance)||12.5;
+    const assigned=new Map(dateRows.map(row=>[row,[]]));
+    const nearestDateRow=y=>{
+      let best=null,distance=Infinity;
+      dateRows.forEach(row=>{const d=Math.abs(row.y-y);if(d<distance){best=row;distance=d;}});
+      return distance<=continuationTolerance?best:null;
+    };
+    rows.forEach(row=>row.items.forEach(item=>{
+      const owner=nearestDateRow(item.y);
+      if(owner)assigned.get(owner).push(item);
+    }));
+    const formatted=new Map();
+    dateRows.forEach(row=>{
+      const cells=Array.from({length:columns.length},()=>[]);
+      assigned.get(row).sort((a,b)=>b.y-a.y||a.x-b.x||a.index-b.index).forEach(item=>{
+        cells[columnFor(item.x)].push(item.text);
+      });
+      formatted.set(row,cells.map(cell=>cell.join(' ').replace(/\s+/g,' ').trim()).join(' | '));
+    });
+    const dateSet=new Set(dateRows);
+    return rows.map(row=>{
+      if(dateSet.has(row))return formatted.get(row);
+      if(nearestDateRow(row.y))return '';
+      return genericLine(row);
     }).filter(Boolean).join('\n');
   }
   // Sparse selectable text may be only a footer on an otherwise scanned page.
