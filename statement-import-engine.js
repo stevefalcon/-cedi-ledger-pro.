@@ -114,7 +114,7 @@
       });
       return out;
     };
-    const wrapped=[...collect(String(leadingContext||'').split(/\r?\n/).slice(-3).join('\n')),...collect(tail.split(/\r?\n/).slice(1,4).join('\n'))];
+    const wrapped=[...collect(String(leadingContext||'').split(/\r?\n/).slice(-3).join('\n')),...collect(tail.split(/\r?\n/).slice(1,2).join('\n'))];
     const unique=wrapped.filter((name,index)=>wrapped.findIndex(x=>x.toLowerCase()===name.toLowerCase())===index);
     if(unique.length)return unique.slice(0,3).join(' ').trim();
     const serviceReference=afterId.find(value=>canonicalService(value));
