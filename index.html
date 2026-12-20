@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102a43">
 <meta name="description" content="Cedi Ledger Pro: manage personal finances, palm oil and coconut businesses, MoMo transactions, savings, investments and loans.">
-<title>Cedi Ledger Pro v2.26.2</title>
+<title>Cedi Ledger Pro v2.26.3</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--navy:#0b3d2e;--navy2:#14573f;--teal:#0e7a55;--teal2:#dff0e8;--gold:#c9a227;--bg:#f6f6f3;--card:#fff;--ink:#172b4d;--muted:#62748a;--line:#e3eaf1;--green:#16845b;--red:#c0394b;--amber:#a86b00;--shadow:0 8px 26px rgba(16,42,67,.07)}
@@ -325,6 +325,8 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
   .muted,.small{color:#444!important}
   a{color:#111!important;text-decoration:none!important}
 }
+
+.momo-party{margin:10px 0}.momo-party summary{min-height:56px}.momo-party .pamt{min-width:130px}.momo-party .tablewrap{margin-top:10px}.momo-party table{min-width:760px}.momo-party td{white-space:normal;vertical-align:top}.momo-party .grid.three>div{background:#f6f8f7;border-radius:9px;padding:9px}.momo-party .filters .field{min-width:150px;flex:1}@media(max-width:700px){.momo-party .pname{font-size:13px}.momo-party .pamt{font-size:11px;min-width:112px}.momo-party .grid.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.momo-party .grid.three>div{padding:7px}.momo-party .grid.three b{font-size:11px}}
 </style><style>
 /* Business dashboard visual refresh */
 .biz-home-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:2px 0 18px}.biz-home-head h2{font-size:23px;margin:2px 0 3px;color:#172b25}.biz-home-head p{margin:0;color:#75827c;font-size:12px}.biz-eyebrow{font-size:10px;letter-spacing:1.3px;font-weight:800;color:#16845b}.biz-head-actions{display:flex;gap:8px}
@@ -349,6 +351,7 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
     <nav class="nav">
       <button data-page="dashboard" class="active"><span class="ico">▦</span>Dashboard</button>
       <button data-page="transactions"><span class="ico">⇄</span>Transactions</button>
+      <button data-page="momo"><span class="ico">↔</span>MTN MoMo Activity</button>
       <button data-page="parties"><span class="ico">☷</span>People & Organisations</button>
       <button data-page="accounts"><span class="ico">▣</span>MTN MoMo Wallet</button>
     </nav>
@@ -417,7 +420,7 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
       <button type="button" data-personal-go="accounts" onclick="go('accounts')">Accounts</button>
       <button type="button" data-personal-go="debts" onclick="go('debts')">Loans &amp; Debts</button>
       <button type="button" data-personal-go="savings" onclick="go('savings')">Investments</button>
-      <button type="button" data-personal-go="momo" onclick="openTxQuickFilter('momo')">MoMo Records</button>
+      <button type="button" data-personal-go="momo" onclick="go('momo')">MTN MoMo Activity</button>
       <button type="button" data-personal-go="airtime" onclick="openTxQuickFilter('airtime')">Airtime</button>
       <button type="button" data-personal-go="data" onclick="openTxQuickFilter('data')">Data Bundle Purchases</button>
       <button type="button" data-personal-go="planning" onclick="go('planning')">Financial Plan</button>
@@ -459,11 +462,11 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
 
 <nav class="tabbar" id="tabbar" aria-label="Primary navigation"><button data-go="dashboard" onclick="go('dashboard')"><i>⌂</i>Home</button><button data-go="debts" onclick="go('debts')"><i>⇅</i>Loans</button><button class="fab" onclick="openQuickAdd()" aria-label="Add transaction">+</button><button data-go="savings" onclick="go('savings')"><i>◈</i>Invest</button><button data-go="more" onclick="go('more')"><i>▦</i>More</button></nav>
 <input type="file" id="rcptFile" accept="image/*" capture="environment" hidden onchange="scanReceipt(this.files[0]);this.value=''">
-<script src="import-date.js?v=2.26.2&rev=partial-date-v1"></script>
+<script src="import-date.js?v=2.26.3&rev=partial-date-v1"></script>
 <script>
 let KEY;
 const LEGACY_KEY='cedi-ledger-pro-v3';
-const APP_VERSION='2.26.2';
+const APP_VERSION='2.26.3';
 // Gemini credentials stay on the backend. Only the short-lived backend access token is held in page memory.
 let runtimeAiGateToken='';
 // Optional account-level encryption for the active local ledger. The key exists only in page memory.
@@ -1285,6 +1288,7 @@ const titles={
   more:'More',
   workspaces:'Workspace',
   parties:'People & Organisations',
+  momo:'MTN MoMo Activity',
   dashboard:'Dashboard',
   transactions:'Transactions',
   accounts:'Accounts & Wallets',
@@ -1406,6 +1410,7 @@ function render(){
       more:more,
       workspaces:workspaces,
       parties:parties,
+      momo:momoActivity,
       accounts:accounts,
       budgets:budgets,
       planning:financialPlanning,
@@ -2550,7 +2555,39 @@ function moveStatementWallet(){
 }
 /* ===== PEOPLE & ORGANISATIONS (counterparty ledger) ===== */
 const GROUPS=['People','Organisations','Agents (cash in/out)','MTN & charges'];
+function momoActivityTransactions(){return (db.transactions||[]).filter(t=>String(t.sourceEngine||'').toLowerCase()==='mtn momo'||(t.src==='stmt'&&/momo/i.test(String(t.description||''))));}
+function momoActivityCounterparty(t){const direct=String(t.sourceCounterparty||'').trim();if(direct)return pName(direct,t.category);const m=String(t.description||'').match(/^MoMo\s+[a-z _-]+:\s*(.*?)(?:\s*\(ID:\s*[^)]+\))?$/i);return m&&m[1]?pName(m[1],t.category):'Unidentified counterparty';}
+function momoActivityData(from,to){
+ const all=momoActivityTransactions().filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))&&(!from||t.date>=from)&&(!to||t.date<=to));
+ const main=all.filter(t=>!/(?:-FEE|-ELEVY)$/i.test(String(t.txId||''))&&!/transaction fee|e-levy/i.test(String(t.sourceTransactionType||t.description||'')));
+ const parents=new Map();main.forEach(t=>{if(t.txId)parents.set(String(t.txId).replace(/-(?:FEE|ELEVY)$/i,''),t);});
+ const groups=new Map(),get=name=>{const clean=pName(name||'Unidentified counterparty',''),key=pKey(clean)||'unidentified';if(!groups.has(key))groups.set(key,{key,name:clean,in:0,out:0,fees:0,levy:0,count:0,rows:[]});return groups.get(key);};
+ main.forEach(t=>{const name=momoActivityCounterparty(t),g=get(name),amount=Math.max(0,Number(t.amount)||0);if(t.type==='Income')g.in=r2(g.in+amount);else if(t.type==='Expense')g.out=r2(g.out+amount);g.count++;g.rows.push({...t,feeAmount:0,levyAmount:0});});
+ all.filter(t=>/(?:-FEE|-ELEVY)$/i.test(String(t.txId||''))||/transaction fee|e-levy/i.test(String(t.sourceTransactionType||t.description||''))).forEach(t=>{const idv=String(t.txId||'').replace(/-(?:FEE|ELEVY)$/i,''),parent=parents.get(idv),name=parent?momoActivityCounterparty(parent):String(t.sourceCounterparty||'MTN charges'),g=get(name),levy=/(?:ELEVY|e-levy)/i.test(String(t.txId||'')+' '+String(t.sourceTransactionType||t.description||'')),amount=Math.max(0,Number(t.amount)||0);if(levy)g.levy=r2(g.levy+amount);else g.fees=r2(g.fees+amount);if(parent){const row=g.rows.find(x=>x.id===parent.id);if(row){if(levy)row.levyAmount=r2(row.levyAmount+amount);else row.feeAmount=r2(row.feeAmount+amount);}}else g.rows.push({...t,feeAmount:levy?0:amount,levyAmount:levy?amount:0});});
+ return [...groups.values()].map(g=>({...g,net:r2(g.in-g.out-g.fees-g.levy),rows:g.rows.sort((a,b)=>(String(b.date)+' '+String(b.statementTime||'')).localeCompare(String(a.date)+' '+String(a.statementTime||'')))})).sort((a,b)=>(b.in+b.out+b.fees+b.levy)-(a.in+a.out+a.fees+a.levy));
+}
+function momoActivitySetRange(kind){const end=today,month=end.slice(0,7);if(kind==='all')momoActivityRange={from:'',to:''};else if(kind==='month')momoActivityRange={from:month+'-01',to:end};else if(kind==='lastMonth'){const d=new Date(end+'T00:00:00Z');d.setUTCDate(1);d.setUTCDate(0);const last=d.toISOString().slice(0,10);momoActivityRange={from:last.slice(0,7)+'-01',to:last};}else if(kind==='30days')momoActivityRange={from:new Date(Date.parse(end+'T00:00:00Z')-29*86400000).toISOString().slice(0,10),to:end};render();}
+function momoActivity(v){
+ const all=momoActivityTransactions(),dates=all.map(t=>String(t.date||'')).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort(),from=momoActivityRange.from||dates[0]||today,to=momoActivityRange.to||today;
+ const rows=all.filter(t=>t.date>=from&&t.date<=to&&/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))),main=rows.filter(t=>!/(?:-FEE|-ELEVY)$/i.test(String(t.txId||''))&&!/transaction fee|e-levy/i.test(String(t.sourceTransactionType||t.description||'')));
+ const groups=momoActivityData(from,to).filter(g=>!momoActivitySearch||g.name.toLowerCase().includes(momoActivitySearch.toLowerCase()));
+ const incoming=r2(main.filter(t=>t.type==='Income').reduce((n,t)=>n+Number(t.amount||0),0)),outgoing=r2(main.filter(t=>t.type==='Expense').reduce((n,t)=>n+Number(t.amount||0),0));
+ const fees=r2(rows.filter(t=>/(?:-FEE)$/i.test(String(t.txId||''))||/transaction fee/i.test(String(t.sourceTransactionType||t.description||''))).reduce((n,t)=>n+Number(t.amount||0),0)),levy=r2(rows.filter(t=>/(?:-ELEVY)$/i.test(String(t.txId||''))||/e-levy/i.test(String(t.sourceTransactionType||t.description||''))).reduce((n,t)=>n+Number(t.amount||0),0));
+ const mm={};main.forEach(t=>{const k=t.date.slice(0,7),x=mm[k]=mm[k]||{in:0,out:0};if(t.type==='Income')x.in+=Number(t.amount||0);else if(t.type==='Expense')x.out+=Number(t.amount||0);});
+ const months=Object.entries(mm).sort((a,b)=>a[0].localeCompare(b[0])).slice(-12),max=Math.max(1,...months.flatMap(([,x])=>[x.in,x.out])),monthLabel=m=>{const [y,mo]=m.split('-').map(Number);return new Date(Date.UTC(y,mo-1,1)).toLocaleDateString('en-GH',{month:'short',year:'2-digit',timeZone:'UTC'});};
+ const cards=groups.map(g=>'<details class="party momo-party"><summary><span class="pname">'+esc(g.name)+'<small>'+g.count+' transactions</small></span><span class="pamt"><b class="positive">'+money(g.in)+'</b> received<br><b class="negative">'+money(g.out)+'</b> sent</span></summary><div class="grid three" style="margin:10px 0"><div><span class="small muted">Fees</span><b style="display:block">'+money(g.fees)+'</b></div><div><span class="small muted">E-Levy</span><b style="display:block">'+money(g.levy)+'</b></div><div><span class="small muted">Net after charges</span><b style="display:block" class="'+(g.net>=0?'positive':'negative')+'">'+money(g.net)+'</b></div></div><div class="tablewrap"><table><thead><tr><th>Date / time</th><th>Direction</th><th>Transaction</th><th>Amount</th><th>Fees</th><th>E-Levy</th><th>F_ID</th></tr></thead><tbody>'+g.rows.map(t=>'<tr><td>'+esc(t.date)+'<br><span class="small muted">'+esc(t.statementTime||'')+'</span></td><td><span class="pill '+(t.type==='Income'?'good':'warn')+'">'+(t.type==='Income'?'Received':'Sent')+'</span></td><td>'+esc(t.description||t.sourceTransactionType||'MoMo charge')+'</td><td class="amount '+(t.type==='Income'?'positive':'negative')+'">'+money(t.amount)+'</td><td>'+money(t.feeAmount||0)+'</td><td>'+money(t.levyAmount||0)+'</td><td>'+esc(t.txId||'—')+'</td></tr>').join('')+'</tbody></table></div></details>').join('');
+ v.innerHTML='<div class="pagehead"><div><h2>MTN MoMo Activity</h2><div class="muted">One MTN MoMo wallet · grouped by sender, recipient, agent and organisation.</div></div><div class="actions"><button class="btn" onclick="go(\\'transactions\\')">All transactions</button><button class="btn" onclick="go(\\'ledgers\\')">Reconciliation</button><button class="btn" onclick="exportMomoActivity()">Export CSV</button></div></div>'+
+ '<div class="chips"><button class="chip" onclick="momoActivitySetRange(\\'all\\')">All time</button><button class="chip" onclick="momoActivitySetRange(\\'30days\\')">Last 30 days</button><button class="chip" onclick="momoActivitySetRange(\\'month\\')">This month</button><button class="chip" onclick="momoActivitySetRange(\\'lastMonth\\')">Last month</button></div>'+
+ '<section class="card" style="margin-bottom:14px"><div class="filters"><div class="field"><label for="momoFrom">From</label><input id="momoFrom" type="date" value="'+esc(from)+'" onchange="momoActivityRange.from=this.value;render()"></div><div class="field"><label for="momoTo">To</label><input id="momoTo" type="date" value="'+esc(to)+'" onchange="momoActivityRange.to=this.value;render()"></div><div class="field" style="flex:1"><label for="momoCounterpartySearch">Find a person, agent or organisation</label><input id="momoCounterpartySearch" type="search" placeholder="e.g. Yaw, Joshua, agent name" value="'+esc(momoActivitySearch)+'" oninput="momoActivitySearch=this.value;filterMomoActivityGroups()"></div></div></section>'+
+ '<div class="grid stats">'+stat('Money received',money(incoming),main.filter(t=>t.type==='Income').length+' transactions','↙')+stat('Money sent',money(outgoing),main.filter(t=>t.type==='Expense').length+' transactions','↗')+stat('Fees',money(fees),'MTN transaction charges','%')+stat('E-Levy',money(levy),'Statement levy rows','₵')+'</div>'+
+ '<section class="card" style="margin:14px 0"><div class="cardtitle"><h3>Monthly money in and out</h3><span class="small muted">Up to 12 months · selected period</span></div>'+(months.length?months.map(([m,x])=>'<div class="histrow"><span style="width:58px">'+monthLabel(m)+'</span><div style="flex:1;min-width:0"><div class="small positive">Received '+money(x.in)+'</div><div class="fbar"><i style="width:'+(x.in/max*100)+'%"></i></div><div class="small negative">Sent '+money(x.out)+'</div><div class="fbar"><i style="width:'+(x.out/max*100)+'%;background:var(--red)"></i></div></div></div>').join(''):'<div class="empty">No MTN MoMo movements in this date range.</div>')+'</section>'+
+ '<section class="card"><div class="cardtitle"><h3>People, agents and organisations</h3><span class="pill">'+groups.length+' counterparties</span></div><p class="small muted">Open a name to see every matching receipt and payment in the selected period. Fees and E-Levy are shown separately so they are not counted as another transfer.</p>'+(cards||'<div class="empty">No matching counterparties in this date range.</div>')+'</section>';
+}
+function filterMomoActivityGroups(){const view=document.getElementById('view');if(view)momoActivity(view);}
+function exportMomoActivity(){const all=momoActivityData(momoActivityRange.from,momoActivityRange.to),rows=[['Counterparty','Date','Time','Direction','Description','Amount (GHS)','Fee (GHS)','E-Levy (GHS)','F_ID']];all.forEach(g=>g.rows.forEach(t=>rows.push([g.name,t.date,t.statementTime||'',t.type==='Income'?'Received':'Sent',t.description||'',t.amount||0,t.feeAmount||0,t.levyAmount||0,t.txId||''])));download(new Blob([rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\\r\\n')],{type:'text/csv'}),'cedi-ledger-momo-counterparties-'+today+'.csv');notify('MoMo counterparty report exported.');}
+
 let partyFilter='All',partyQ='';
+let momoActivityRange={from:'',to:''},momoActivitySearch='';
 function pName(n,cat){
   let c=String(n).split(',')[0].replace(/\b\S+\.sp\b/gi,'').replace(/-\s+/g,'-').replace(/\s+/g,' ').trim();
   if(/MTNONLINEAIRTIMEVEND\s*OR/i.test(c))return 'MTN Airtime';
@@ -6795,16 +6832,16 @@ function exportCSV(){
   notify('CSV exported!');
 }
 </script>
-<script src="financial-planning.js?v=2.26.2"></script>
+<script src="financial-planning.js?v=2.26.3"></script>
 <script src="enhancements.js"></script>
-<script src="ledger-core.js?v=2.26.2&rev=pesewa-integrity-v1"></script>
+<script src="ledger-core.js?v=2.26.3&rev=pesewa-integrity-v1"></script>
 <script src="momo-reconciliation.js"></script>
 <script src="finance-integrity.js"></script>\n<script src="backup-validation.js"></script>
-<script src="business-dashboard.js?v=2.26.2"></script>
-<script src="personal-dashboard.js?v=2.26.2"></script>
-<script src="statement-import-engine.js?v=2.26.2&rev=statement-import-recovery-20261216-v4"></script>
-<script src="business-intelligence.js?v=2.26.2"></script>
-<script src="global-navigation.js?v=2.26.2"></script>
+<script src="business-dashboard.js?v=2.26.3"></script>
+<script src="personal-dashboard.js?v=2.26.3"></script>
+<script src="statement-import-engine.js?v=2.26.3&rev=statement-import-recovery-20261216-v4"></script>
+<script src="business-intelligence.js?v=2.26.3"></script>
+<script src="global-navigation.js?v=2.26.3"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
 </body>
 </html>
