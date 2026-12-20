@@ -34,6 +34,12 @@ assert.equal(engine.extractMomoFid('recipient details without a source F_ID'),''
 assert.equal(engine.extractMomoFid('recipient details 233547003347 payment reference 12345678901'),'', 'an unrelated 11-digit reference must not be mistaken for an F_ID');
 assert.equal(engine.extractMomoFid('recipient account 60188049 94964912432 reference 12345678901'),'94964912432', 'the adjacent account/F_ID pair takes precedence over a later reference number');
 
+// Counterparty names must survive phone-number cleanup and wrapped PDF columns.
+assert.equal(engine.extractMomoCounterparty('Yaw Mensah 233244123456','', '94964912432','in'),'Yaw Mensah','incoming sender names should be retained without phone numbers');
+assert.equal(engine.extractMomoCounterparty('', '233244123456 | Yaw Mensah | 60188049 | 94964912432 | Mobile Money Payment','94964912432','out'),'Yaw Mensah','outgoing recipient names should be read from the TO NAME column');
+assert.equal(engine.extractMomoCounterparty('', '0 | MTNONLINEAIRTIMEVENDOR | 39011161 | 94779761004','94779761004','out'),'MTNONLINEAIRTIMEVENDOR','service counterparties should be retained when no person name exists');
+assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432 | Tradelive Internal','94964912432','out'),'Tradelive Internal','service references should remain identifiable when the recipient name is blank');
+
 
 const layout=engine.reconstructPdfText([
   {str:'Date',transform:[1,0,0,1,10,700],width:20},
