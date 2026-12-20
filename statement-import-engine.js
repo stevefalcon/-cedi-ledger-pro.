@@ -101,7 +101,7 @@
     // disappears and legitimate post-ID recipient/service labels are lost.
     const idIndex=rawCells.findIndex(cell=>cell===id);
     const idPosition=id?tail.lastIndexOf(id):-1;
-    const afterId=idIndex>=0?rawCells.slice(idIndex+1).map(clean).filter(Boolean):idPosition>=0?tail.slice(idPosition+id.length).split('|').map(clean).filter(Boolean):[];
+    const afterId=idIndex>=0?rawCells.slice(idIndex+1).map(clean).filter(Boolean):idPosition>=0?tail.slice(idPosition+id.length).split('|').map(clean).filter(Boolean):cells;
     const mappedRecipient=accountNames[String(toAccount||'').trim()];
     if(mappedRecipient)return mappedRecipient;
     const service=afterId.find(isService)||cells.find(isService);
