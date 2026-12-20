@@ -21,6 +21,7 @@ const base={
   {id:'momo2',account:'momo',sourceEngine:'MTN MoMo',description:'Manual MoMo wallet movement'},
   {id:'income',account:'cash',ws:'personal',type:'Income'},
   {id:'expense',account:'cash',ws:'personal',type:'Expense'},
+  {id:'bank-statement',account:'cash',ws:'personal',src:'stmt',sourceTransactionType:'BANK_TRANSFER',description:'Bank transfer received',type:'Income'},
   {id:'business',account:'biz',ws:'business',type:'Expense'}
  ],
  transfers:[],budgets:[{}],debts:[{}],personalReceivables:[{}],business:{palm:{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[],stockMovements:[]},coconut:{purchases:[],sales:[],costs:[],harvests:[]}},
@@ -32,12 +33,12 @@ const base={
  trash:[{col:'transactions',item:{id:'momo1',account:'momo',sourceEngine:'MTN MoMo'}},{col:'transactions',item:{id:'income',account:'cash',ws:'personal'}}]
 };
 let d=run('personal',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['business','momo1','momo2'],'personal clearing must preserve the independent MoMo register and business ledger');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['bank-statement','business','momo1','momo2'],'personal clearing must preserve the independent MoMo register and business ledger');
 assert.equal(d.budgets.length,0);assert.equal(d.debts.length,0);assert.equal(d.personalReceivables.length,0);
 assert.equal(d.trash.some(x=>x.item&&x.item.id==='momo1'),true,'personal clear must preserve MoMo trash');
 assert.equal(d.excludedRecords.some(x=>(x.record||x).txId==='OLD-MOMO'),true,'personal clear must preserve MoMo excluded source rows');
 d=run('momo',base);
-assert.deepEqual(d.transactions.map(x=>x.id).sort(),['business','expense','income'],'MoMo clear must delete only wallet-register rows');
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['bank-statement','business','expense','income'],'MoMo clear must delete only wallet-register rows');
 assert.equal(d.savings.length,1);assert.equal(d.investmentTxs.length,1);assert.equal(d.business.palm.purchases.length,0);
 assert.equal(d.trash.some(x=>x.item&&x.item.id==='momo1'),false,'MoMo clear must permanently remove MoMo trash');
 assert.equal(d.excludedRecords.some(x=>(x.record||x).txId==='OLD-MOMO'),false,'MoMo clear must remove excluded MoMo rows to permit re-import');
