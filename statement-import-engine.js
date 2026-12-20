@@ -98,7 +98,7 @@
     const cells=firstLine.split('|').map(clean).filter(Boolean);
     const idIndex=cells.findIndex(cell=>cell===id);
     const afterId=idIndex>=0?cells.slice(idIndex+1).filter(Boolean):[];
-    const service=afterId.find(isService);
+    const service=afterId.find(isService)||cells.find(isService);
     if(service)return service;
     const reference=afterId.find(cell=>!noise.test(cell)&&!/^internal$/i.test(cell));
     if(reference)return reference;
