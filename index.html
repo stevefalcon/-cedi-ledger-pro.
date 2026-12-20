@@ -3469,10 +3469,10 @@ function insights(v){
   const d=(x,y)=>y>0?` <span class="${x>=y?'positive':'negative'}">${x>=y?'▲':'▼'} ${Math.abs(Math.round((x-y)/y*100))}%</span>`:'';
   const y=t.getUTCFullYear(),months=Array.from({length:12},(_,i)=>{const m=String(i+1).padStart(2,'0'),f=`${y}-${m}-01`,e=`${y}-${m}-31`;return {m:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][i],i:flow('Income',f,e),e:flow('Expense',f,e)};});
   const dow=[0,0,0,0,0,0,0],byDay={};
-  txs().filter(x=>x.type==='Expense'&&!['Internal Transfer','Loan received','Savings / investments','Debt repayment','Loan receivable','Loan repayment received'].includes(x.category)).forEach(x=>{dow[new Date(x.date).getUTCDay()]+=x.amount;byDay[x.date]=(byDay[x.date]||0)+x.amount;});
+  txs().filter(x=>!isMomoLedgerTransaction(x)&&x.type==='Expense'&&!['Internal Transfer','Loan received','Savings / investments','Debt repayment','Loan receivable','Loan repayment received'].includes(x.category)).forEach(x=>{dow[new Date(x.date).getUTCDay()]+=x.amount;byDay[x.date]=(byDay[x.date]||0)+x.amount;});
   const mx=Math.max(1,...dow),names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],top=Object.entries(byDay).sort((p,q)=>q[1]-p[1]).slice(0,5);
   const expenseCats={};
-  txs().filter(x=>x.type==='Expense'&&x.date>=cur[0]&&x.date<=cur[1]&&!['Internal Transfer','Loan received','Savings / investments','Debt repayment','Loan receivable','Loan repayment received'].includes(x.category)).forEach(x=>{expenseCats[x.category||'Uncategorised']=(expenseCats[x.category||'Uncategorised']||0)+Number(x.amount||0);});
+  txs().filter(x=>!isMomoLedgerTransaction(x)&&x.type==='Expense'&&x.date>=cur[0]&&x.date<=cur[1]&&!['Internal Transfer','Loan received','Savings / investments','Debt repayment','Loan receivable','Loan repayment received'].includes(x.category)).forEach(x=>{expenseCats[x.category||'Uncategorised']=(expenseCats[x.category||'Uncategorised']||0)+Number(x.amount||0);});
   const topCats=Object.entries(expenseCats).sort((a,b)=>b[1]-a[1]).slice(0,6),maxCat=Math.max(1,...topCats.map(x=>x[1]));
   const maxMonth=Math.max(1,...months.map(x=>Math.max(x.i,x.e)));
 
@@ -3490,7 +3490,7 @@ async function aiReview(){
   if(!aiReady()){notify('Connect the Gemini backend and enable AI data sharing in Settings first.');return;}
   const out=document.getElementById('insAi');out.textContent='Reviewing…';
   const [a,b]=periodRange('month'),[pa,pb]=periodRange('last'),cat={};
-  txs().filter(t=>t.type==='Expense'&&t.date>=a&&t.date<=b&&!['Internal Transfer','Loan received','Debt repayment','Loan receivable','Loan repayment received','Savings / investments'].includes(t.category)).forEach(t=>{cat[t.category]=Math.round((cat[t.category]||0)+t.amount);});
+  txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Expense'&&t.date>=a&&t.date<=b&&!['Internal Transfer','Loan received','Debt repayment','Loan receivable','Loan repayment received','Savings / investments'].includes(t.category)).forEach(t=>{cat[t.category]=Math.round((cat[t.category]||0)+t.amount);});
   const c=coachData(),snap={month:a.slice(0,7),income:Math.round(flow('Income',a,b)),spending:Math.round(flow('Expense',a,b)),last_month_income:Math.round(flow('Income',pa,pb)),last_month_spending:Math.round(flow('Expense',pa,pb)),spending_by_category:cat,health_score:c.score,money_leaks:Math.round(c.leaks.total),owed_to_me:Math.round(netWorth().owed)};
   try{const result=await aiRequest('review',{snapshot:snap});out.textContent=result.output_text||'No review returned.';}
   catch(e){out.textContent='Gemini service unavailable: '+e.message;}
