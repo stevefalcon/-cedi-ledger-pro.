@@ -4057,6 +4057,7 @@ function momoCategory(type,inc,t,merchantName){
   }
   if(/reward|cashback/.test(text))return 'Other';
   const guess=smartCategory(text,inc,merchantName);
+  if(!isOutgoingPurchase&&(guess==='Airtime'||guess==='Data bundles'))return 'Unclassified — review';
   return !guess||guess==='Other'?'Unclassified — review':guess;
 }
 
