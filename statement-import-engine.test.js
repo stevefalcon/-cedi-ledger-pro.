@@ -83,6 +83,9 @@ const reconstructedMomoRow=momoPdfLayout.split('\n').find(line=>line.startsWith(
 assert.ok(reconstructedMomoRow,'column-aware PDF reconstruction must preserve the dated MoMo row');
 assert.ok(reconstructedMomoRow.includes('233547719261 | ELIEZER MANYIOBAYATE BINDITIM | 95421653'),'wrapped TO NAME fragments above and below the transaction baseline must be joined in the correct cell');
 assert.equal(engine.extractMomoCounterparty('', '233547719261 | ELIEZER MANYIOBAYATE BINDITIM | 95421653 | 94885746174 | Internal','94885746174','out'),'ELIEZER MANYIOBAYATE BINDITIM','the complete wrapped recipient name must be retained for grouping');
+assert.equal(engine.extractMomoCounterparty('', '233547003347 |  | 60188049 | 94964894601 | TransFlow | PAYMENT-REF-77821','94964894601','out'),'PAYMENT-REF-77821','when TO NAME is blank, use the exact statement reference instead of the TransFlow channel');
+assert.equal(engine.extractMomoCounterparty('', '233547003347 |  | 60188049 | 94964894601 | MojoPay | KWICBOX-ORDER-882','94964894601','out'),'KWICBOX-ORDER-882','when a payment rail and a useful reference are both present, group by the exact useful reference');
+
 assert.equal(engine.extractMomoCounterparty('', '0 |  | 39011161 | 94779761004 |  | MTNONLINEAIRTIMEVEND OR','94779761004','out'),'MTN Online Airtime Vendor','split MTN airtime vendor text must not be mistaken for a person');
 
 assert.deepEqual(engine.findRepeatedStatementHeaders([['Date','Description','Debit','Credit'],['01/12/2026','Transfer','10','0'],['Date','Description','Debit','Credit'],['02/12/2026','Cash out','5','0']]),[3],'repeated statement headers should be detected without discarding source rows');
