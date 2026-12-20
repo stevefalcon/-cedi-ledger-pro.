@@ -17,7 +17,7 @@ const base={
  transfers:[{id:'tp',from:'p1',to:'b1'},{id:'tb',from:'b1',to:'p1'}],
  business:{palm:{purchases:[{}],costs:[{}],production:[{}],sales:[{}],supplierAdvances:[{}],stockMovements:[{}]},coconut:{purchases:[{description:'business notebook purchase row',sourceEngine:'Manual / AI import',account:'',statementRaw:'business notebook purchase row'}],sales:[{}],costs:[{}],harvests:[{}]}},
  budgets:[{}],debts:[{}],personalReceivables:[{}],suppliers:[{}],customers:{ama:'123'},customerAliases:{ama:['a']},stock:[{}],cashups:[{}],
- containers:{purchasedCount:2,returnedCount:1},collections:[{}],investmentTxs:[{id:'inv'}],investmentTrades:[{id:'trade'}],savings:[{id:'port'}],
+ containers:{purchasedCount:2,returnedCount:1},collections:[{}],investmentTxs:[{id:'inv'}],investmentTrades:[{id:'trade'}],savings:[{id:'port',name:'Emergency Savings',provider:'Personal Savings'},{id:'ic-port',name:'IC TradeLive Equities',provider:'IC Wealth',holdings:[{sym:'MTNGH'}],holdingsAsOf:'2026-11-30',snapshotDate:'2026-11-30'}],
  businessMonthlyReviews:[{}],businessTaxSettings:{taxRate:.1},recurringPlans:[{id:'bp',ws:'business'},{id:'pp',ws:'personal'}],
  importHistory:[{id:'history',recordFingerprints:['tx:old-business-id','tx:old-personal-id','row:manual / ai import||business notebook purchase row']}],
  excludedRecords:[
@@ -28,7 +28,7 @@ const base={
   {record:{kind:'transaction',txId:'stale-business-personal-account',ws:'business',account:'p1'}},
   {record:{kind:'investment',txId:'old-investment-id'}}
  ],
- trash:[{col:'transactions',item:{id:'p',account:'p1'}},{col:'transactions',item:{id:'b',account:'b1'}},{col:'palmSales',item:{id:'sale'}}]
+ trash:[{col:'transactions',item:{id:'p',account:'p1'}},{col:'transactions',item:{id:'b',account:'b1'}},{col:'palmSales',item:{id:'sale'}},{col:'savings',item:{id:'port',name:'Emergency Savings'}},{col:'savings',item:{id:'ic-trash',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'}}]
 };
 let d=run('business',base);
 assert.deepEqual(d.transactions.map(x=>x.id).sort(),['invest-wallet','legacy-p','orphan','p'],'business deletion uses wallet workspace and preserves personal transactions');
@@ -37,7 +37,7 @@ assert.equal(d.transactions.some(x=>x.xfer),false,'both transfer legs are remove
 assert.equal(d.business.palm.purchases.length,0);assert.equal(d.business.coconut.harvests.length,0);
 assert.equal(d.suppliers.length,0);assert.equal(d.collections.length,0);assert.equal(d.businessMonthlyReviews.length,0);
 assert.deepEqual(d.recurringPlans.map(x=>x.id),['pp'],'personal recurring plans survive business clearing');
-assert.equal(d.savings.length,1,'business clearing preserves savings portfolios');
+assert.equal(d.savings.length,2,'business clearing preserves ordinary savings and investment portfolios');
 assert.deepEqual(d.importHistory[0].recordFingerprints,['tx:old-personal-id'],'deleted business fingerprints are pruned from audit history');
 assert.equal(d.importHistory[0].recordFingerprints.includes('row:manual / ai import||business notebook purchase row'),false,'deleted no-ID business row fingerprints are pruned so the same row can be re-imported');
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='palmSale'),false,'excluded business rows cannot block re-import');
@@ -59,11 +59,16 @@ assert.equal(d.trash.some(x=>x.col==='palmSales'),true,'business trash survives 
 
 d=run('investments',base);
 assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','legacy-b','legacy-p','orphan','p','p-tagged-business','tb-credit','tb-debit','tp-credit','tp-debit'],'investment clearing removes investment cash movements only');
-assert.equal(d.investmentTxs.length,0);assert.equal(d.investmentTrades.length,0);assert.equal(d.savings.length,1);
+assert.equal(d.investmentTxs.length,0);assert.equal(d.investmentTrades.length,0);assert.deepEqual(d.savings.map(x=>x.id),['port'],'investment clearing removes IC Wealth portfolio snapshots but preserves ordinary savings');
+assert.equal(d.trash.some(x=>x.col==='savings'&&x.item.id==='ic-trash'),false,'investment clearing permanently removes trashed investment portfolios');
+assert.equal(d.trash.some(x=>x.col==='savings'&&x.item.id==='port'),true,'investment clearing preserves ordinary savings trash');
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='investment'),false,'excluded investment rows cannot block re-import');
 
 d=run('savings',base);
-assert.equal(d.savings.length,0);assert.equal(d.investmentTxs.length,1,'savings-only clearing preserves investment transaction history');
+assert.deepEqual(d.savings.map(x=>x.id),['ic-port'],'savings-only clearing preserves IC Wealth investment portfolios');
+assert.equal(d.trash.some(x=>x.col==='savings'&&x.item.id==='port'),false,'savings clearing permanently removes ordinary savings trash');
+assert.equal(d.trash.some(x=>x.col==='savings'&&x.item.id==='ic-trash'),true,'savings clearing preserves investment portfolio trash');
+assert.equal(d.investmentTxs.length,1,'savings-only clearing preserves investment transaction history');
 assert.equal(d.transactions.length,12,'savings-only clearing preserves wallet transaction history');
 assert.throws(()=>run('unknown',base),/Unknown financial deletion scope/);
 console.log('Scoped permanent-clear regression tests passed: workspace ownership, linked transfers, duplicate fingerprints, excluded rows, trash, investments and savings.');
