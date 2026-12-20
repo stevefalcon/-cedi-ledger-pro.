@@ -20,13 +20,14 @@ const db={accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'},{id:'cash',name:'P
  {id:'g',sourceEngine:'Manual import',src:'',date:'2026-11-08',type:'Expense',amount:999,description:'Not a MoMo movement'},
  {id:'h',src:'stmt',account:'cash',date:'2026-11-09',type:'Expense',amount:40,description:'MoMo transfer: Wrong wallet',sourceTransactionType:'BANK_TRANSFER'},
  {id:'i',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-05',type:'Income',amount:300,description:'MoMo transfer: TradeLive (ID: 555)',sourceCounterparty:'TradeLive',txId:'555'},
- {id:'j',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-06',type:'Expense',amount:100,description:'MoMo transfer: TradeLive (ID: 666)',sourceCounterparty:'TradeLive',txId:'666'}
+ {id:'j',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-06',type:'Expense',amount:100,description:'MoMo transfer: TradeLive (ID: 666)',sourceCounterparty:'TradeLive',txId:'666'},
+ {id:'k',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-07',type:'Expense',amount:20,category:'Airtime',description:'MoMo debit: MTN Online Airtime Vendor',sourceCounterparty:'MTN Online Airtime Vendor',sourceTransactionType:'DEBIT',txId:'777'}
 ]};
 const api=new Function('db','pName','pKey','r2','money','esc','today','download','notify',source+';return {momoActivityTransactions,momoActivityData};')(db,pName,pKey,round,()=>'',String, '2026-12-20',()=>{},()=>{});
 const rows=api.momoActivityTransactions();
-assert.equal(rows.length,8,'Only MTN MoMo transactions and their charges should be included');
+assert.equal(rows.length,9,'Only MTN MoMo transactions and their charges should be included');
 const nov=api.momoActivityData('2026-11-01','2026-11-30');
-assert.equal(nov.length,3,'November should group counterparties by canonical name');
+assert.equal(nov.length,4,'November should group counterparties by canonical name');
 const yaw=nov.find(x=>x.name==='Yaw Mensah');
 assert.ok(yaw,'The same person should have one combined group');
 assert.equal(yaw.in,250,'All receipts from the person should be totalled');
@@ -44,10 +45,16 @@ const trade=api.momoActivityData('2026-11-01','2026-11-30').find(x=>x.name==='Tr
 assert.equal(trade.in,300,'Organisation receipts must be grouped together');
 assert.equal(trade.out,100,'Organisation payments must be grouped together');
 assert.equal(trade.group,'Organisations','Company and service counterparties must have their own group');
+const topup=nov.find(x=>x.name==='MTN Online Airtime Vendor');
+assert.equal(topup.out,20,'Airtime purchases must remain outgoing expenses');
+assert.equal(topup.in,0,'Airtime purchases must never be counted as income');
+assert.equal(topup.group,'Airtime & data','Mobile top-ups must have a separate counterparty category');
 assert.match(html,/data-page="momo"/,'MoMo Activity must be reachable from the main navigation');
 assert.match(html,/momo:momoActivity/,'MoMo Activity must be connected to the page renderer');
 assert.match(html,/exportMomoActivity/,'The report must support CSV export');
 assert.match(html,/Companies &amp; services/,'The report must expose an organisations filter');
 assert.match(html,/Agents \/ cash-in &amp; cash-out/,'The report must expose an agent filter');
 assert.match(html,/MTN &amp; charges/,'The report must expose an MTN charges filter');
+assert.match(html,/Airtime &amp; data/,'The report must expose a separate mobile top-ups filter');
+assert.match(html,/category==='Airtime'\|\|category==='Data bundles'\)\?'Expense'/,'Airtime and data imports must be forced to outgoing expenses');
 console.log('MoMo counterparty analytics and date-filter regression tests passed.');
