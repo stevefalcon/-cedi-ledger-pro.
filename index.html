@@ -1839,7 +1839,7 @@ function transactions(v){
       </td>
     </tr>`);
   v.innerHTML=`
-  <div class="pagehead"><div><h2>Transactions</h2><div class="muted">Record, edit, and filter personal & business wallet movements.</div></div><div class="actions"><button class="btn" onclick="openResort()">✨ Smart sort</button><button class="btn primary" onclick="openTx()">＋ Add transaction</button></div></div>
+  <div class="pagehead"><div><h2>Transactions</h2><div class="muted">${window.txQuickScope==='personal-income-expense'?'Personal income and expense records · MTN MoMo wallet movements are kept in the separate MoMo register.':'Record, edit, and filter personal & business transactions.'}</div></div><div class="actions"><button class="btn" onclick="openResort()">✨ Smart sort</button><button class="btn primary" onclick="openTx()">＋ Add transaction</button></div></div>
   <div class="card">
     <div class="filters">
       <input id="txSearch" placeholder="Search description or category..." value="${esc(window.txQuickSearch||'')}" oninput="window.txQuickSearch=this.value;filterTx();updatePersonalQuickNav()">
@@ -1859,7 +1859,7 @@ function filterTx(){
   let typ=document.getElementById('txType')?.value||window.txQuickType||'';
   let acc=document.getElementById('txAcctFilter')?.value||'';
   let m=document.getElementById('txMonth')?.value||'';
-  let a=txs().filter(t=>(!q||(t.description+' '+t.category+' '+(t.notes||'')+' '+(db.accounts.find(a=>a.id===t.account)?.name||'')).toLowerCase().includes(q))&&(!typ||t.type===typ)&&(!acc||t.account===acc)&&(!m||t.date.startsWith(m))).sort((x,y)=>y.date.localeCompare(x.date));
+  let a=txs().filter(t=>(window.txQuickScope!=='personal-income-expense'||!isMomoLedgerTransaction(t))&&(!q||(t.description+' '+t.category+' '+(t.notes||'')+' '+(db.accounts.find(a=>a.id===t.account)?.name||'')).toLowerCase().includes(q))&&(!typ||t.type===typ)&&(!acc||t.account===acc)&&(!m||t.date.startsWith(m))).sort((x,y)=>y.date.localeCompare(x.date));
   let summaryEl=document.getElementById('txSummary');
   if(summaryEl){
     const incomeTotal=a.filter(t=>t.type==='Income').reduce((n,t)=>n+Number(t.amount||0),0);
@@ -2759,8 +2759,21 @@ function updatePersonalQuickNav(){
     business.querySelectorAll('[data-business-go]').forEach(button=>button.classList.toggle('active',button.dataset.businessGo===page));
   }
 }
+function isMomoLedgerTransaction(t){
+  if(!t)return false;
+  if(String(t.sourceEngine||'').trim().toLowerCase()==='mtn momo')return true;
+  const account=db.accounts.find(a=>a.id===t.account);
+  return t.src==='stmt'&&!!account&&/mtn|momo/i.test(String(account.name||''))&&String(t.sourceTransactionType||'').trim()!=='';
+}
 function openTxQuickFilter(term,month){
-  window.txQuickSearch=String(term||'');
+  const key=String(term||'');
+  if(key==='momo'){
+    window.txQuickSearch='';window.txQuickType='';window.txQuickMonth='';
+    go('momo');
+    return;
+  }
+  window.txQuickSearch=key==='personal'?'':key;
+  window.txQuickScope=key==='personal'?'personal-income-expense':'';
   window.txQuickType='';
   window.txQuickMonth=String(month||'');
   go('transactions');
