@@ -2735,7 +2735,10 @@ const wsOf=a=>a.ws||(/business/i.test(a.name)?'business':'personal');
 function resolveTransactionWorkspace(t){
   // Statement movements belong only in the dedicated MoMo register, even if
   // legacy records still carry an old business workspace/account flag.
-  if(isMomoLedgerTransaction(t))return '';
+  const linkedAccount=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
+  const momoStatement=!!t&&(String(t.sourceEngine||'').trim().toLowerCase()==='mtn momo'||
+    (t.src==='stmt'&&!!linkedAccount&&/mtn|momo/i.test(String(linkedAccount.name||''))&&String(t.sourceTransactionType||'').trim()!==''));
+  if(momoStatement)return '';
   const account=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
   const accountWorkspace=account?wsOf(account):'';
   if(accountWorkspace==='business')return 'business';
