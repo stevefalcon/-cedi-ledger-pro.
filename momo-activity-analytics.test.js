@@ -10,14 +10,15 @@ const source=html.slice(start,end);
 const round=n=>Math.round((Number(n||0)+Number.EPSILON)*100)/100;
 const pName=n=>String(n||'').trim();
 const pKey=n=>String(n||'').toLowerCase().replace(/[^a-z]/g,'');
-const db={transactions:[
+const db={accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'},{id:'cash',name:'Personal cash',ws:'personal'}],transactions:[
  {id:'a',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-03',type:'Expense',amount:100,description:'MoMo transfer: Yaw Mensah (ID: 111)',sourceCounterparty:'Yaw Mensah',txId:'111',statementTime:'10:00:00'},
  {id:'b',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-04',type:'Income',amount:250,description:'MoMo cash in: Yaw Mensah (ID: 222)',sourceCounterparty:'Yaw Mensah',txId:'222',statementTime:'11:00:00'},
  {id:'c',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-04',type:'Expense',amount:2,description:'MoMo transaction fee (ID: 111)',sourceTransactionType:'TRANSACTION_FEE',txId:'111-FEE'},
  {id:'d',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-04',type:'Expense',amount:1,description:'MoMo E-Levy (ID: 111)',sourceTransactionType:'E_LEVY',txId:'111-ELEVY'},
  {id:'e',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-12-01',type:'Expense',amount:50,description:'MoMo transfer: Yaw Mensah (ID: 333)',sourceCounterparty:'Yaw Mensah',txId:'333'},
  {id:'f',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-08',type:'Expense',amount:30,description:'MoMo cash out: Ama Owusu (ID: 444)',sourceCounterparty:'Ama Owusu',txId:'444'},
- {id:'g',sourceEngine:'Manual import',src:'',date:'2026-11-08',type:'Expense',amount:999,description:'Not a MoMo movement'}
+ {id:'g',sourceEngine:'Manual import',src:'',date:'2026-11-08',type:'Expense',amount:999,description:'Not a MoMo movement'},
+ {id:'h',src:'stmt',account:'cash',date:'2026-11-09',type:'Expense',amount:40,description:'MoMo transfer: Wrong wallet',sourceTransactionType:'BANK_TRANSFER'}
 ]};
 const api=new Function('db','pName','pKey','r2','money','esc','today','download','notify',source+';return {momoActivityTransactions,momoActivityData};')(db,pName,pKey,round,()=>'',String, '2026-12-20',()=>{},()=>{});
 const rows=api.momoActivityTransactions();
