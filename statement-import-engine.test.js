@@ -365,6 +365,22 @@ assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH�
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
 assert.match(html,/statement-import-engine\.js\?v=2\.26\.3&rev=momo-pdf-column-reconstruction-20261220-v6/,'updated importer logic must bypass previously cached script assets');
 assert.match(html,/palmCustomerPayment:'Palm customer repayment'/,'palm customer repayments must have a readable staged-preview label rather than exposing an internal kind name');
+const incomingCounterparties=[
+ ['47941167','QWIKLOAN-PERSONAL'],['65077476','TradeLive'],['91326085','The Blue Penguin Company Limited'],
+ ['59461697','KWABENA JERRY AWUKU'],['67912231','JOSHUA BADABO'],['66642403','SHADRACK ANNOH KUSI BIO'],
+ ['53288186','DERRICK SAAH'],['91836282','NS PAYOUTS'],['135459092','AccessPay'],
+ ['72638305','Fidelity Bosea Loan'],['93454149','REBECCA KPELI'],['69967672','BEATRICE BASIWA SAAH'],['69898461','GIFTY FOSUA']
+];
+for(const [account,name] of incomingCounterparties)assert.equal(engine.extractMomoCounterparty('0','Internal','12345678901','in','',account),name,'incoming source account '+account+' must resolve to '+name);
+const outgoingCounterparties=[
+ ['69611345','JACOB YAW ANDOH-HAGAN'],['72128710','AARON BAAH AFFUM'],['68188803','JOSEPH ALBERT AYIM'],
+ ['67912231','JOSHUA BADABO'],['95421653','ELIEZER MANYIOBAYATE BINDITIM'],['87783496','TransFlow'],
+ ['39011161','MTN Online Airtime Vendor'],['95526182','IC Liquidity Fund'],['57452770','NS MOMO'],
+ ['77698654','MojoPay'],['68688529','VPOS'],['96510781','CISNG.sp'],['47941167','QWIKLOAN-PERSONAL'],
+ ['51240438','NANCY NYAMEWAH'],['85771948','PRISCILLA ASARE'],['66462911','SAMUEL NUAMAH'],
+ ['81649663','HANNAH BINDITIM'],['65077476','IC Securities (ICS3)']
+];
+for(const [account,name] of outgoingCounterparties)assert.equal(engine.extractMomoCounterparty('233547003347','0 | '+account+' | 12345678901 | REF | Internal','12345678901','out'),name,'outgoing recipient account '+account+' must resolve to '+name);
 console.log('statement-import-engine tests passed');
 
 assert.equal(engine.parseMomoStatementAmount('120'),120,'whole-cedi statement amounts must be accepted');
