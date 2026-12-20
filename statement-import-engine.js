@@ -118,11 +118,20 @@
     const wrapped=[...collect(String(leadingContext||'').split(/\r?\n/).slice(-3).join('\n')),...collect(tail.split(/\r?\n/).slice(1,2).join('\n'))];
     const unique=wrapped.filter((name,index)=>wrapped.findIndex(x=>x.toLowerCase()===name.toLowerCase())===index);
     if(unique.length)return unique.slice(0,3).join(' ').trim();
-    const serviceReference=afterId.find(value=>canonicalService(value));
-    if(serviceReference)return canonicalService(serviceReference);
-    const reference=afterId.find(value=>!noise.test(value)&&!/^internal$/i.test(value)&&!/^\d+$/.test(value));
-    if(reference&&/tradelive|transflow|mojopay|vpos|cisng|ic\s*liquidity|ns\s*momo|qwikloan/i.test(reference))return reference;
-    return 'Unidentified recipient';
+    // The statement's REF/OVA fields are useful counterparty identifiers when
+    // the TO NAME column is blank. Never substitute a payment rail (TransFlow,
+    // MojoPay, NSMOMO, VPOS, CISNG.sp) for the actual party/reference.
+    const channel=/^(?:transflow|mojopay|nsmomo|ns\s*momo|vpos|cisng\.sp|internal|mobile money(?: payment)?)$/i;
+    const references=afterId.filter(value=>value&&!noise.test(value)&&!/^internal$/i.test(value)&&!/^[\d\s.,-]+$/.test(value));
+    const meaningful=references.find(value=>!channel.test(value)&&!canonicalService(value));
+    if(meaningful)return meaningful;
+    // If the only surviving statement reference happens to be a provider label,
+    // retain its exact source text rather than returning a fabricated identity.
+    if(references.length)return references[0];
+    const contextReference=String(leadingContext||'').split(/\r?\n/).map(line=>line.split('|').map(clean)).flat()
+      .find(value=>value&&!noise.test(value)&&!isOwner(value)&&!channel.test(value)&&!/^\d+$/.test(value));
+    if(contextReference)return contextReference;
+    return '';
   }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
   function parseMoneyToken(value){
