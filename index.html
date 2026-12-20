@@ -4002,8 +4002,9 @@ function smartCategory(text,isIncome,merchantName){
   const lower=String(text||'').toLowerCase();
   // Dedicated top-up rules outrank merchant memory and generic utility rules.
   // Airtime and data purchases are expenses, never earnings or investment activity.
-  const topup=mobileTopupCategory(text,merchantName);
-  if(topup)return topup;
+  const topupText=lower+' '+String(merchantName||'').toLowerCase();
+  if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(topupText))return 'Data bundles';
+  if(/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(topupText))return 'Airtime';
   // Blue Penguin is ordinary personal cash flow, never a forex/trading/investment record.
   if(isBluePenguinText(lower))return 'Other';
   // Explicit user corrections apply to ordinary transactions, not top-up semantics.
