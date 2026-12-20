@@ -6,6 +6,7 @@
  const isMonth=(x,m)=>String(x.date||'').slice(0,7)===m;
  const outstanding=x=>Math.max(0,Number(x.balance??(Number(x.total??x.amount??0)-Number(x.paid??0))));
  const moneyOrDash=n=>money(Number.isFinite(Number(n))?Number(n):0);
+ const isTopup=t=>{const source=String(t&&t.source||'');const sourceType=String(t&&(t.sourceType||t.transactionType)||'').toUpperCase();const text=[t&&t.description,t&&t.notes,t&&t.counterparty,t&&t.sourceCounterparty,t&&t.statementRaw].filter(Boolean).join(' ');const isPurchase=/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(text+' '+String(t&&t.merchant||'')));if(source==='MTN MoMo'&&sourceType&&!(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(text+' '+String(t&&t.merchant||'')))))return false;return isPurchase&&typeof mobileTopupCategory==='function'&&!!mobileTopupCategory(text,t&&t.merchant||'');};
  const tile=(ico,name,desc,action)=>'<button class="biz-home-tile" onclick="'+action+'"><span class="biz-tile-icon">'+ico+'</span><b>'+name+'</b><small>'+desc+'</small></button>';
  function ledgerPanel(kind,title,subtitle,sales,costs,receivable,stock,stockLabel,profit,actions,costBreakdown){
   return '<section class="biz-ledger-card biz-ledger-'+kind+'"><div class="biz-ledger-card-head"><div><div class="biz-eyebrow">'+(kind==='palm'?'PALM OIL BUSINESS':'COCONUT FARM BUSINESS')+'</div><h3>'+title+'</h3><p>'+subtitle+'</p></div><button class="btn sm" onclick="go(\''+kind+'\')">Open ledger ›</button></div>'+
@@ -50,8 +51,8 @@
   const accounts=db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||'')));
   const tx=db.transactions.filter(t=>resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t)&&String(t.date||'').slice(0,7)===m);
   const excluded=['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
-  const income=sum(tx.filter(t=>t.type==='Income'&&!excluded.includes(t.category)),t=>t.amount);
-  const expense=sum(tx.filter(t=>t.type==='Expense'&&!excluded.includes(t.category)),t=>t.amount);
+  const income=sum(tx.filter(t=>t.type==='Income'&&!isTopup(t)&&!excluded.includes(t.category)),t=>t.amount);
+  const expense=sum(tx.filter(t=>(t.type==='Expense'||isTopup(t))&&!excluded.includes(t.category)),t=>t.amount);
   const cash=sum(accounts,a=>balance(a));
   const isInvestmentPortfolio=p=>{const label=[p&&p.name,p&&p.provider,p&&p.platform,p&&p.type,p&&p.category].filter(Boolean).join(' ').toLowerCase();return /ic wealth|ic securities|ics3|tradelive|liquidity fund|databank|mfund|equities|shares|stock|investment portfolio|investment account/.test(label)||(Array.isArray(p&&p.holdings)&&p.holdings.length>0)||!!(p&&p.holdingsAsOf)||!!(p&&p.snapshotDate);};
   const savings=sum((db.savings||[]).filter(x=>!isInvestmentPortfolio(x)),x=>portfolioBalance(x));
