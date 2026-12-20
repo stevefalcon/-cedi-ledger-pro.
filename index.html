@@ -1343,6 +1343,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 
 function go(p,trackHistory=true){
   p=roleGuard(p);if(p===null)return;
+  if(p!=='transactions')window.txQuickScope='';
   if(trackHistory&&page&&page!==p){navigationHistory.push(page);if(navigationHistory.length>40)navigationHistory.shift();}
   page=p;
   updatePersonalQuickNav();
