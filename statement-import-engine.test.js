@@ -38,7 +38,8 @@ assert.equal(engine.extractMomoFid('recipient account 60188049 94964912432 refer
 assert.equal(engine.extractMomoCounterparty('Yaw Mensah 233244123456','', '94964912432','in'),'Yaw Mensah','incoming sender names should be retained without phone numbers');
 assert.equal(engine.extractMomoCounterparty('', '233244123456 | Yaw Mensah | 60188049 | 94964912432 | Mobile Money Payment','94964912432','out'),'Yaw Mensah','outgoing recipient names should be read from the TO NAME column');
 assert.equal(engine.extractMomoCounterparty('', '0 | MTNONLINEAIRTIMEVENDOR | 39011161 | 94779761004','94779761004','out'),'MTNONLINEAIRTIMEVENDOR','service counterparties should be retained when no person name exists');
-assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432 | Tradelive Internal','94964912432','out'),'Tradelive Internal','service references should remain identifiable when the recipient name is blank');
+assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432 | Tradelive Internal','94964912432','out'),'Tradelive Internal','recipient references after the F_ID should remain identifiable when the recipient name is blank');
+assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432','94964912432','out','','','65077476'),'TradeLive','known recipient account numbers should resolve to their named organisation');
 
 
 const layout=engine.reconstructPdfText([
