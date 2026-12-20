@@ -94,6 +94,11 @@ for(const marker of ['openTxQuickFilter','savings','debts']){
   assert.ok(personalDashShortcutSource.includes(marker),'Personal dashboard shortcut must expose '+marker);
 }
 assert.ok(personalDashShortcutSource.includes('personal-navigation-panel'),'Personal dashboard must have a dedicated quick access panel');
+assert.ok(personalDashShortcutSource.includes('personal-trend-chart'),'Personal dashboard must show a six-month income and expense trend');
+assert.ok(personalDashShortcutSource.includes('Top spending categories'),'Personal dashboard must break down selected-month spending categories');
+assert.ok(personalDashShortcutSource.includes('sourceTransactionType||t.sourceType'),'Personal dashboard top-up detection must read the importer transaction type field');
+assert.ok(businessDashShortcutSource.includes('biz-combined-period-nav'),'Combined dashboard must allow changing the reporting month');
+assert.ok(businessDashShortcutSource.includes('sourceTransactionType||t.sourceType'),'Combined dashboard top-up detection must read the importer transaction type field');
 assert.ok(personalDashShortcutSource.includes('openRecordDetail'),'Recent Personal transactions must retain exact-record drill-down');
 assert.ok(personalDashShortcutSource.includes('<details class="personal-tools-details">'),'Secondary Personal tools must remain collapsible');
 assert.ok(businessDashShortcutSource.includes('biz-compact-stack'),'Business dashboard must use compact Palm Oil and Coconut cards');
