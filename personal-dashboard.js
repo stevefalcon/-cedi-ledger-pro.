@@ -15,12 +15,14 @@
   function personalHome(v){
     var m=selectedMonth();
     var accounts=db.accounts.filter(function(a){return wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''));});
-    // The MoMo register is a wallet statement ledger, not personal income/expense.
-    var tx=db.transactions.filter(function(t){return resolveTransactionWorkspace(t)==='personal'&&String(t.sourceEngine||'').trim()!=='MTN MoMo'&&!(t.src==='stmt'&&String(t.sourceTransactionType||'').trim());});
+    // Keep the MoMo statement ledger separate, but bring communication top-ups
+    // into personal spending so they are not lost from the dashboard.
+    var isTopup=function(t){var s=[t.category,t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' ').toLowerCase();return /airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|data[ -]?(?:bundle|package|plan)|internet bundle|broadband bundle|buy data|data purchase/.test(s);};
+    var tx=db.transactions.filter(function(t){return resolveTransactionWorkspace(t)==='personal'&&(String(t.sourceEngine||'').trim()!=='MTN MoMo'||isTopup(t))&&!(t.src==='stmt'&&String(t.sourceTransactionType||'').trim()&&!isTopup(t));});
     var excluded=['Internal Transfer','Savings / investments','Cash deposit','Cash withdrawal','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
     var monthTx=tx.filter(function(t){return String(t.date||'').slice(0,7)===m;});
-    var income=monthTx.filter(function(t){return t.type==='Income'&&!excluded.includes(t.category);}).reduce(function(n,t){return n+Number(t.amount||0);},0);
-    var expense=monthTx.filter(function(t){return t.type==='Expense'&&!excluded.includes(t.category);}).reduce(function(n,t){return n+Number(t.amount||0);},0);
+    var income=monthTx.filter(function(t){return t.type==='Income'&&!isTopup(t)&&!excluded.includes(t.category);}).reduce(function(n,t){return n+Number(t.amount||0);},0);
+    var expense=monthTx.filter(function(t){return (t.type==='Expense'||isTopup(t))&&!excluded.includes(t.category)&&!['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'].includes(t.category);}).reduce(function(n,t){return n+Number(t.amount||0);},0);
     var cash=accounts.reduce(function(n,a){return n+Number(balance(a)||0);},0);
     var investments=(db.savings||[]).reduce(function(n,x){return n+Number(portfolioBalance(x)||0);},0);
     var owed=db.debts.filter(function(x){return x.direction==='Owed to me';}).reduce(function(n,x){return n+Number(x.balance||0);},0);
