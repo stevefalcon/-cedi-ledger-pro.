@@ -19,11 +19,11 @@ const db={accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'},{id:'cash',name:'P
  {id:'f',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-08',type:'Expense',amount:30,description:'MoMo cash out: Ama Owusu (ID: 444)',sourceCounterparty:'Ama Owusu',txId:'444'},
  {id:'g',sourceEngine:'Manual import',src:'',date:'2026-11-08',type:'Expense',amount:999,description:'Not a MoMo movement'},
  {id:'h',src:'stmt',account:'cash',date:'2026-11-09',type:'Expense',amount:40,description:'MoMo transfer: Wrong wallet',sourceTransactionType:'BANK_TRANSFER'},
- {id:'i',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-05',type:'Income',amount:300,description:'MoMo transfer: TradeLive (ID: 555)',sourceCounterparty:'TradeLive',txId:'555'},
- {id:'j',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-06',type:'Expense',amount:100,description:'MoMo transfer: TradeLive (ID: 666)',sourceCounterparty:'TradeLive',txId:'666'},
- {id:'k',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-07',type:'Expense',amount:20,category:'Airtime',description:'MoMo debit: MTN Online Airtime Vendor',sourceCounterparty:'MTN Online Airtime Vendor',sourceTransactionType:'DEBIT',txId:'777'}
+ {id:'i',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-05',type:'Income',amount:300,description:'MoMo transfer: TradeLive (ID: 555)',sourceCounterparty:'Tradelive',sourceTransactionType:'TRANSFER',category:'Airtime',statementRaw:'2026-11-05 | 65077476 | 0 | TRANSFER | 300 | 0 | 0 | 0 | 300 | 233547003347 | 60188049 | 555 | Tradelive | Internal',txId:'555'},
+ {id:'j',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-06',type:'Expense',amount:100,description:'MoMo transfer: TradeLive (ID: 666)',sourceCounterparty:'Tradelive',sourceTransactionType:'TRANSFER',category:'Airtime',statementRaw:'2026-11-06 | 65077476 | 0 | TRANSFER | 100 | 0 | 0 | 300 | 200 | 233547003347 | 60188049 | 666 | Tradelive | Internal',txId:'666'},
+ {id:'k',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-07',type:'Expense',amount:20,category:'Airtime',description:'MoMo debit: MTN Online Airtime Vendor',sourceCounterparty:'MTN Online Airtime Vendor',sourceTransactionType:'PAYMENT',statementRaw:'2026-11-07 | 60188049 | 233547003347 | PAYMENT | 20 | 0 | 0 | 100 | 80 | 0 | 39011161 | 777 | MTNONLINEAIRTIMEVENDOR',txId:'777'}
 ]};
-const api=new Function('db','pName','pKey','r2','money','esc','today','download','notify',source+';return {momoActivityTransactions,momoActivityData};')(db,pName,pKey,round,()=>'',String, '2026-12-20',()=>{},()=>{});
+const api=new Function('db','pName','pKey','r2','money','esc','today','download','notify',source+';return {momoActivityTransactions,momoActivityCounterparty,momoActivityData};')(db,pName,pKey,round,()=>'',String, '2026-12-20',()=>{},()=>{});
 const rows=api.momoActivityTransactions();
 assert.equal(rows.length,9,'Only MTN MoMo transactions and their charges should be included');
 const nov=api.momoActivityData('2026-11-01','2026-11-30');
@@ -45,6 +45,8 @@ const trade=api.momoActivityData('2026-11-01','2026-11-30').find(x=>x.name==='Tr
 assert.equal(trade.in,300,'Organisation receipts must be grouped together');
 assert.equal(trade.out,100,'Organisation payments must be grouped together');
 assert.equal(trade.group,'Organisations','Company and service counterparties must have their own group');
+assert.equal(api.momoActivityCounterparty({type:'Expense',sourceDirection:'out',sourceTransactionType:'TRANSFER',sourceCounterparty:'sj',txId:'93199363568',statementRaw:'2026-11-06 | 60188049 | 233547003347 | TRANSFER | 650 | 0 | 0 | 1000 | 350 | 233257007950 | 69611345 | 93199363568 | sj | Internal'}),'JACOB YAW ANDOH-HAGAN','legacy counterparty labels must be repaired from the statement recipient account');
+assert.equal(trade.group,'Organisations','legacy transfers with a stale Airtime category must not be grouped as top-ups');
 const topup=nov.find(x=>x.name==='MTN Online Airtime Vendor');
 assert.equal(topup.out,20,'Airtime purchases must remain outgoing expenses');
 assert.equal(topup.in,0,'Airtime purchases must never be counted as income');
