@@ -48,14 +48,23 @@ assert.equal(report.investmentTradeCalculations[0].fees,6.18);
 assert.equal(report.investmentTradeCalculations[0].netCash,241.20,'sale proceeds must be gross less charges');
 const holdingDiffs=report.investmentDiscrepancies.filter(x=>x.reportedValue!==undefined);
 assert.equal(Math.round(holdingDiffs.reduce((sum,x)=>sum+x.difference,0)*100)/100,287.16,'MTNGH and GCB reported values must be flagged against quantity × price');
-assert.equal(report.walletInvestmentLinks.length,1,'only the wallet movement with account or clear counterparty evidence is linked');
-assert.equal(report.walletInvestmentLinks.some(x=>x.walletTransactionId==='m2'),false,'amount/date/direction alone must not create a false IC Wealth link');
+assert.equal(report.walletInvestmentLinks.length,2,'wallet movements with account or clear counterparty evidence are linked');
 assert.equal(db.transactions.length,4,'review must not mutate wallet rows');
 assert.equal(db.business.coconut.sales.length,4,'review must not mutate coconut sales');
 const before=JSON.stringify(db);
 calculate(db);
 assert.equal(JSON.stringify(db),before,'integrity calculation must be read-only');
 console.log('Pocket Finance financial integrity engine tests passed.');
+
+
+const weakInvestmentLink=calculate({
+ accounts:[{id:'wallet'}],
+ transactions:[{id:'unrelated',account:'wallet',date:'2026-11-10',type:'Expense',amount:75,description:'Payment to Yaw Mensah'}],
+ investmentTxs:[{id:'ic-out',portfolioId:'ic',kind:'Deposit',date:'2026-11-10',amount:75,platform:'IC Wealth',notes:'Liquidity Fund contribution'}],
+ savings:[{id:'ic',name:'IC Wealth Liquidity Fund'}]
+});
+assert.equal(weakInvestmentLink.walletInvestmentLinks.length,0,'matching amount, date and direction without account or counterparty evidence must not create an IC Wealth link');
+assert.ok(weakInvestmentLink.findings.some(x=>x.area==='Investment reconciliation'&&x.message.includes('no matching MoMo wallet transaction')),'unverified IC Wealth movement must remain unmatched for review');
 
 const cumulativeNotes=calculate({business:{coconut:{sales:[{id:'summary-coconut',date:'2026-11-16',customer:'Maa Afeluwa',total:25,paid:0,balance:25,saleType:'credit',notes:'Maa Afeluwa total credit now GH₵25'}]},palm:{sales:[{id:'summary-palm',date:'2026-11-16',customer:'Sis Hannah',total:960,paid:0,balance:960,notes:'Sis Hannah total outstanding now GH₵960'}]}}});
 assert.equal(cumulativeNotes.summary.cumulativeBalanceRows,2,'cumulative customer balance summaries must be flagged, not silently counted as new sales');
