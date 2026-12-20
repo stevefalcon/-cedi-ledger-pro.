@@ -9,7 +9,7 @@ const start=html.indexOf('function smartCategory(');
 const end=html.indexOf('function guessCategoryOffline(',start);
 assert.ok(start>=0&&end>start,'smartCategory must exist');
 const smart=html.slice(start,end);
-const topupRule=smart.indexOf('mobileTopupCategory(text,merchantName)');
+const topupRule=smart.indexOf('const topupText=lower+');
 const userRules=smart.indexOf("Object.entries(db.rules||{})");
 const specificClassifier=smart.indexOf('classifyPersonalTransaction(text');
 assert.ok(topupRule>=0&&userRules>topupRule&&specificClassifier>userRules,
