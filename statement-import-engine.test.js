@@ -277,7 +277,7 @@ assert.equal(engine.extractMomoCounterparty('Internal AWUKU','1 | Internal\nAWUK
 assert.equal(engine.extractMomoCounterparty('233547003347','233597842909 | 68188803 | 93220677046 | NationalId-- | Internal\nSAAH | JOSEPH ALBERT AYIM\nSTEPHEN KWABENA | JACOB YAW','93220677046','out',''),'JOSEPH ALBERT AYIM','a neighbouring transaction name must not be appended to the current cash-out recipient');
 assert.equal(engine.extractMomoCounterparty('233547003347','233593833804 | 72128710 | 94582043896 | gift from dk | Internal\nSAAH | AFFUM','94582043896','out','STEPHEN KWABENA | AARON BAAH'),'AARON BAAH AFFUM','wrapped recipient first and last names must be joined without using the REF memo');
 assert.equal(engine.extractMomoCounterparty('233547003347','233257007950 | 69611345 | 93199363568 | sj | Internal\nSAAH | ANDOH-HAGAN\nSTEPHENKWABENA | MTNONLINEAIRTIMEVENDOR','93199363568','out','STEPHEN KWABENA | JACOB YAW'),'JACOB YAW ANDOH-HAGAN','wrapped recipient names must be recovered from the continuation rows rather than the REF memo');
-assert.equal(engine.extractMomoCounterparty('233547003347','0 | 39011161 | 93162757509\nSAAH | OR\nSTEPHENKWABENA | MTNONLINEAIRTIMEVENDOR','93162757509','out',''),'MTNONLINEAIRTIMEVENDOR','a payment with no named recipient must retain its MTN airtime vendor');
+assert.equal(engine.extractMomoCounterparty('233547003347','0 |  | 39011161 | 93162757509 | MTNONLINEAIRTIMEVEND OR |','93162757509','out',''),'MTN Online Airtime Vendor','a payment with no named recipient must retain its MTN airtime vendor from the same reconstructed row');
 
 
 
