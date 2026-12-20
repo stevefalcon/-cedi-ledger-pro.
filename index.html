@@ -2765,6 +2765,7 @@ function isMomoLedgerTransaction(t){
   return t.src==='stmt'&&!!account&&/mtn|momo/i.test(String(account.name||''))&&String(t.sourceTransactionType||'').trim()!=='';
 }
 function openTxQuickFilter(term,month){
+  window.txQuickSearch=String(term||'');
   const key=String(term||'');
   if(key==='momo'){
     window.txQuickSearch='';window.txQuickType='';window.txQuickMonth='';
