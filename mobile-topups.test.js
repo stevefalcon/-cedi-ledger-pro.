@@ -41,6 +41,6 @@ assert.equal(engine.classifyMomo('PAYMENT','out','MTN data bundle purchase','MTN
 assert.equal(engine.classifyMomo('PAYMENT','out','MTNONLINEAIRTIMEVENDOR','MTN Airtime'),'Airtime');
 console.log('mobile top-up tests passed: data bundles and airtime remain separately classifiable and searchable');
 
-assert.match(html,/const topupCategory=t=>[\\s\\S]*?return purchase&&typeof mobileTopupCategory==='function'\?mobileTopupCategory/,'budget progress must count genuine airtime/data purchases under their expense category');
+assert.ok(html.includes('const topupCategory=t=>{')&&html.includes("return purchase&&typeof mobileTopupCategory==='function'?mobileTopupCategory"),'budget progress must count genuine airtime/data purchases under their expense category');
 assert.match(dashboard,/var used=monthTx\.filter\(function\(t\)\{var topup=isTopup\(t\)\?/,'budget-exceeded alerts must include mobile top-ups');
 assert.match(dashboard,/var inc=t\.type==='Income'&&!isTopup\(t\)/,'misclassified airtime/data purchases must display as outgoing expenses in recent activity');
