@@ -1390,9 +1390,20 @@ function table(headers,rows,empty='No records yet.'){
   return `<div class="tablewrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}" class="empty">${empty}</td></tr>`}</tbody></table></div>`;
 }
 
+let topupNormalizationDone=false;
 function render(){
   const v=document.getElementById('view');
   if(!v)return;
+  if(!topupNormalizationDone){
+    topupNormalizationDone=true;
+    let corrected=0;
+    (db.transactions||[]).forEach(t=>{
+      const topup=mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' '),t.merchant||'');
+      if(!topup)return;
+      if(t.type!=='Expense'||t.category!==topup||t.suggestedCategory!==topup){t.type='Expense';t.category=topup;t.suggestedCategory=topup;t.importStatus='Confirmed';corrected++;}
+    });
+    if(corrected){audit('Mobile top-up direction/category corrected',{count:corrected,rule:'Airtime and data bundle purchases are expenses'});persist();}
+  }
   try{
     ({
       dashboard:dash,
@@ -2106,6 +2117,8 @@ function syncInvestmentTransactionFromWallet(t){
 function postTx(t){db.transactions.push(t);afterTxSaved(t);return t;}
 function afterTxSaved(t){
   if(!t)return;
+  const topup=mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' '),t.merchant||'');
+  if(topup){t.type='Expense';t.category=topup;t.suggestedCategory=topup;}
   if(t.category==='Loan received'||t.category==='Loan repayment received')t.type='Income';
   if(t.category==='Debt repayment'||t.category==='Loan receivable')t.type='Expense';
   syncLoanTransaction(t);
