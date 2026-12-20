@@ -12,7 +12,7 @@
   function classifyMomo(sourceType,direction,description,counterparty){
     const text=[sourceType,description,counterparty].filter(Boolean).join(' ').toLowerCase();
     // Purchases of airtime (calling) and data bundles (browsing) are outgoing expenses.
-    const momoType=String(sourceType||'').toUpperCase(),isOutgoingPurchase=direction!=='in'&&(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType)||(momoType==='DEBIT'&&/airtime|data bundle/i.test(String(merchantName||''))));
+    const momoType=String(sourceType||'').toUpperCase(),isOutgoingPurchase=direction!=='in'&&(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType)||(momoType==='DEBIT'&&/airtime|data bundle/i.test(text)));
     if(isOutgoingPurchase&&/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(text))return 'Data bundles';
     if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
     if(/blue\s*penguin/i.test(text))return 'Other';
