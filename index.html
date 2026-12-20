@@ -1228,7 +1228,7 @@ function monthKey(d=today){return d.slice(0,7)}
 function txNet(t){const core=globalThis.PocketLedgerCore;return core?core.minorToMoney(core.transactionNetMinor(t)):(t.type==='Income'?Number(t.amount):t.type==='Expense'?-Number(t.amount):0)}
 function balance(a){const core=globalThis.PocketLedgerCore;if(core){const minor=core.accountBalanceMinor(a,db.transactions);return minor===null?null:core.minorToMoney(minor);}return Number(a.opening||0)+sum(db.transactions.filter(t=>t.account===a.id),txNet)}
 function walletBalanceLabel(a){const value=balance(a);return value===null?'Review required':money(value)}
-function txTotal(type,month){return sum(txs().filter(t=>t.type===type&&!['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'].includes(t.category)&&(!month||t.date.startsWith(month))),t=>t.amount)}
+function txTotal(type,month){return sum(txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type===type&&!['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'].includes(t.category)&&(!month||t.date.startsWith(month))),t=>t.amount)}
 
 function businessMetrics(k){
   const b=db.business[k],core=globalThis.PocketLedgerCore;
@@ -2595,9 +2595,10 @@ function autoLoadRecords(){
 }
 
 function moveStatementWallet(){
-  openModal('Move statement entries',`<div class="notice">Moves the ${db.transactions.filter(t=>t.src==='stmt').length} MoMo statement entries to the wallet you choose.</div><div class="formgrid">${field('Move to','mvAcc','select','',db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
-    db.transactions.forEach(t=>{if(t.src==='stmt')t.account=val('mvAcc')});notify('Statement entries moved.');
-  });
+  // There is exactly one MTN MoMo wallet in this ledger model. A broad
+  // statement-row reassignment could corrupt IC Wealth or other imports.
+  notify('MTN MoMo uses one dedicated wallet. Other statement imports are not moved.');
+  return false;
 }
 /* ===== PEOPLE & ORGANISATIONS (counterparty ledger) ===== */
 const GROUPS=['People','Organisations','Agents (cash in/out)','MTN & charges'];
@@ -2732,6 +2733,9 @@ function ensureNests(){
 let WS='all';
 const wsOf=a=>a.ws||(/business/i.test(a.name)?'business':'personal');
 function resolveTransactionWorkspace(t){
+  // Statement movements belong only in the dedicated MoMo register, even if
+  // legacy records still carry an old business workspace/account flag.
+  if(isMomoLedgerTransaction(t))return '';
   const account=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
   const accountWorkspace=account?wsOf(account):'';
   if(accountWorkspace==='business')return 'business';
@@ -3429,7 +3433,9 @@ function businessPeriodStatement(k,a,b){
 }
 function flow(type,a,b){
   const excluded=['Internal Transfer','Loan received','Debt repayment','Savings / investments','Loan receivable','Loan repayment received'];
-  return sum(txs().filter(t=>t.type===type&&!excluded.includes(t.category)&&t.date>=a&&t.date<=b),t=>t.amount);
+  // MTN MoMo is a wallet activity register, not ordinary personal/business
+  // income or expense. Prevent its statement movements from inflating cash flow.
+  return sum(txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type===type&&!excluded.includes(t.category)&&t.date>=a&&t.date<=b),t=>t.amount);
 }
 let stmtP='month';
 function statements(v){
@@ -6257,8 +6263,10 @@ function applyScopedFinancialClear(scope){
     (String(t.src||'').trim()==='stmt'&&momoAccountIds.has(t.account)&&String(t.sourceTransactionType||'').trim()!=='')
   );
   const transactionWorkspace=t=>{
+    // MTN MoMo statement rows are never business ledger transactions, even when
+    // an older import left businessLedger/ws flags behind.
+    if(isMomoTransaction(t))return '';
     // A wallet's configured workspace is authoritative over a stale/default ws tag.
-    // Explicit business-ledger linkage still takes precedence over a personal wallet.
     if(t&&businessAccountIds.has(t.account))return 'business';
     if(t&&(t.ws==='business'||t.businessLedger))return 'business';
     if(t&&personalAccountIds.has(t.account))return 'personal';
@@ -6306,10 +6314,10 @@ function applyScopedFinancialClear(scope){
   const removeWorkspaceTransactions=workspace=>{
     const transferIds=transferIdsFor(workspace);
     const current=db.transactions||[];
-    rememberRemoved(current.filter(t=>(t.xfer&&transferIds.has(t.xfer))||transactionWorkspace(t)===workspace));
+    rememberRemoved(current.filter(t=>(t.xfer&&transferIds.has(t.xfer)&&!isMomoTransaction(t))||(!isMomoTransaction(t)&&transactionWorkspace(t)===workspace)));
     db.transactions=current.filter(t=>{
-      if(t.xfer&&transferIds.has(t.xfer))return false;
-      return transactionWorkspace(t)!==workspace;
+      if(!isMomoTransaction(t)&&t.xfer&&transferIds.has(t.xfer))return false;
+      return isMomoTransaction(t)||transactionWorkspace(t)!==workspace;
     });
     db.transfers=transferRows.filter(x=>!transferIds.has(x.id));
   };
@@ -6348,7 +6356,7 @@ function applyScopedFinancialClear(scope){
     db.businessMonthlyReviews=[];db.businessTaxSettings={};
     if(Array.isArray(db.recurringPlans))db.recurringPlans=db.recurringPlans.filter(x=>x&&x.ws!=='business'&&!x.business);
     const businessTrashCollections=new Set(['suppliers','stock','cashups','collections','palmPurchases','palmCosts','palmProduction','palmSales','coconutPurchases','coconutCosts','coconutSales','coconutHarvests','supplierAdvances']);
-    db.trash=(db.trash||[]).filter(x=>!businessTrashCollections.has(x.col)&&!(x.col==='transactions'&&transactionWorkspace(x.item)==='business'));
+    db.trash=(db.trash||[]).filter(x=>!businessTrashCollections.has(x.col)&&!(x.col==='transactions'&&!isMomoTransaction(x.item)&&transactionWorkspace(x.item)==='business'));
     pruneScopedImportMetadata();
     return;
   }
