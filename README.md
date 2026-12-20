@@ -1,4 +1,4 @@
-# Cedi Ledger Pro v2.26.2
+# Cedi Ledger Pro v2.26.3
 
 ## v2.26.1 security, import integrity, reporting and planning
 
