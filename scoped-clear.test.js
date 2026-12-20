@@ -74,6 +74,6 @@ assert.deepEqual(d.savings.map(x=>x.id),['ic-port'],'savings-only clearing prese
 assert.equal(d.trash.some(x=>x.col==='savings'&&x.item.id==='port'),false,'savings clearing permanently removes ordinary savings trash');
 assert.equal(d.trash.some(x=>x.col==='savings'&&x.item.id==='ic-trash'),true,'savings clearing preserves investment portfolio trash');
 assert.equal(d.investmentTxs.length,1,'savings-only clearing preserves investment transaction history');
-assert.equal(d.transactions.length,12,'savings-only clearing preserves wallet transaction history');
+assert.equal(d.transactions.length,14,'savings-only clearing preserves all wallet history, including both MoMo statement rows');
 assert.throws(()=>run('unknown',base),/Unknown financial deletion scope/);
 console.log('Scoped permanent-clear regression tests passed: workspace ownership, linked transfers, duplicate fingerprints, excluded rows, trash, investments and savings.');
