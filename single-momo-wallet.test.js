@@ -26,7 +26,7 @@ const db={
 assert.equal(run(db),true,'legacy wallet accounts should be consolidated');
 assert.equal(db.accounts.filter(a=>/mtn|momo/i.test(a.name)).length,1,'only one MTN MoMo wallet remains');
 assert.equal(db.accounts.find(a=>a.id==='personal').name,'MTN MoMo');
-assert.equal(db.accounts.find(a=>a.id==='personal').opening,15,'legacy opening balances are preserved');
+assert.equal(db.accounts.find(a=>a.id==='personal').opening,10,'the chosen personal wallet opening balance is preserved without adding a duplicate legacy wallet balance');
 assert.equal(db.accounts.some(a=>a.id==='business'),false,'duplicate business wallet is removed');
 assert.deepEqual(db.transactions.map(t=>t.account),['personal','personal'],'all wallet movements remain attached to the sole wallet');
 assert.equal(db.transfers[0].from,'personal');
