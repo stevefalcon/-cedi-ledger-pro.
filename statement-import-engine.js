@@ -53,7 +53,8 @@
     const tail=String(rowTail||'').trim(),id=String(txId||'');
     const noise=/^(?:internal|mobile money(?: payment)?|transflow|stephen(?:\s*kwabena)?(?:\s*saah)?|kwabena(?:\s*saah)?|saah|or|ref|ova|unknown|sj|gift from dk|powered by mtngh|nationalid--)$/i;
     const isOwner=name=>/^(?:stephen\s*kwabena(?:\s*saah)?|stephenkwabena(?:saah)?|kwabenasaa?h)$/i.test(String(name||'').replace(/\s+/g,''));
-    const accountNames={'47941167':'QWIKLOAN-PERSONAL','65077476':'TradeLive','91326085':'The Blue Penguin Company Limited','59461697':'KWABENA JERRY AWUKU','67912231':'JOSHUA BADABO','66642403':'SHADRACK ANNOH KUSI BIO','53288186':'DERRICK SAAH','91836282':'NS PAYOUTS','135459092':'AccessPay'};
+    const fromAccountNames={'47941167':'QWIKLOAN-PERSONAL','65077476':'TradeLive','91326085':'The Blue Penguin Company Limited','59461697':'KWABENA JERRY AWUKU','67912231':'JOSHUA BADABO','66642403':'SHADRACK ANNOH KUSI BIO','53288186':'DERRICK SAAH','91836282':'NS PAYOUTS','135459092':'AccessPay','72638305':'Fidelity Bosea Loan','93454149':'REBECCA KPELI','69967672':'BEATRICE BASIWA SAAH','69898461':'GIFTY FOSUA'};
+    const toAccountNames={'69611345':'JACOB YAW ANDOH-HAGAN','72128710':'AARON BAAH AFFUM','68188803':'JOSEPH ALBERT AYIM','67912231':'JOSHUA BADABO','95421653':'ELIEZER MANYIOBAYATE BINDITIM','87783496':'TransFlow','39011161':'MTN Online Airtime Vendor','95526182':'IC Liquidity Fund','57452770':'NS MOMO','77698654':'MojoPay','68688529':'VPOS','96510781':'CISNG.sp','47941167':'QWIKLOAN-PERSONAL','51240438':'NANCY NYAMEWAH','85771948':'PRISCILLA ASARE','66462911':'SAMUEL NUAMAH','81649663':'HANNAH BINDITIM','65077476':'IC Securities (ICS3)'};
     const compact=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
     const serviceAliases=[
       [/mtnonlineairtimevendor|airtimevendor/,'MTN Online Airtime Vendor'],
@@ -79,7 +80,7 @@
     const afterId=idIndex>=0?rawCells.slice(idIndex+1).map(clean).filter(Boolean):idPosition>=0?tail.slice(idPosition+id.length).split('|').map(clean).filter(Boolean):cells;
     if(direction==='in'){
       const rawFrom=clean(fromField).replace(/\binternal\b/ig,' ').replace(/\s+/g,' ').trim();
-      const mapped=accountNames[String(fromAccount||'').trim()];
+      const mapped=fromAccountNames[String(fromAccount||'').trim()];
       if(mapped&&(!rawFrom||isOwner(rawFrom)||rawFrom.split(/\s+/).filter(Boolean).length<2))return mapped;
       if(rawFrom&&!noise.test(rawFrom)&&!isOwner(rawFrom))return rawFrom;
       if(mapped)return mapped;
@@ -94,7 +95,7 @@
     if(recipient&&!noise.test(recipient)&&!isOwner(recipient)){
       return canonicalService(recipient)||recipient;
     }
-    const mappedRecipient=accountNames[String(toAccount||'').trim()];
+    const mappedRecipient=toAccountNames[String(toAccount||'').trim()];
     if(mappedRecipient)return mappedRecipient;
     // Search all continuation cells before considering REF text. MTN sometimes
     // wraps the airtime vendor and other service labels across physical lines.
