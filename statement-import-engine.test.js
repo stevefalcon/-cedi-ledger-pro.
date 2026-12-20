@@ -641,3 +641,5 @@ assert.equal(engine.momoMovementIdentity('65077476','93066068099'),'65077476|930
 assert.deepEqual(engine.reconcileICWealthHolding(138,6.51,651),{calculatedValue:898.38,statedValue:651,difference:-247.38,mismatch:true});
 assert.deepEqual(engine.reconcileICWealthHolding(3,39.78,79.56),{calculatedValue:119.34,statedValue:79.56,difference:-39.78,mismatch:true});
 assert.deepEqual(engine.reconcileICWealthHolding(158,0.74,116.92),{calculatedValue:116.92,statedValue:116.92,difference:0,mismatch:false});
+
+assert.match(html,/valuationMismatch:!!x\.valuationMismatch/,'IC Wealth valuation discrepancy flags and both source/calculated values must survive import into the saved holdings record');
