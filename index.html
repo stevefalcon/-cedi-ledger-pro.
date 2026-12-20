@@ -6167,7 +6167,7 @@ function applyScopedFinancialClear(scope){
   // reclassified as statement movements.
   const isMomoTransaction=t=>!!t&&(
     String(t.sourceEngine||'').trim()==='MTN MoMo' ||
-    (String(t.src||'').trim()==='stmt'&&String(t.sourceTransactionType||'').trim()!=='')
+    (String(t.src||'').trim()==='stmt'&&momoAccountIds.has(t.account)&&String(t.sourceTransactionType||'').trim()!=='')
   );
   const transactionWorkspace=t=>{
     // A wallet's configured workspace is authoritative over a stale/default ws tag.
