@@ -102,6 +102,10 @@ assert.ok(businessDashShortcutSource.includes('sourceTransactionType||t.sourceTy
 assert.ok(personalDashShortcutSource.includes('openRecordDetail'),'Recent Personal transactions must retain exact-record drill-down');
 assert.ok(personalDashShortcutSource.includes('<details class="personal-tools-details">'),'Secondary Personal tools must remain collapsible');
 assert.ok(businessDashShortcutSource.includes('biz-compact-stack'),'Business dashboard must use compact Palm Oil and Coconut cards');
+assert.ok(businessDashShortcutSource.includes('businessTrend(\'palm\',p.sales,p.costs,m)'),'Business dashboard must show a separate six-month Palm Oil sales and cost trend');
+assert.ok(businessDashShortcutSource.includes('businessTrend(\'coconut\',c.sales,c.costs,m)'),'Business dashboard must show a separate six-month Coconut sales and cost trend');
+assert.ok(businessDashShortcutSource.includes('biz-business-trends'),'Business dashboard trends must have a responsive chart container');
+assert.ok(businessDashShortcutSource.includes('Missing months are not estimated'),'Business dashboard charts must not fabricate values for missing months');
 assert.ok(businessDashShortcutSource.includes("recordType:'business-sale'"),'Recent business sales must retain exact-record drill-down');
 assert.ok(businessDashShortcutSource.includes('biz-combined-business-grid'),'Combined dashboard must show separate Palm Oil and Coconut summaries');
 assert.ok(!businessDashShortcutSource.includes('const businessMarkup=v.innerHTML'),'Combined dashboard must not duplicate the full Business dashboard');
