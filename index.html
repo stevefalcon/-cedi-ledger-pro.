@@ -2362,7 +2362,7 @@ function reports(v){
   ensureReportStatStyles();
   const P=WS!=='business',B=WS!=='personal';
   const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'),businessAccounts=db.accounts.filter(a=>wsOf(a)==='business');
-  const personalIds=new Set(personalAccounts.map(a=>a.id)),personalTx=db.transactions.filter(t=>personalIds.has(t.account));
+  const personalIds=new Set(personalAccounts.map(a=>a.id)),personalTx=db.transactions.filter(t=>personalIds.has(t.account)&&!isMomoLedgerTransaction(t));
   const excl=['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
   // Use the economic event classification as well as the display category.
   // Imports may label the same transfer differently, but it must never become
@@ -2407,7 +2407,6 @@ function reports(v){
       ${table(['Month','Personal income','Personal expenses','Personal net cash flow','Business sales','Business recorded costs'],monthlyRows,'No monthly records in this period.')}
     </div>
     <div class="card" style="margin-top:12px"><h3>Personal wallet reconciliation · ${esc(monthKey())}</h3><p class="small muted">Wallet cash movements are shown separately from ordinary income and expenses. Internal transfers move money between wallets but are not business or personal earnings. The opening balance date is not stored, so the opening figure is an explicit assumption and should be confirmed against your starting statement.</p>${walletReconciliationTable(personalWalletReconciliation)}</div>
-    <div class="card" style="margin-top:12px"><h3>Personal wallet reconciliation · ${esc(monthKey())}</h3><p class="small muted">Wallet cash movements are separated from ordinary income and expenses. Internal transfers move money between wallets but are not earnings. The opening balance date is not stored, so confirm the assumed opening figure against your starting statement.</p>${walletReconciliationTable(personalWalletReconciliation)}</div>
     <div class="card" style="margin-top:12px"><h3>Personal expenses by category</h3>${table(['Category','Amount'],personalCategoryRows,'No personal expenses recorded.')}</div>
     <div class="card" style="margin-top:12px"><h3>Personal loans outstanding</h3>${table(['Person','Purpose','Principal','Balance'],personalLoanRows,'No outstanding personal loans.')}</div>
     <p class="small muted">Personal loan principal is shown separately and is not treated as ordinary income or spending. Notes and comments do not contribute to transaction totals.</p></section>`:'';
@@ -2417,7 +2416,6 @@ function reports(v){
     <div class="card"><h3>Coconut Farm Business</h3>${table(['Measure','Amount'],[['Sales',money(cm.revenue)],['Cost of goods sold',money(cm.cogs)],['Closing inventory',money(cm.inventoryValue)],['Customer balances',money(cm.receivables)],['Estimated result',money(cm.profit)]])}<p class="small muted">${esc(cm.quality)}</p><button class="btn sm" onclick="go('coconut')">Open Coconut ledger</button></div></div>
     ${table(['Business financial position','Amount'],[['Business wallets',money(sum(businessAccounts,balance))],['Customer receivables',money(businessReceivables)],['Estimated inventory',money(pm.inventoryValue+cm.inventoryValue)],['Supplier / cost payables',money(payables)],['Supplier advances',money(sum(db.suppliers||[],x=>Number(x.advanceBalance||0))) ]])}
     <div class="card" style="margin-top:12px"><h3>Business wallet reconciliation · ${esc(monthKey())}</h3><p class="small muted">This reconciles business wallet movements only. Transfers between wallets are separated from operating income and expenses. The opening balance date is not stored; confirm the assumed opening figure against your starting statement.</p>${walletReconciliationTable(businessWalletReconciliation)}</div>
-    <div class="card" style="margin-top:12px"><h3>Business wallet reconciliation · ${esc(monthKey())}</h3><p class="small muted">This reconciles business wallet movements only. Transfers between wallets are separated from operating income and expenses. Confirm the assumed opening balance against your starting statement.</p>${walletReconciliationTable(businessWalletReconciliation)}</div>
     <p class="small muted">Business profit is an estimate based on recorded purchases, harvest costs, operating costs and inventory. It is not an audited statement.</p></section>`:'';
   v.innerHTML=`<div class="pagehead"><div><h2>Financial reports</h2><div class="muted">Personal and business reports are kept separate. Choose a workspace to view one report or both together.</div></div><div class="actions"><button class="btn" onclick="printFinancialReport()">Save as PDF</button><button class="btn" onclick="exportCSV()">↓ Transactions CSV</button><button class="btn primary" onclick="exportFullWorkbook()">↓ Full Excel report</button></div></div>
     ${personalHtml}${businessHtml}
