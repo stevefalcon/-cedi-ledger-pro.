@@ -46,6 +46,8 @@ assert.equal(trade.in,300,'Organisation receipts must be grouped together');
 assert.equal(trade.out,100,'Organisation payments must be grouped together');
 assert.equal(trade.group,'Organisations','Company and service counterparties must have their own group');
 assert.equal(api.momoActivityCounterparty({type:'Expense',sourceDirection:'out',sourceTransactionType:'TRANSFER',sourceCounterparty:'sj',txId:'93199363568',statementRaw:'2026-11-06 | 60188049 | 233547003347 | TRANSFER | 650 | 0 | 0 | 1000 | 350 | 233257007950 | 69611345 | 93199363568 | sj | Internal'}),'JACOB YAW ANDOH-HAGAN','legacy counterparty labels must be repaired from the statement recipient account');
+assert.equal(api.momoActivityCounterparty({type:'Expense',sourceDirection:'out',sourceTransactionType:'DEBIT',sourceCounterparty:'yourRequested',txId:'93368036670',statementRaw:'2026-11-08 | 60188049 | 233547003347 | DEBIT | 399 | 0 | 0 | 568.35 | 169.35 | 0 | 96510781 | 93368036670 yourRequested | CISNG.sp'}),'CISNG.sp','F_ID and REF text sharing one PDF cell must still preserve the recipient account mapping');
+assert.equal(api.momoActivityCounterparty({type:'Expense',sourceDirection:'out',sourceTransactionType:'DEBIT',sourceCounterparty:'ICLiquidityFund',txId:'93318489742',statementRaw:'2026-11-07 | 60188049 | 233547003347 | DEBIT | 2000 | 0 | 0 | 2568.35 | 568.35 | 0 | 65077476 | 93318489742 ICLiquidityFund | ICS3.sp'}),'IC Securities (ICS3)','ICS3 account mapping must survive a wrapped F_ID/REF field');
 assert.equal(trade.group,'Organisations','legacy transfers with a stale Airtime category must not be grouped as top-ups');
 const topup=nov.find(x=>x.name==='MTN Online Airtime Vendor');
 assert.equal(topup.out,20,'Airtime purchases must remain outgoing expenses');
