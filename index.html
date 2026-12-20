@@ -463,7 +463,7 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
 <script>
 let KEY;
 const LEGACY_KEY='cedi-ledger-pro-v3';
-const APP_VERSION='2.26.1';
+const APP_VERSION='2.26.2';
 // Gemini credentials stay on the backend. Only the short-lived backend access token is held in page memory.
 let runtimeAiGateToken='';
 // Optional account-level encryption for the active local ledger. The key exists only in page memory.
@@ -1030,7 +1030,7 @@ function migrateSingleMomoWallet(){
   db.migrations=db.migrations||{};
   if(db.migrations.singleMomoWalletV1)return false;
   db.accounts=Array.isArray(db.accounts)?db.accounts:[];
-  const wallets=db.accounts.filter(a=>/mtn|momo/i.test(String(a.name||''))||String(a.type||'').toLowerCase()==='mobile money');
+  const wallets=db.accounts.filter(a=>/mtn|momo/i.test(String(a.name||'')));
   let canonical=wallets.find(a=>(a.ws||(/business/i.test(String(a.name||''))?'business':'personal'))==='personal')||wallets[0];
   if(!canonical){
     canonical={id:id(),name:'MTN MoMo',ws:'personal',type:'Mobile Money',opening:0};
