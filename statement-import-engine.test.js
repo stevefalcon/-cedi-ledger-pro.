@@ -606,7 +606,7 @@ const icContributionOnlyCsv=[
 const singleICContributionCsv=[
   'index,Date,Description,Credit,Debit',
   '0,02/11/2026,"Contribution Monday, 2 November 2026(Momo)",100.00,0.00'
-].join('\\n');
+].join('\n');
 const singleICContributionResult=engine.normalizeICWealthStatementText(singleICContributionCsv);
 assert.equal(singleICContributionResult.matched,true,'a valid one-row IC Wealth export must not be rejected merely because it contains fewer than two transactions');
 assert.equal(singleICContributionResult.diagnostics.contributions,1);
