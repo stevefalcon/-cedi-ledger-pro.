@@ -1,0 +1,41 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const start=html.indexOf('function momoActivityTransactions(){');
+const end=html.indexOf("let partyFilter='All',partyQ='';",start);
+assert.ok(start>=0&&end>start,'MoMo activity analytics must be installed before the existing people directory');
+const source=html.slice(start,end);
+const round=n=>Math.round((Number(n||0)+Number.EPSILON)*100)/100;
+const pName=n=>String(n||'').trim();
+const pKey=n=>String(n||'').toLowerCase().replace(/[^a-z]/g,'');
+const db={transactions:[
+ {id:'a',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-03',type:'Expense',amount:100,description:'MoMo transfer: Yaw Mensah (ID: 111)',sourceCounterparty:'Yaw Mensah',txId:'111',statementTime:'10:00:00'},
+ {id:'b',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-04',type:'Income',amount:250,description:'MoMo cash in: Yaw Mensah (ID: 222)',sourceCounterparty:'Yaw Mensah',txId:'222',statementTime:'11:00:00'},
+ {id:'c',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-04',type:'Expense',amount:2,description:'MoMo transaction fee (ID: 111)',sourceTransactionType:'TRANSACTION_FEE',txId:'111-FEE'},
+ {id:'d',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-04',type:'Expense',amount:1,description:'MoMo E-Levy (ID: 111)',sourceTransactionType:'E_LEVY',txId:'111-ELEVY'},
+ {id:'e',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-12-01',type:'Expense',amount:50,description:'MoMo transfer: Yaw Mensah (ID: 333)',sourceCounterparty:'Yaw Mensah',txId:'333'},
+ {id:'f',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-08',type:'Expense',amount:30,description:'MoMo cash out: Ama Owusu (ID: 444)',sourceCounterparty:'Ama Owusu',txId:'444'},
+ {id:'g',sourceEngine:'Manual import',src:'',date:'2026-11-08',type:'Expense',amount:999,description:'Not a MoMo movement'}
+]};
+const api=new Function('db','pName','pKey','r2','money','esc','today','download','notify',source+';return {momoActivityTransactions,momoActivityData};')(db,pName,pKey,round,()=>'',String, '2026-12-20',()=>{},()=>{});
+const rows=api.momoActivityTransactions();
+assert.equal(rows.length,6,'Only MTN MoMo transactions and their charges should be included');
+const nov=api.momoActivityData('2026-11-01','2026-11-30');
+assert.equal(nov.length,2,'November should group counterparties by canonical name');
+const yaw=nov.find(x=>x.name==='Yaw Mensah');
+assert.ok(yaw,'The same person should have one combined group');
+assert.equal(yaw.in,250,'All receipts from the person should be totalled');
+assert.equal(yaw.out,100,'All sent payments to the person should be totalled');
+assert.equal(yaw.fees,2,'Transaction fees should be linked to the original transfer');
+assert.equal(yaw.levy,1,'E-Levy should be linked separately');
+assert.equal(yaw.count,2,'Charge rows must not inflate transaction count');
+assert.equal(yaw.net,147,'Net after charges should be computed separately');
+assert.equal(yaw.rows.length,2,'Each main movement should appear once');
+assert.equal(api.momoActivityData('2026-12-01','2026-12-31')[0].out,50,'Date filters must isolate the selected period');
+assert.equal(api.momoActivityData('2026-11-01','2026-11-30').find(x=>x.name==='Ama Owusu').out,30);
+assert.match(html,/data-page="momo"/,'MoMo Activity must be reachable from the main navigation');
+assert.match(html,/momo:momoActivity/,'MoMo Activity must be connected to the page renderer');
+assert.match(html,/exportMomoActivity/,'The report must support CSV export');
+console.log('MoMo counterparty analytics and date-filter regression tests passed.');
