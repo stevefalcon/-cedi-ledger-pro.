@@ -331,7 +331,7 @@ assert.equal(engine.extractNamedCounterparty('Kwame owes GH₵25','coconut'),'Kw
 assert.equal(engine.extractNamedCounterparty('Customer: Akosua Boateng paid GH₵20','palm'),'Akosua Boateng','explicit customer labels must be recognised in business records');
 assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH₵55','coconut'),'Maa Zalia','existing honorific-based names must remain supported');
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
-assert.match(html,/statement-import-engine\.js\?v=2\.26\.3&rev=statement-import-recovery-20261216-v4/,'updated importer logic must bypass previously cached script assets');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.3&rev=momo-counterparty-topup-20261220-v2/,'updated importer logic must bypass previously cached script assets');
 assert.match(html,/palmCustomerPayment:'Palm customer repayment'/,'palm customer repayments must have a readable staged-preview label rather than exposing an internal kind name');
 console.log('statement-import-engine tests passed');
 
