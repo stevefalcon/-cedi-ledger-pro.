@@ -12,8 +12,9 @@
   function classifyMomo(sourceType,direction,description,counterparty){
     const text=[sourceType,description,counterparty].filter(Boolean).join(' ').toLowerCase();
     // Purchases of airtime (calling) and data bundles (browsing) are outgoing expenses.
-    if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(text))return 'Data bundles';
-    if(/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
+    const isOutgoingPurchase=direction!=='in'&&/^(?:PAYMENT|DEBIT|CUSTOM_PAYMENT)$/i.test(String(sourceType||''));
+    if(isOutgoingPurchase&&/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(text))return 'Data bundles';
+    if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
     if(/blue\s*penguin/i.test(text))return 'Other';
     if(/tradelive/i.test(text))return 'Internal Transfer';
     if(/debt_repayment/i.test(sourceType))return 'Debt repayment';
@@ -47,22 +48,49 @@
     // Without the labelled field or adjacent account/F_ID pair, identity is unknown.
     return structured.length?structured[structured.length-1][1]:'';
   }
-  function extractMomoCounterparty(fromField,rowTail,txId,direction){
+  function extractMomoCounterparty(fromField,rowTail,txId,direction,leadingContext){
     const clean=value=>String(value||'').replace(/\|/g,' ').replace(/\b\d+\b/g,' ').replace(/\s+/g,' ').trim();
     const fromName=clean(fromField);
-    const tail=String(rowTail||'').replace(/\s+/g,' ').trim();
+    const tail=String(rowTail||'').trim();
+    const id=String(txId||'');
     if(direction==='in'){
       if(fromName)return fromName;
-      const id=String(txId||'');
       const at=id?tail.lastIndexOf(id):-1;
       const reference=at>=0?tail.slice(at+id.length).split('|').map(clean).find(Boolean)||'':tail;
       return clean(reference)||'Unknown';
     }
-    const recipient=(tail.match(/^(?:\d+\s+)?(.*?)\s*(?:\|\s*)?\d{8,9}\s*(?:\|\s*)?\d{11}/)||[])[1]||'';
-    const beforeId=txId?tail.split(String(txId))[0]:tail;
-    const at=txId?tail.lastIndexOf(String(txId)):-1;
-    const reference=at>=0?tail.slice(at+String(txId).length).split('|').map(clean).find(Boolean)||'':'';
-    return clean(recipient)||clean(beforeId)||clean(reference)||'Unknown';
+    // The TO NAME column can wrap above or below the dated row in MTN's PDF.
+    // First use a name explicitly positioned between TO NO and TO-ACCT.
+    const recipient=(tail.match(/^\s*\d{10,15}\s*(?:\|\s*)?([^|]*?)\s*(?:\|\s*)?\d{8,9}\s*(?:\|\s*)?\d{11}/)||[])[1]||'';
+    if(clean(recipient))return clean(recipient);
+    const noise=/^(?:internal|mobile money(?: payment)?|transflow|stephen(?: kw[a-z]+)?(?: saah)?|saah|or|ref|ova|unknown)$/i;
+    const candidates=[];
+    const addContinuation=value=>{
+      const lines=String(value||'').split(/\r?\n/);
+      lines.forEach(line=>{
+        if(!line.includes('|'))return;
+        const cells=line.split('|').map(clean).filter(Boolean);
+        if(cells.length<2)return;
+        const right=cells[cells.length-1];
+        if(right&&!noise.test(right)&&right.length>2&&!/^\d+$/.test(right))candidates.push(right);
+      });
+    };
+    addContinuation(String(leadingContext||'').split(/\r?\n/).slice(-3).join('\n'));
+    addContinuation(tail.split(/\r?\n/).slice(1,4).join('\n'));
+    const people=candidates.filter(name=>!/mtnonlineairtimevendor|airtimevendor|cisng\.sp|icliquidity\.sp|qwikloan|nsanobilp\.sp|vpos\.sp/i.test(name));
+    if(people.length){
+      const combined=[];
+      people.forEach(name=>{if(!combined.some(existing=>existing.toLowerCase()===name.toLowerCase()))combined.push(name);});
+      return combined.slice(0,2).join(' ').trim();
+    }
+    // If TO NAME is blank, the OVA service label is safer than REF text such
+    // as "sj", "gift from dk", or a request memo.
+    const firstLine=tail.split(/\r?\n/)[0]||'';
+    const cells=firstLine.split('|').map(clean).filter(Boolean);
+    const idIndex=cells.findIndex(cell=>cell===id);
+    const ova=idIndex>=0?cells.slice(idIndex+1).filter(Boolean).slice(-1)[0]:'';
+    if(ova&&!/^internal$/i.test(ova))return ova;
+    return 'Unidentified recipient';
   }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
   function parseMoneyToken(value){
