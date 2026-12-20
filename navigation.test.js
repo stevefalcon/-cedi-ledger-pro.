@@ -30,10 +30,10 @@ assert.ok(html.includes('updatePersonalQuickNav();'),'Workspace and page changes
 
 const personalDashboard=fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8');
 const businessDashboard=fs.readFileSync(path.join(__dirname,'./business-dashboard.js'),'utf8');
-for(const destination of ["openTxQuickFilter(\\'\\')","go(\\'savings\\')","go(\\'debts\\')","openTxQuickFilter(\\'momo\\')","openTxQuickFilter(\\'airtime\\')","openTxQuickFilter(\\'data\\')"]){
+for(const destination of ["openTxQuickFilter(\\'personal\\')","openTxQuickFilter(\\'momo\\')","go(\\'savings\\')","go(\\'debts\\')"]){
   assert.ok(personalDashboard.includes(destination),'Personal dashboard shortcut must open '+destination);
 }
-for(const label of ['All transactions','Investments','Loans & debts','MoMo records','Airtime records','Data bundle purchases']){
+for(const label of ['Income & expenses','MTN MoMo register','Savings & investments','Loans & repayments']){
   assert.ok(personalDashboard.toLowerCase().includes(label.toLowerCase()),'Personal dashboard must visibly label '+label);
 }
 assert.ok(personalDashboard.includes('personal-navigation-panel'),'Personal dashboard must have a dedicated quick access panel');
@@ -75,7 +75,7 @@ assert.ok(html.includes("openTxQuickFilter('airtime')")&&html.includes("openTxQu
 
 const personalDashShortcutSource=fs.readFileSync(path.join(__dirname,'./personal-dashboard.js'),'utf8');
 const businessDashShortcutSource=fs.readFileSync(path.join(__dirname,'./business-dashboard.js'),'utf8');
-for(const marker of ['All transactions','Investments','Loans & debts','MoMo records','Airtime records','Data bundle purchases']){
+for(const marker of ['Income & expenses','MTN MoMo register','Savings & investments','Loans & repayments']){
   assert.ok(personalDashShortcutSource.includes(marker),'Personal dashboard must visibly expose '+marker);
 }
 for(const marker of ['openTxQuickFilter','savings','debts']){
