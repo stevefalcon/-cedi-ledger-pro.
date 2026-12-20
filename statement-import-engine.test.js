@@ -39,7 +39,7 @@ assert.equal(engine.extractMomoCounterparty('Yaw Mensah 233244123456','', '94964
 assert.equal(engine.extractMomoCounterparty('', '233244123456 | Yaw Mensah | 60188049 | 94964912432 | Mobile Money Payment','94964912432','out'),'Yaw Mensah','outgoing recipient names should be read from the TO NAME column');
 assert.equal(engine.extractMomoCounterparty('', '0 | MTNONLINEAIRTIMEVENDOR | 39011161 | 94779761004','94779761004','out'),'MTN Online Airtime Vendor','service counterparties should be retained with a readable canonical name');
 assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432 | Tradelive Internal','94964912432','out'),'TradeLive','recipient references after the F_ID should resolve to the named organisation');
-assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432','94964912432','out','','','65077476'),'TradeLive','known recipient account numbers should resolve to their named organisation');
+assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432','94964912432','out','','','65077476'),'IC Securities (ICS3)','the same account number must resolve directionally to IC Securities for outgoing movements');
 
 
 const layout=engine.reconstructPdfText([
