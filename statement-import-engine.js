@@ -108,7 +108,8 @@
     if(service)return service;
     const reference=afterId.find(cell=>!noise.test(cell)&&!/^internal$/i.test(cell));
     if(reference)return reference;
-    const continuationService=candidates.find(isService);
+    const continuationLines=collect(tail.split(/\r?\n/).slice(1,4).join('\n'));
+    const continuationService=[...candidates,...continuationLines.right].find(isService);
     if(continuationService)return continuationService;
     if(idIndex<0&&cells[0]&&!/^\d+$/.test(cells[0])&&!noise.test(cells[0]))return cells[0];
     return 'Unidentified recipient';
