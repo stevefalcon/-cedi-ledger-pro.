@@ -110,7 +110,7 @@
     if(reference)return reference;
     const continuationService=candidates.find(isService);
     if(continuationService)return continuationService;
-    if(!idIndex&&cells[0]&&!/^\d+$/.test(cells[0])&&!noise.test(cells[0]))return cells[0];
+    if(idIndex<0&&cells[0]&&!/^\d+$/.test(cells[0])&&!noise.test(cells[0]))return cells[0];
     return 'Unidentified recipient';
   }
   function findUnique(rows,predicate){const matches=(rows||[]).filter(predicate);return matches.length===1?matches[0]:null;}
