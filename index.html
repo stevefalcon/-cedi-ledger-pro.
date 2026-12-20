@@ -2934,7 +2934,7 @@ function comingList(){
 }
 function coachData(){
   const w=netWorth(),cl=x=>Math.max(0,Math.min(1,x));
-  const months=Math.max(1,new Set(txs().map(t=>String(t.date).slice(0,7))).size);
+  const months=Math.max(1,new Set(txs().filter(t=>!isMomoLedgerTransaction(t)).map(t=>String(t.date).slice(0,7))).size);
   const cat=(ty,c)=>sum(txs().filter(t=>t.type===ty&&t.category===c),t=>t.amount);
   const inc=txTotal('Income')-cat('Income','Trading / investment income'),exp=txTotal('Expense')-cat('Expense','Savings / investments');
   const debtPay=cat('Expense','Debt repayment'),loanIn=cat('Income','Loan received'),lentOut=cat('Expense','Loan receivable'),receivedBack=cat('Income','Loan repayment received'),fees=cat('Expense','Charges & Fees');
@@ -3193,7 +3193,7 @@ function safeToSpend(){
   const bills=sum(billOccurrences(pd||addDays(today,30)),b=>b.amt);
   const goals=sum((db.nests||[]).filter(n=>!n.portfolioId),n=>Number(n.monthly||0))*Math.min(1,dl/30);
   const pool=cash-bills-goals,allow=Math.max(0,pool/dl);
-  const spent=sum(txs().filter(t=>t.type==='Expense'&&t.date===today&&!t.bill&&!['Internal Transfer','Savings / investments','Debt repayment','Loan receivable','Loan repayment received','Charges & Fees'].includes(t.category)),t=>t.amount);
+  const spent=sum(txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Expense'&&t.date===today&&!t.bill&&!['Internal Transfer','Savings / investments','Debt repayment','Loan receivable','Loan repayment received','Charges & Fees'].includes(t.category)),t=>t.amount);
   return {verified:true,pd,dl,cash,bills,goals,pool,allow,spent,left:allow-spent};
 }
 function susuCur(c){let r=0;while(susuDue(c,r)<today&&r<500)r++;return r;}
@@ -3446,11 +3446,11 @@ function statements(v){
   const [a,b]=periodRange(stmtP),w=netWorth(),p=businessPeriodStatement('palm',a,b),c=businessPeriodStatement('coconut',a,b);
   const row=(l,x,bold,action)=>action?`<button type="button" class="histrow statement-drilldown" style="${bold?'font-weight:800':''}" onclick="${action}" aria-label="Open records for ${esc(l)}"><span>${l}</span><b>${money(x)}</b></button>`:`<div class="histrow" style="${bold?'font-weight:800':''}"><span>${l}</span><b>${money(x)}</b></div>`;
   const bizCard=(name,x,kind)=>`<section class="card" style="margin-bottom:14px"><div class="cardtitle"><h3>${name} income statement</h3></div>${row('Sales revenue',x.revenue,false,`setWS('business');go('${kind}')`)}${row('Opening inventory',x.opening,false,`setWS('business');go('${kind}')`)}${row('Purchases / farm and operating costs',x.inputCost,false,`setWS('business');go('${kind}')`)}${row('Less: closing inventory',-x.closing,false,`setWS('business');go('${kind}')`)}${row('Estimated cost of goods sold',-x.cogs,1,`setWS('business');go('${kind}')`)}${row('Estimated gross / operating profit',x.profit,1,`setWS('business');go('${kind}')`)}<p class="small muted">${esc(x.quality)}. Inventory-based estimate; verify stock quantities and costs before using for tax or audited accounts.</p></section>`;
-  const investOut=sum(txs().filter(t=>t.type==='Expense'&&t.category==='Savings / investments'&&t.date>=a&&t.date<=b),t=>t.amount);
-  const debtOut=sum(txs().filter(t=>t.type==='Expense'&&t.category==='Debt repayment'&&t.date>=a&&t.date<=b),t=>t.amount);
-  const loanIn=sum(txs().filter(t=>t.type==='Income'&&t.category==='Loan received'&&t.date>=a&&t.date<=b),t=>t.amount);
-  const lentOut=sum(txs().filter(t=>t.type==='Expense'&&t.category==='Loan receivable'&&t.date>=a&&t.date<=b),t=>t.amount);
-  const receivedBack=sum(txs().filter(t=>t.type==='Income'&&t.category==='Loan repayment received'&&t.date>=a&&t.date<=b),t=>t.amount);
+  const investOut=sum(txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Expense'&&t.category==='Savings / investments'&&t.date>=a&&t.date<=b),t=>t.amount);
+  const debtOut=sum(txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Expense'&&t.category==='Debt repayment'&&t.date>=a&&t.date<=b),t=>t.amount);
+  const loanIn=sum(txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Income'&&t.category==='Loan received'&&t.date>=a&&t.date<=b),t=>t.amount);
+  const lentOut=sum(txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Expense'&&t.category==='Loan receivable'&&t.date>=a&&t.date<=b),t=>t.amount);
+  const receivedBack=sum(txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Income'&&t.category==='Loan repayment received'&&t.date>=a&&t.date<=b),t=>t.amount);
   const opIn=flow('Income',a,b),opOut=flow('Expense',a,b),operatingNet=r2(opIn-opOut);
   v.innerHTML=`<div class="pagehead"><div><h2>Statements</h2><div class="muted">Period-based business performance, cash movement and current financial position.</div></div><div class="actions"><button class="btn" onclick="printFinancialReport()">Save as PDF</button><button class="btn primary" onclick="exportFullWorkbook()">↓ Full Excel report</button></div></div>
   <div class="chips">${[['month','This month'],['last','Last month'],['year','This year'],['all','All time']].map(x=>`<button class="chip ${stmtP===x[0]?'on':''}" onclick="stmtP='${x[0]}';render()">${x[1]}</button>`).join('')}</div>
