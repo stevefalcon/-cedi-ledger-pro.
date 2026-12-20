@@ -3193,7 +3193,7 @@ function safeToSpend(){
   const bills=sum(billOccurrences(pd||addDays(today,30)),b=>b.amt);
   const goals=sum((db.nests||[]).filter(n=>!n.portfolioId),n=>Number(n.monthly||0))*Math.min(1,dl/30);
   const pool=cash-bills-goals,allow=Math.max(0,pool/dl);
-  const spent=sum(txs().filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Expense'&&t.date===today&&!t.bill&&!['Internal Transfer','Savings / investments','Debt repayment','Loan receivable','Loan repayment received','Charges & Fees'].includes(t.category)),t=>t.amount);
+  const spent=sum(txs().filter(t=>t.type==='Expense'&&!isMomoLedgerTransaction(t)&&t.date===today&&!t.bill&&!['Internal Transfer','Savings / investments','Debt repayment','Loan receivable','Loan repayment received','Charges & Fees'].includes(t.category)),t=>t.amount);
   return {verified:true,pd,dl,cash,bills,goals,pool,allow,spent,left:allow-spent};
 }
 function susuCur(c){let r=0;while(susuDue(c,r)<today&&r<500)r++;return r;}
