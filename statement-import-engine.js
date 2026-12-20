@@ -83,7 +83,7 @@
       if(mapped&&(!rawFrom||isOwner(rawFrom)||rawFrom.split(/\s+/).filter(Boolean).length<2))return mapped;
       if(rawFrom&&!noise.test(rawFrom)&&!isOwner(rawFrom))return rawFrom;
       if(mapped)return mapped;
-      const service=canonicalService(tail)||afterId.map(canonicalService).find(Boolean);
+      const service=canonicalService(firstLine)||afterId.map(canonicalService).find(Boolean);
       if(service)return service;
       const reference=afterId.find(value=>!noise.test(value)&&!/^internal$/i.test(value));
       return reference||'Unknown sender';
@@ -98,7 +98,7 @@
     if(mappedRecipient)return mappedRecipient;
     // Search all continuation cells before considering REF text. MTN sometimes
     // wraps the airtime vendor and other service labels across physical lines.
-    const service=canonicalService(tail)||afterId.map(canonicalService).find(Boolean);
+    const service=canonicalService(firstLine)||afterId.map(canonicalService).find(Boolean);
     if(service)return service;
     // Legacy/plain-text rows may not carry the full six-column tail. Preserve
     // wrapped person names from adjacent TO NAME fragments, but never use the
