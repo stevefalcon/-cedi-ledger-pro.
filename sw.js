@@ -1,5 +1,5 @@
 // Change this cache key for each release so installed clients fetch current application assets.
-const CACHE='cedi-ledger-pro-shell-v2-26-1-statement-import-recovery-v25-cache-refresh-20261219';
+const CACHE='cedi-ledger-pro-shell-v2-26-2-statement-import-recovery-v25-single-momo-wallet-v1-20261220';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./enhancements.js','./integrity-controls.js','./momo-reconciliation.js','./statement-import-engine.js','./finance-integrity.js','./backup-validation.js','./import-date.js','./business-dashboard.js','./personal-dashboard.js','./financial-planning.js','./business-intelligence.js','./ledger-core.js','./global-navigation.js','./global-interactions.js','./node_modules/xlsx/dist/xlsx.full.min.js','./node_modules/pdfjs-dist/build/pdf.mjs','./node_modules/pdfjs-dist/build/pdf.worker.mjs'];
 
 self.addEventListener('install',event=>{
