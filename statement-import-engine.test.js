@@ -251,6 +251,9 @@ assert.equal(engine.parseMomoStatementAmount('1,2'),null,'MoMo malformed groupin
 assert.equal(engine.parseMomoStatementAmount('12,34'),null,'MoMo malformed grouping must be rejected');
 assert.equal(engine.parseMomoStatementAmount('1,234,56'),null,'MoMo malformed multi-group values must be rejected');
 assert.equal(engine.parseMomoStatementAmount('123.456'),null,'MoMo amounts with more than two decimal places must be reviewed');
+assert.equal(engine.classifyMomo('DEBIT','out','MTN airtime purchase','MTN Online Airtime Vendor'),'Airtime','airtime purchases must be classified as outgoing airtime expenses');
+assert.equal(engine.classifyMomo('DEBIT','out','MTN data bundle','MTN Online Airtime Vendor'),'Data bundles','data bundles must be classified as outgoing data expenses');
+
 assert.equal(engine.extractMomoFid('TO ACCT 39011161 F_ID 93827415502 REF 12345678901'),'93827415502','explicit F_ID label must take precedence over a numeric reference');
 assert.equal(engine.extractMomoFid('39011161 93827415502 REF 12345678901'),'93827415502','F_ID must be recovered from the TO-ACCT and F_ID column pair');
 assert.equal(engine.extractMomoFid('87783496 | 94964894601 | TransFlow'),'94964894601','PDF column separators must not prevent recovery of the actual F_ID');
