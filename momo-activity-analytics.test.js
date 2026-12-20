@@ -56,5 +56,5 @@ assert.match(html,/Companies &amp; services/,'The report must expose an organisa
 assert.match(html,/Agents \/ cash-in &amp; cash-out/,'The report must expose an agent filter');
 assert.match(html,/MTN &amp; charges/,'The report must expose an MTN charges filter');
 assert.match(html,/Airtime &amp; data/,'The report must expose a separate mobile top-ups filter');
-assert.match(html,/category==='Airtime'\|\|category==='Data bundles'\)\?'Expense'/,'Airtime and data imports must be forced to outgoing expenses');
+assert.match(html,/if\(topup&&t\.type!=='Expense'\)\{t\.type='Expense'/,'Airtime and data imports must be forced to outgoing expenses');
 console.log('MoMo counterparty analytics and date-filter regression tests passed.');
