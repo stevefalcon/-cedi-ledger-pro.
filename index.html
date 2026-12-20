@@ -4050,8 +4050,12 @@ function resortTransactions(onlyUncategorized){
   const targets=db.transactions.filter(t=>!onlyUncategorized||!t.category||t.category==='Other');
   let changed=0;
   targets.forEach(t=>{
-    const guess=smartCategory(t.description,t.type==='Income');
-    if(guess&&guess!==t.category){t.category=guess;t.suggestedCategory=guess;t.importStatus=guess==='Unclassified — review'?'Unclassified':'Confirmed';afterTxSaved(t);changed++;}
+    const topup=mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' '),t.merchant||'');
+    const guess=topup||smartCategory(t.description,t.type==='Income',t.merchant||t.counterparty);
+    let rowChanged=false;
+    if(topup&&t.type!=='Expense'){t.type='Expense';rowChanged=true;}
+    if(guess&&guess!==t.category){t.category=guess;t.suggestedCategory=guess;t.importStatus=guess==='Unclassified — review'?'Unclassified':'Confirmed';rowChanged=true;}
+    if(rowChanged){afterTxSaved(t);changed++;}
   });
   return changed;
 }
@@ -4912,7 +4916,7 @@ async function categorizeWithOpenAI(){
       return {
         ...x,kind:recordKind,date:window.PocketFinanceImportDate?.parse(x.tradeDate)||window.PocketFinanceImportDate?.parse(x.date)||x.date||x.tradeDate||'',tradeDate:window.PocketFinanceImportDate?.parse(x.tradeDate)||window.PocketFinanceImportDate?.parse(x.date)||x.tradeDate||x.date||'',expectedSettlementDate:window.PocketFinanceImportDate?.parse(x.expectedSettlementDate)||x.expectedSettlementDate||'',description:x.description||x.notes||'AI Parsed Entry',
         amount:saleAmounts?saleAmounts.amount:Number(x.amount??x.total??0),
-        total:saleAmounts?saleAmounts.total:Number(x.total??x.amount??0),type:x.type==='Income'?'Income':'Expense',
+        total:saleAmounts?saleAmounts.total:Number(x.total??x.amount??0),type:mobileTopupCategory(x.description||x.notes||'',x.merchant||x.counterparty)?'Expense':(x.type==='Income'?'Income':'Expense'),
         unitPrice:saleAmounts?saleAmounts.unitPrice:Number(x.unitPrice??x.unit_price??0),averageCost:Number(x.averageCost??x.avgCost??x.cost??0),averageCostProvided:x.averageCostProvided??(!/fixed income|treasury|bill/i.test(String(x.platform||''))),marketPrice:Number(x.marketPrice??x.price??0),marketValue:Number(x.marketValue??x.value??x.amount??0),marketValueProvided:x.marketValueProvided??(x.marketValue!=null||x.value!=null||x.amount!=null),paymentStatus:x.paymentStatus||'Unspecified',
         category:aiCategory,
         needsReview:recordKind==='transaction'?(bluePenguin?!['Income','Expense'].includes(x.type):!!x.needsReview||!['Income','Expense'].includes(x.type)||aiCategory==='Other'||aiCategory==='Unclassified — review'):recordKind==='palmCost'||recordKind==='coconutCost'?!!x.needsReview||!String(x.costCategory||x.category||'').trim():recordKind==='palmSale'?!!saleAmounts?.mismatch:recordKind==='investment'?!!x.needsReview||!String(x.platform||'').trim()||!['Deposit','Withdrawal','Interest / Gain','Fee'].includes(x.invKind):recordKind==='investmentTrade'?!!x.needsReview||!String(x.platform||'').trim()||!['Buy','Sell'].includes(x.side)||!String(x.symbol||'').trim()||Number(x.quantity||0)<=0||Number(x.unitPrice||0)<=0:recordKind==='investmentHolding'?!!x.needsReview||!String(x.symbol||'').trim()||Number(x.quantity||0)<=0||Number(x.averageCost??x.avgCost??x.cost??0)<=0&&!/fixed income|treasury|bill/i.test(String(x.platform||''))||Number(x.marketPrice??x.price??0)<=0:recordKind==='investmentPortfolioSnapshot'?!!x.needsReview||!String(x.platform||'').trim()||!(x.marketValue!=null||x.value!=null||x.amount!=null)||!Number.isFinite(Number(x.marketValue??x.value??x.amount)):!!x.needsReview,
