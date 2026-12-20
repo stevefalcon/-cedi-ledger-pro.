@@ -37,6 +37,8 @@ jobs:
             keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
       - run: npm ci
+      - name: Run full financial, import, navigation and data-clearing regression suite
+        run: npm test
       - name: Prepare Capacitor web assets
         run: |
           mkdir -p www
