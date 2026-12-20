@@ -57,7 +57,7 @@ assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','le
 assert.equal(d.transfers.length,0,'transfers touching personal wallets are removed as complete pairs');
 assert.equal(d.budgets.length,0);assert.equal(d.debts.length,0);assert.equal(d.personalReceivables.length,0);
 assert.equal(d.excludedRecords.some(x=>x.record.kind==='personalReceivable'),false,'personal excluded rows cannot block re-import');
-assert.deepEqual(d.excludedRecords.map(x=>x.record.txId).sort(),['old-business-id','old-investment-id','stale-business-personal-account','stale-personal-business-account'],'personal clearing must preserve business-linked excluded transactions regardless of conflicting personal account/tag metadata');
+assert.deepEqual(d.excludedRecords.map(x=>x.record.txId).sort(),['momo-excluded','old-business-id','old-investment-id','stale-business-personal-account','stale-personal-business-account'],'personal clearing must preserve business-linked and MoMo exclusions regardless of stale workspace tags');
 assert.equal(d.business.palm.purchases.length,1,'personal clearing preserves business ledgers');
 assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='p'),false,'personal transaction trash is permanently cleared');
 assert.equal(d.trash.some(x=>x.col==='palmSales'),true,'business trash survives personal clearing');
