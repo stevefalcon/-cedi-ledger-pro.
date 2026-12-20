@@ -11,9 +11,10 @@
   }
   function classifyMomo(sourceType,direction,description,counterparty){
     const text=[sourceType,description,counterparty].filter(Boolean).join(' ').toLowerCase();
+    // Purchases of airtime (calling) and data bundles (browsing) are outgoing expenses.
+    if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(text))return 'Data bundles';
+    if(/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
     if(/blue\s*penguin/i.test(text))return 'Other';
-    if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,20}(?:bundle|data)|(?:bundle|data).{0,20}mtn|broadband bundle/i.test(text))return 'Data bundles';
-    if(/airtime|mtnonlineairtimevendor|airtimevendor|top[ -]?up/i.test(text))return 'Airtime';
     if(/tradelive/i.test(text))return 'Internal Transfer';
     if(/debt_repayment/i.test(sourceType))return 'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
