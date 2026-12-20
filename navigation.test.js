@@ -38,9 +38,18 @@ for(const label of ['Income & expenses','MTN MoMo register','Savings & investmen
   assert.ok(personalDashboard.toLowerCase().includes(label.toLowerCase()),'Personal dashboard must visibly label '+label);
 }
 assert.ok(personalDashboard.includes('personal-navigation-panel'),'Personal dashboard must have a dedicated quick access panel');
+assert.ok(personalDashboard.includes('isInvestmentPortfolioDashboard'),'Personal dashboard must distinguish savings portfolios from investments');
+assert.ok(personalDashboard.includes('<small>Savings</small>'),'Personal dashboard must show a separate savings total');
+assert.ok(personalDashboard.includes('<small>Investments</small>'),'Personal dashboard must show a separate investment total');
+assert.ok(personalDashboard.includes('.personal-hero-stats>button{padding:9px 8px'),'Mobile monthly summary styles must target the actual button controls');
 assert.ok(personalDashboard.includes('openRecordDetail'),'Recent Personal transactions must retain exact-record drill-down');
 assert.ok(personalDashboard.includes('<details class="personal-tools-details">'),'Secondary Personal tools must remain collapsible');
 assert.ok(businessDashboard.includes('biz-compact-stack'),'Business dashboard must use compact Palm Oil and Coconut cards');
+assert.ok(businessDashboard.includes('!isMomoLedgerTransaction(t)'),'Combined dashboard must not count MoMo statement movements as personal income or expenses');
+assert.ok(businessDashboard.includes('isInvestmentPortfolio'),'Combined dashboard must distinguish savings from investments');
+assert.ok(businessDashboard.includes('MTN MoMo balance'),'Combined dashboard must label the single personal wallet accurately');
+assert.ok(businessDashboard.includes('.biz-compact-stack{grid-template-columns:1fr;gap:10px}'),'Business dashboard cards must stack on narrow mobile screens');
+assert.ok(businessDashboard.includes('.biz-combined-stats{grid-template-columns:repeat(2,minmax(0,1fr))}'),'Combined dashboard metrics must use readable two-column mobile layout');
 assert.ok(businessDashboard.includes("recordType:'business-sale'"),'Recent business sales must retain exact-record drill-down');
 assert.ok(businessDashboard.includes('biz-combined-business-grid'),'Combined dashboard must show separate Palm Oil and Coconut summaries');
 assert.ok(!businessDashboard.includes('const businessMarkup=v.innerHTML'),'Combined dashboard must not duplicate the full Business dashboard');
