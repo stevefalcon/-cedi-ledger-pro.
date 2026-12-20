@@ -54,6 +54,14 @@ const topup=nov.find(x=>x.name==='MTN Online Airtime Vendor');
 assert.equal(topup.out,20,'Airtime purchases must remain outgoing expenses');
 assert.equal(topup.in,0,'Airtime purchases must never be counted as income');
 assert.equal(topup.group,'Airtime & data','Mobile top-ups must have a separate counterparty category');
+db.transactions.push(
+ {id:'distinct-spaced',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-09',type:'Expense',amount:5,description:'MoMo transfer: A B',sourceCounterparty:'A B',sourceTransactionType:'TRANSFER',txId:'distinct-1'},
+ {id:'distinct-joined',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-09',type:'Expense',amount:7,description:'MoMo transfer: AB',sourceCounterparty:'AB',sourceTransactionType:'TRANSFER',txId:'distinct-2'}
+);
+const distinctNames=api.momoActivityData('2026-11-01','2026-11-30').filter(x=>['A B','AB'].includes(x.name));
+assert.equal(distinctNames.length,2,'different counterparties with and without word boundaries must never be merged into one person');
+assert.equal(distinctNames.find(x=>x.name==='A B').out,5);
+assert.equal(distinctNames.find(x=>x.name==='AB').out,7);
 assert.match(html,/data-page="momo"/,'MoMo Activity must be reachable from the main navigation');
 assert.match(html,/momo:momoActivity/,'MoMo Activity must be connected to the page renderer');
 assert.match(html,/exportMomoActivity/,'The report must support CSV export');
