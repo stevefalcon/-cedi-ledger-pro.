@@ -48,7 +48,7 @@
     // Without the labelled field or adjacent account/F_ID pair, identity is unknown.
     return structured.length?structured[structured.length-1][1]:'';
   }
-  function extractMomoCounterparty(fromField,rowTail,txId,direction,leadingContext,fromAccount){
+  function extractMomoCounterparty(fromField,rowTail,txId,direction,leadingContext,fromAccount,toAccount){
     const clean=value=>String(value||'').replace(/\|/g,' ').replace(/\b\d+\b/g,' ').replace(/\s+/g,' ').trim();
     const tail=String(rowTail||'').trim(),id=String(txId||'');
     const noise=/^(?:internal|mobile money(?: payment)?|transflow|stephen(?:\s*kwabena)?(?:\s*saah)?|kwabena(?:\s*saah)?|saah|or|ref|ova|unknown|sj|gift from dk|powered by mtngh)$/i;
@@ -95,9 +95,15 @@
     if(people.length)return people.slice(0,2).join(' ').trim();
     // If TO NAME is blank, use a recognisable service name before a REF memo.
     const firstLine=tail.split(/\r?\n/)[0]||'';
-    const cells=firstLine.split('|').map(clean).filter(Boolean);
-    const idIndex=cells.findIndex(cell=>cell===id);
-    const afterId=idIndex>=0?cells.slice(idIndex+1).filter(Boolean):[];
+    const rawCells=firstLine.split('|').map(cell=>String(cell||'').trim()).filter(Boolean);
+    const cells=rawCells.map(clean).filter(Boolean);
+    // Locate the F_ID before stripping digits from cells; otherwise the ID
+    // disappears and legitimate post-ID recipient/service labels are lost.
+    const idIndex=rawCells.findIndex(cell=>cell===id);
+    const idPosition=id?tail.lastIndexOf(id):-1;
+    const afterId=idIndex>=0?rawCells.slice(idIndex+1).map(clean).filter(Boolean):idPosition>=0?tail.slice(idPosition+id.length).split('|').map(clean).filter(Boolean):[];
+    const mappedRecipient=accountNames[String(toAccount||'').trim()];
+    if(mappedRecipient)return mappedRecipient;
     const service=afterId.find(isService)||cells.find(isService);
     if(service)return service;
     const reference=afterId.find(cell=>!noise.test(cell)&&!/^internal$/i.test(cell));
