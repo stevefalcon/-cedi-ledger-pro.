@@ -1396,13 +1396,39 @@ function render(){
   if(!v)return;
   if(!topupNormalizationDone){
     topupNormalizationDone=true;
-    let corrected=0;
+    let corrected=0,topupCorrected=0,counterpartyCorrected=0,directionCorrected=0,categoryCorrected=0;
     (db.transactions||[]).forEach(t=>{
-      const momoStatement=String(t.sourceEngine||'').trim()==='MTN MoMo',momoType=String(t.sourceTransactionType||'').toUpperCase(),topupAllowed=!momoStatement||/^(?:PAYMENT|DEBIT|CUSTOM_PAYMENT)$/.test(momoType);const topup=topupAllowed&&typeof mobileTopupCategory==='function'?mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty,t.statementRaw].filter(Boolean).join(' '),t.merchant||''):'';
-      if(!topup)return;
-      if(t.type!=='Expense'||t.category!==topup||t.suggestedCategory!==topup){t.type='Expense';t.category=topup;t.suggestedCategory=topup;t.importStatus='Confirmed';corrected++;}
+      if(String(t.sourceEngine||'').trim()==='MTN MoMo'&&t.src==='stmt'){
+        const sourceType=String(t.sourceTransactionType||'').toUpperCase();
+        const fixedType=sourceType==='CASH_IN'?'Income':/^(?:CASH_OUT|DEBIT|PAYMENT|CUSTOM_PAYMENT|DEBT_REPAYMENT)$/.test(sourceType)?'Expense':'';
+        if(fixedType&&t.type!==fixedType){t.type=fixedType;t.sourceDirection=fixedType==='Income'?'in':'out';directionCorrected++;corrected++;}
+        const mappedName=momoActivityCounterparty(t);
+        if(mappedName&&mappedName!=='Unidentified counterparty'&&mappedName!==String(t.sourceCounterparty||'')){
+          t.sourceCounterpartyOriginal=t.sourceCounterparty||'';
+          t.sourceCounterparty=mappedName;
+          t.description='MoMo '+sourceType.toLowerCase().replace(/_/g,' ')+': '+mappedName+(t.txId?' (ID: '+t.txId+')':'');
+          t.notes=[t.notes,'Counterparty label reconciled from the statement account column.'].filter(Boolean).join(' · ');
+          counterpartyCorrected++;corrected++;
+        }
+        const isTopupType=/^(?:PAYMENT|DEBIT|CUSTOM_PAYMENT)$/.test(sourceType)&&t.type==='Expense';
+        if(['Airtime','Data bundles'].includes(String(t.category||''))&&!isTopupType){
+          t.category=/tradelive/i.test(String(t.sourceCounterparty||''))?'Internal Transfer':'Unclassified — review';
+          t.suggestedCategory=t.category;
+          t.importStatus=t.category==='Internal Transfer'?'Confirmed':'Unclassified';
+          categoryCorrected++;corrected++;
+        }
+        const topup=isTopupType&&typeof mobileTopupCategory==='function'?mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty,t.statementRaw].filter(Boolean).join(' '),t.merchant||''):'';
+        if(topup&&(t.type!=='Expense'||t.category!==topup||t.suggestedCategory!==topup)){
+          t.type='Expense';t.sourceDirection='out';t.category=topup;t.suggestedCategory=topup;t.importStatus='Confirmed';topupCorrected++;corrected++;
+        }
+      }else{
+        const topup=typeof mobileTopupCategory==='function'?mobileTopupCategory([t.description,t.notes,t.counterparty,t.sourceCounterparty].filter(Boolean).join(' '),t.merchant||''):'';
+        if(topup&&(t.type!=='Expense'||t.category!==topup||t.suggestedCategory!==topup)){t.type='Expense';t.category=topup;t.suggestedCategory=topup;t.importStatus='Confirmed';topupCorrected++;corrected++;}
+      }
     });
-    if(corrected){audit('Mobile top-up direction/category corrected',{count:corrected,rule:'Airtime and data bundle purchases are expenses'});persist();}
+    if(topupCorrected)audit('Mobile top-up direction/category corrected',{count:topupCorrected,rule:'Airtime and data bundle purchases are expenses'});
+    if(counterpartyCorrected||directionCorrected||categoryCorrected)audit('MTN MoMo statement records reconciled',{counterparties:counterpartyCorrected,directions:directionCorrected,categories:categoryCorrected,amountsChanged:0,datesChanged:0,transactionIdsChanged:0});
+    if(corrected)persist();
   }
   try{
     ({
@@ -2581,7 +2607,7 @@ function momoActivityTransactions(){
  return (db.transactions||[]).filter(t=>String(t.sourceEngine||'').trim().toLowerCase()==='mtn momo'||(t.src==='stmt'&&momoAccountIds.has(t.account)&&String(t.sourceTransactionType||'').trim()!==''));
 }
 function momoActivityCounterparty(t){
- const direct=String(t.sourceCounterparty||'').trim(),raw=String(t.statementRaw||'').split(/\r?\n/)[0]||'',cells=raw.split('|').map(x=>String(x||'').trim()).filter(Boolean),id=String(t.txId||''),idIndex=cells.findIndex(x=>x===id),fromAccount=cells[1]||'',toAccount=idIndex>0?cells[idIndex-1]:'',incoming=String(t.sourceDirection||'').toLowerCase()==='in'||t.type==='Income';
+ const direct=String(t.sourceCounterparty||'').trim(),raw=String(t.statementRaw||'').split(/\r?\n/)[0]||'',cells=raw.split('|').map(x=>String(x||'').trim()).filter(Boolean),id=String(t.txId||''),idIndex=cells.findIndex(x=>x===id),fromAccount=cells[1]||'',toAccount=idIndex>0?cells[idIndex-1]:'',sourceType=String(t.sourceTransactionType||'').toUpperCase(),incoming=sourceType==='CASH_IN'?true:/^(?:CASH_OUT|DEBIT|PAYMENT|CUSTOM_PAYMENT|DEBT_REPAYMENT)$/.test(sourceType)?false:String(t.sourceDirection||'').toLowerCase()==='in'||t.type==='Income';
  const incomingNames={'47941167':'QWIKLOAN-PERSONAL','65077476':'TradeLive','91326085':'The Blue Penguin Company Limited','59461697':'KWABENA JERRY AWUKU','67912231':'JOSHUA BADABO','66642403':'SHADRACK ANNOH KUSI BIO','53288186':'DERRICK SAAH','91836282':'NS PAYOUTS','135459092':'AccessPay','72638305':'Fidelity Bosea Loan'};
  const outgoingNames={'69611345':'JACOB YAW ANDOH-HAGAN','72128710':'AARON BAAH AFFUM','68188803':'JOSEPH ALBERT AYIM','67912231':'JOSHUA BADABO','95421653':'MANYIOBAYATE BINDITIM','87783496':'TransFlow','39011161':'MTN Online Airtime Vendor','95526182':'IC Liquidity Fund','57452770':'NS MOMO','77698654':'MojoPay','68688529':'VPOS','96510781':'CISNG.sp','47941167':'QWIKLOAN-PERSONAL','65077476':'IC Securities (ICS3)'};
  const mapped=(incoming?incomingNames[fromAccount]:outgoingNames[toAccount])||'';
