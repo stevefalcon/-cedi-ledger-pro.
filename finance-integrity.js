@@ -30,19 +30,24 @@
       if(!Number.isFinite(Number(t.amount))||num(t.amount)<0)add('critical','MoMo data quality',ref,'Transaction amount is invalid or negative.','Non-negative numeric amount',t.amount);
       if(t.account&&!accountIds.has(t.account))add('warning','MoMo data quality',ref,'Wallet/account reference does not exist.', 'Existing wallet ID',t.account);
     });
-    // Cross-source matches are candidates only: same account, direction, amount and nearby date.
+    // One matching rule is shared by the candidate list and the wallet-link list.
+    // Amount/date/direction alone are never sufficient to associate a wallet row with IC Wealth.
+    const matchesInvestmentWallet=(it,t,maxDays)=>{
+      const expectedType=it.kind==='Deposit'?'Expense':'Income';
+      if(t.type!==expectedType||!near(t.amount,it.amount,0.01)||dayDiff(t.date,it.date)>maxDays)return false;
+      if(it.accountId)return String(t.account||'')===String(it.accountId);
+      const portfolio=portfolios.find(p=>p.id===it.portfolioId);
+      const sourceTokens=norm([it.platform,it.notes,portfolio&&portfolio.name].join(' ')).split(' ').filter(x=>x.length>2&&!['deposit','withdrawal','contribution','payment','transfer','statement'].includes(x));
+      if(!sourceTokens.length)return false;
+      const walletTokens=norm([t.description,t.notes,t.counterparty,t.sourceCounterparty].join(' ')).split(' ');
+      return sourceTokens.some(token=>walletTokens.includes(token));
+    };
+    // Cross-source matches are candidates only: same account or clear source/counterparty evidence.
     const investmentMatches=[];
     for(const it of investmentTxs){
       if(!['Deposit','Withdrawal'].includes(String(it.kind||'')))continue;
       const expectedType=it.kind==='Deposit'?'Expense':'Income';
-      const portfolio=portfolios.find(p=>p.id===it.portfolioId);
-      const sourceTokens=norm([it.platform,it.notes,portfolio&&portfolio.name].join(' ')).split(' ').filter(x=>x.length>2);
-      const candidates=transactions.filter(t=>{
-        if(t.type!==expectedType||!near(t.amount,it.amount,0.01)||dayDiff(t.date,it.date)>3)return false;
-        if(it.accountId)return t.account===it.accountId;
-        const walletTokens=norm([t.description,t.notes].join(' ')).split(' ');
-        return sourceTokens.some(token=>walletTokens.includes(token));
-      });
+      const candidates=transactions.filter(t=>matchesInvestmentWallet(it,t,3));
       if(candidates.length){
         investmentMatches.push({investmentId:it.id||'',portfolioId:it.portfolioId||'',date:it.date,kind:it.kind,amount:round(it.amount),walletTransactionIds:candidates.map(t=>t.id||''),status:candidates.length===1?'candidate':'ambiguous'});
         if(candidates.length>1)add('warning','Investment reconciliation',it.id||it.notes||it.kind,'Multiple MoMo rows could match this investment movement. Human confirmation required.','One matching wallet movement',candidates.length+' candidates');
@@ -164,15 +169,8 @@
     const palmCustomerBalances=[...palmCustomerTotals.entries()].map(([customer,v])=>({customer,...v,confirmed:!v.unreconciled,reportedBalance:v.balance,balance:v.unreconciled?null:v.balance})).filter(x=>x.reportedBalance>0.009||x.unreconciled).sort((a,b)=>b.reportedBalance-a.reportedBalance);
     const walletInvestmentLinks=[];
     transactions.forEach(t=>{
-      const linked=investmentTxs.find(it=>{
-        if(!near(it.amount,t.amount,0.01)||dayDiff(it.date,t.date)>1||!((it.kind==='Deposit'&&t.type==='Expense')||(it.kind==='Withdrawal'&&t.type==='Income')))return false;
-        if(it.accountId)return it.accountId===t.account;
-        const portfolio=portfolios.find(p=>p.id===it.portfolioId);
-        const sourceTokens=norm([it.platform,it.notes,portfolio&&portfolio.name].join(' ')).split(' ').filter(x=>x.length>2);
-        const walletTokens=norm([t.description,t.notes].join(' ')).split(' ');
-        return sourceTokens.some(token=>walletTokens.includes(token));
-      });
-      if(linked)walletInvestmentLinks.push({walletTransactionId:t.id||'',investmentTransactionId:linked.id||'',date:t.date,amount:round(t.amount),note:'Linked wallet and investment ledger movement; treat as one cash event in consolidated reporting.'});
+      const linked=investmentTxs.find(it=>['Deposit','Withdrawal'].includes(String(it.kind||''))&&matchesInvestmentWallet(it,t,1));
+      if(linked)walletInvestmentLinks.push({walletTransactionId:t.id||'',investmentTransactionId:linked.id||'',date:t.date,amount:round(t.amount),note:'Candidate link only: verify the account and source statement before consolidated reporting.'});
     });
     const momoReports=arr(db.recon&&db.recon.statementReports);
     momoReports.forEach(report=>{
