@@ -37,8 +37,8 @@ assert.equal(engine.extractMomoFid('recipient account 60188049 94964912432 refer
 // Counterparty names must survive phone-number cleanup and wrapped PDF columns.
 assert.equal(engine.extractMomoCounterparty('Yaw Mensah 233244123456','', '94964912432','in'),'Yaw Mensah','incoming sender names should be retained without phone numbers');
 assert.equal(engine.extractMomoCounterparty('', '233244123456 | Yaw Mensah | 60188049 | 94964912432 | Mobile Money Payment','94964912432','out'),'Yaw Mensah','outgoing recipient names should be read from the TO NAME column');
-assert.equal(engine.extractMomoCounterparty('', '0 | MTNONLINEAIRTIMEVENDOR | 39011161 | 94779761004','94779761004','out'),'MTNONLINEAIRTIMEVENDOR','service counterparties should be retained when no person name exists');
-assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432 | Tradelive Internal','94964912432','out'),'Tradelive Internal','recipient references after the F_ID should remain identifiable when the recipient name is blank');
+assert.equal(engine.extractMomoCounterparty('', '0 | MTNONLINEAIRTIMEVENDOR | 39011161 | 94779761004','94779761004','out'),'MTN Online Airtime Vendor','service counterparties should be retained with a readable canonical name');
+assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432 | Tradelive Internal','94964912432','out'),'TradeLive','recipient references after the F_ID should resolve to the named organisation');
 assert.equal(engine.extractMomoCounterparty('', '233244123456 |  | 60188049 | 94964912432','94964912432','out','','','65077476'),'TradeLive','known recipient account numbers should resolve to their named organisation');
 
 
@@ -64,6 +64,27 @@ const reorderedLayout=engine.reconstructPdfText([
 ]);
 assert.match(reorderedLayout,/Lower \| Continuation|Lower Continuation/,'out-of-order PDF text must be assigned to its nearest baseline');
 assert.doesNotMatch(reorderedLayout,/Header.*Continuation/,'a nearby first row must not steal an item belonging to a closer row');
+const momoHeaderLabels=['TRANSACTION DATE','FROM ACCT','FROM NAME','FROM NO.','TRANS. TYPE','AMOUNT','FEES','E-LEVY','BAL BEFORE','BAL AFTER','TO NO.','TO NAME','TO ACCT','F_ID','REF','OVA'];
+const momoHeaderX=[10,110,200,300,380,460,520,570,620,700,780,850,930,1000,1060,1120];
+const momoHeaderWidths=[90,60,60,50,65,45,25,40,65,60,50,50,55,25,30,25];
+const momoPdfItems=momoHeaderLabels.map((str,i)=>({str,transform:[1,0,0,1,momoHeaderX[i],700],width:momoHeaderWidths[i]}));
+const addMomoPdfItem=(str,x,y,width=40)=>momoPdfItems.push({str,transform:[1,0,0,1,x,y],width});
+[
+  ['28-Nov-2026 08:06:08 PM',10,680,90],['60188049',110,680,40],
+  ['STEPHEN KWABENA SAAH',200,680,80],['233547003347',300,680,55],
+  ['TRANSFER',380,680,55],['100',460,680,20],['0.75',520,680,25],
+  ['0',570,680,8],['765.61',620,680,35],['664.86',700,680,35],
+  ['233547719261',780,680,60],['MANYIOBAYATE',850,680,65],
+  ['95421653',930,680,40],['94885746174',1000,680,55],['Internal',1120,680,35],
+  ['ELIEZER',850,690,35],['BINDITIM',850,670,40]
+].forEach(([str,x,y,width])=>addMomoPdfItem(str,x,y,width));
+const momoPdfLayout=engine.reconstructPdfText(momoPdfItems);
+const reconstructedMomoRow=momoPdfLayout.split('\\n').find(line=>line.startsWith('28-Nov-2026'));
+assert.ok(reconstructedMomoRow,'column-aware PDF reconstruction must preserve the dated MoMo row');
+assert.match(reconstructedMomoRow,/233547719261 \\| ELIEZER MANYIOBAYATE BINDITIM \\| 95421653/,'wrapped TO NAME fragments above and below the transaction baseline must be joined in the correct cell');
+assert.equal(engine.extractMomoCounterparty('', '233547719261 | ELIEZER MANYIOBAYATE BINDITIM | 95421653 | 94885746174 | Internal','94885746174','out'),'ELIEZER MANYIOBAYATE BINDITIM','the complete wrapped recipient name must be retained for grouping');
+assert.equal(engine.extractMomoCounterparty('', '0 |  | 39011161 | 94779761004 |  | MTNONLINEAIRTIMEVEND OR','94779761004','out'),'MTN Online Airtime Vendor','split MTN airtime vendor text must not be mistaken for a person');
+
 assert.deepEqual(engine.findRepeatedStatementHeaders([['Date','Description','Debit','Credit'],['01/12/2026','Transfer','10','0'],['Date','Description','Debit','Credit'],['02/12/2026','Cash out','5','0']]),[3],'repeated statement headers should be detected without discarding source rows');
 assert.deepEqual(engine.findRepeatedStatementHeaders([['Date','Description','Debit','Credit'],['01/12/2026','Transfer','10','0']]),[],'a single statement header is not a repeated header');
 assert.equal(engine.shouldOcrPdfPage('Page 1 of 12', [{str:'Page 1 of 12'}]),true,'sparse selectable footer text must trigger OCR');
