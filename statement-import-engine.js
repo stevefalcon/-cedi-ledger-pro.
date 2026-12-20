@@ -20,7 +20,7 @@
     if(/debt_repayment/i.test(sourceType))return 'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
     if(/cash_out/i.test(sourceType))return 'Cash withdrawal';
-    if(/ic liquidity|tradelive|liquidity fund|investment contribution|investment withdrawal/i.test(text))return 'Savings / investments';
+    if(/ic liquidity|tradelive|liquidity fund|ics3|ic securities|investment contribution|investment withdrawal/i.test(text))return 'Savings / investments';
     if(/qwikloan|loan repayment|debt_repayment|repay(?:ment)?/i.test(text))return direction==='in'?'Loan repayment received':'Debt repayment';
     return 'Unclassified — review';
   }
