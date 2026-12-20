@@ -1032,10 +1032,13 @@ function migrateSingleMomoWallet(){
   db.accounts=Array.isArray(db.accounts)?db.accounts:[];
   const wallets=db.accounts.filter(a=>/mtn|momo/i.test(String(a.name||'')));
   let canonical=wallets.find(a=>(a.ws||(/business/i.test(String(a.name||''))?'business':'personal'))==='personal')||wallets[0];
+  let changed=false;
   if(!canonical){
     canonical={id:id(),name:'MTN MoMo',ws:'personal',type:'Mobile Money',opening:0};
     db.accounts.push(canonical);
+    changed=true;
   }
+  if(canonical.name!=='MTN MoMo'||canonical.ws!=='personal'||canonical.type!=='Mobile Money')changed=true;
   canonical.name='MTN MoMo';
   canonical.ws='personal';
   canonical.type='Mobile Money';
@@ -1044,6 +1047,7 @@ function migrateSingleMomoWallet(){
   wallets.forEach(account=>{
     if(account.id===canonical.id)return;
     mergedIds.add(account.id);
+    changed=true;
     canonical.opening=Number((canonical.opening+(Number(account.opening)||0)).toFixed(2));
     (db.transactions||[]).forEach(tx=>{
       if(tx.account===account.id){
@@ -1064,7 +1068,7 @@ function migrateSingleMomoWallet(){
   db.settings=db.settings||{};
   if(!db.settings.importDefaultAccount||mergedIds.has(db.settings.importDefaultAccount))db.settings.importDefaultAccount=canonical.id;
   db.migrations.singleMomoWalletV1=true;
-  return mergedIds.size>0;
+  return changed;
 }
 
 function normalize(){
