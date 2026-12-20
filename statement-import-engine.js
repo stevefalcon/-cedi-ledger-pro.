@@ -103,7 +103,8 @@
     // Search all continuation cells before considering REF text. MTN sometimes
     // wraps the airtime vendor and other service labels across physical lines.
     const service=canonicalService(firstLine)||afterId.map(canonicalService).find(Boolean);
-    if(service)return service;
+    const hasUsefulReference=afterId.some(value=>value&&!noise.test(value)&&!providerRail.test(value)&&!canonicalService(value)&&!/^[\d\s.,-]+$/.test(value));
+    if(service&&!hasUsefulReference)return service;
     // Legacy/plain-text rows may not carry the full six-column tail. Preserve
     // wrapped person names from adjacent TO NAME fragments, but never use the
     // transaction memo or wallet-holder name as a counterparty.
