@@ -6299,6 +6299,7 @@ function applyScopedFinancialClear(scope){
     });
     db.transfers=transferRows.filter(x=>!transferIds.has(x.id));
   };
+  const isInvestmentPortfolio=p=>{const label=[p?.name,p?.provider,p?.platform,p?.type,p?.category].filter(Boolean).join(' ').toLowerCase();return /ic wealth|ic securities|ics3|tradelive|liquidity fund|databank|mfund|equities|shares|stock|investment portfolio|investment account/.test(label)||(Array.isArray(p?.holdings)&&p.holdings.length>0)||!!p?.holdingsAsOf||!!p?.snapshotDate;};
   if(scope==='personal'){
     const current=db.transactions||[];
     const personalTransferIds=transferIdsFor('personal');
@@ -6342,17 +6343,20 @@ function applyScopedFinancialClear(scope){
       t.economicEventType==='investment_transfer'||t.investmentTransactionId||
       String(t.category||'').toLowerCase()==='savings / investments'
     ).map(t=>t.id));
-    rememberRemoved([...(db.transactions||[]).filter(t=>investmentWalletIds.has(t.id)),...(db.investmentTxs||[]),...(db.investmentTrades||[])]);
+    const investmentPortfolios=(db.savings||[]).filter(isInvestmentPortfolio),investmentPortfolioIds=new Set(investmentPortfolios.map(x=>x.id));
+    rememberRemoved([...(db.transactions||[]).filter(t=>investmentWalletIds.has(t.id)),...(db.investmentTxs||[]),...(db.investmentTrades||[]),...investmentPortfolios]);
     db.transactions=(db.transactions||[]).filter(t=>!investmentWalletIds.has(t.id));
     db.investmentTxs=[];db.investmentTrades=[];
-    db.trash=(db.trash||[]).filter(x=>!['investmentTxs','investmentTrades'].includes(x.col)&&!(x.col==='transactions'&&investmentWalletIds.has(x.item&&x.item.id)));
+    db.savings=(db.savings||[]).filter(x=>!investmentPortfolioIds.has(x.id));
+    db.trash=(db.trash||[]).filter(x=>!['investmentTxs','investmentTrades'].includes(x.col)&&!(x.col==='transactions'&&investmentWalletIds.has(x.item&&x.item.id))&&!(x.col==='savings'&&isInvestmentPortfolio(x.item)));
     pruneScopedImportMetadata();
     return;
   }
   if(scope==='savings'){
-    rememberRemoved(db.savings||[]);
-    db.savings=[];
-    db.trash=(db.trash||[]).filter(x=>x.col!=='savings');
+    const savingsOnly=(db.savings||[]).filter(x=>!isInvestmentPortfolio(x));
+    rememberRemoved(savingsOnly);
+    db.savings=(db.savings||[]).filter(isInvestmentPortfolio);
+    db.trash=(db.trash||[]).filter(x=>x.col!=='savings'||isInvestmentPortfolio(x.item));
     pruneScopedImportMetadata();
     return;
   }
@@ -6365,8 +6369,8 @@ function clearDataScope(scope){
     momo:{title:'MTN MoMo register',description:'MTN MoMo wallet transactions and linked transfer legs. Personal income, expenses, business records, savings and investments will remain.'},
     personal:{title:'Personal income & expenses',description:'personal income and expense transactions, personal budgets, personal debts and personal receivables. The separate MTN MoMo register will remain.'},
     business:{title:'Business records',description:'business wallet transactions, palm-oil and coconut purchases, sales, production, harvests, costs, supplier advances, stock movements, customer and supplier balances, and business cash-ups'},
-    investments:{title:'Investment transactions',description:'investment deposits, withdrawals, share trades and linked investment wallet movements. Savings portfolio records will remain.'},
-    savings:{title:'Savings portfolios',description:'savings and investment portfolio records. Investment transaction history will remain.'}
+    investments:{title:'Investment records',description:'investment deposits, withdrawals, share trades, linked investment wallet movements, IC Wealth and other investment portfolio holdings and valuation snapshots. Ordinary savings portfolios will remain.'},
+    savings:{title:'Savings portfolios',description:'ordinary savings portfolios and goals. IC Wealth and other identified investment portfolios and investment transaction history will remain.'}
   };
   const selected=definitions[scope];
   if(!selected){notify('Unknown data-clear scope.');return;}
