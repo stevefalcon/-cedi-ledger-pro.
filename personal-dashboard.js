@@ -8,7 +8,7 @@
     var sourceType=String(t&&(t.sourceType||t.transactionType)||'').toUpperCase();
     var text=[t&&t.description,t&&t.notes,t&&t.counterparty,t&&t.sourceCounterparty,t&&t.statementRaw].filter(Boolean).join(' ');
     var isPurchase=/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(text+' '+String(t&&t.merchant||'')));
-    if(source==='MTN MoMo'&&sourceType&&!(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(text+' '+String(t&&t.merchant||'')))))return false;
+    if(source==='MTN MoMo'&&sourceType&&(!(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(text+' '+String(t&&t.merchant||''))))) )return false;
     return isPurchase&&typeof mobileTopupCategory==='function'&&!!mobileTopupCategory(text,t&&t.merchant||'');
   };
   function selectedMonth(){
