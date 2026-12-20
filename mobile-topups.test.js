@@ -9,12 +9,14 @@ const start=html.indexOf('function smartCategory(');
 const end=html.indexOf('function guessCategoryOffline(',start);
 assert.ok(start>=0&&end>start,'smartCategory must exist');
 const smart=html.slice(start,end);
+const topupRule=smart.indexOf('mobileTopupCategory(text,merchantName)');
 const userRules=smart.indexOf("Object.entries(db.rules||{})");
-const dataRule=smart.indexOf("return 'Data bundles'");
-const airtimeRule=smart.indexOf("return 'Airtime'");
 const specificClassifier=smart.indexOf('classifyPersonalTransaction(text');
-assert.ok(userRules>=0&&dataRule>userRules&&airtimeRule>dataRule&&specificClassifier>airtimeRule,
-  'manual merchant rules must win, then mobile data and airtime must be classified before broad utility rules');
+assert.ok(topupRule>=0&&userRules>topupRule&&specificClassifier>userRules,
+  'airtime and data bundle semantics must outrank learned merchant and generic rules');
+assert.match(html,/function mobileTopupCategory/);
+assert.match(html,/Airtime\/data purchases are expenses/);
+assert.match(html,/id="txSummary"/);
 
 assert.match(smart,/data\[ -\]\?\(\?:bundle\|package\|plan\)/);
 assert.match(smart,/airtime\|mtnonlineairtimevendor\|airtimevendor\|top\[ -\]\?up/);
