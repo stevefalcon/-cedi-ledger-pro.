@@ -15,6 +15,7 @@ assert.ok(html.includes("WS=localStorage.getItem('cedi-ws:'+acc.id)||'all';"),'W
 assert.ok(html.includes("document.querySelectorAll('[data-workspace]').forEach(button=>button.classList.toggle('on',button.dataset.workspace===WS));"),'Workspace selector must reflect the saved workspace');
 
 assert.ok(html.includes('id="personalQuickNav"'),'Personal Finance must have a dedicated quick-navigation bar');
+assert.ok(html.includes('.workspace-quick-nav.show{display:flex!important}'),'Workspace quick navigation must override its hidden state when shown');
 for(const destination of ['dashboard','transactions','accounts','debts','savings','planning','budgets','ledgers','statements','momo','airtime','data']){
   assert.ok(html.includes('data-personal-go="'+destination+'"'),'Personal quick navigation must directly expose '+destination);
 }
