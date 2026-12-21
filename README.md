@@ -1,6 +1,6 @@
-# Cedi Ledger Pro v2.26.3
+# Cedi Ledger Pro v2.26.4
 
-## v2.26.3 security, import integrity, reporting and planning
+## v2.26.4 security, import integrity, reporting and planning
 
 - Adds recognition for the IC Wealth CSV transaction-history export, preserving separate identical trade executions with stable generated source-row references.
 
@@ -21,7 +21,7 @@
 - Adds a one-time, non-destructive migration that removes legacy MTN MoMo-created investment cash copies and detaches any remaining MoMo-to-investment links. Original MoMo transactions, independent IC Wealth/Databank statement entries, share trades, holdings and portfolio valuations are preserved.
 
 
-This repository contains the current Cedi Ledger Pro web and Android source (v2.26.3).
+This repository contains the current Cedi Ledger Pro web and Android source (v2.26.4).
 
 ## Run locally or on a Node.js host
 
