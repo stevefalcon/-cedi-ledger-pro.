@@ -6411,7 +6411,7 @@ function clearDataScope(scope){
   const selected=definitions[scope];
   if(!selected){notify('Unknown data-clear scope.');return;}
   openModal('Permanently delete '+selected.title,`
-    <div class="notice danger">This permanently deletes only the selected records. No backup will be created.</div>
+    <div class="notice danger">A JSON recovery backup will be downloaded before deletion. This backup is not password-encrypted; store it securely. Confirm that your browser permits the download before proceeding.</div>
     <p><b>Records affected:</b> ${selected.description}.</p>
     <p>Other ledger scopes will be left unchanged. This action cannot be undone.</p>
     <label style="display:flex;gap:9px;align-items:flex-start"><input id="confirmScopedFinancialClear" type="checkbox" style="margin-top:3px"> I understand that the selected records will be permanently deleted.</label>`,()=>{
@@ -6423,13 +6423,13 @@ function clearDataScope(scope){
       const closeButtons=['closeModal','cancelModal'].map(id=>document.getElementById(id)).filter(Boolean);
       if(button){button.disabled=true;button.textContent='Deleting…';}
       closeButtons.forEach(control=>control.disabled=true);
+      // Start the JSON backup synchronously in the confirmation click handler,
+      // before yielding to storage promises (important for Android download permissions).
+      backup();
       (async()=>{
         let previous=null;
         try{
           await vaultWriteQueue;
-          // Export a recovery copy before any destructive change. The backup
-          // includes the current ledger and excludes legacy AI credentials.
-          backup();
           await vaultWriteQueue;
           previous=JSON.parse(JSON.stringify(db));
           applyScopedFinancialClear(scope);
@@ -6468,10 +6468,10 @@ function clearDataScope(scope){
 }
 function clearAll(){
   openModal('Permanently Delete All Financial Records',`
-    <div class="notice danger">This permanently deletes all existing personal and business financial records on this installation. No backup will be created or retained.</div>
+    <div class="notice danger">A JSON recovery backup will be downloaded before deletion. This backup is not password-encrypted; store it securely. Confirm that your browser permits the download before proceeding.</div>
     <p><b>Records to be deleted:</b> personal transactions, budgets, debts, savings, investments, transfers, collections, import history, reconciliations, cash-ups, customer and supplier balances, palm-oil purchases, production, costs and sales, coconut sales, costs and harvest records, and recently deleted records.</p>
     <p>Your app sign-in profile and non-financial preferences will remain. This action cannot be undone.</p>
-    <label style="display:flex;gap:9px;align-items:flex-start"><input id="confirmPermanentFinancialReset" type="checkbox" style="margin-top:3px"> I understand that all existing financial records will be permanently deleted without a backup.</label>`,()=>{
+    <label style="display:flex;gap:9px;align-items:flex-start"><input id="confirmPermanentFinancialReset" type="checkbox" style="margin-top:3px"> I understand that all existing financial records will be permanently deleted after the recovery backup is downloaded.</label>`,()=>{
     if(!document.getElementById('confirmPermanentFinancialReset')?.checked){
       notify('Confirm permanent deletion before proceeding. No records were changed.');
       return false;
@@ -6486,12 +6486,13 @@ function clearAll(){
     const resetCloseButtons=['closeModal','cancelModal'].map(id=>document.getElementById(id)).filter(Boolean);
     if(resetButton){resetButton.disabled=true;resetButton.textContent='Deleting…';}
     resetCloseButtons.forEach(button=>button.disabled=true);
+    // Trigger the recovery download while the confirmation click still has
+    // user activation; waiting for storage first can block downloads on mobile.
+    backup();
     (async()=>{
       let previous=null;
       try{
         await vaultWriteQueue;
-        // Export the complete ledger before clearing any financial records.
-        backup();
         await vaultWriteQueue;
         previous=db;
         const fresh=blank();
