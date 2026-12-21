@@ -20,6 +20,13 @@ assert.equal(engine.classifyMomo('TRANSFER','in','transfer from an unfamiliar se
 assert.equal(engine.classifyMomo('PAYMENT','out','payment to an unfamiliar merchant','Unknown'),'Merchant / service payment','merchant payments must import even when the purpose is not identifiable');
 assert.equal(engine.classifyMomo('TRANSFER','in','Blue Penguin Company Limited','Blue Penguin'),'Other');
 assert.equal(engine.classifyMomo('TRANSFER','in','Tradelive Internal MTNONLINEAIRTIMEVENDOR','Tradelive'),'Internal Transfer','an incoming transfer must not inherit an airtime label from a neighbouring wrapped PDF row');
+assert.equal(engine.classifyMomo('TRANSFER','in','QWIKLOAN-PERSONAL loan disbursement','QWIKLOAN-PERSONAL'),'Loan received','incoming loan proceeds must route to Loans, not personal income');
+assert.equal(engine.classifyMomo('TRANSFER','in','loan repayment from borrower','Kwame'),'Loan repayment received','incoming loan repayments must route to Loans');
+assert.equal(engine.classifyMomo('TRANSFER','out','repayment to QWIKLOAN-PERSONAL','QWIKLOAN-PERSONAL'),'Debt repayment','outgoing loan repayments must route to Loans');
+assert.equal(engine.classifyMomo('TRANSFER','out','susu savings deposit','Susu'),'Savings / investments','identified savings movements must route to Savings');
+assert.equal(engine.classifyMomo('TRANSFER','out','IC Securities investment contribution','IC Securities'),'Savings / investments','identified investment movements must route to Investments');
+assert.equal(engine.classifyMomo('TRANSFER','in','money received from Yaw','Yaw'),'MoMo transfer received','ordinary incoming transfers must remain MoMo-only');
+assert.equal(engine.classifyMomo('TRANSFER','out','money sent to Yaw','Yaw'),'MoMo transfer sent','ordinary outgoing transfers must remain MoMo-only');
 const portfolio={id:'ic1',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'};
 const investment={id:'i1',portfolioId:'ic1',kind:'Deposit',date:'2026-11-07',amount:2000};
 const wallet={id:'w1',type:'Expense',date:'2026-11-07',amount:2000,description:'MoMo debit: IC Liquidity Fund'};
