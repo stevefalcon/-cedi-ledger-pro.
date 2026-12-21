@@ -1099,6 +1099,7 @@ function migrateLegacyMomoInvestmentLinks(){
   db.investmentTxs=Array.isArray(db.investmentTxs)?db.investmentTxs:[];
   const momoTransactionIds=new Set(db.transactions.filter(isMomoLedgerTransaction).map(t=>String(t.id||'')).filter(Boolean));
   const removedInvestmentIds=new Set();
+  const detachedMomoTransactionIds=new Set();
   db.investmentTxs=(db.investmentTxs||[]).filter(inv=>{
     if(String(inv.sourceEngine||'').trim().toLowerCase()==='mtn momo'){
       if(inv.id)removedInvestmentIds.add(String(inv.id));
@@ -1108,19 +1109,19 @@ function migrateLegacyMomoInvestmentLinks(){
     // investment data. Preserve it, but remove any legacy link to a MoMo wallet row.
     const linkedWalletIds=['sourceWalletTransactionId','walletTransactionId','linkedWalletTransactionId']
       .map(key=>String(inv[key]||'').trim()).filter(Boolean);
-    const linkedToMomo=linkedWalletIds.some(id=>momoTransactionIds.has(id));
-    if(linkedToMomo){
+    const linkedMomoIds=linkedWalletIds.filter(id=>momoTransactionIds.has(id));
+    linkedMomoIds.forEach(id=>detachedMomoTransactionIds.add(id));
+    if(linkedMomoIds.length){
       delete inv.sourceWalletTransactionId;
       delete inv.walletTransactionId;
       delete inv.linkedWalletTransactionId;
-      if(inv.sourceEngine==='MTN MoMo')delete inv.sourceEngine;
     }
     return true;
   });
   db.transactions.forEach(tx=>{
     if(!isMomoLedgerTransaction(tx))return;
     const linkedId=String(tx.investmentTransactionId||'');
-    const legacyInvestmentLink=(linkedId&&removedInvestmentIds.has(linkedId))||tx.economicEventType==='investment_transfer';
+    const legacyInvestmentLink=detachedMomoTransactionIds.has(String(tx.id||''))||(linkedId&&removedInvestmentIds.has(linkedId))||tx.economicEventType==='investment_transfer';
     if(legacyInvestmentLink){
       delete tx.investmentTransactionId;
       delete tx.investmentLinkStatus;
