@@ -77,5 +77,27 @@ assert.ok(html.includes("String(t.sourceEngine||'').trim()==='MTN MoMo'||t.busin
 assert.ok(html.includes("String(savedWallet.sourceEngine||'').trim()!=='MTN MoMo'"),'MoMo imports must not be auto-linked to investment statement movements');
 assert.ok(html.includes("wallet&&String(wallet.sourceEngine||'').trim()!=='MTN MoMo'&&!isMomoLedgerTransaction(wallet)"),'IC Wealth investment imports must not link back to MTN MoMo wallet transactions');
 
+assert.ok(html.includes("if(/\\bblue\\s*penguin(?: company)?(?: limited)?\\b/.test(text))return 'Forex trading';"),'Forex is a MoMo transaction classification, not a business ledger');
+assert.ok(html.includes("if(/\\b(?:ns\\s*momo|ns\\s*payouts)\\b/.test(text))return 'Forex trading';"),'NS MoMo is categorised inside the MoMo register only');
+assert.ok(html.includes("if(/\\btransflow\\b|\\btransaction due mobile money\\b/.test(text))return 'Forex trading';"),'TransFlow is categorised inside the MoMo register only');
+const workspaceStart=html.indexOf('function resolveTransactionWorkspace(t){');
+const workspaceEnd=html.indexOf('const wsAccounts=',workspaceStart);
+assert.ok(workspaceStart>=0&&workspaceEnd>workspaceStart,'workspace resolver must exist');
+const workspaceSource=html.slice(workspaceStart,workspaceEnd);
+const resolveWorkspace=new Function('db','wsOf',workspaceSource+';return resolveTransactionWorkspace;')(
+ {accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'},{id:'biz',name:'Palm business',ws:'business'}]},
+ a=>a.ws||'personal'
+);
+assert.equal(resolveWorkspace({id:'fx',account:'momo',sourceEngine:'MTN MoMo',category:'Forex trading',ws:'business'}),'','Forex-classified MoMo records must never enter Personal or Business mode');
+assert.equal(resolveWorkspace({id:'inv',account:'momo',sourceEngine:'MTN MoMo',category:'Savings / investments'}),'','investment-labelled MoMo records must remain MoMo-only');
+assert.equal(resolveWorkspace({id:'loan',account:'momo',sourceEngine:'MTN MoMo',category:'Debt repayment'}),'','the original loan transaction also remains in the MoMo register; only its loan balance/payment is mirrored');
+const loanSyncStart=html.indexOf('function syncLoanTransaction(t){');
+const loanSyncEnd=html.indexOf('function syncInvestmentTransactionFromWallet(t)',loanSyncStart);
+assert.ok(loanSyncStart>=0&&loanSyncEnd>loanSyncStart,'loan-only cross-mode synchroniser must exist');
+const loanSync=html.slice(loanSyncStart,loanSyncEnd);
+assert.ok(loanSync.includes("const borrowed=t.category==='Loan received',repaid=t.category==='Debt repayment';"),'only loan proceeds, repayments, and loan receivables may enter Loans & Debts');
+assert.ok(!loanSync.includes("t.category==='Forex trading'"),'Forex classification must never create a Loans & Debts record');
+
+
 
 console.log('MoMo/personal ledger separation regression tests passed.');
