@@ -2069,7 +2069,7 @@ function dupPairs(){
 function statementReceiptCandidates(){
   const open=custRows().filter(c=>c.owed>0.009),out=[];
   // Only suggest business invoice matching after the user explicitly classifies this MoMo sender as Business.
-  db.transactions.filter(t=>t.src==='stmt'&&ledgerOf(t)==='business'&&t.type==='Income'&&!t.businessReceiptLink&&Number(t.amount)>0).forEach(t=>{
+  db.transactions.filter(t=>t.src==='stmt'&&String(t.sourceEngine||'').trim()!=='MTN MoMo'&&ledgerOf(t)==='business'&&t.type==='Income'&&!t.businessReceiptLink&&Number(t.amount)>0).forEach(t=>{
     const m=String(t.description||'').match(/^MoMo\s+[a-z ]+?:\s*(.+)$/i);
     if(!m)return;
     const raw=pName(m[1],t.category),key=pKey(raw);
@@ -2081,7 +2081,7 @@ function statementReceiptCandidates(){
 }
 function reconcileStatementCustomer(txId,customer){
   const t=db.transactions.find(x=>x.id===txId&&x.src==='stmt'&&x.type==='Income');
-  if(!t||t.businessReceiptLink){notify('This statement entry has already been reconciled or is unavailable.');return;}
+  if(!t||String(t.sourceEngine||'').trim()==='MTN MoMo'||t.businessReceiptLink){notify('Only non-MoMo statement entries can be matched to business customer invoices. MTN MoMo remains in its own register.');return;}
   const c=custRows().find(x=>canon(x.name)===canon(customer));
   const amount=r2(Number(t.amount)||0);
   if(!c||amount<=0||amount>c.owed+0.001){notify('The customer balance has changed. Review the customer account before matching this payment.');return;}
@@ -2171,7 +2171,9 @@ function syncLoanTransaction(t){
   t.debtLink={id:d.id,delta:-cut,repaymentId:payment.id};
 }
 function syncInvestmentTransactionFromWallet(t){
-  if(!t||resolveTransactionWorkspace(t)==='business'||t.category==='Internal Transfer')return;
+  // MTN MoMo is an independent wallet activity register. Never mirror any
+  // MoMo movement into Savings / Investments, regardless of its category.
+  if(!t||String(t.sourceEngine||'').trim()==='MTN MoMo'||isMomoLedgerTransaction(t)||resolveTransactionWorkspace(t)==='business'||t.category==='Internal Transfer')return;
   const category=String(t.category||''),source=[t.sourceCounterparty,t.description,t.notes,t.sourceEngine].filter(Boolean).join(' ');
   const explicitProvider=/ic\s*wealth|ic\s*liquidity|liquidity fund|databank|mfund|investment account/i.test(source);
   if(!explicitProvider&&!['Savings / investments','Trading / investment income'].includes(category))return;
@@ -2212,8 +2214,10 @@ function afterTxSaved(t){
   if(topup){t.type='Expense';t.category=topup;t.suggestedCategory=topup;}
   if(t.category==='Loan received'||t.category==='Loan repayment received')t.type='Income';
   if(t.category==='Debt repayment'||t.category==='Loan receivable')t.type='Expense';
+  // Loan principal and repayments are the sole MoMo exception.
+  // All other MoMo movements remain exclusively in the MTN MoMo register.
   syncLoanTransaction(t);
-  syncInvestmentTransactionFromWallet(t);
+  if(!momoStatement)syncInvestmentTransactionFromWallet(t);
 }
 function syncAllPersonalTransactionLedgers(){
   (db.transactions||[]).filter(t=>t.ws!=='business').forEach(afterTxSaved);
@@ -5442,7 +5446,7 @@ async function confirmBulkText(){
       n++;
     }else if(x.kind==='transaction'){
       const savedWallet=postTx({id:id(),type:x.type,date:x.date,description:x.description,category:x.category||'Unclassified — review',amount:x.amount,account:x.account||'',ws:x.ws||'personal',notes:x.notes,src:x.src==='stmt'?'stmt':undefined,isTransFlow:!!x.isTransFlow,statementBalanceBefore:x.statementBalanceBefore,statementBalanceAfter:x.statementBalanceAfter,statementFee:x.statementFee,statementLevy:x.statementLevy,statementTime:x.statementTime,txId:x.txId||'',importStatus:x.importStatus||((!x.category||x.category==='Unclassified — review')?'Unclassified':'Confirmed'),sourceEngine:x.sourceEngine||(x.src==='stmt'?'MTN MoMo':'Text import'),sourceTransactionType:x.sourceTransactionType||'',sourceDirection:x.sourceDirection||'',sourceCounterparty:x.sourceCounterparty||'',statementRaw:x.statementRaw||'',investmentTransactionId:x.investmentTransactionId||''});
-      if(window.PocketFinanceStatementEngine){const inv=window.PocketFinanceStatementEngine.findMatchingInvestmentMovement(savedWallet,db.investmentTxs,db.savings);if(inv){savedWallet.investmentTransactionId=inv.id;inv.walletTransactionId=savedWallet.id;savedWallet.economicEventType='investment_transfer';}}
+      if(window.PocketFinanceStatementEngine&&String(savedWallet.sourceEngine||'').trim()!=='MTN MoMo'){const inv=window.PocketFinanceStatementEngine.findMatchingInvestmentMovement(savedWallet,db.investmentTxs,db.savings);if(inv){savedWallet.investmentTransactionId=inv.id;inv.walletTransactionId=savedWallet.id;savedWallet.economicEventType='investment_transfer';}}
       n++;
     }
     if(n>acceptedBefore){acceptedImportFingerprints.push(importRecordFingerprint(x));if(x.txId)txIds.push(x.txId);}
