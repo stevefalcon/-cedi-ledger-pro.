@@ -5556,7 +5556,24 @@ async function handleUniversalFile(e){
     }
     text=String(text||'').replace(/\u0000/g,'').trim();
     const icStatement=window.PocketFinanceStatementEngine?.normalizeICWealthStatementText(text);
-    if(icStatement?.matched)text=icStatement.text;
+    if(icStatement?.matched){
+      text=icStatement.text;
+      const reconciliation=icStatement.diagnostics||{};
+      const reconciliationWarnings=Array.isArray(reconciliation.reconciliationWarnings)?reconciliation.reconciliationWarnings:[];
+      if(reconciliationWarnings.length){
+        stagedImportDiagnostics.icWealthReconciliation={
+          holdingsValueTotal:reconciliation.holdingsValueTotal??null,
+          equitySummaryValue:reconciliation.equitySummaryValue??null,
+          equityHoldingsDifference:reconciliation.equityHoldingsDifference??null,
+          summaryMarketValues:reconciliation.summaryMarketValues||{},
+          componentSummaryTotal:reconciliation.componentSummaryTotal??null,
+          aggregatePortfolioValue:reconciliation.aggregatePortfolioValue??null,
+          portfolioComponentsDifference:reconciliation.portfolioComponentsDifference??null,
+          reconciliationWarnings:[...reconciliationWarnings]
+        };
+        reconciliationWarnings.forEach(warning=>stagedImportDiagnostics.warnings.push('IC Wealth reconciliation: '+warning+' Review the source statement totals before confirming this import.'));
+      }
+    }
     else if(icStatement?.detected)throw new Error('An IC Wealth statement was detected, but no supported portfolio or transaction rows could be safely extracted. No records were imported.');
     if(!text)throw new Error('No readable text was extracted. If this is a photo or scanned PDF, try a clearer image with the full page visible.');
     stagedImportSource={type:name.split('.').pop()||'file',fileName:f.name,fileSizeBytes:Number(f.size||0),contentFingerprint:importFingerprint(text),extractedCharacters:text.length,ocrPages,ocrConfidence:ocrPages?lowestOcrConfidence:null,ocrLowConfidence:ocrPages>0&&lowestOcrConfidence<55,spreadsheetWarnings};
