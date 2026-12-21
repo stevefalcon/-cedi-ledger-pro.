@@ -27,4 +27,12 @@ const business=fs.readFileSync(path.join(__dirname,'business-dashboard.js'),'utf
 const personal=fs.readFileSync(path.join(__dirname,'personal-dashboard.js'),'utf8');
 assert.ok(business.includes("resolveTransactionWorkspace(t)==='personal'"),'business dashboard combined cash-flow view must use the shared workspace resolver');
 assert.ok(personal.includes("resolveTransactionWorkspace(t)==='personal'"),'personal dashboard must use the shared workspace resolver');
+
+const businessDashboard=fs.readFileSync(path.join(__dirname,'business-dashboard.js'),'utf8');
+const combinedStart=businessDashboard.indexOf('function combinedHome(v){');
+const combinedEnd=businessDashboard.indexOf('function businessCard(',combinedStart);
+assert.ok(combinedStart>=0&&combinedEnd>combinedStart,'combined dashboard calculation must exist');
+const combined=businessDashboard.slice(combinedStart,combinedEnd);
+assert.match(combined,/const excluded=\['Internal Transfer','Savings \/ investments','Cash deposit','Cash withdrawal','Loan received','Debt repayment','Loan receivable','Loan repayment received'\]/,'combined cash flow must exclude cash deposits and withdrawals just like the personal dashboard');
+
 console.log('Workspace routing regression tests passed: account ownership, explicit business linkage, global transaction list and dashboards.');
