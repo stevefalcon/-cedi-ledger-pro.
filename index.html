@@ -2108,7 +2108,7 @@ const isLoanTx=t=>['Loan received','Debt repayment','Loan receivable','Loan repa
 let LOAN_ACT=[];
 function loanActivity(){
   const m={};
-  txs().filter(isLoanTx).forEach(t=>{
+  db.transactions.filter(t=>isLoanTx(t)&&(isMomoLedgerTransaction(t)||resolveTransactionWorkspace(t)!=='business')).forEach(t=>{
     const raw=String(t.description||'').replace(/\s*\(ID:\s*\d+\)$/,'').replace(/^MoMo\s+[a-z ]+?:\s*/i,'').replace(/^MoMoBoost.*/i,'MoMoBoost');
     const name=pName(raw,t.category),r=m[name]=m[name]||{name:name,in:0,out:0,n:0,last:''};
     if(t.type==='Income')r.in+=Number(t.amount)||0;else r.out+=Number(t.amount)||0;
@@ -2215,7 +2215,7 @@ function debts(v){
   let owedToMe=sum(db.debts.filter(x=>x.direction==='Owed to me'),x=>x.balance);
   LOAN_ACT=loanActivity();
   const bor=sum(LOAN_ACT,x=>x.in),rep=sum(LOAN_ACT,x=>x.out);
-  const hidden=db.transactions.filter(isLoanTx).length-txs().filter(isLoanTx).length;
+  const hidden=db.transactions.filter(t=>isLoanTx(t)&&!isMomoLedgerTransaction(t)&&resolveTransactionWorkspace(t)==='business').length;
   v.innerHTML=`
   <div class="pagehead"><div><h2>Loans & Debts</h2><div class="muted">Track personal loans, amounts you owe, and money owed to you.</div></div><button class="btn primary" onclick="openDebt()">＋ Add debt</button></div>
   <div class="grid stats">
