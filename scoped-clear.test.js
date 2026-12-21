@@ -33,7 +33,30 @@ const base={
  ],
  trash:[{col:'transactions',item:{id:'p',account:'p1'}},{col:'transactions',item:{id:'b',account:'b1'}},{col:'transactions',item:{id:'momo-business-legacy',account:'b1',sourceEngine:'MTN MoMo',businessLedger:true,ws:'business'}},{col:'palmSales',item:{id:'sale'}},{col:'savings',item:{id:'port',name:'Emergency Savings'}},{col:'savings',item:{id:'ic-trash',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'}}]
 };
-let d=run('business',base);
+let d;
+const momoBase=JSON.parse(JSON.stringify(base));
+momoBase.importHistory[0].recordFingerprints.push('tx:momo-per-1','momo:|momo-biz-1');
+momoBase.investmentTxs=[
+ {id:'linked-investment',walletTransactionId:'momo-personal',sourceWalletTransactionId:'momo-personal'},
+ {id:'unlinked-investment',walletTransactionId:'other-wallet',sourceWalletTransactionId:'other-wallet'}
+];
+d=run('momo',momoBase);
+assert.deepEqual(d.transactions.map(x=>x.id).sort(),['b','b-tagged-personal','invest-wallet','legacy-b','legacy-p','orphan','p','p-tagged-business'],'MoMo clearing removes only MoMo rows and complete transfer pairs touching the MoMo wallet');
+assert.equal(d.transfers.length,0,'MoMo clearing removes linked transfer metadata for removed wallet legs');
+assert.equal(d.investmentTxs.length,2,'MoMo clearing must preserve separate investment history');
+assert.equal(d.investmentTxs[0].walletTransactionId,'','investment wallet links to deleted MoMo rows must be cleared');
+assert.equal(d.investmentTxs[0].sourceWalletTransactionId,'','investment source-wallet links to deleted MoMo rows must be cleared');
+assert.equal(d.investmentTxs[1].walletTransactionId,'other-wallet','unrelated investment wallet links must remain intact');
+assert.equal(d.savings.length,2,'MoMo clearing must preserve savings and investment portfolios');
+assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='momo-personal'),false,'MoMo trash rows must be cleared with the active register');
+assert.equal(d.excludedRecords.some(x=>x.record.txId==='momo-excluded'),false,'excluded MoMo rows must not block a later statement re-import');
+assert.equal(d.importHistory[0].recordFingerprints.includes('tx:momo-per-1'),false,'legacy MoMo rows without sourceEngine metadata must have their transaction fingerprint pruned');
+assert.equal(d.importHistory[0].recordFingerprints.includes('momo:|MOMO-BIZ-1'),false,'legacy business-tagged MoMo fingerprints must also be pruned');
+assert.equal(d.business.palm.purchases.length,1,'MoMo clearing must preserve business records');
+assert.equal(d.budgets.length,1,'MoMo clearing must preserve personal budgets');
+assert.equal(d.debts.length,1,'MoMo clearing must preserve personal debts');
+
+d=run('business',base);
 assert.deepEqual(d.transactions.map(x=>x.id).sort(),['invest-wallet','legacy-p','momo-business-legacy','momo-personal','orphan','p'],'business deletion preserves both MoMo statement rows, including legacy rows carrying business flags');
 assert.equal(d.transfers.length,0,'cross-workspace transfer touching business wallet is removed as one linked event');
 assert.equal(d.transactions.some(x=>x.xfer),false,'both transfer legs are removed');
