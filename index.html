@@ -6353,10 +6353,20 @@ function applyScopedFinancialClear(scope){
   }
   if(scope==='momo'){
     const current=db.transactions||[];
+    const removedMomoRows=current.filter(isMomoTransaction),removedMomoIds=new Set(removedMomoRows.map(t=>t.id));
     const momoTransferIds=new Set((db.transfers||[]).filter(x=>momoAccountIds.has(x.from)||momoAccountIds.has(x.to)).map(x=>x.id));
     rememberRemoved(current.filter(t=>isMomoTransaction(t)||(t.xfer&&momoTransferIds.has(t.xfer))));
     db.transactions=current.filter(t=>!isMomoTransaction(t)&&!(t.xfer&&momoTransferIds.has(t.xfer)));
     db.transfers=(db.transfers||[]).filter(x=>!momoTransferIds.has(x.id));
+    // Keep investment history intact, but remove stale links to deleted MoMo
+    // wallet rows. The investment entry is a separate record and must survive.
+    db.investmentTxs=(db.investmentTxs||[]).map(x=>{
+      if(!x||(!removedMomoIds.has(x.walletTransactionId)&&!removedMomoIds.has(x.sourceWalletTransactionId)))return x;
+      const copy={...x};
+      if(removedMomoIds.has(copy.walletTransactionId))copy.walletTransactionId='';
+      if(removedMomoIds.has(copy.sourceWalletTransactionId))copy.sourceWalletTransactionId='';
+      return copy;
+    });
     db.trash=(db.trash||[]).filter(x=>x.col!=='transactions'||(!isMomoTransaction(x.item)&&!(x.item&&x.item.xfer&&momoTransferIds.has(x.item.xfer))));
     pruneScopedImportMetadata();
     return;
