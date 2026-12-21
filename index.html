@@ -2013,10 +2013,10 @@ function openLedgerMove(){
 }
 /* ===== 30-day cash forecast with shortfall warning ===== */
 function cashForecast(days){
-  const cash=sum(db.accounts,balance),from=addDays(today,-30);
+  const cash=sum(db.accounts.filter(a=>!/mtn|momo/i.test(String(a.name||'')),balance),from=addDays(today,-30);
   const h=horizon(days).filter(x=>x.kind==='out'||x.kind==='in').map(x=>Object.assign({},x,{date:x.date<today?today:x.date}));
   const skip=['Internal Transfer','Loan received','Savings / investments','Debt repayment','Loan receivable','Loan repayment received'];
-  const daily=r2(sum(db.transactions.filter(t=>t.type==='Expense'&&!t.xfer&&t.date>from&&t.date<=today&&!skip.includes(t.category)),t=>t.amount)/30);
+  const daily=r2(sum(db.transactions.filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Expense'&&!t.xfer&&t.date>from&&t.date<=today&&!skip.includes(t.category)),t=>t.amount)/30);
   const run=withIn=>{
     let b=cash,min=cash,date=today;
     for(let i=0;i<=days;i++){
@@ -2414,7 +2414,7 @@ function ensureReportStatStyles(){if(document.getElementById('report-stat-tappab
 function reports(v){
   ensureReportStatStyles();
   const P=WS!=='business',B=WS!=='personal';
-  const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'),businessAccounts=db.accounts.filter(a=>wsOf(a)==='business');
+  const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||''))),businessAccounts=db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||'')));
   const personalIds=new Set(personalAccounts.map(a=>a.id)),personalTx=db.transactions.filter(t=>personalIds.has(t.account)&&!isMomoLedgerTransaction(t));
   const excl=['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
   // Use the economic event classification as well as the display category.
@@ -2797,7 +2797,7 @@ function resolveTransactionWorkspace(t){
   if(t&&t.ws==='personal')return 'personal';
   return '';
 }
-const wsAccounts=()=>db.accounts.filter(a=>WS==='all'||wsOf(a)===WS);
+const wsAccounts=()=>db.accounts.filter(a=>(WS==='all'||wsOf(a)===WS)&&!(WS!=='all'&&/mtn|momo/i.test(String(a.name||''))));
 function txs(){if(WS==='all')return db.transactions;return db.transactions.filter(t=>resolveTransactionWorkspace(t)===WS);}
 function updatePersonalQuickNav(){
   const personal=document.getElementById('personalQuickNav');
@@ -3294,7 +3294,7 @@ function coming(v){
   <section class="card" style="margin-top:14px"><div class="cardtitle"><h3>Regular bills & subscriptions</h3><b>${money(sum(bills,b=>b.amt))} / month</b></div>${bills.map(b=>`<div class="histrow"><span>${esc(b.name)}<br><span class="muted small">${money(b.amt)} a month · ${money(b.amt*12)} a year · next ${addMonths(b.date,1)}</span></span><button class="btn sm danger" data-k="${esc(b.key)}" onclick="stopBill(this.dataset.k)">Stop</button></div>`).join('')||'<div class="empty">No regular bills yet. Tick "Regular bill" when you add one.</div>'}</section>`;
 }
 function streak(){
-  const ds=new Set(db.transactions.filter(t=>!t.src&&!/^MoMo/.test(t.description)).map(t=>t.date));
+  const ds=new Set(db.transactions.filter(t=>!isMomoLedgerTransaction(t)&&!t.src&&!/^MoMo/.test(t.description)).map(t=>t.date));
   let n=0,d=today;if(!ds.has(d))d=addDays(d,-1);
   while(ds.has(d)){n++;d=addDays(d,-1);}return n;
 }
