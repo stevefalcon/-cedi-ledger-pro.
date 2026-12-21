@@ -6464,13 +6464,24 @@ function applyScopedFinancialClear(scope){
     return;
   }
   if(scope==='investments'){
+    // MTN MoMo is an independent register. Legacy investment tags must never
+    // cause its statement rows to be deleted when the Investments scope is cleared.
     const investmentWalletIds=new Set((db.transactions||[]).filter(t=>
-      t.economicEventType==='investment_transfer'||t.investmentTransactionId||
-      String(t.category||'').toLowerCase()==='savings / investments'
+      !isMomoTransaction(t)&&(t.economicEventType==='investment_transfer'||t.investmentTransactionId||
+      String(t.category||'').toLowerCase()==='savings / investments')
     ).map(t=>t.id));
     const investmentPortfolios=(db.savings||[]).filter(isInvestmentPortfolio),investmentPortfolioIds=new Set(investmentPortfolios.map(x=>x.id));
     rememberRemoved([...(db.transactions||[]).filter(t=>investmentWalletIds.has(t.id)),...(db.investmentTxs||[]),...(db.investmentTrades||[]),...investmentPortfolios]);
-    db.transactions=(db.transactions||[]).filter(t=>!investmentWalletIds.has(t.id));
+    db.transactions=(db.transactions||[]).filter(t=>!investmentWalletIds.has(t.id)).map(t=>{
+      if(!isMomoTransaction(t))return t;
+      // Remove stale cross-ledger investment links without changing the wallet
+      // movement, its source identity, counterparty, date, or amount.
+      const copy={...t};
+      delete copy.investmentTransactionId;
+      delete copy.investmentLinkStatus;
+      if(copy.economicEventType==='investment_transfer')delete copy.economicEventType;
+      return copy;
+    });
     db.investmentTxs=[];db.investmentTrades=[];
     db.savings=(db.savings||[]).filter(x=>!investmentPortfolioIds.has(x.id));
     db.trash=(db.trash||[]).filter(x=>!['investmentTxs','investmentTrades'].includes(x.col)&&!(x.col==='transactions'&&investmentWalletIds.has(x.item&&x.item.id))&&!(x.col==='savings'&&isInvestmentPortfolio(x.item)));
