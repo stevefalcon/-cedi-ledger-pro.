@@ -28,6 +28,25 @@
     const chainEvents=[...statement.filter(t=>!String(t.txId||'').endsWith('-FEE')&&!/^momo fee/i.test(String(t.description||''))&&Number.isFinite(Number(t.statementBalanceBefore))&&Number.isFinite(Number(t.statementBalanceAfter))).map(t=>({date:t.date,time:t.statementTime||'',description:t.description||'',balanceBefore:Number(t.statementBalanceBefore),balanceAfter:Number(t.statementBalanceAfter)})),...excludedMovements.map(x=>({date:x.date,time:x.time,description:x.description,balanceBefore:x.balanceBefore,balanceAfter:x.balanceAfter}))].sort((a,b)=>(String(a.date)+' '+String(a.time)).localeCompare(String(b.date)+' '+String(b.time)));
     const balanceChainIssues=[];
     for(let i=1;i<chainEvents.length;i++){const previous=chainEvents[i-1],current=chainEvents[i],gap=round(current.balanceBefore-previous.balanceAfter);if(Math.abs(gap)>0.02)balanceChainIssues.push({previousDate:previous.date,previousDescription:previous.description,currentDate:current.date,currentDescription:current.description,previousClosing:round(previous.balanceAfter),nextOpening:round(current.balanceBefore),difference:gap});}
+    // A continuous chain can still contain an impossible individual movement.
+    // Check each original statement row's before/after arithmetic as well as
+    // the links between rows. Separate fee child records repeat the parent's
+    // balances, so validate the fee once on its parent row only.
+    const rowBalanceIssues=statement.filter(t=>{
+      const sourceType=String(t.sourceTransactionType||'').toUpperCase();
+      const feeRow=sourceType==='TRANSACTION_FEE'||String(t.txId||'').endsWith('-FEE')||/^momo fee/i.test(String(t.description||''));
+      const hasBalances=t.statementBalanceBefore!==undefined&&t.statementBalanceBefore!==null&&String(t.statementBalanceBefore).trim()!==''&&t.statementBalanceAfter!==undefined&&t.statementBalanceAfter!==null&&String(t.statementBalanceAfter).trim()!=='';
+      return !feeRow&&hasBalances&&Number.isFinite(Number(t.statementBalanceBefore))&&Number.isFinite(Number(t.statementBalanceAfter));
+    }).map(t=>{
+      const direction=t.sourceDirection==='in'||t.sourceDirection==='out'?t.sourceDirection:(t.type==='Income'?'in':t.type==='Expense'?'out':'');
+      if(!direction)return null;
+      const before=Number(t.statementBalanceBefore),after=Number(t.statementBalanceAfter);
+      const fee=Math.max(0,Number(t.statementFee)||0),levy=Math.max(0,Number(t.statementLevy)||0);
+      const movement=direction==='in'?amount(t)-fee-levy:-(amount(t)+fee+levy);
+      const expectedBalanceAfter=round(before+movement),difference=round(after-expectedBalanceAfter);
+      if(Math.abs(difference)<=0.02)return null;
+      return {date:t.date,time:t.statementTime||'',description:t.description||'',txId:t.txId||'',direction,amount:amount(t),fee,levy,balanceBefore:round(before),balanceAfter:round(after),expectedBalanceAfter,expectedMovement:round(movement),actualMovement:round(after-before),difference};
+    }).filter(Boolean);
     const expectedClosing=round(opening+credits-debits+excludedMovementNet);
     // MTN may reuse an F_ID on different source wallets for a linked transfer
     // pair. Scope duplicate detection to source wallet + F_ID, matching the
@@ -62,12 +81,12 @@
     const invalidStatementRows=txs.filter(t=>t.account===accountId&&t.src==='stmt'&&(!validDate(t.date)||!Number.isFinite(Number(t.amount))||Number(t.amount)<0||!['Income','Expense'].includes(t.type))).map(t=>({id:t.id||'',date:t.date||'',description:t.description||'',amount:t.amount}));
     return {
       accountId,from,to,opening:round(opening),closing:round(closing),credits,debits,excludedMovementNet,excludedMovementCount:excludedMovements.length,excludedMovements,expectedClosing,
-      difference:round(expectedClosing-closing),statementCount:statement.length,manualCount:manual.length,inputErrors,invalidStatementRows,balanceChainIssues,
+      difference:round(expectedClosing-closing),statementCount:statement.length,manualCount:manual.length,inputErrors,invalidStatementRows,balanceChainIssues,rowBalanceIssues,
       duplicateStatementIds,possibleDuplicates,unclassifiedCount:unclassified.length,
       unclassified:unclassified.map(t=>({date:t.date,description:t.description,amount:amount(t),category:t.category||''})),
       unmatchedManualCount:unmatchedManual.length,
       unmatchedManual:unmatchedManual.map(t=>({date:t.date,description:t.description,amount:amount(t),category:t.category||''})),
-      status:inputErrors.length===0&&invalidStatementRows.length===0&&balanceChainIssues.length===0&&Math.abs(expectedClosing-closing)<=0.02&&duplicateStatementIds.length===0&&possibleDuplicates.length===0&&unclassified.length===0?'balanced':'review',
+      status:inputErrors.length===0&&invalidStatementRows.length===0&&balanceChainIssues.length===0&&rowBalanceIssues.length===0&&Math.abs(expectedClosing-closing)<=0.02&&duplicateStatementIds.length===0&&possibleDuplicates.length===0&&unclassified.length===0?'balanced':'review',
       generatedAt:new Date().toISOString()
     };
   }
@@ -79,7 +98,8 @@
       +(result.excludedMovementCount?'<div class="notice small">Excluded Blue Penguin movements: '+result.excludedMovementCount+' · Net wallet adjustment '+fmt(result.excludedMovementNet)+'. These movements are not income, expenses or active ledger entries; they are included only to explain the statement balance.</div>':'')
       +'<div class="notice '+(result.status==='balanced'?'positive':'negative')+'"><b>'+(result.status==='balanced'?'Arithmetic balances':'Reconciliation needs review')+'</b><br>Statement closing: '+fmt(result.closing)+' · Difference: '+fmt(result.difference)+'<br>Arithmetic balance alone does not prove every source entry is present.</div>'+((result.inputErrors||[]).length?'<div class="notice negative"><b>Invalid reconciliation inputs</b><br>'+(result.inputErrors||[]).map(esc).join('<br>')+'</div>':'')+((result.invalidStatementRows||[]).length?'<div class="notice negative"><b>Invalid imported statement rows: '+result.invalidStatementRows.length+'</b></div>':'')
       +((result.balanceChainIssues||[]).length?'<div class="notice negative small"><b>Statement balance-chain gaps: '+result.balanceChainIssues.length+'</b><br>'+result.balanceChainIssues.map(x=>esc(x.previousDate)+' → '+esc(x.currentDate)+': '+fmt(x.previousClosing)+' does not match '+fmt(x.nextOpening)).join('<br>')+'</div>':'')
-      +'<p class="small muted">Imported statement rows: '+result.statementCount+' · Excluded Blue Penguin movements: '+(result.excludedMovementCount||0)+' · Balance-chain gaps: '+(result.balanceChainIssues||[]).length+' · Possible manual duplicates: '+result.possibleDuplicates.length+' · Duplicate IDs: '+result.duplicateStatementIds.length+' · Unclassified: '+result.unclassifiedCount+' · Unmatched manual: '+result.unmatchedManualCount+'</p>'
+      +((result.rowBalanceIssues||[]).length?'<div class="notice negative small"><b>Transaction-level balance arithmetic issues: '+result.rowBalanceIssues.length+'</b><br>'+result.rowBalanceIssues.map(x=>esc(x.date)+' '+esc(x.time)+' · '+esc(x.description)+' · expected balance '+fmt(x.expectedBalanceAfter)+' but statement shows '+fmt(x.balanceAfter)+' (difference '+fmt(x.difference)+')').join('<br>')+'</div>':'')
+      +'<p class="small muted">Imported statement rows: '+result.statementCount+' · Excluded Blue Penguin movements: '+(result.excludedMovementCount||0)+' · Balance-chain gaps: '+(result.balanceChainIssues||[]).length+' · Row arithmetic issues: '+(result.rowBalanceIssues||[]).length+' · Possible manual duplicates: '+result.possibleDuplicates.length+' · Duplicate IDs: '+result.duplicateStatementIds.length+' · Unclassified: '+result.unclassifiedCount+' · Unmatched manual: '+result.unmatchedManualCount+'</p>'
       +list('Unclassified statement entries',result.unclassified,'None found.')
       +list('Unmatched manual wallet entries',result.unmatchedManual,'None found.')
       +'<h4 style="margin:12px 0 6px">Possible duplicate manual entries ('+result.possibleDuplicates.length+')</h4>'

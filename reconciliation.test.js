@@ -41,6 +41,19 @@ assert.equal(other.statementCount,0);
 assert.equal(other.credits,0);
 assert.equal(other.debits,0);
 assert.equal(other.status,'balanced');
+const impossibleRow=calculate({transactions:[
+  {id:'bad-row',account:'wallet',date:'2026-11-01',src:'stmt',type:'Expense',amount:100,category:'Other',description:'Transfer to recipient',txId:'BAD-ROW',sourceDirection:'out',statementBalanceBefore:71.26,statementBalanceAfter:0,statementFee:0,statementLevy:0}
+],accountId:'wallet',from:'2026-11-01',to:'2026-11-01',opening:100,closing:0});
+assert.equal(impossibleRow.difference,0,'overall opening/closing arithmetic can balance while an individual source row is impossible');
+assert.equal(impossibleRow.rowBalanceIssues.length,1,'individual transaction balance arithmetic must be checked');
+assert.equal(impossibleRow.rowBalanceIssues[0].expectedBalanceAfter,-28.74);
+assert.equal(impossibleRow.status,'review','an impossible individual transaction balance must prevent a balanced result');
+const validIncomingFee=calculate({transactions:[
+  {id:'credit-fee',account:'wallet',date:'2026-11-01',src:'stmt',type:'Income',amount:50,category:'Other',description:'Incoming transfer',txId:'IN-1',sourceDirection:'in',statementBalanceBefore:100,statementBalanceAfter:149.25,statementFee:0.5,statementLevy:0.25},
+  {id:'credit-fee-child',account:'wallet',date:'2026-11-01',src:'stmt',type:'Expense',amount:0.75,category:'Charges & Fees',description:'MoMo fee',txId:'IN-1-FEE',sourceTransactionType:'TRANSACTION_FEE',statementBalanceBefore:100,statementBalanceAfter:149.25,statementFee:0.5,statementLevy:0.25}
+],accountId:'wallet',from:'2026-11-01',to:'2026-11-01',opening:100,closing:149.25});
+assert.equal(validIncomingFee.rowBalanceIssues.length,0,'incoming amounts must subtract the stated fee and levy from the balance increase');
+assert.equal(validIncomingFee.status,'balanced','a valid incoming movement with separate fee entry must still reconcile');
 console.log('Pocket Finance MoMo reconciliation calculation tests passed.');
 
 const invalid=calculate({transactions:rows,accountId:'wallet',from:'2026-99-01',to:'2026-11-30',opening:100,closing:120});
