@@ -4155,16 +4155,18 @@ function momoCategory(type,inc,t,merchantName){
   if(isOutgoingPurchase&&/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(text))return 'Data bundles';
   if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
   if(isBluePenguinText(text))return 'Other';
-  if(/^debt_repayment$/i.test(type))return 'Debt repayment';
+  if(/^debt_repayment$/i.test(type))return inc?'Loan repayment received':'Debt repayment';
   if(/^(cash_in)$/i.test(type))return 'Cash deposit';
   if(/^(cash_out)$/i.test(type))return 'Cash withdrawal';
   if(/tradelive/.test(text))return 'Internal Transfer';
   if(/dividend|interest|yield|profit|gain/.test(text))return inc?'Trading / investment income':'Savings / investments';
-  if(/ic liquidity|ics3|icliquidity|65077476|95526182|56514393/.test(text))return 'Savings / investments';
-  if(/loan|adepa|bosea|qwik|apsnm|onewallet|47941167|56503421|113969719|72638305/.test(text)){
+  if(/ic liquidity|ics3|icliquidity|65077476|95526182|56514393|ic securities|databank|mfund|investment contribution|investment withdrawal/i.test(text))return 'Savings / investments';
+  if(/susu|savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'Savings / investments';
+  if(/loan|adepa|bosea|qwik|apsnm|onewallet|47941167|56503421|113969719|72638305|repay(?:ment)?/.test(text)){
     if(inc&&/repay|repaid|repayment|paid back|settlement/.test(text))return 'Loan repayment received';
-    if(!inc&&/loan given|lent to|disburs|advance to/.test(text))return 'Loan receivable';
-    return inc?'Loan received':'Debt repayment';
+    if(inc)return 'Loan received';
+    if(/loan given|lent to|disburs|advance to/.test(text))return 'Loan receivable';
+    return 'Debt repayment';
   }
   if(/reward|cashback/.test(text))return 'Other';
   const guess=smartCategory(text,inc,merchantName);
