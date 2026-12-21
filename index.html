@@ -2798,7 +2798,7 @@ function resolveTransactionWorkspace(t){
   return '';
 }
 const wsAccounts=()=>db.accounts.filter(a=>(WS==='all'||wsOf(a)===WS)&&!(WS!=='all'&&/mtn|momo/i.test(String(a.name||''))));
-function txs(){if(WS==='all')return db.transactions;return db.transactions.filter(t=>resolveTransactionWorkspace(t)===WS);}
+function txs(){if(WS==='all')return db.transactions.filter(t=>!isMomoLedgerTransaction(t));return db.transactions.filter(t=>resolveTransactionWorkspace(t)===WS);}
 function updatePersonalQuickNav(){
   const personal=document.getElementById('personalQuickNav');
   const business=document.getElementById('businessQuickNav');
