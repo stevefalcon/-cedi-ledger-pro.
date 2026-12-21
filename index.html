@@ -1072,7 +1072,18 @@ function migrateSingleMomoWallet(){
     });
     if(db.recon&&db.recon.closingByAccount)delete db.recon.closingByAccount[account.id];
   });
-  if(mergedIds.size)db.accounts=db.accounts.filter(account=>!mergedIds.has(account.id));
+  if(mergedIds.size){
+    // A transfer between two legacy MoMo wallet records becomes a self-transfer
+    // after consolidation. Remove that artificial pair rather than retaining
+    // an invalid transfer that points from MTN MoMo back to itself.
+    const transfers=Array.isArray(db.transfers)?db.transfers:[];
+    const selfTransferIds=new Set(transfers.filter(transfer=>transfer&&transfer.from===transfer.to&&transfer.from===canonical.id).map(transfer=>transfer.id));
+    if(selfTransferIds.size){
+      db.transactions=(db.transactions||[]).filter(tx=>!selfTransferIds.has(tx.xfer));
+      db.transfers=transfers.filter(transfer=>!selfTransferIds.has(transfer.id));
+    }
+    db.accounts=db.accounts.filter(account=>!mergedIds.has(account.id));
+  }
   db.settings=db.settings||{};
   if(!db.settings.importDefaultAccount||mergedIds.has(db.settings.importDefaultAccount))db.settings.importDefaultAccount=canonical.id;
   db.migrations.singleMomoWalletV1=true;
