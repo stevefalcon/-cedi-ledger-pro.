@@ -152,18 +152,22 @@ function createServer(options = {}) {
       "form-action 'self' https://accounts.google.com",
       "manifest-src 'self'"
     ].join('; '));
+    // Normalize API paths so health/AI routes accept query strings and trailing slashes.
+    let requestPath;
+    try { requestPath = new URL(req.url, 'http://localhost').pathname.replace(/\\/+$/, '') || '/'; }
+    catch { return send(res,400,{ok:false,error:'Bad request'}); }
     // Render terminates TLS before forwarding to Node; only emit HSTS for verified HTTPS requests.
     if(req.socket.encrypted||String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https')res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
-    if (req.url==='/api/ai' && req.method==='OPTIONS') {
+    if (requestPath==='/api/ai' && req.method==='OPTIONS') {
       if (!allowedOrigin(req)) return send(res,403,{ok:false,error:'Origin not allowed.'});
       const headers={'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, X-Cedi-AI-Token','Access-Control-Max-Age':'600'};
       if (req.headers.origin) headers['Access-Control-Allow-Origin']=req.headers.origin;
       res.writeHead(204,headers);
       return res.end();
     }
-    if (req.url==='/api/health' && req.method==='GET') return send(res,200,{ok:true,service:'cedi-ledger-pro',version:APP_VERSION});
-    if (req.url==='/api/ai' && req.method==='POST') return handleAI(req,res);
-    if (req.url.startsWith('/api/')) return send(res,404,{ok:false,error:'API route not found.'});
+    if (requestPath==='/api/health' && req.method==='GET') return send(res,200,{ok:true,service:'cedi-ledger-pro',version:APP_VERSION});
+    if (requestPath==='/api/ai' && req.method==='POST') return handleAI(req,res);
+    if (requestPath.startsWith('/api/')) return send(res,404,{ok:false,error:'API route not found.'});
     if (req.method!=='GET' && req.method!=='HEAD') { res.writeHead(405); return res.end('Method not allowed'); }
     let pathname;
     try { pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname); } catch { res.writeHead(400); return res.end('Bad request'); }
