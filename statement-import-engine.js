@@ -22,6 +22,12 @@
     if(/cash_out/i.test(sourceType))return 'Cash withdrawal';
     if(/ic liquidity|tradelive|liquidity fund|ics3|ic securities|investment contribution|investment withdrawal/i.test(text))return 'Savings / investments';
     if(/qwikloan|loan repayment|debt_repayment|repay(?:ment)?/i.test(text))return direction==='in'?'Loan repayment received':'Debt repayment';
+    // Preserve valid but purpose-unknown wallet activity under neutral movement
+    // categories. These labels describe the MTN statement rail, not personal
+    // income/expense purpose; the MoMo ledger remains excluded from P&L.
+    if(momoType==='TRANSFER')return direction==='in'?'MoMo transfer received':'MoMo transfer sent';
+    if(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType))return 'Merchant / service payment';
+    if(momoType==='DEBIT')return 'Other MoMo debit';
     return 'Unclassified — review';
   }
   // MTN's extracted rows place the recipient number and account before the F_ID.
