@@ -58,6 +58,8 @@ assert.match(moduleSource,/const invalidAccounts=balances\.filter\(row=>row\.val
 assert.match(moduleSource,/if\(!data\.personal\.verified\)return \{verified:false,invalidWallets:data\.personal\.invalidAccounts/,'safe-to-spend must fail closed and identify affected personal wallets');
 assert.match(moduleSource,/const forecast=p\.verified\?round\(p\.cash-out30-daily\*30\):null/,'cash forecasts must be withheld when wallet balances are unverified');
 assert.match(moduleSource,/personalRows\(\)/,'personal cash must be isolated from business wallets');
+assert.match(moduleSource,/const momoIds=new Set\(arr\(db\.accounts\)\.filter\(a=>\/mtn\|momo\/i\.test\(String\(a\.name\|\|''\)\)\)\.map\(a=>a\.id\)\)/,'personal planning must exclude the MTN MoMo wallet from personal cash balances');
+assert.match(moduleSource,/const transactions=arr\(db\.transactions\)\.filter\(t=>!isMomoTransaction\(t\)/,'MoMo wallet transactions must not enter personal budgets, safe-to-spend or forecasts');
 assert.match(moduleSource,/forecastSeen=new Set\(\)/,'legacy bills and new recurring schedules must not be double-counted in forecasts');
 assert.match(moduleSource,/today’s spending is shown separately and is not deducted twice/,'daily allowance must not double-count expenses already reflected in current wallet balances');
 assert.match(moduleSource,/Existing budgets are never overwritten/,'budget builder must preserve existing monthly budgets');
