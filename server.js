@@ -154,7 +154,7 @@ function createServer(options = {}) {
     ].join('; '));
     // Normalize API paths so health/AI routes accept query strings and trailing slashes.
     let requestPath;
-    try { requestPath = new URL(req.url, 'http://localhost').pathname.replace(/\\/+$/, '') || '/'; }
+    try { requestPath = new URL(req.url, 'http://localhost').pathname; while (requestPath.length > 1 && requestPath.endsWith('/')) requestPath = requestPath.slice(0, -1); }
     catch { return send(res,400,{ok:false,error:'Bad request'}); }
     // Render terminates TLS before forwarding to Node; only emit HSTS for verified HTTPS requests.
     if(req.socket.encrypted||String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https')res.setHeader('Strict-Transport-Security','max-age=31536000; includeSubDomains');
