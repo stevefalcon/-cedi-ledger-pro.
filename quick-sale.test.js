@@ -129,16 +129,20 @@ assert.equal(sofoPurchase.balance,440,'the unpaid supplier balance must remain p
 const ledgerStart=html.indexOf('function defaultLedger(t){');
 const ledgerEnd=html.indexOf('function ledgerOf',ledgerStart);
 assert.ok(ledgerStart>=0&&ledgerEnd>ledgerStart,'MoMo ledger classification must exist');
-const defaultLedger=new Function('db','wsOf',html.slice(ledgerStart,ledgerEnd)+'; return defaultLedger;')(
+const momoGuardStart=html.indexOf('function isMomoLedgerTransaction(t){');
+const momoGuardEnd=html.indexOf('function isLoanLedgerCategory',momoGuardStart);
+assert.ok(momoGuardStart>=0&&momoGuardEnd>momoGuardStart,'single MTN MoMo wallet guard must exist');
+const momoGuardSource=html.slice(momoGuardStart,momoGuardEnd);
+const defaultLedger=new Function('db','wsOf',momoGuardSource+html.slice(ledgerStart,ledgerEnd)+'; return defaultLedger;')(
   {accounts:[{id:'personal',name:'Personal MoMo'},{id:'business',name:'Business MoMo'}]},
   a=>a.ws||(/business/i.test(a.name)?'business':'personal')
 );
-assert.equal(defaultLedger({src:'stmt',category:'Business income',description:'MoMo payment: Maa Zalia'}),'personal','statement credits must not be treated as business receipts by default');
-assert.equal(defaultLedger({src:'stmt',category:'Business income',description:'MoMo payment: Maa Zalia',account:'business'}),'business','an explicitly selected Business MoMo wallet must use the Business ledger');
-assert.equal(defaultLedger({src:'stmt',category:'Other',description:'MoMo payment: Maa Zalia'}),'personal','customer-name similarity must not change a MoMo entry into business activity');
-assert.equal(defaultLedger({category:'Savings / investments',account:'business'}),'personal','investment activity belongs to personal finance');
-assert.equal(defaultLedger({category:'Other',account:'personal'}),'personal','Personal MoMo wallet activity remains personal');
-assert.equal(defaultLedger({category:'Other',account:'business'}),'business','an explicitly selected Business MoMo wallet may be assigned to Business');
+assert.equal(defaultLedger({src:'stmt',category:'Business income',description:'MoMo payment: Maa Zalia'}),'personal','unassigned statement rows must not be treated as business receipts');
+assert.equal(defaultLedger({src:'stmt',category:'Business income',description:'MoMo payment: Maa Zalia',account:'business'}),'momo','even legacy Business MoMo wallet rows must remain in the single MoMo register');
+assert.equal(defaultLedger({src:'stmt',category:'Other',description:'MoMo payment: Maa Zalia'}),'personal','unassigned statement rows remain unassigned to the MoMo register');
+assert.equal(defaultLedger({category:'Savings / investments',account:'business'}),'momo','investment-labelled transactions attached to a MoMo wallet must remain MoMo-only');
+assert.equal(defaultLedger({category:'Other',account:'personal'}),'momo','manual transactions on the MTN MoMo wallet remain in the MoMo register');
+assert.equal(defaultLedger({category:'Other',account:'business'}),'momo','legacy business-labelled MoMo wallet rows must never become Business ledger activity');
 assert.match(html,/ledgerOf\(t\)==='business'&&t\.type==='Income'/,'MoMo-to-customer invoice matching must require explicit Business classification');
 console.log('Cedi Ledger Pro MoMo separation tests passed: personal default, savings/investments, wallet choice and explicit business-only matching.');
 
