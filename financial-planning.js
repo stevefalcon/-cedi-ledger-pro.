@@ -60,9 +60,11 @@
     if(!Array.isArray(db.recurringPlans))db.recurringPlans=[];
   }
   function personalRows(){
-    const accounts=arr(db.accounts).filter(a=>(typeof wsOf==='function'?wsOf(a):(a.ws||(/business/i.test(a.name)?'business':'personal'))) === 'personal');
+    const momoIds=new Set(arr(db.accounts).filter(a=>/mtn|momo/i.test(String(a.name||''))).map(a=>a.id));
+    const isMomoTransaction=t=>String(t&&t.sourceEngine||'').trim().toLowerCase()==='mtn momo'||momoIds.has(t&&t.account);
+    const accounts=arr(db.accounts).filter(a=>(typeof wsOf==='function'?wsOf(a):(a.ws||(/business/i.test(a.name)?'business':'personal'))) === 'personal'&&!momoIds.has(a.id));
     const ids=new Set(accounts.map(a=>a.id));
-    const transactions=arr(db.transactions).filter(t=>t.ws==='personal'||(!t.ws&&ids.has(t.account)));
+    const transactions=arr(db.transactions).filter(t=>!isMomoTransaction(t)&&(t.ws==='personal'||(!t.ws&&ids.has(t.account))));
     // Never turn an invalid wallet balance (null) into zero: doing so would
     // make the safe-to-spend estimate look valid while silently omitting cash.
     const balances=accounts.map(account=>({account,value:typeof balance==='function'?balance(account):account.balance}));
