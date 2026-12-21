@@ -2013,7 +2013,7 @@ function openLedgerMove(){
 }
 /* ===== 30-day cash forecast with shortfall warning ===== */
 function cashForecast(days){
-  const cash=sum(db.accounts.filter(a=>!/mtn|momo/i.test(String(a.name||'')),balance),from=addDays(today,-30);
+  const cash=sum(db.accounts.filter(a=>!/mtn|momo/i.test(String(a.name||''))),balance),from=addDays(today,-30);
   const h=horizon(days).filter(x=>x.kind==='out'||x.kind==='in').map(x=>Object.assign({},x,{date:x.date<today?today:x.date}));
   const skip=['Internal Transfer','Loan received','Savings / investments','Debt repayment','Loan receivable','Loan repayment received'];
   const daily=r2(sum(db.transactions.filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Expense'&&!t.xfer&&t.date>from&&t.date<=today&&!skip.includes(t.category)),t=>t.amount)/30);
