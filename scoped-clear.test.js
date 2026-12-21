@@ -35,7 +35,7 @@ const base={
 };
 let d;
 const momoBase=JSON.parse(JSON.stringify(base));
-momoBase.importHistory[0].recordFingerprints.push('momo:|MOMO-PER-1','momo:|MOMO-BIZ-1');
+momoBase.importHistory[0].recordFingerprints.push('tx:momo-per-1','momo:|MOMO-BIZ-1');
 momoBase.investmentTxs=[
  {id:'linked-investment',walletTransactionId:'momo-personal',sourceWalletTransactionId:'momo-personal'},
  {id:'unlinked-investment',walletTransactionId:'other-wallet',sourceWalletTransactionId:'other-wallet'}
@@ -50,7 +50,7 @@ assert.equal(d.investmentTxs[1].walletTransactionId,'other-wallet','unrelated in
 assert.equal(d.savings.length,2,'MoMo clearing must preserve savings and investment portfolios');
 assert.equal(d.trash.some(x=>x.col==='transactions'&&x.item.id==='momo-personal'),false,'MoMo trash rows must be cleared with the active register');
 assert.equal(d.excludedRecords.some(x=>x.record.txId==='momo-excluded'),false,'excluded MoMo rows must not block a later statement re-import');
-assert.equal(d.importHistory[0].recordFingerprints.includes('momo:|MOMO-PER-1'),false,'MoMo source fingerprints must be pruned after clearing');
+assert.equal(d.importHistory[0].recordFingerprints.includes('tx:momo-per-1'),false,'legacy MoMo rows without sourceEngine metadata must have their transaction fingerprint pruned');
 assert.equal(d.importHistory[0].recordFingerprints.includes('momo:|MOMO-BIZ-1'),false,'legacy business-tagged MoMo fingerprints must also be pruned');
 assert.equal(d.business.palm.purchases.length,1,'MoMo clearing must preserve business records');
 assert.equal(d.budgets.length,1,'MoMo clearing must preserve personal budgets');
