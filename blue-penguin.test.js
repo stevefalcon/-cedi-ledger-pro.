@@ -7,7 +7,7 @@ const server=fs.readFileSync(path.join(__dirname,'./server.js'),'utf8');
 // Blue Penguin must remain in the ordinary transaction ledger and never be treated as trading or forecasting.
 assert.ok(html.includes("function isBluePenguinText(text){return /blue\\s*penguin/i.test(String(text||''));}"));
 assert.ok(html.includes("if(isBluePenguinText(lower))return 'Other';"),'Blue Penguin remains an ordinary personal transaction classification, not a MoMo override');
-assert.ok(html.includes("if(/\\bblue\\s*penguin(?: company)?(?: limited)?\\b/.test(text))return 'Forex trading';"),'Blue Penguin MoMo counterparty is classified as Forex trading');
+assert.ok(html.includes("if(/\\bblue\\s*penguin(?: company)?(?: limited)?\\b/.test(text))return 'MoMo transfer';'),'Blue Penguin MoMo counterparty remains in the MoMo register; Forex is context only');
 assert.ok(html.includes("const aiCategory=bluePenguin?'Other':"));
 assert.ok(html.includes("needsReview:recordKind==='transaction'?(bluePenguin?!['Income','Expense'].includes(x.type):"));
 assert.ok(!html.includes("Blue Penguin is excluded by your instruction; nothing was recorded."));
@@ -19,14 +19,14 @@ assert.ok(html.includes("Blue Penguin is retained as a normal transaction"));
 assert.ok(html.includes("statement-import-engine.js?v=2.26.3&rev=momo-pdf-column-reconstruction-20261220-v8"));
 
 // Parsing remains syntactically valid and Blue Penguin checks run before review staging.
-assert.ok(html.includes("if(/\\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\\b/.test(text))return 'Savings / investments';"));
-assert.ok(html.includes("if(/\\btradelive\\b/.test(text))return 'Savings / investments';"));
-assert.ok(html.includes("if(/\\b(?:ns\\s*momo|ns\\s*payouts)\\b/.test(text))return 'Forex trading';"));
-assert.ok(html.includes("if(/\\btransflow\\b|\\btransaction due mobile money\\b/.test(text))return 'Forex trading';"));
+assert.ok(html.includes("if(/\\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\\b/.test(text))return 'MoMo transfer';"));
+assert.ok(html.includes("if(/\\btradelive\\b/.test(text))return 'MoMo transfer';"));
+assert.ok(html.includes("if(/\\b(?:ns\\s*momo|ns\\s*payouts)\\b/.test(text))return 'MoMo transfer';"));
+assert.ok(html.includes("if(/\\btransflow\\b|\\btransaction due mobile money\\b/.test(text))return 'MoMo transfer';"));
 assert.ok(html.includes("if(/\\bnancy nyanewah\\b|\\bpriscilla asase\\b/.test(text))return 'Family';"));
 assert.ok(html.includes("if(/\\bmojopay\\b/.test(text))return 'Data bundles';"));
 assert.ok(html.includes("if(/\\bcash\\s*out\\b/.test(text))return 'Cash withdrawal';"));
-assert.ok(html.includes("return inc?'Trading / investment income':'Unclassified — review';"),'outgoing Acces Pay is held for review, not labelled dividend income');
+assert.ok(html.includes("if(/\\bacces{1,2}\\s*pay\\b|\\bacces{1,2}pay\\b/.test(text))return 'MoMo transfer';"),'Acces Pay wallet activity remains MoMo-only, not investment income');
 const scriptAnchor=html.indexOf('function quickParseNotebook');
 assert.ok(scriptAnchor>=0,'main application parser must be present');
 const scriptTagStart=html.lastIndexOf('<script',scriptAnchor);
