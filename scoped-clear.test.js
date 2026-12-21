@@ -99,4 +99,20 @@ assert.equal(d.trash.some(x=>x.col==='savings'&&x.item.id==='ic-trash'),true,'sa
 assert.equal(d.investmentTxs.length,1,'savings-only clearing preserves investment transaction history');
 assert.equal(d.transactions.length,14,'savings-only clearing preserves all wallet history, including both MoMo statement rows');
 assert.throws(()=>run('unknown',base),/Unknown financial deletion scope/);
+const taggedMomoBase=JSON.parse(JSON.stringify(base));
+taggedMomoBase.transactions.find(x=>x.id==='momo-business-legacy').category='Savings / investments';
+taggedMomoBase.transactions.find(x=>x.id==='momo-business-legacy').investmentTransactionId='legacy-investment-link';
+taggedMomoBase.transactions.find(x=>x.id==='momo-business-legacy').economicEventType='investment_transfer';
+taggedMomoBase.transactions.find(x=>x.id==='momo-personal').category='Savings / investments';
+taggedMomoBase.transactions.find(x=>x.id==='momo-personal').investmentTransactionId='legacy-investment-link-2';
+taggedMomoBase.transactions.find(x=>x.id==='momo-personal').economicEventType='investment_transfer';
+d=run('investments',taggedMomoBase);
+assert.ok(d.transactions.some(x=>x.id==='momo-business-legacy'),'investment clearing must preserve MTN MoMo rows even when old business flags and investment tags are present');
+assert.ok(d.transactions.some(x=>x.id==='momo-personal'),'investment clearing must preserve legacy MTN MoMo statement rows with investment tags');
+for(const id of ['momo-business-legacy','momo-personal']){
+  const row=d.transactions.find(x=>x.id===id);
+  assert.equal(row.investmentTransactionId,undefined,'stale investment links must be removed from preserved MoMo rows');
+  assert.notEqual(row.economicEventType,'investment_transfer','preserved MoMo rows must not retain investment-transfer cross-ledger tags');
+  assert.equal(row.category,'Savings / investments','the source classification is not rewritten by clearing; normal MoMo normalization handles its display classification');
+}
 console.log('Scoped permanent-clear regression tests passed: workspace ownership, linked transfers, duplicate fingerprints, excluded rows, trash, investments and savings.');
