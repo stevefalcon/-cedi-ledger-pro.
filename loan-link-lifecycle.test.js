@@ -44,6 +44,8 @@ assert.ok(edit.indexOf('reverseLoanTransactionLink(t)')<edit.indexOf('Object.ass
 assert.ok(edit.includes('afterTxSaved(t);'),'edit must rebuild the correct loan link');
 const deletion=html.slice(html.indexOf('function deleteItem(col,idv){'),html.indexOf('function purgeOldTrash(){'));
 assert.ok(deletion.includes('reverseLoanTransactionLink(item)'),'deleting a linked transaction must reverse its debt history');
+const debtDelete=html.slice(html.indexOf('function deleteItem(col,idv){'),html.indexOf('function purgeOldTrash(){'));
+assert.ok(debtDelete.includes("col==='debts'&&(db.transactions||[]).some(t=>t.debtLink&&t.debtLink.id===idv)"),'a debt with linked source transactions must not be deleted independently');
 const restore=html.slice(html.indexOf('function restoreTrash(i){'),html.indexOf('function purgeTrashItem(i){'));
 assert.ok(restore.includes("if(t.col==='transactions')afterTxSaved(t.item)"),'restoring a transaction must rebuild its loan link');
 console.log('Loan transaction edit/delete/restore lifecycle regression tests passed.');
