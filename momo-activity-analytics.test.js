@@ -49,6 +49,12 @@ assert.equal(api.momoActivityCounterparty({type:'Expense',sourceDirection:'out',
 assert.equal(api.momoActivityCounterparty({type:'Expense',sourceDirection:'out',sourceTransactionType:'DEBIT',sourceCounterparty:'yourRequested',txId:'93368036670',statementRaw:'2026-11-08 | 60188049 | 233547003347 | DEBIT | 399 | 0 | 0 | 568.35 | 169.35 | 0 | 96510781 | 93368036670 yourRequested | CISNG.sp'}),'CISNG.sp','F_ID and REF text sharing one PDF cell must still preserve the recipient account mapping');
 assert.equal(api.momoActivityCounterparty({type:'Expense',sourceDirection:'out',sourceTransactionType:'DEBIT',sourceCounterparty:'ICLiquidityFund',txId:'93318489742',statementRaw:'2026-11-07 | 60188049 | 233547003347 | DEBIT | 2000 | 0 | 0 | 2568.35 | 568.35 | 0 | 65077476 | 93318489742 ICLiquidityFund | ICS3.sp'}),'IC Securities (ICS3)','ICS3 account mapping must survive a wrapped F_ID/REF field');
 assert.equal(api.momoActivityCounterparty({type:'Expense',sourceDirection:'out',sourceTransactionType:'PAYMENT',sourceCounterparty:'SAAH',txId:'93162757509',statementRaw:'05-Nov-202604:25:37PM | 60188049 | 233547003347 | PAYMENT | 1 | 0 | 0 | 3.03 | 2.03 | 0 | 39011161 | 93162757509'}),'MTN Online Airtime Vendor','the last statement row field must still map when the F_ID is the final text token');
+db.transactions.push({id:'legacy-jacob',sourceEngine:'MTN MoMo',src:'stmt',date:'2026-11-10',type:'Expense',amount:100,description:'MoMo transfer: sj (ID: 93199363568)',sourceCounterparty:'sj',sourceTransactionType:'TRANSFER',sourceDirection:'out',txId:'93199363568',statementRaw:'2026-11-06 | 60188049 | 233547003347 | TRANSFER | 650 | 0 | 0 | 817.03 | 162.16 | 233257007950 | 69611345 | 93199363568 | sj | Internal'});
+const legacyGroup=api.momoActivityData('2026-11-01','2026-11-30').find(x=>x.name==='JACOB YAW ANDOH-HAGAN');
+assert.ok(legacyGroup,'legacy statement account mapping should recover the counterparty group');
+assert.match(legacyGroup.rows[0].description,/MoMo transfer: JACOB YAW ANDOH-HAGAN/,'the grouped transaction detail must display the recovered counterparty instead of the stale source label');
+assert.equal(legacyGroup.rows[0].sourceCounterparty,'JACOB YAW ANDOH-HAGAN','display rows must expose the same canonical counterparty as their group');
+
 assert.equal(trade.group,'Organisations','legacy transfers with a stale Airtime category must not be grouped as top-ups');
 const topup=nov.find(x=>x.name==='MTN Online Airtime Vendor');
 assert.equal(topup.out,20,'Airtime purchases must remain outgoing expenses');
