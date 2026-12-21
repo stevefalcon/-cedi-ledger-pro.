@@ -1125,13 +1125,27 @@ function openLedgerVault(){
 }
 async function mirrorToIndexedDB(serialized){
   const vault=await openLedgerVault();
-  await new Promise((resolve,reject)=>{const tx=vault.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(serialized,KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Vault write failed'));});
-  vault.close();
+  try{
+    await new Promise((resolve,reject)=>{
+      const tx=vault.transaction(IDB_STORE,'readwrite');
+      tx.objectStore(IDB_STORE).put(serialized,KEY);
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error||new Error('Vault write failed'));
+      tx.onabort=()=>reject(tx.error||new Error('Vault write aborted'));
+    });
+  }finally{vault.close();}
 }
 async function readLedgerMirror(){
   const vault=await openLedgerVault();
-  const saved=await new Promise((resolve,reject)=>{const req=vault.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE).get(KEY);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
-  vault.close();return saved;
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=vault.transaction(IDB_STORE,'readonly');
+      const req=tx.objectStore(IDB_STORE).get(KEY);
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error||new Error('Vault read failed'));
+      tx.onabort=()=>reject(tx.error||new Error('Vault read aborted'));
+    });
+  }finally{vault.close();}
 }
 async function recoverLedgerMirror(){
   if(!window.__cediNeedsVaultRecovery)return false;
