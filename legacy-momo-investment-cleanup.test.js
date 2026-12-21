@@ -7,7 +7,7 @@ const migrationStart=html.indexOf('function migrateLegacyMomoInvestmentLinks(){'
 const migrationEnd=html.indexOf('\nfunction normalize(){',migrationStart);
 assert.ok(migrationStart>=0&&migrationEnd>migrationStart,'legacy MoMo investment cleanup migration must exist');
 const momoStart=html.indexOf('function isMomoLedgerTransaction(t){');
-const momoEnd=html.indexOf('function isLoanLedgerCategory',momoStart);
+const momoEnd=html.indexOf('function normalizeMomoLedgerTransaction(t){',momoStart);
 assert.ok(momoStart>=0&&momoEnd>momoStart,'MoMo identity helper must exist');
 const migrationSource=html.slice(migrationStart,migrationEnd);
 const normalizeStart=html.indexOf('function normalize(){');
@@ -18,8 +18,12 @@ assert.ok(normalizeSource.includes('const legacyMomoInvestmentLinksChanged=migra
 assert.ok(normalizeSource.includes('return legacyMomoInvestmentLinksChanged;'),'normalization must report migration changes for persistence');
 assert.ok(html.includes('if(!needsRecovery)persist();'),'successful boot must persist the migrated ledger');
 const momoSource=html.slice(momoStart,momoEnd);
+const normalizeMomoStart=html.indexOf('function normalizeMomoLedgerTransaction(t){');
+const normalizeMomoEnd=html.indexOf('function openTxQuickFilter',normalizeMomoStart);
+assert.ok(normalizeMomoStart>=0&&normalizeMomoEnd>normalizeMomoStart,'legacy MoMo category normalizer must exist');
+const normalizeMomoSource=html.slice(normalizeMomoStart,normalizeMomoEnd);
 function run(db){
-  return new Function('db',momoSource+migrationSource+';return migrateLegacyMomoInvestmentLinks();')(db);
+  return new Function('db',momoSource+normalizeMomoSource+migrationSource+';return migrateLegacyMomoInvestmentLinks();')(db);
 }
 const db={
   accounts:[
@@ -27,8 +31,10 @@ const db={
     {id:'cash',name:'Cash',ws:'personal'}
   ],
   transactions:[
-    {id:'momo-copy',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',amount:2000,txId:'MOMO-1',investmentTransactionId:'legacy-copy',economicEventType:'investment_transfer'},
-    {id:'momo-linked-statement',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',amount:50,txId:'MOMO-2',investmentTransactionId:'icw-entry'},
+    {id:'momo-copy',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',category:'Savings / investments',amount:2000,txId:'MOMO-1',investmentTransactionId:'legacy-copy',economicEventType:'investment_transfer'},
+    {id:'momo-linked-statement',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',category:'Savings / investments',amount:50,txId:'MOMO-2',investmentTransactionId:'icw-entry'},
+    {id:'momo-forex',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',category:'Forex trading',amount:25,txId:'MOMO-3'},
+    {id:'momo-loan',account:'momo',sourceEngine:'MTN MoMo',type:'Income',category:'Loan received',amount:100,txId:'MOMO-4'},
     {id:'cash-entry',account:'cash',type:'Expense',amount:10,investmentTransactionId:'manual-entry',economicEventType:'investment_transfer'}
   ],
   investmentTxs:[
@@ -46,15 +52,23 @@ const db={
 };
 assert.equal(run(db),true,'first run records the migration');
 assert.deepEqual(db.investmentTxs.map(x=>x.id).sort(),['icw-entry','independent-entry','manual-entry'],'only investment rows created from MTN MoMo are removed');
-assert.equal(db.transactions.length,3,'all original wallet and personal transaction rows are preserved');
+assert.equal(db.transactions.length,5,'all original wallet and personal transaction rows are preserved');
 const momoCopy=db.transactions.find(x=>x.id==='momo-copy');
 assert.equal(momoCopy.amount,2000);
 assert.equal(momoCopy.txId,'MOMO-1');
+assert.equal(momoCopy.category,'MoMo transfer','legacy investment-labelled MoMo transactions must be normalized into the MoMo register');
 assert.equal(momoCopy.investmentTransactionId,undefined);
 assert.equal(momoCopy.economicEventType,undefined);
 const momoLinked=db.transactions.find(x=>x.id==='momo-linked-statement');
 assert.equal(momoLinked.investmentTransactionId,undefined,'MoMo must not retain a link to an independent IC Wealth entry');
 assert.equal(momoLinked.economicEventType,undefined);
+assert.equal(momoLinked.category,'MoMo transfer');
+const momoForex=db.transactions.find(x=>x.id==='momo-forex');
+assert.equal(momoForex.category,'MoMo transfer','Forex-classified wallet activity must remain MoMo activity');
+assert.equal(momoForex.transactionContext,'Forex');
+assert.ok(momoForex.contextTags.includes('Forex'));
+const momoLoan=db.transactions.find(x=>x.id==='momo-loan');
+assert.equal(momoLoan.category,'Loan received','genuine MoMo loan classifications must remain eligible for Loans & Debts');
 const icw=db.investmentTxs.find(x=>x.id==='icw-entry');
 assert.equal(icw.sourceEngine,'IC Wealth statement');
 assert.equal(icw.statementReference,'ICW-001');

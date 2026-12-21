@@ -1,6 +1,6 @@
-# Cedi Ledger Pro v2.26.4
+# Cedi Ledger Pro v2.26.5
 
-## v2.26.4 security, import integrity, reporting and planning
+## v2.26.5 security, import integrity, reporting and planning
 
 - Adds recognition for the IC Wealth CSV transaction-history export, preserving separate identical trade executions with stable generated source-row references.
 
@@ -19,9 +19,10 @@
 - Uses Capacitor 8.7.1, Node.js 22 and a committed npm lockfile. The enforced dependency audit currently reports zero known npm vulnerabilities.
 - Corrects IC Wealth statement normalization: ICLF and TradeLive movements stay separate, share trades retain settlement evidence, the three asset-class snapshots are imported without a duplicate aggregate total, and reported holding values/ISINs are preserved for reconciliation.
 - Adds a one-time, non-destructive migration that removes legacy MTN MoMo-created investment cash copies and detaches any remaining MoMo-to-investment links. Original MoMo transactions, independent IC Wealth/Databank statement entries, share trades, holdings and portfolio valuations are preserved.
+- The same migration normalizes legacy MoMo investment/Forex category labels into MoMo-only activity, retains Forex as transaction context, and preserves genuine loan categories for Loans & Debts.
 
 
-This repository contains the current Cedi Ledger Pro web and Android source (v2.26.4).
+This repository contains the current Cedi Ledger Pro web and Android source (v2.26.5).
 
 ## Run locally or on a Node.js host
 
