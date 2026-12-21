@@ -10,6 +10,13 @@ const momoStart=html.indexOf('function isMomoLedgerTransaction(t){');
 const momoEnd=html.indexOf('function isLoanLedgerCategory',momoStart);
 assert.ok(momoStart>=0&&momoEnd>momoStart,'MoMo identity helper must exist');
 const migrationSource=html.slice(migrationStart,migrationEnd);
+const normalizeStart=html.indexOf('function normalize(){');
+const normalizeEnd=html.indexOf('\nfunction openLedgerVault()',normalizeStart);
+assert.ok(normalizeStart>=0&&normalizeEnd>normalizeStart,'ledger normalization must include the migration');
+const normalizeSource=html.slice(normalizeStart,normalizeEnd);
+assert.ok(normalizeSource.includes('const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();'),'the one-time migration must run during normal startup');
+assert.ok(normalizeSource.includes('return legacyMomoInvestmentLinksChanged;'),'normalization must report migration changes for persistence');
+assert.ok(html.includes('if(!needsRecovery)persist();'),'successful boot must persist the migrated ledger');
 const momoSource=html.slice(momoStart,momoEnd);
 function run(db){
   return new Function('db',momoSource+migrationSource+';return migrateLegacyMomoInvestmentLinks();')(db);
