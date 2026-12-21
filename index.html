@@ -1909,7 +1909,7 @@ function transactions(v){
     <div class="filters">
       <input id="txSearch" placeholder="Search description or category..." value="${esc(window.txQuickSearch||'')}" oninput="window.txQuickSearch=this.value;filterTx();updatePersonalQuickNav()">
       <select id="txType" onchange="filterTx()"><option value="">All types</option><option>Income</option><option>Expense</option></select>
-      <select id="txAcctFilter" onchange="filterTx()"><option value="">All wallets</option>${db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
+      <select id="txAcctFilter" onchange="filterTx()"><option value="">All wallets</option>${db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
       <input type="month" id="txMonth" value="" onchange="filterTx()">
     </div>
     <div id="txSummary" aria-live="polite"></div>
@@ -2235,7 +2235,7 @@ function afterTxSaved(t){
 function syncAllPersonalTransactionLedgers(){
   (db.transactions||[]).filter(t=>isMomoLedgerTransaction(t)||t.ws!=='business').forEach(afterTxSaved);
 }
-const walletOpts=()=>'<option value="">Don\'t record in a wallet</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+const walletOpts=()=>'<option value="">Don\'t record in a wallet</option>'+db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
 function trackLender(i){const x=LOAN_ACT[i];if(x)openDebt(x.name);}
 function debts(v){
   syncAllPersonalTransactionLedgers();
@@ -3799,7 +3799,7 @@ function settleInvestmentTrade(idv){
     ${field('Shares settled in this update','stQty','number','0')}
     ${field('Cash settled in this update (GH₵)','stCash','number',cRemain)}
     ${field('Settlement date','stDate','date',today)}
-    ${field('Wallet / account (optional)','stAccount','select','','<option value="">Do not post to wallet</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
+    ${field('Wallet / account (optional)','stAccount','select','','<option value="">Do not post to wallet</option>')}
     ${field('Settlement reference / notes','stNotes','textarea')}
   </div><p class="small muted">Enter only the shares and cash actually settled in this update. You can record shares and cash on separate dates.</p>`,()=>{
     const q=num('stQty'),cash=num('stCash'),acc=val('stAccount'),date=val('stDate');
@@ -5970,7 +5970,7 @@ function openInvestmentTx(defaultPortfolioId=''){
     ${field('Type','itKind','select','','<option>Deposit</option><option>Withdrawal</option><option>Interest / Gain</option><option>Fee</option>')}
     ${field('Date','itDate','date',today)}
     ${field('Amount (GH₵)','itAmount','number')}
-    ${field('Linked wallet','itAccount','select','','<option value="">None (Yield / Internal)</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
+    ${field('Linked wallet','itAccount','select','','<option value="">None (keep investment record separate)</option>')}
     ${field('Notes','itNotes','textarea')}
   </div>`,()=>{
     let amt=num('itAmount'),kind=val('itKind'),accId=val('itAccount'),pId=val('itPortfolio');
