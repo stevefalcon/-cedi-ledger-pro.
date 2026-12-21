@@ -336,8 +336,8 @@ const makeLoanSync=(db)=>{
   const momoGuardEnd=html.indexOf('function openTxQuickFilter',momoGuardStart);
   assert.ok(momoGuardStart>=0&&momoGuardEnd>momoGuardStart,'MoMo wallet identity guard must be available to loan synchronisation');
   const momoGuardSource=html.slice(momoGuardStart,momoGuardEnd);
-  return new Function('db','pName','pKey','id','r2','today','resolveTransactionWorkspace',momoGuardSource+html.slice(loanStart,loanEnd)+';return syncLoanTransaction;')(
-    db,value=>String(value||'').trim(),value=>String(value||'').trim().toLowerCase(),()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,'2026-12-08',resolveWorkspace
+  return new Function('db','pName','pKey','id','r2','today','resolveTransactionWorkspace','isMomoLedgerTransaction',momoGuardSource+html.slice(loanStart,loanEnd)+';return syncLoanTransaction;')(
+    db,value=>String(value||'').trim(),value=>String(value||'').trim().toLowerCase(),()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,'2026-12-08',resolveWorkspace,t=>!!t&&String(t.sourceEngine||'').trim().toLowerCase()==='mtn momo'
   );
 };
 const loanDb={debts:[]},syncLoan=makeLoanSync(loanDb);
