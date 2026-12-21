@@ -6424,9 +6424,14 @@ function clearDataScope(scope){
       if(button){button.disabled=true;button.textContent='Deleting…';}
       closeButtons.forEach(control=>control.disabled=true);
       (async()=>{
-        const previous=JSON.parse(JSON.stringify(db));
+        let previous=null;
         try{
           await vaultWriteQueue;
+          // Export a recovery copy before any destructive change. The backup
+          // includes the current ledger and excludes legacy AI credentials.
+          backup();
+          await vaultWriteQueue;
+          previous=JSON.parse(JSON.stringify(db));
           applyScopedFinancialClear(scope);
           // Import history is audit metadata, not an active duplicate blocker.
           // Duplicate detection checks the active ledger, allowing cleared rows to be re-imported.
@@ -6449,8 +6454,8 @@ function clearDataScope(scope){
           closeModal();render();
           notify(selected.title+' permanently deleted and verified in both local storage copies.');
         }catch(error){
-          db=previous;
-          try{persist();await vaultWriteQueue;}catch(rollbackError){console.error('Scoped-clear rollback persistence failed',rollbackError);}
+          if(previous)db=previous;
+          try{if(previous){persist();await vaultWriteQueue;}}catch(rollbackError){console.error('Scoped-clear rollback persistence failed',rollbackError);}
           window.__cediFinancialResetInProgress=false;
           if(button){button.disabled=false;button.textContent='Permanently delete';}
           closeButtons.forEach(control=>control.disabled=false);
@@ -6482,9 +6487,13 @@ function clearAll(){
     if(resetButton){resetButton.disabled=true;resetButton.textContent='Deleting…';}
     resetCloseButtons.forEach(button=>button.disabled=true);
     (async()=>{
-      const previous=db;
+      let previous=null;
       try{
         await vaultWriteQueue;
+        // Export the complete ledger before clearing any financial records.
+        backup();
+        await vaultWriteQueue;
+        previous=db;
         const fresh=blank();
         fresh.savings=[];
         fresh.suppliers=[];
