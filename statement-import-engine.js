@@ -15,8 +15,21 @@
     const momoType=String(sourceType||'').toUpperCase(),isOutgoingPurchase=direction!=='in'&&(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType)||(momoType==='DEBIT'&&/airtime|data bundle/i.test(String(counterparty||''))));
     if(isOutgoingPurchase&&/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(text))return 'Data bundles';
     if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
-    if(/blue\s*penguin/i.test(text))return 'Other';
-    if(/tradelive/i.test(text))return 'Internal Transfer';
+    // User-confirmed MTN MoMo counterparty rules. Match the named provider/person
+    // from the source description or counterparty, without changing wallet direction.
+    const party=String([description,counterparty].filter(Boolean).join(' ')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'Savings / investments';
+    if(/\btradelive\b/.test(party))return 'Savings / investments';
+    if(/\baccess\s*pay\b|\baccesspay\b/.test(party))return direction==='in'?'Dividend income':'Savings / investments';
+    if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(party))return 'Forex trading';
+    if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'Forex trading';
+    if(/\bcompany limited mobile money\b/.test(party))return 'Forex trading';
+    if(/\bcustomer mobile money\b/.test(party))return 'Forex trading';
+    if(/\b(?:mobile money\s*\(\s*)?transflow(?:\s+transfer)?\s*\)?\b/.test(party)||/\btransaction due mobile money\b/.test(party))return 'Forex trading';
+    if(/\bvpos\b/.test(party))return 'Forex trading';
+    if(/\bnancy nyanewah\b|\bpriscilla asase\b/.test(party))return 'Family';
+    if(/\bmojopay\b/.test(party))return 'Data bundles';
+    if(/\bcash\s*out\b/.test(party))return 'Cash withdrawal';
     if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
     if(/cash_out/i.test(sourceType))return 'Cash withdrawal';
