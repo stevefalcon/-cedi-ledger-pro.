@@ -103,7 +103,7 @@ The integrity review module is cached for offline use. Existing import workflows
 
 - MTN MoMo and IC Wealth statement imports retain valid source transactions before categorisation. Unknown categories remain reviewable instead of being dropped.
 - Source transaction type, direction, F_ID, timestamp, counterparty, reference, balances and separately stated fees/levies are retained where supplied by the statement.
-- Loan disbursements, repayments and investment cash movements are synchronised into their dedicated Personal Finance modes. Existing source rows remain the transaction register; linked module entries are references, not additional cash movements.
+- Genuine loan disbursements and repayments may update Loans & Debts while the original MTN MoMo transaction remains in the MoMo register. No ordinary MoMo movement is copied, linked or synchronised into Personal Income, Expenses, Savings, Investments, Forex, Business or another mode. IC Wealth, Databank and other investment statements are independent sources and populate only their own investment registers; they are never automatically matched to or mirrored from MoMo. Forex is transaction context only.
 - Investment movements are matched conservatively. Ambiguous matches and repayments without confirmed principal details remain flagged for review rather than being guessed.
 - A public, non-sensitive `GET /api/health` endpoint reports service readiness and the deployed app version for production smoke checks. It exposes no credentials or financial records.
 - The Node and Android workflows run the same automated ledger regression suite before building the APK.
