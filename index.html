@@ -5555,13 +5555,14 @@ async function handleUniversalFile(e){
       throw new Error('Unsupported file type. Use TXT, CSV, TSV, Excel, PDF, JPG, PNG, WebP, TIFF, or a Cedi JSON backup.');
     }
     text=String(text||'').replace(/\u0000/g,'').trim();
+    let icWealthReconciliationDiagnostics=null;
     const icStatement=window.PocketFinanceStatementEngine?.normalizeICWealthStatementText(text);
     if(icStatement?.matched){
       text=icStatement.text;
       const reconciliation=icStatement.diagnostics||{};
       const reconciliationWarnings=Array.isArray(reconciliation.reconciliationWarnings)?reconciliation.reconciliationWarnings:[];
       if(reconciliationWarnings.length){
-        stagedImportDiagnostics.icWealthReconciliation={
+        icWealthReconciliationDiagnostics={
           holdingsValueTotal:reconciliation.holdingsValueTotal??null,
           equitySummaryValue:reconciliation.equitySummaryValue??null,
           equityHoldingsDifference:reconciliation.equityHoldingsDifference??null,
@@ -5571,7 +5572,6 @@ async function handleUniversalFile(e){
           portfolioComponentsDifference:reconciliation.portfolioComponentsDifference??null,
           reconciliationWarnings:[...reconciliationWarnings]
         };
-        reconciliationWarnings.forEach(warning=>stagedImportDiagnostics.warnings.push('IC Wealth reconciliation: '+warning+' Review the source statement totals before confirming this import.'));
       }
     }
     else if(icStatement?.detected)throw new Error('An IC Wealth statement was detected, but no supported portfolio or transaction rows could be safely extracted. No records were imported.');
@@ -5584,6 +5584,13 @@ async function handleUniversalFile(e){
     if(bulk)bulk.value=text;
     if(out)out.textContent='File read successfully. '+text.length.toLocaleString()+' characters extracted.'+(ocrPages?' OCR used on '+ocrPages+' page(s); lowest OCR confidence '+lowestOcrConfidence+'%.':'')+' Preparing the import review automatically. No records are saved until you confirm.';
     readBulkText();
+    // readBulkText intentionally resets per-import diagnostics; attach IC Wealth
+    // reconciliation only after parsing so its warnings survive into review/history.
+    if(icWealthReconciliationDiagnostics){
+      stagedImportDiagnostics.icWealthReconciliation=icWealthReconciliationDiagnostics;
+      icWealthReconciliationDiagnostics.reconciliationWarnings.forEach(warning=>stagedImportDiagnostics.warnings.push('IC Wealth reconciliation: '+warning+' Review the source statement totals before confirming this import.'));
+      renderStagedPreview();
+    }
   }catch(err){
     if(readButton){readButton.disabled=true;readButton.textContent='Extraction failed — choose file again';}
     if(out)out.textContent='Could not read '+(f.name||'file')+': '+(err&&err.message?err.message:'Unknown file error')+'. Your existing records were not changed.';
