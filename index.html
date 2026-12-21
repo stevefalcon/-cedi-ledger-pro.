@@ -1982,13 +1982,14 @@ function budgets(v){
 }
 
 /* ===== MOMO LEDGERS: every entry belongs to exactly one ledger ===== */
-const LEDGERS={business:'Business (oil & coconut)',personal:'Personal',hustle:'Side hustle',transfer:'Own wallet / cash'};
-const LEDG_KEYS=['business','personal','hustle','transfer'];
+const LEDGERS={momo:'MTN MoMo register'};
+const LEDG_KEYS=['momo'];
 function cpKeyOf(t){
   const raw=String(t.description||'').replace(/\s*\(ID:\s*\d+\)$/,'').replace(/^MoMo\s+[a-z ]+?:\s*/i,'').replace(/^MoMoBoost.*/i,'MoMoBoost');
   const name=pName(raw,t.category);return {key:pKey(name)||'unknown',name:name};
 }
 function defaultLedger(t){
+  if(isMomoLedgerTransaction(t))return 'momo';
   const c=t.category,d=String(t.description||'');
   // Imported MoMo activity is personal finance by default. Never link it to
   // palm-oil/coconut customer or supplier ledgers merely because a name matches.
@@ -2000,6 +2001,7 @@ function defaultLedger(t){
   return 'personal';
 }
 function ledgerOf(t){
+  if(isMomoLedgerTransaction(t))return 'momo';
   if(t.ledger)return t.ledger;
   const fee=String(t.notes||'').match(/TxID:\s*(\S+?)-FEE/);
   if(fee){const par=db.transactions.find(x=>x!==t&&String(x.notes||'').startsWith('TxID: '+fee[1]+' '));if(par)return ledgerOf(par);}
@@ -2050,7 +2052,7 @@ function forecastCard(){
   ${bad?`<div class="notice" style="margin-top:10px">You could run short by ${money(-f.worst.min)} around ${esc(dl(f.worst.date))}. Collect at least that much from customers before then, or cut spending, rather than taking a new loan.</div>`:''}
   ${f.noDue?`<p class="small muted" style="margin-top:8px">${f.noDue} loan${f.noDue>1?'s have':' has'} no due date, so ${f.noDue>1?'they are':'it is'} left out. Add dates in Loans & Debts.</p>`:''}</section>`;
 }
-function setLedger(k,v){db.ledgerRules=db.ledgerRules||{};if(v)db.ledgerRules[k]=v;else delete db.ledgerRules[k];persist();render();}
+function setLedger(k,v){if(k==='momo'){notify('MTN MoMo activity cannot be reassigned to another finance mode.');return;}db.ledgerRules=db.ledgerRules||{};if(v)db.ledgerRules[k]=v;else delete db.ledgerRules[k];persist();render();}
 function setClosing(){db.recon=db.recon||{};db.recon.closing=num('rcClosing');persist();render();}
 function setClosingForAccount(accountId){const a=db.accounts.find(x=>x.id===accountId),el=document.getElementById('rcClosing_'+accountId);if(!a||!el)return;const value=Number(el.value);if(el.value.trim()===''||!Number.isFinite(value)||value<0){notify('Enter a valid non-negative statement balance.');return;}db.recon=db.recon||{};db.recon.closingByAccount=db.recon.closingByAccount||{};db.recon.closingByAccount[accountId]=r2(value);audit('Wallet statement balance reconciled',{wallet:a.name,statementClosing:r2(value),appBalance:balance(a),difference:r2(balance(a)-value)});persist();render();}
 function dupPairs(){
@@ -2094,31 +2096,26 @@ function reconcileStatementCustomer(txId,customer){
   persist();notify('Statement payment matched to '+c.name+'. No duplicate wallet income was created.');render();
 }
 function ledgers(v){
-  db.ledgerRules=db.ledgerRules||{};db.recon=db.recon||{};
-  const by={review:{n:0,i:0,o:0}};LEDG_KEYS.forEach(k=>by[k]={n:0,i:0,o:0});const cp={};
-  db.transactions.forEach(t=>{
-    const L=ledgerOf(t),b=by[L],a=Number(t.amount)||0;b.n++;
-    if(t.xfer){if(t.type==='Income')b.mi=(b.mi||0)+a;else b.mo=(b.mo||0)+a;}else if(t.type==='Income')b.i+=a;else b.o+=a;
-    if(t.category==='Charges & Fees'||t.xfer)return;
-    const c=cpKeyOf(t);
-    if(L==='review'||db.ledgerRules[c.key]){const r=cp[c.key]=cp[c.key]||{key:c.key,name:c.name,n:0,v:0,L:L};r.n++;r.v+=a;if(L==='review')r.L='review';}
+  db.recon=db.recon||{};db.recon.closingByAccount=db.recon.closingByAccount||{};
+  const momoRows=db.transactions.filter(isMomoLedgerTransaction);
+  const received=sum(momoRows.filter(t=>t.type==='Income'),t=>t.amount);
+  const sent=sum(momoRows.filter(t=>t.type==='Expense'),t=>t.amount);
+  const fees=sum(momoRows.filter(t=>t.category==='Charges & Fees'),t=>t.amount);
+  const groups={};
+  momoRows.forEach(t=>{
+    if(t.category==='Charges & Fees')return;
+    const c=cpKeyOf(t),g=groups[c.key]=groups[c.key]||{name:c.name,n:0,in:0,out:0};
+    g.n++;if(t.type==='Income')g.in+=Number(t.amount)||0;else g.out+=Number(t.amount)||0;
   });
-  const card=(k,ic)=>stat(LEDGERS[k],money(by[k].i-by[k].o+(by[k].mi||0)-(by[k].mo||0)),`In ${money(by[k].i)} · Out ${money(by[k].o)}${by[k].mi||by[k].mo?' · Moved in '+money(by[k].mi||0)+' · out '+money(by[k].mo||0):''} · ${by[k].n} entries`,ic);
-  const rows=Object.values(cp).sort((a,b)=>(a.L==='review'?0:1)-(b.L==='review'?0:1)||b.v-a.v).slice(0,60);
-  const dp=dupPairs();
-  const receiptMatches=statementReceiptCandidates();
-  const stW=db.accounts.filter(a=>/momo/i.test(a.name)||db.transactions.some(t=>t.account===a.id&&t.src==='stmt'));
-  db.recon.closingByAccount=db.recon.closingByAccount||{};
-  v.innerHTML=`<div class="pagehead"><div><h2>MoMo ledgers</h2><div class="muted">Each MoMo entry sits in one ledger only. Name a person or company once and every past and future entry follows.</div></div><button class="btn primary" onclick="openLedgerMove()">⇄ Move money</button></div>
-  <div class="grid stats">${card('business','🌴')}${card('personal','👤')}${card('hustle','⚡')}${card('transfer','⇄')}${stat('Needs review',by.review.n+' entries',money(by.review.i+by.review.o)+' to sort','❓')}</div>
-  <div class="card" style="margin-bottom:14px"><div class="cardtitle"><h3>Sort by name</h3></div>
-    ${table(['Name','Entries','Value','Ledger'],rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.n}</td><td>${money(r.v)}</td><td><select onchange="setLedger('${r.key}',this.value)"><option value="">Needs review</option>${LEDG_KEYS.map(k=>`<option value="${k}" ${db.ledgerRules[r.key]===k?'selected':''}>${esc(LEDGERS[k])}</option>`).join('')}</select></td></tr>`),'Everything is sorted.')}
-    <p class="small muted" style="margin-top:8px">MoMo fees follow the ledger of the transfer they belong to. Unsorted names stay in Needs review and are not counted in any ledger.</p></div>
-  ${receiptMatches.length?`<div class="card" style="margin-bottom:14px"><div class="cardtitle"><h3>Match MoMo receipts to customer debts</h3><span class="pill">${receiptMatches.length} to review</span></div><p class="small muted">These are possible matches only. Check the customer and amount before approving. The imported statement entry remains the wallet record; approval allocates it to the customer's oldest open palm-oil or coconut invoices without creating duplicate income.</p>${receiptMatches.map(x=>`<div class="nest"><div><b>${esc(x.raw)}</b> · ${esc(x.tx.date)}<div class="small muted">Statement credit: ${money(x.tx.amount)}</div></div>${x.hits.map(c=>`<div class="histrow"><span>${esc(c.name)} · owes ${money(c.owed)}</span><button class="btn sm primary" data-tx="${esc(x.tx.id)}" data-customer="${esc(c.name)}" onclick="reconcileStatementCustomer(this.dataset.tx,this.dataset.customer)">Match payment</button></div>`).join('')}</div>`).join('')}</div>`:''}
-  ${dp.length?`<div class="card" style="margin-bottom:14px"><div class="cardtitle"><h3>Possible double-counted income</h3></div><p class="small muted">A sale-form entry and a statement entry have the same amount within 3 days. Keep the statement entry and remove the sale-form one (the sale and customer balance stay).</p>${dp.map(x=>`<div class="histrow"><span>${esc(x.m.description)} · ${esc(x.m.date)}<br><span class="muted small">Statement: ${esc(x.s.description)} · ${esc(x.s.date)}</span></span><span><b>${money(x.m.amount)}</b> <button class="btn sm danger" onclick="deleteItem('transactions','${x.m.id}')">Remove</button></span></div>`).join('')}</div>`:''}
-  <div class="card"><div class="cardtitle"><h3>Reconcile your MTN MoMo wallet to its statement</h3></div>
-    <p class="small muted">Enter the closing balance shown on your single MTN MoMo wallet statement. Other financial accounts remain separate from the MoMo register.</p>
-    ${stW.map(a=>{const app=balance(a),cl=db.recon.closingByAccount[a.id],count=db.transactions.filter(t=>t.account===a.id&&t.src==='stmt').length;return `<div class="histrow" style="display:block"><b>${esc(a.name)}</b><div class="small muted">App balance: ${money(app)} · imported statement entries: ${count}</div><div class="field" style="margin-top:8px"><label>Statement closing balance (GH₵)</label><input id="rcClosing_${a.id}" type="number" step="0.01" value="${cl!=null?cl:''}" placeholder="Enter closing balance"></div><button class="btn sm primary" onclick="setClosingForAccount('${a.id}')">Check this wallet</button>${cl!=null?`<div class="${Math.abs(app-Number(cl))<0.01?'positive':'negative'} small" style="margin-top:8px">${Math.abs(app-Number(cl))<0.01?'Matches the statement.':'Difference: '+money(app-Number(cl))+'. Check missing, duplicate or later transactions.'}</div>`:''}</div>`;}).join('')||'<div class="empty">Add a MoMo wallet to reconcile it here.</div>'}</div>`;
+  const rows=Object.values(groups).sort((a,b)=>(b.in+b.out)-(a.in+a.out));
+  const stW=db.accounts.filter(a=>/mtn|momo/i.test(String(a.name||''))||momoRows.some(t=>t.account===a.id));
+  v.innerHTML=`<div class='pagehead'><div><h2>MTN MoMo activity</h2><div class='muted'>One wallet, one register. Counterparty grouping is for analysis only and never posts a transaction into another finance mode.</div></div></div>
+  <div class='grid stats'>${stat('Money received',money(received),momoRows.filter(t=>t.type==='Income').length+' incoming entries','↙')}${stat('Money sent',money(sent),momoRows.filter(t=>t.type==='Expense').length+' outgoing entries','↗')}${stat('Fees',money(fees),'Wallet charges','⌁')}${stat('Net movement',money(received-sent),'MoMo register only','◉')}</div>
+  <div class='card' style='margin-bottom:14px'><div class='cardtitle'><h3>Activity grouped by person or organisation</h3><span class='pill'>${rows.length} counterparties</span></div>
+    ${table(['Person / organisation','Entries','Received','Sent','Register'],rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.n}</td><td class='positive'>${money(r.in)}</td><td class='negative'>${money(r.out)}</td><td><span class='pill'>MTN MoMo</span></td></tr>`),'No MoMo counterparties found.')}
+    <p class='small muted' style='margin-top:8px'>These totals are wallet activity, not business profit, personal income or expense reports. Forex is a context tag only. Only genuine loans and repayments may also update Loans & Debts.</p></div>
+  <div class='card'><div class='cardtitle'><h3>Reconcile your single MTN MoMo wallet</h3></div>
+    ${stW.map(a=>{const app=balance(a),cl=db.recon.closingByAccount[a.id],count=momoRows.filter(t=>t.account===a.id&&t.src==='stmt').length;return `<div class='histrow' style='display:block'><b>${esc(a.name)}</b><div class='small muted'>App balance: ${money(app)} · imported statement entries: ${count}</div><div class='field' style='margin-top:8px'><label>Statement closing balance (GH₵)</label><input id='rcClosing_${a.id}' type='number' step='0.01' value='${cl!=null?cl:''}' placeholder='Enter closing balance'></div><button class='btn sm primary' onclick='setClosingForAccount(\'${a.id}\')'>Check this wallet</button>${cl!=null?`<div class='${Math.abs(app-Number(cl))<0.01?'positive':'negative'} small' style='margin-top:8px'>${Math.abs(app-Number(cl))<0.01?'Matches the statement.':'Difference: '+money(app-Number(cl))+'. Check missing, duplicate or later transactions.'}</div>`:''}</div>`;}).join('')||'<div class=empty>Add an MTN MoMo wallet to reconcile it here.</div>'}</div>`;
 }
 const isLoanTx=t=>['Loan received','Debt repayment','Loan receivable','Loan repayment received'].includes(t.category);
 let LOAN_ACT=[];
@@ -2221,7 +2218,7 @@ function afterTxSaved(t){
   if(!momoWallet)syncInvestmentTransactionFromWallet(t);
 }
 function syncAllPersonalTransactionLedgers(){
-  (db.transactions||[]).filter(t=>t.ws!=='business').forEach(afterTxSaved);
+  (db.transactions||[]).filter(t=>isMomoLedgerTransaction(t)||t.ws!=='business').forEach(afterTxSaved);
 }
 const walletOpts=()=>'<option value="">Don\'t record in a wallet</option>'+db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
 function trackLender(i){const x=LOAN_ACT[i];if(x)openDebt(x.name);}
