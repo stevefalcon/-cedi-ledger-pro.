@@ -106,6 +106,24 @@ assert.equal(resolveWorkspace({id:'fx',account:'momo',sourceEngine:'MTN MoMo',ca
 assert.equal(resolveWorkspace({id:'inv',account:'momo',sourceEngine:'MTN MoMo',category:'Savings / investments'}),'','investment-labelled MoMo records must remain MoMo-only');
 assert.equal(resolveWorkspace({id:'loan',account:'momo',sourceEngine:'MTN MoMo',category:'Debt repayment'}),'','the original loan transaction also remains in the MoMo register; only its loan balance/payment is mirrored');
 assert.equal(resolveWorkspace({id:'manual-momo',account:'momo',category:'Food / household',type:'Expense'}),'','manual entries attached to the MoMo wallet must also stay outside Personal and Business modes');
+const momoNormalizeEnd=html.indexOf('function openTxQuickFilter',momoGuardStart);
+const momoNormalizeSource=html.slice(momoGuardStart,momoNormalizeEnd);
+const normalizeMomo=new Function('db',momoNormalizeSource+';return normalizeMomoLedgerTransaction;')(
+ {accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'}]}
+);
+const forexRow={account:'momo',category:'Forex trading',description:'Blue Penguin Limited payment',type:'Expense'};
+normalizeMomo(forexRow);
+assert.equal(forexRow.category,'MoMo transfer','Forex-related wallet activity must remain categorised as MoMo activity');
+assert.equal(forexRow.transactionContext,'Forex','Forex must be retained only as transaction context');
+assert.ok(forexRow.contextTags.includes('Forex'),'Forex context tag must survive normalisation');
+const investmentRow={account:'momo',category:'Savings / investments',description:'IC Wealth contribution',type:'Expense'};
+normalizeMomo(investmentRow);
+assert.equal(investmentRow.category,'MoMo transfer','MoMo investment-provider movements must not be posted as Savings or Investments');
+const loanRow={account:'momo',category:'Loan received',description:'Loan borrowed',type:'Income'};
+normalizeMomo(loanRow);
+assert.equal(loanRow.category,'Loan received','genuine loan transactions must remain eligible for Loans & Debts');
+assert.ok(html.includes("db.transactions.filter(t=>isLoanTx(t)&&(isMomoLedgerTransaction(t)||resolveTransactionWorkspace(t)!=='business'))"),'MoMo loan exceptions must remain visible in Loans & Debts even though ordinary MoMo is hidden from Personal mode');
+
 assert.ok(html.includes("const LEDGERS={momo:'MTN MoMo register'};"),'the MoMo activity screen must expose one wallet register, not business/personal sub-ledgers');
 assert.ok(html.includes("const LEDG_KEYS=['momo'];"),'MoMo counterparty grouping must not create other ledger destinations');
 assert.ok(html.includes("db.transactions.filter(isMomoLedgerTransaction).forEach(t=>{"),'MoMo ledger totals must be calculated from MoMo wallet rows only');
