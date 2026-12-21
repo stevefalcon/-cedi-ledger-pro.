@@ -4055,6 +4055,7 @@ const EXPENSE_CATS=[
   'Rent / utilities',
   'Education',
   'Family support',
+  'Family',
   'Health / medical',
   'Religious / charity',
   'Savings / investments',
@@ -4073,6 +4074,7 @@ const EXPENSE_CATS=[
   'Salary / wages',
   'Business income',
   'Trading / investment income',
+  'Forex trading',
   'Other',
   'Unclassified — review'
 ];
@@ -5776,7 +5778,7 @@ function field(label,idv,type='text',value='',opts=''){
   return `<div class="field"><label>${label}</label>${type==='select'?`<select id="${idv}">${opts}</select>`:type==='textarea'?`<textarea id="${idv}" rows="2">${esc(value)}</textarea>`:`<input id="${idv}" type="${type}" value="${esc(value)}" ${type==='number'?'step="0.01" min="0" inputmode="decimal"':''}>`}</div>`;
 }
 
-const PERSONAL_CATS=['Food / household','Transport / fuel','Clothing / personal items','Personal purchases','Rent / utilities','Education','Family support','Health / medical','Religious / charity','Savings / investments','Airtime','Data bundles','Cash deposit','Cash withdrawal','Charges & Fees','Internal Transfer','Debt repayment','Loan received','Loan receivable','Loan repayment received','Insurance','Salary / wages','Trading / investment income','Other','Unclassified — review'];
+const PERSONAL_CATS=['Food / household','Transport / fuel','Clothing / personal items','Personal purchases','Rent / utilities','Education','Family support','Family','Health / medical','Religious / charity','Savings / investments','Airtime','Data bundles','Cash deposit','Cash withdrawal','Charges & Fees','Internal Transfer','Debt repayment','Loan received','Loan receivable','Loan repayment received','Insurance','Salary / wages','Trading / investment income','Forex trading','Other','Unclassified — review'];
 function openTx(defaultType='Expense'){
   if(WS==='business'){notify('Use the Palm oil or Coconut business entry forms for business records.');return;}
   openModal('Add transaction',`<div class="formgrid">
