@@ -14,7 +14,10 @@ assert.equal(engine.classifyMomo('CASH_IN','in','cash in from customer','Custome
 assert.equal(engine.classifyMomo('CASH_OUT','out','cash out','Agent'),'Cash withdrawal');
 assert.equal(engine.classifyMomo('TRANSFER','out','transfer to Tradelive','Tradelive'),'Internal Transfer');
 assert.equal(engine.classifyMomo('DEBT_REPAYMENT','out','loan repayment','QWIKLOAN'),'Debt repayment');
-assert.equal(engine.classifyMomo('DEBIT','out','unrecognised merchant','Unknown'),'Unclassified — review');
+assert.equal(engine.classifyMomo('DEBIT','out','unrecognised merchant','Unknown'),'Other MoMo debit','unknown-purpose debits must still import as wallet movements');
+assert.equal(engine.classifyMomo('TRANSFER','out','transfer to an unfamiliar recipient','Unknown'),'MoMo transfer sent','unknown-purpose outgoing transfers must be retained without guessing the reason');
+assert.equal(engine.classifyMomo('TRANSFER','in','transfer from an unfamiliar sender','Unknown'),'MoMo transfer received','unknown-purpose incoming transfers must be retained without calling them income');
+assert.equal(engine.classifyMomo('PAYMENT','out','payment to an unfamiliar merchant','Unknown'),'Merchant / service payment','merchant payments must import even when the purpose is not identifiable');
 assert.equal(engine.classifyMomo('TRANSFER','in','Blue Penguin Company Limited','Blue Penguin'),'Other');
 assert.equal(engine.classifyMomo('TRANSFER','in','Tradelive Internal MTNONLINEAIRTIMEVENDOR','Tradelive'),'Internal Transfer','an incoming transfer must not inherit an airtime label from a neighbouring wrapped PDF row');
 const portfolio={id:'ic1',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'};
