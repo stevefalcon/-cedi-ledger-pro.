@@ -716,9 +716,14 @@ async function makeLocalVaultEnvelope(serialized,key=activeVaultKey,salt=activeV
 async function decryptLocalVaultEnvelope(envelope,password){
   if(!envelope||envelope.format!=='cedi-ledger-encrypted-vault'||envelope.formatVersion!==1||envelope.kdf!=='PBKDF2-SHA-256'||envelope.cipher!=='AES-256-GCM')throw new Error('Unsupported encrypted ledger format.');
   const iterations=Number(envelope.iterations);if(!Number.isInteger(iterations)||iterations<200000||iterations>1000000)throw new Error('Invalid encryption parameters.');
-  const salt=b64ToBytes(envelope.salt),iv=b64ToBytes(envelope.iv),key=await deriveLocalVaultKey(password,salt,iterations);
-  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,b64ToBytes(envelope.ciphertext));
-  return {data:JSON.parse(new TextDecoder().decode(plain)),key,salt,iterations};
+  const salt=b64ToBytes(envelope.salt),iv=b64ToBytes(envelope.iv),ciphertext=b64ToBytes(envelope.ciphertext);
+  if(salt.length!==16||iv.length!==12||ciphertext.length<16)throw new Error('Encrypted ledger data is malformed.');
+  const key=await deriveLocalVaultKey(password,salt,iterations);
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ciphertext);
+  let data;
+  try{data=JSON.parse(new TextDecoder().decode(plain));}catch(e){throw new Error('Encrypted ledger contents are not valid JSON.');}
+  if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.accounts)||!Array.isArray(data.transactions))throw new Error('Encrypted ledger contents do not have a valid account and transaction structure.');
+  return {data,key,salt,iterations};
 }
 function showVaultUnlock(raw,acc,mirrorRaw=null){
   const d=document.createElement('div');d.id='vaultUnlockScreen';
