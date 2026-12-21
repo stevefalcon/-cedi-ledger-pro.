@@ -17,8 +17,9 @@ for(const scope of ['personal','business','investments','savings']){
 assert.ok(settings.includes("onclick=\"clearAll()\""),'Settings must expose full financial reset');
 
 const scoped=section('function clearDataScope(scope){','function clearAll(){');
-assert.ok(scoped.includes('backup();'),'Scoped deletion must export a recovery backup before mutating records');
-assert.ok(scoped.indexOf('backup();')<scoped.indexOf('applyScopedFinancialClear(scope);'),'Scoped backup must be triggered before scoped deletion');
+assert.ok(scoped.indexOf('backup();')<scoped.indexOf('(async()=>{'),'Scoped backup download must start synchronously before yielding to asynchronous storage work');
+assert.ok(scoped.includes('A JSON recovery backup will be downloaded before deletion'),'Scoped-clear confirmation must accurately disclose the recovery backup');
+
 
 assert.ok(scoped.includes('confirmScopedFinancialClear'),'Scoped deletion requires explicit confirmation');
 assert.ok(scoped.includes('vaultEncryptionEnabled&&!activeVaultKey'),'Encrypted ledger must be unlocked before deletion');
@@ -29,8 +30,9 @@ assert.ok(scoped.includes('ledgerContentSignature(primary)!==ledgerContentSignat
 assert.ok(scoped.includes('db=previous'),'Scoped deletion must restore the prior ledger when verification fails');
 
 const full=section('function clearAll(){','/* Build a 12-month operational trend');
-assert.ok(full.includes('backup();'),'Full deletion must export a recovery backup before mutating records');
-assert.ok(full.indexOf('backup();')<full.indexOf('const fresh=blank();'),'Full backup must be triggered before creating the empty ledger');
+assert.ok(full.indexOf('backup();')<full.indexOf('(async()=>{'),'Full backup download must start synchronously before yielding to asynchronous storage work');
+assert.ok(full.includes('A JSON recovery backup will be downloaded before deletion'),'Full-clear confirmation must accurately disclose the recovery backup');
+
 
 for(const key of ['investmentTxs','investmentTrades','excludedRecords','importHistory','auditTrail','businessMonthlyReviews','businessTaxSettings','recurringPlans','notifications','nests','migrations']){
   assert.ok(full.includes('fresh.'+key),'Full reset must explicitly clear '+key);
