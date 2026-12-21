@@ -1,6 +1,6 @@
 # Cedi Ledger Pro v2.26.3
 
-## v2.26.1 security, import integrity, reporting and planning
+## v2.26.3 security, import integrity, reporting and planning
 
 - Adds recognition for the IC Wealth CSV transaction-history export, preserving separate identical trade executions with stable generated source-row references.
 
