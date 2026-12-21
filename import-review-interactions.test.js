@@ -16,6 +16,15 @@ assert.match(handler,/stagedTextRecords\.splice\(index,1\)/,'Handler must remove
 assert.doesNotMatch(handler,/db\.|persist\(|localStorage/,'Removing a preview row must not modify saved ledger data');
 assert.match(preview,/confirmBulkText\(\)/,'Import confirmation must remain available after review');
 assert.match(html,/async function handleUniversalFile\(e\)/,'Statement file reader must support asynchronous extraction');
+const icWealthImportStart=html.indexOf('const icStatement=window.PocketFinanceStatementEngine?.normalizeICWealthStatementText(text);');
+const icWealthImportEnd=html.indexOf("else if(icStatement?.detected)",icWealthImportStart);
+assert.ok(icWealthImportStart>=0&&icWealthImportEnd>icWealthImportStart,'IC Wealth parser result must be connected to file import');
+const icWealthImport=html.slice(icWealthImportStart,icWealthImportEnd);
+assert.match(icWealthImport,/icStatement\.diagnostics/,'IC Wealth reconciliation diagnostics must be read from the parser');
+assert.match(icWealthImport,/stagedImportDiagnostics\.icWealthReconciliation=/,'Reconciliation totals and differences must be retained in the staged import review');
+assert.match(icWealthImport,/stagedImportDiagnostics\.warnings\.push\('IC Wealth reconciliation:/,'Every reconciliation discrepancy must be surfaced as an import-review warning');
+assert.match(html,/stagedImportDiagnostics\.warnings\.map\(w=>/,'Import review must visibly render parser warnings');
+assert.match(html,/diagnostics:JSON\.parse\(JSON\.stringify\(stagedImportDiagnostics\)\)/,'Reconciliation diagnostics must be preserved in import history');
 const settingsStart=html.indexOf('function settings(v){');
 const settingsEnd=html.indexOf('async function verifyStorage',settingsStart);
 assert.ok(settingsStart>=0&&settingsEnd>settingsStart,'Settings screen must exist');
