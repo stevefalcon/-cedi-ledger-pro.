@@ -33,7 +33,8 @@ const base={
  ],
  trash:[{col:'transactions',item:{id:'p',account:'p1'}},{col:'transactions',item:{id:'b',account:'b1'}},{col:'transactions',item:{id:'momo-business-legacy',account:'b1',sourceEngine:'MTN MoMo',businessLedger:true,ws:'business'}},{col:'palmSales',item:{id:'sale'}},{col:'savings',item:{id:'port',name:'Emergency Savings'}},{col:'savings',item:{id:'ic-trash',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'}}]
 };
-let const momoBase=JSON.parse(JSON.stringify(base));
+let d;
+const momoBase=JSON.parse(JSON.stringify(base));
 momoBase.importHistory[0].recordFingerprints.push('momo:|MOMO-PER-1','momo:|MOMO-BIZ-1');
 momoBase.investmentTxs=[
  {id:'linked-investment',walletTransactionId:'momo-personal',sourceWalletTransactionId:'momo-personal'},
