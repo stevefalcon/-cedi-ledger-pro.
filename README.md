@@ -56,7 +56,7 @@ The integrity review module is cached for offline use. Existing import workflows
 
 - Financial reports now provide separate Personal transactions CSV and Business operations CSV exports. Business export distinguishes palm-oil purchases, production, operating costs, sales, own-farm coconut harvests, farm costs and coconut sales.
 - Reports and period statements support print-to-PDF using the device/browser print dialog. Choose Save as PDF where available.
-- Import staging now displays an entry count, indicative mixed-entry total, entry-type counts and missing-date warnings before confirmation.
+- Import staging now displays an entry count, indicative mixed-entry total, entry-type counts and missing-date warnings before confirmation. The total is explicitly not presented as a cash balance.
 - These are additive export and review features; existing financial records are not migrated or rewritten.
 
 
@@ -76,6 +76,7 @@ The integrity review module is cached for offline use. Existing import workflows
 - Palm stock checks now detect product-specific overselling (edible, non-edible or unclassified), not only an overall stock shortage.
 - Duplicate candidate detection ignores empty/incomplete rows and recognises additional source transaction ID field names. It remains review-only.
 - Reporting period selection rejects impossible month values.
+- No existing transaction or ledger record is automatically changed.
 
 
 ## v2.22.30 business-ledger audit improvements
