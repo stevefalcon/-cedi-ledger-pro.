@@ -129,7 +129,7 @@ assert.ok(html.includes("const LEDG_KEYS=['momo'];"),'MoMo counterparty grouping
 assert.ok(html.includes("db.transactions.filter(isMomoLedgerTransaction).forEach(t=>{"),'MoMo ledger totals must be calculated from MoMo wallet rows only');
 assert.ok(html.includes("const wsAccounts=()=>db.accounts.filter(a=>(WS==='all'||wsOf(a)===WS)&&!(WS!=='all'&&/mtn|momo/i.test(String(a.name||''))));"),'MoMo wallet accounts must be excluded from Personal and Business workspace account summaries');
 assert.ok(html.includes("const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||'')))"),'Personal reports must not include the MoMo wallet balance');
-assert.ok(html.includes("db.accounts.filter(a=>!/mtn|momo/i.test(String(a.name||'')),balance)"),'cash forecasting must not mix the MoMo wallet balance into personal or business cash');
+assert.ok(html.includes("db.accounts.filter(a=>!/mtn|momo/i.test(String(a.name||''))),balance)"),'cash forecasting must not mix the MoMo wallet balance into personal or business cash');
 assert.ok(html.includes("!isMomoLedgerTransaction(t)&&t.type==='Expense'&&!t.xfer"),'MoMo outflows must not be counted as ordinary forecast spending');
 assert.ok(html.includes("!isMomoLedgerTransaction(t)&&!t.src&&!/^MoMo/.test(t.description)"),'MoMo activity must not affect the personal activity streak');
 assert.ok(html.includes("function openLedgerMove(){\n  notify('MTN MoMo activity cannot be moved into another finance mode.');"),'MoMo movements must not be moved between other finance modes');
