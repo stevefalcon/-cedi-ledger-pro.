@@ -2123,6 +2123,27 @@ function loanActivity(){
   });
   return Object.values(m).sort((a,b)=>(b.in+b.out)-(a.in+a.out));
 }
+function reverseLoanTransactionLink(t){
+  if(!t||!t.debtLink)return false;
+  const link=t.debtLink,debt=(db.debts||[]).find(d=>d.id===link.id);
+  if(debt){
+    if(link.repaymentId){
+      const paymentId=link.repaymentId;
+      const payment=(debt.payments||[]).find(p=>p.id===paymentId);
+      const applied=Number(payment?.appliedAmount??Math.max(0,-Number(link.delta||0)));
+      debt.balance=r2(Math.max(0,Number(debt.balance||0)+applied));
+      debt.payments=(debt.payments||[]).filter(p=>p.id!==paymentId);
+      debt.history=(debt.history||[]).filter(x=>x.id!==paymentId);
+    }else{
+      const principal=Math.max(0,Number(link.delta||0));
+      debt.balance=r2(Math.max(0,Number(debt.balance||0)-principal));
+      debt.principal=r2(Math.max(0,Number(debt.principal||0)-principal));
+      debt.history=(debt.history||[]).filter(x=>x.transactionId!==t.id);
+    }
+  }
+  delete t.debtLink;
+  return true;
+}
 function syncLoanTransaction(t){
   if(!t||(!isMomoLedgerTransaction(t)&&resolveTransactionWorkspace(t)==='business'))return;
   const borrowed=t.category==='Loan received',repaid=t.category==='Debt repayment';
@@ -5822,6 +5843,9 @@ function openTxEdit(idv){
     ${field('Notes','tNotes','textarea',t.notes||'')}
   </div>`,()=>{
     if(!val('tDesc')||num('tAmount')<=0)return false;
+    // Reverse the old linked loan effect before changing its date, person, category or amount.
+    // The transaction remains the source of truth; afterTxSaved rebuilds the correct link.
+    reverseLoanTransactionLink(t);
     Object.assign(t,{ws:'personal',type:val('tType'),date:val('tDate'),description:val('tDesc'),category:val('tCat'),amount:num('tAmount'),account:'',notes:val('tNotes'),importStatus:val('tCat')==='Unclassified — review'?'Unclassified':'Confirmed'});
     if(t.category==='Loan received'||t.category==='Loan repayment received')t.type='Income';if(t.category==='Debt repayment'||t.category==='Loan receivable')t.type='Expense';
     afterTxSaved(t);
@@ -6177,7 +6201,7 @@ function deleteItem(col,idv){
   if(col==='accounts'&&db.accounts.some(a=>a.id===idv&&wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||'')))){notify('The MTN MoMo wallet is the only wallet and cannot be deleted from this screen.');return;}
   if(col==='accounts'&&db.transactions.some(t=>t.account===idv)){notify('This wallet has transactions. Delete or edit them first.');return;}
   openModal('Confirm Deletion',`<p>This moves the record to <b>Recently Deleted</b> (Settings), where you can restore it for 30 days.</p>`,()=>{    const item=db[col].find(x=>x.id===idv);
-    if(col==='transactions'&&item&&item.debtLink){const dl=item.debtLink,dd=db.debts.find(x=>x.id===dl.id);if(dd){dd.balance=Math.max(0,r2(Number(dd.balance||0)-dl.delta));if(dl.delta>0)dd.principal=Math.max(0,r2(Number(dd.principal||0)-dl.delta));}}
+    if(col==='transactions'&&item)reverseLoanTransactionLink(item);
     if(item){      db.trash=db.trash||[];
       db.trash.unshift({col,item,deletedAt:today});
     }
@@ -6200,7 +6224,9 @@ function restoreTrash(i){
   const t=(db.trash||[])[i];if(!t)return;
   db[t.col]=db[t.col]||[];
   db[t.col].push(t.item);
-  db.trash.splice(i,1);persist();refreshTrashModal();notify('Restored.');
+  db.trash.splice(i,1);
+  if(t.col==='transactions')afterTxSaved(t.item);
+  persist();refreshTrashModal();notify('Restored.');
 }
 function purgeTrashItem(i){db.trash.splice(i,1);persist();refreshTrashModal();}
 function openTrash(){
