@@ -7,7 +7,7 @@ const server=fs.readFileSync(path.join(__dirname,'./server.js'),'utf8');
 // Blue Penguin must remain in the ordinary transaction ledger and never be treated as trading or forecasting.
 assert.ok(html.includes("function isBluePenguinText(text){return /blue\\s*penguin/i.test(String(text||''));}"));
 assert.ok(html.includes("if(isBluePenguinText(lower))return 'Other';"),'Blue Penguin remains an ordinary personal transaction classification, not a MoMo override');
-assert.ok(html.includes("if(/\\bblue\\s*penguin(?: company)?(?: limited)?\\b/.test(text))return 'MoMo transfer';'),'Blue Penguin MoMo counterparty remains in the MoMo register; Forex is context only');
+assert.ok(html.includes("if(/\\bblue\\s*penguin(?: company)?(?: limited)?\\b/.test(text))return 'MoMo transfer';"),'Blue Penguin MoMo counterparty remains in the MoMo register; Forex is context only');
 assert.ok(html.includes("const aiCategory=bluePenguin?'Other':"));
 assert.ok(html.includes("needsReview:recordKind==='transaction'?(bluePenguin?!['Income','Expense'].includes(x.type):"));
 assert.ok(!html.includes("Blue Penguin is excluded by your instruction; nothing was recorded."));
