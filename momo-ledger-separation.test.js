@@ -75,6 +75,7 @@ assert.ok(afterSaved.includes('if(!momoStatement)syncInvestmentTransactionFromWa
 assert.ok(html.includes("String(t.sourceEngine||'').trim()!=='MTN MoMo'&&ledgerOf(t)==='business'"),'MoMo statement receipts must not be offered for business invoice matching');
 assert.ok(html.includes("String(t.sourceEngine||'').trim()==='MTN MoMo'||t.businessReceiptLink"),'MoMo statement rows must be rejected by business customer reconciliation');
 assert.ok(html.includes("String(savedWallet.sourceEngine||'').trim()!=='MTN MoMo'"),'MoMo imports must not be auto-linked to investment statement movements');
+assert.ok(html.includes("wallet&&String(wallet.sourceEngine||'').trim()!=='MTN MoMo'&&!isMomoLedgerTransaction(wallet)"),'IC Wealth investment imports must not link back to MTN MoMo wallet transactions');
 
 
 console.log('MoMo/personal ledger separation regression tests passed.');
