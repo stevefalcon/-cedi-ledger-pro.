@@ -1,4 +1,4 @@
-CEDI LEDGER PRO v2.26.1 — GEMINI-ONLY AI BACKEND
+CEDI LEDGER PRO v2.26.3 — GEMINI-ONLY AI BACKEND
 =================================================
 
 This release uses the Google Gemini Interactions API with Gemini 3.5 Flash-Lite. OpenAI and Claude are not called and there is no paid-provider fallback. The default model is gemini-3.5-flash-lite, selected to prioritise the Gemini API free tier where this model and free quota are available to the Google AI Studio project. Google can change eligibility, model availability and quotas; check https://ai.google.dev/gemini-api/docs/pricing before use.
