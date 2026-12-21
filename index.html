@@ -4169,17 +4169,17 @@ function momoCategory(type,inc,t,merchantName){
   if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
   // User-confirmed MTN MoMo provider and counterparty classification.
   // These rules apply only to the MoMo ledger and never convert wallet movements into P&L.
-  if(/\\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\\b/.test(text))return 'Savings / investments';
-  if(/\\btradelive\\b/.test(text))return 'Savings / investments';
-  if(/\\bacces{1,2}\\s*pay\\b|\\bacces{1,2}pay\\b/.test(text))return inc?'Trading / investment income':'Savings / investments';
-  if(/\\b(?:ns\\s*momo|ns\\s*payouts)\\b/.test(text))return 'Forex trading';
-  if(/\\bblue\\s*penguin(?: company)?(?: limited)?\\b/.test(text))return 'Forex trading';
-  if(/\\bcompany limited mobile money\\b|\\bcustomer mobile money\\b/.test(text))return 'Forex trading';
-  if(/\\btransflow\\b|\\btransaction due mobile money\\b/.test(text))return 'Forex trading';
-  if(/\\bvpos\\b/.test(text))return 'Forex trading';
-  if(/\\bnancy nyanewah\\b|\\bpriscilla asase\\b/.test(text))return 'Family';
-  if(/\\bmojopay\\b/.test(text))return 'Data bundles';
-  if(/\\bcash\\s*out\\b/.test(text))return 'Cash withdrawal';
+  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings / investments';
+  if(/\btradelive\b/.test(text))return 'Savings / investments';
+  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Trading / investment income':'Unclassified — review';
+  if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'Forex trading';
+  if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(text))return 'Forex trading';
+  if(/\bcompany limited mobile money\b|\bcustomer mobile money\b/.test(text))return 'Forex trading';
+  if(/\btransflow\b|\btransaction due mobile money\b/.test(text))return 'Forex trading';
+  if(/\bvpos\b/.test(text))return 'Forex trading';
+  if(/\bnancy nyanewah\b|\bpriscilla asase\b/.test(text))return 'Family';
+  if(/\bmojopay\b/.test(text))return 'Data bundles';
+  if(/\bcash\s*out\b/.test(text))return 'Cash withdrawal';
   if(/^debt_repayment$/i.test(type))return inc?'Loan repayment received':'Debt repayment';
   if(/^(cash_in)$/i.test(type))return 'Cash deposit';
   if(/^(cash_out)$/i.test(type))return 'Cash withdrawal';
