@@ -332,7 +332,11 @@ const makeLoanSync=(db)=>{
     if(t&&t.ws==='personal')return 'personal';
     return '';
   };
-  return new Function('db','pName','pKey','id','r2','today','resolveTransactionWorkspace',html.slice(loanStart,loanEnd)+';return syncLoanTransaction;')(
+  const momoGuardStart=html.indexOf('function isMomoLedgerTransaction(t){');
+  const momoGuardEnd=html.indexOf('function openTxQuickFilter',momoGuardStart);
+  assert.ok(momoGuardStart>=0&&momoGuardEnd>momoGuardStart,'MoMo wallet identity guard must be available to loan synchronisation');
+  const momoGuardSource=html.slice(momoGuardStart,momoGuardEnd);
+  return new Function('db','pName','pKey','id','r2','today','resolveTransactionWorkspace',momoGuardSource+html.slice(loanStart,loanEnd)+';return syncLoanTransaction;')(
     db,value=>String(value||'').trim(),value=>String(value||'').trim().toLowerCase(),()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,'2026-12-08',resolveWorkspace
   );
 };
@@ -355,11 +359,11 @@ assert.equal(unmatchedDb.debts[0].principalUnknown,true);
 assert.equal(unmatchedDb.debts[0].balance,0);
 assert.equal(unmatchedDb.debts[0].payments[0].unappliedAmount,75,'repayment with no principal record must be saved without inventing a loan balance');
 
-// MoMo investment movements must create a linked Investments-mode event.
+// MTN MoMo investment-provider movements must never create an Investments-mode event.
 const invStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
 const invEnd=html.indexOf('\nfunction postTx(t)',invStart);
 assert.ok(invStart>=0&&invEnd>invStart);
-const invDb={savings:[],investmentTxs:[]};
+const invDb={accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'}],savings:[],investmentTxs:[]};
 const resolveInvestmentWorkspace=t=>{
   const account=(invDb.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
   const accountWorkspace=account?(account.ws||(/business/i.test(account.name||'')?'business':'personal')):'';
@@ -369,17 +373,16 @@ const resolveInvestmentWorkspace=t=>{
   if(t&&t.ws==='personal')return 'personal';
   return '';
 };
-const syncWalletInvestment=new Function('db','id','r2','resolveTransactionWorkspace',html.slice(invStart,invEnd)+';return syncInvestmentTransactionFromWallet;')(
+const momoGuardStart=html.indexOf('function isMomoLedgerTransaction(t){');
+const momoGuardEnd=html.indexOf('function openTxQuickFilter',momoGuardStart);
+const momoGuardSource=html.slice(momoGuardStart,momoGuardEnd);
+const syncWalletInvestment=new Function('db','id','r2','resolveTransactionWorkspace',momoGuardSource+html.slice(invStart,invEnd)+';return syncInvestmentTransactionFromWallet;')(
   invDb,()=>String(++generatedId),(value)=>Math.round(Number(value||0)*100)/100,resolveInvestmentWorkspace
 );
-const momoInvestment={id:'momo-ic-1',date:'2026-11-07',type:'Expense',category:'Savings / investments',amount:2000,sourceCounterparty:'IC Liquidity Fund',sourceEngine:'MTN MoMo',txId:'93318489742'};
+const momoInvestment={id:'momo-ic-1',account:'momo',date:'2026-11-07',type:'Expense',category:'Savings / investments',amount:2000,sourceCounterparty:'IC Liquidity Fund',sourceEngine:'MTN MoMo',txId:'93318489742'};
 syncWalletInvestment(momoInvestment);
-assert.equal(invDb.investmentTxs.length,1);
-assert.equal(invDb.investmentTxs[0].kind,'Deposit');
-assert.equal(invDb.investmentTxs[0].amount,2000);
-assert.equal(momoInvestment.investmentTransactionId,invDb.investmentTxs[0].id);
-syncWalletInvestment(momoInvestment);
-assert.equal(invDb.investmentTxs.length,1,'reprocessing a wallet movement must not duplicate its investment entry');
+assert.equal(invDb.investmentTxs.length,0,'MoMo investment-provider activity must stay in the MoMo register and never create an Investments entry');
+assert.equal(momoInvestment.investmentTransactionId,undefined,'MoMo activity must not be linked to an Investments-mode record');
 console.log('Statement import regression tests passed: safe MoMo classification, Blue Penguin transaction inclusion, partial MoMo import handling and IC Wealth unsettled trade handling.');
 
 assert.ok(html.includes('<script src="import-date.js?v=2.26.3&rev=partial-date-v1"></script>'),'strict date parser must load with a cache-busted asset URL before the main app script');
