@@ -2084,6 +2084,13 @@ function reconcileStatementCustomer(txId,customer){
 }
 function ledgers(v){
   db.recon=db.recon||{};db.recon.closingByAccount=db.recon.closingByAccount||{};
+  let normalized=0;
+  db.transactions.filter(isMomoLedgerTransaction).forEach(t=>{
+    const category=t.category,context=t.transactionContext,tags=JSON.stringify(t.contextTags||[]);
+    normalizeMomoLedgerTransaction(t);
+    if(category!==t.category||context!==t.transactionContext||tags!==JSON.stringify(t.contextTags||[]))normalized++;
+  });
+  if(normalized)persist();
   const momoRows=db.transactions.filter(isMomoLedgerTransaction);
   const received=sum(momoRows.filter(t=>t.type==='Income'),t=>t.amount);
   const sent=sum(momoRows.filter(t=>t.type==='Expense'),t=>t.amount);
