@@ -29,9 +29,15 @@ assert.ok(scoped.includes('readLedgerMirror()'),'Scoped deletion must verify the
 assert.ok(scoped.includes('ledgerContentSignature(primary)!==ledgerContentSignature(db)')||scoped.includes('!same(primary,db)||!same(secondary,db)'),'Scoped deletion must compare persisted data with the in-memory ledger');
 assert.ok(scoped.includes('db=previous'),'Scoped deletion must restore the prior ledger when verification fails');
 
+const backupSection=section('function backup(){','function openEncryptedBackupExport(){');
+assert.ok(backupSection.includes('Manual backup download initiated'),'Backup audit metadata must describe initiation, not claim the browser completed the download');
+assert.ok(backupSection.includes('JSON backup download started. Check your Downloads folder.'),'Backup confirmation must instruct the user to verify the file');
+assert.ok(!backupSection.includes('JSON backup downloaded!'),'Backup UI must not claim an unverified download completed');
 const full=section('function clearAll(){','/* Build a 12-month operational trend');
 assert.ok(full.indexOf('backup();')<full.indexOf('(async()=>{'),'Full backup download must start synchronously before yielding to asynchronous storage work');
 assert.ok(full.includes('A JSON recovery backup will be downloaded before deletion'),'Full-clear confirmation must accurately disclose the recovery backup');
+assert.ok(full.includes('recovery backup download was initiated before deletion'),'Full-clear completion message must accurately describe the backup action');
+assert.ok(!full.includes('No backup was created.'),'Full-clear completion must not contradict the pre-deletion recovery backup');
 
 
 for(const key of ['investmentTxs','investmentTrades','excludedRecords','importHistory','auditTrail','businessMonthlyReviews','businessTaxSettings','recurringPlans','notifications','nests','migrations']){
