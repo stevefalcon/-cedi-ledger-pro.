@@ -2818,7 +2818,7 @@ function updatePersonalQuickNav(){
 function isMomoLedgerTransaction(t){
   if(!t)return false;
   if(String(t.sourceEngine||'').trim().toLowerCase()==='mtn momo')return true;
-  const account=db.accounts.find(a=>String(a.id)===String(t.account||''));
+  const account=(db.accounts||[]).find(a=>String(a.id)===String(t.account||''));
   return !!account&&/\bmtn\b|\bmomo\b/i.test(String(account.name||''));
 }
 function isLoanLedgerCategory(category){
