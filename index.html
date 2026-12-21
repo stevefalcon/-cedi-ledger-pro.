@@ -5356,7 +5356,7 @@ async function confirmBulkText(){
           savedInvestment={id:id(),portfolioId:portfolio.id,kind:x.invKind,date:x.date,amount:x.amount,accountId:x.accountId||'',notes:x.notes,sourceEngine:'IC Wealth statement',statementReference:x.reference||'',sourceTransactionId:x.txId||''};
           db.investmentTxs.push(savedInvestment);
         }
-        if(window.PocketFinanceStatementEngine){const wallet=window.PocketFinanceStatementEngine.findMatchingWalletMovement(savedInvestment,db.transactions,db.savings);if(wallet){savedInvestment.walletTransactionId=wallet.id;savedInvestment.sourceWalletTransactionId=wallet.id;wallet.investmentTransactionId=savedInvestment.id;wallet.economicEventType='investment_transfer';}}
+        if(window.PocketFinanceStatementEngine){const wallet=window.PocketFinanceStatementEngine.findMatchingWalletMovement(savedInvestment,db.transactions,db.savings);if(wallet&&String(wallet.sourceEngine||'').trim()!=='MTN MoMo'&&!isMomoLedgerTransaction(wallet)){savedInvestment.walletTransactionId=wallet.id;savedInvestment.sourceWalletTransactionId=wallet.id;wallet.investmentTransactionId=savedInvestment.id;wallet.economicEventType='investment_transfer';}}
         n++;
       }
     }else if(x.kind==='coconutHarvest'){
