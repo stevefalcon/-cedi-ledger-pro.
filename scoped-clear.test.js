@@ -35,7 +35,7 @@ const base={
 };
 let d;
 const momoBase=JSON.parse(JSON.stringify(base));
-momoBase.importHistory[0].recordFingerprints.push('tx:momo-per-1','momo:|MOMO-BIZ-1');
+momoBase.importHistory[0].recordFingerprints.push('tx:momo-per-1','momo:|momo-biz-1');
 momoBase.investmentTxs=[
  {id:'linked-investment',walletTransactionId:'momo-personal',sourceWalletTransactionId:'momo-personal'},
  {id:'unlinked-investment',walletTransactionId:'other-wallet',sourceWalletTransactionId:'other-wallet'}
