@@ -2009,20 +2009,7 @@ function ledgerOf(t){
   return r||defaultLedger(t)||'review';
 }
 function openLedgerMove(){
-  const ls=['business','personal','hustle'].map(k=>`<option value="${k}">${esc(LEDGERS[k])}</option>`).join('');
-  openModal('Move money between ledgers',`<div class="notice">Use this when you take money out of the business for yourself (owner's draw) or put your own money in (capital). It is recorded on both ledgers. No wallet money moves and it is not counted as income or expense.</div><div class="formgrid">
-    ${field('From','lmFrom','select','',ls)}${field('To','lmTo','select','',ls)}
-    ${field('Amount (GH₵)','lmAmt','number')}${field('Date','lmDate','date',today)}
-    ${field('Note (optional)','lmNote')}${field('Wallet','lmAcc','select','',db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
-    const f=val('lmFrom'),t=val('lmTo'),a=num('lmAmt');
-    if(f===t||!(a>0)){notify('Pick two different ledgers and an amount.');return false;}
-    const x=id(),d=val('lmDate')||today,n=val('lmNote'),acc=val('lmAcc');
-    db.transactions.push(
-      {id:id(),type:'Expense',date:d,description:'Moved to '+LEDGERS[t]+(n?': '+n:''),category:'Internal Transfer',amount:r2(a),account:acc,notes:'Ledger move',ledger:f,xfer:x},
-      {id:id(),type:'Income',date:d,description:'Moved from '+LEDGERS[f]+(n?': '+n:''),category:'Internal Transfer',amount:r2(a),account:acc,notes:'Ledger move',ledger:t,xfer:x});
-    notify(money(a)+' moved from '+LEDGERS[f]+' to '+LEDGERS[t]+'.');
-  });
-  const el=document.getElementById('lmTo');if(el)el.value='personal';
+  notify('MTN MoMo activity cannot be moved into another finance mode.');
 }
 /* ===== 30-day cash forecast with shortfall warning ===== */
 function cashForecast(days){
@@ -2115,7 +2102,7 @@ function ledgers(v){
     ${table(['Person / organisation','Entries','Received','Sent','Register'],rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.n}</td><td class='positive'>${money(r.in)}</td><td class='negative'>${money(r.out)}</td><td><span class='pill'>MTN MoMo</span></td></tr>`),'No MoMo counterparties found.')}
     <p class='small muted' style='margin-top:8px'>These totals are wallet activity, not business profit, personal income or expense reports. Forex is a context tag only. Only genuine loans and repayments may also update Loans & Debts.</p></div>
   <div class='card'><div class='cardtitle'><h3>Reconcile your single MTN MoMo wallet</h3></div>
-    ${stW.map(a=>{const app=balance(a),cl=db.recon.closingByAccount[a.id],count=momoRows.filter(t=>t.account===a.id&&t.src==='stmt').length;return `<div class='histrow' style='display:block'><b>${esc(a.name)}</b><div class='small muted'>App balance: ${money(app)} · imported statement entries: ${count}</div><div class='field' style='margin-top:8px'><label>Statement closing balance (GH₵)</label><input id='rcClosing_${a.id}' type='number' step='0.01' value='${cl!=null?cl:''}' placeholder='Enter closing balance'></div><button class='btn sm primary' onclick='setClosingForAccount(\'${a.id}\')'>Check this wallet</button>${cl!=null?`<div class='${Math.abs(app-Number(cl))<0.01?'positive':'negative'} small' style='margin-top:8px'>${Math.abs(app-Number(cl))<0.01?'Matches the statement.':'Difference: '+money(app-Number(cl))+'. Check missing, duplicate or later transactions.'}</div>`:''}</div>`;}).join('')||'<div class=empty>Add an MTN MoMo wallet to reconcile it here.</div>'}</div>`;
+    ${stW.map(a=>{const app=balance(a),cl=db.recon.closingByAccount[a.id],count=momoRows.filter(t=>t.account===a.id&&t.src==='stmt').length;return `<div class='histrow' style='display:block'><b>${esc(a.name)}</b><div class='small muted'>App balance: ${money(app)} · imported statement entries: ${count}</div><div class='field' style='margin-top:8px'><label>Statement closing balance (GH₵)</label><input id='rcClosing_${a.id}' type='number' step='0.01' value='${cl!=null?cl:''}' placeholder='Enter closing balance'></div><button class='btn sm primary' onclick='setClosingForAccount(this.dataset.wallet)' data-wallet='${a.id}'>Check this wallet</button>${cl!=null?`<div class='${Math.abs(app-Number(cl))<0.01?'positive':'negative'} small' style='margin-top:8px'>${Math.abs(app-Number(cl))<0.01?'Matches the statement.':'Difference: '+money(app-Number(cl))+'. Check missing, duplicate or later transactions.'}</div>`:''}</div>`;}).join('')||'<div class=empty>Add an MTN MoMo wallet to reconcile it here.</div>'}</div>`;
 }
 const isLoanTx=t=>['Loan received','Debt repayment','Loan receivable','Loan repayment received'].includes(t.category);
 let LOAN_ACT=[];
@@ -2130,7 +2117,7 @@ function loanActivity(){
   return Object.values(m).sort((a,b)=>(b.in+b.out)-(a.in+a.out));
 }
 function syncLoanTransaction(t){
-  if(!t||resolveTransactionWorkspace(t)==='business')return;
+  if(!t||(!isMomoLedgerTransaction(t)&&resolveTransactionWorkspace(t)==='business'))return;
   const borrowed=t.category==='Loan received',repaid=t.category==='Debt repayment';
   const lent=t.category==='Loan receivable',repaidToMe=t.category==='Loan repayment received';
   if(!borrowed&&!repaid&&!lent&&!repaidToMe)return;
@@ -2801,10 +2788,7 @@ const wsOf=a=>a.ws||(/business/i.test(a.name)?'business':'personal');
 function resolveTransactionWorkspace(t){
   // Statement movements belong only in the dedicated MoMo register, even if
   // legacy records still carry an old business workspace/account flag.
-  const linkedAccount=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
-  const momoStatement=!!t&&(String(t.sourceEngine||'').trim().toLowerCase()==='mtn momo'||
-    (t.src==='stmt'&&!!linkedAccount&&/mtn|momo/i.test(String(linkedAccount.name||''))&&String(t.sourceTransactionType||'').trim()!==''));
-  if(momoStatement)return '';
+  if(isMomoLedgerTransaction(t))return '';
   const account=(db.accounts||[]).find(a=>String(a.id)===String(t&&t.account||''));
   const accountWorkspace=account?wsOf(account):'';
   if(accountWorkspace==='business')return 'business';
