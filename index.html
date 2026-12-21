@@ -6198,6 +6198,7 @@ function openBatchEdit(idv){
 }
 
 function deleteItem(col,idv){
+  if(col==='debts'&&(db.transactions||[]).some(t=>t.debtLink&&t.debtLink.id===idv)){notify('This loan has linked wallet transactions. Delete or reclassify those source transactions first so the loan history is not silently recreated.');return;}
   if(col==='accounts'&&db.accounts.some(a=>a.id===idv&&wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||'')))){notify('The MTN MoMo wallet is the only wallet and cannot be deleted from this screen.');return;}
   if(col==='accounts'&&db.transactions.some(t=>t.account===idv)){notify('This wallet has transactions. Delete or edit them first.');return;}
   openModal('Confirm Deletion',`<p>This moves the record to <b>Recently Deleted</b> (Settings), where you can restore it for 30 days.</p>`,()=>{    const item=db[col].find(x=>x.id===idv);
