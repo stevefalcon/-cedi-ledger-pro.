@@ -62,5 +62,19 @@ assert.ok(reportSource.includes('!isMomoLedgerTransaction(t)'),'personal P&L mus
 const personalDashboard=fs.readFileSync(path.join(__dirname,'personal-dashboard.js'),'utf8');
 assert.ok(personalDashboard.includes("!isMomoLedgerTransaction(t)"),'Personal income and expense dashboard must exclude all MoMo wallet statement rows');
 assert.ok(personalDashboard.includes("go(\\'savings\\')")&&personalDashboard.includes("go(\\'debts\\')"),'Personal dashboard must keep savings and loans in separate modules');
+const investmentSyncStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
+const investmentSyncEnd=html.indexOf('function postTx(t)',investmentSyncStart);
+assert.ok(investmentSyncStart>=0&&investmentSyncEnd>investmentSyncStart,'wallet investment synchroniser must exist');
+const investmentSync=html.slice(investmentSyncStart,investmentSyncEnd);
+assert.ok(investmentSync.includes("String(t.sourceEngine||'').trim()==='MTN MoMo'"),'MTN MoMo movements must never be copied into investment transactions');
+const afterSavedStart=html.indexOf('function afterTxSaved(t){');
+const afterSavedEnd=html.indexOf('const walletOpts=',afterSavedStart);
+const afterSaved=html.slice(afterSavedStart,afterSavedEnd);
+assert.ok(afterSaved.includes('syncLoanTransaction(t);'),'genuine MoMo loans and repayments may update Loans & Debts');
+assert.ok(afterSaved.includes('if(!momoStatement)syncInvestmentTransactionFromWallet(t);'),'MoMo must not be mirrored into savings or investments');
+assert.ok(html.includes("String(t.sourceEngine||'').trim()!=='MTN MoMo'&&ledgerOf(t)==='business'"),'MoMo statement receipts must not be offered for business invoice matching');
+assert.ok(html.includes("String(t.sourceEngine||'').trim()==='MTN MoMo'||t.businessReceiptLink"),'MoMo statement rows must be rejected by business customer reconciliation');
+assert.ok(html.includes("String(savedWallet.sourceEngine||'').trim()!=='MTN MoMo'"),'MoMo imports must not be auto-linked to investment statement movements');
+
 
 console.log('MoMo/personal ledger separation regression tests passed.');
