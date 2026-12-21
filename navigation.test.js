@@ -111,7 +111,7 @@ assert.ok(businessDashShortcutSource.includes('biz-combined-business-grid'),'Com
 assert.ok(!businessDashShortcutSource.includes('const businessMarkup=v.innerHTML'),'Combined dashboard must not duplicate the full Business dashboard');
 
 const globalNavigation=fs.readFileSync(path.join(__dirname,'./global-navigation.js'),'utf8');
-assert.ok(html.includes('global-navigation.js?v=2.26.3'),'Global interaction layer must load after dashboard modules');
+assert.ok(html.includes('global-navigation.js?v=2.26.5'),'Global interaction layer must load after dashboard modules');
 assert.ok(globalNavigation.includes('history.pushState'),'In-app navigation must create browser history entries');
 assert.ok(globalNavigation.includes("window.addEventListener('popstate'"),'Android/browser Back must restore the previous screen');
 assert.ok(globalNavigation.includes('navigationHistory.pop()'),'Browser Back must keep the in-app route stack in sync');
