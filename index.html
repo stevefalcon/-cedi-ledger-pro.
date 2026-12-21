@@ -6134,9 +6134,9 @@ function backupNag(){
   if(d===null||d>=7)notify(d===null?'⚠ No backup yet. Settings → Download backup.':`⚠ Last backup was ${d} days ago. Settings → Download backup.`);
 }
 function backup(){
-  db.lastBackup=today;audit('Manual backup downloaded',{date:today});persist();
+  db.lastBackup=today;audit('Manual backup download initiated',{date:today});persist();
   download(new Blob([JSON.stringify({...db,profile:{...db.profile,geminiKey:''}},null,2)],{type:'application/json'}),'cedi-ledger-pro-backup-'+today+'.json');
-  notify('JSON backup downloaded!');
+  notify('JSON backup download started. Check your Downloads folder.');
 }
 
 function download(blob,name){
@@ -6616,7 +6616,7 @@ function clearAll(){
         resetCloseButtons.forEach(button=>button.disabled=false);
         closeModal();
         render();
-        notify('All personal and business financial records permanently deleted from this installation. No backup was created.');
+        notify('All personal and business financial records permanently deleted from this installation. The recovery backup download was initiated before deletion; verify the JSON file is in Downloads and keep it secure.');
       }catch(error){
         db=previous;
         try{persist();await vaultWriteQueue;}catch(rollbackError){console.error('Reset rollback persistence failed',rollbackError);}
