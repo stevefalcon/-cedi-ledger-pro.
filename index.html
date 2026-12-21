@@ -1120,6 +1120,7 @@ function migrateLegacyMomoInvestmentLinks(){
   });
   db.transactions.forEach(tx=>{
     if(!isMomoLedgerTransaction(tx))return;
+    normalizeMomoLedgerTransaction(tx);
     const linkedId=String(tx.investmentTransactionId||'');
     const legacyInvestmentLink=detachedMomoTransactionIds.has(String(tx.id||''))||(linkedId&&removedInvestmentIds.has(linkedId))||tx.economicEventType==='investment_transfer';
     if(legacyInvestmentLink){
