@@ -20,7 +20,7 @@
     const party=String([description,counterparty].filter(Boolean).join(' ')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
     if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'Savings / investments';
     if(/\btradelive\b/.test(party))return 'Savings / investments';
-    if(/\baccess\s*pay\b|\baccesspay\b/.test(party))return direction==='in'?'Dividend income':'Savings / investments';
+    if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return direction==='in'?'Dividend income':'Savings / investments';
     if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(party))return 'Forex trading';
     if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'Forex trading';
     if(/\bcompany limited mobile money\b/.test(party))return 'Forex trading';
