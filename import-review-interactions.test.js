@@ -21,8 +21,10 @@ const icWealthImportEnd=html.indexOf("else if(icStatement?.detected)",icWealthIm
 assert.ok(icWealthImportStart>=0&&icWealthImportEnd>icWealthImportStart,'IC Wealth parser result must be connected to file import');
 const icWealthImport=html.slice(icWealthImportStart,icWealthImportEnd);
 assert.match(icWealthImport,/icStatement\.diagnostics/,'IC Wealth reconciliation diagnostics must be read from the parser');
-assert.match(icWealthImport,/stagedImportDiagnostics\.icWealthReconciliation=/,'Reconciliation totals and differences must be retained in the staged import review');
-assert.match(icWealthImport,/stagedImportDiagnostics\.warnings\.push\('IC Wealth reconciliation:/,'Every reconciliation discrepancy must be surfaced as an import-review warning');
+assert.match(icWealthImport,/icWealthReconciliationDiagnostics=/,'Reconciliation totals and differences must be captured before text parsing');
+const readAfterParse=html.slice(html.indexOf('readBulkText();',icWealthImportEnd),html.indexOf('}catch(err){',html.indexOf('readBulkText();',icWealthImportEnd)));
+assert.match(readAfterParse,/stagedImportDiagnostics\.icWealthReconciliation=icWealthReconciliationDiagnostics/,'Reconciliation diagnostics must be attached after readBulkText resets per-import diagnostics');
+assert.match(readAfterParse,/stagedImportDiagnostics\.warnings\.push\('IC Wealth reconciliation:/,'Every reconciliation discrepancy must be surfaced after parsing, before import confirmation');
 assert.match(html,/stagedImportDiagnostics\.warnings\.map\(w=>/,'Import review must visibly render parser warnings');
 assert.match(html,/diagnostics:JSON\.parse\(JSON\.stringify\(stagedImportDiagnostics\)\)/,'Reconciliation diagnostics must be preserved in import history');
 const settingsStart=html.indexOf('function settings(v){');
