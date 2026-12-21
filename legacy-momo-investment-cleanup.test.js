@@ -21,7 +21,7 @@ const db={
   ],
   transactions:[
     {id:'momo-copy',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',amount:2000,txId:'MOMO-1',investmentTransactionId:'legacy-copy',economicEventType:'investment_transfer'},
-    {id:'momo-linked-statement',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',amount:50,txId:'MOMO-2',investmentTransactionId:'icw-entry',economicEventType:'investment_transfer'},
+    {id:'momo-linked-statement',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',amount:50,txId:'MOMO-2',investmentTransactionId:'icw-entry'},
     {id:'cash-entry',account:'cash',type:'Expense',amount:10,investmentTransactionId:'manual-entry',economicEventType:'investment_transfer'}
   ],
   investmentTxs:[
