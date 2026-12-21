@@ -1150,12 +1150,35 @@ async function readLedgerMirror(){
 async function recoverLedgerMirror(){
   if(!window.__cediNeedsVaultRecovery)return false;
   try{
-    const vault=await openLedgerVault();
-    const saved=await new Promise((resolve,reject)=>{const req=vault.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE).get(KEY);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});vault.close();
-    if(saved&&isEncryptedVaultRecord(saved)){notify('An encrypted recovery copy exists. Sign out and unlock the encrypted ledger to recover it.');return false;}
-    if(saved){db=JSON.parse(saved);normalize();window.__cediNeedsVaultRecovery=false;ensureNests();persist();render();notify('Recovered your latest local backup. Download a separate backup as well.');return true;}
-  }catch(e){console.warn('Local backup recovery unavailable',e);}
-  window.__cediNeedsVaultRecovery=false;ensureNests();persist();render();return false;
+    // Use the shared reader so the IndexedDB connection is closed on success and failure.
+    const saved=await readLedgerMirror();
+    if(typeof saved!=='string'||!saved){
+      notify('No readable recovery copy was found. Your current data has been left untouched; do not clear this account. Try restoring a downloaded backup.');
+      return false;
+    }
+    if(isEncryptedVaultRecord(saved)){
+      notify('An encrypted recovery copy exists. Sign out and unlock the encrypted ledger to recover it.');
+      return false;
+    }
+    const recovered=JSON.parse(saved);
+    if(!recovered||typeof recovered!=='object'||Array.isArray(recovered)||!Array.isArray(recovered.accounts)||!Array.isArray(recovered.transactions)){
+      throw new Error('The secondary recovery copy does not contain a valid ledger structure.');
+    }
+    db=recovered;
+    normalize();
+    ensureNests();
+    window.__cediNeedsVaultRecovery=false;
+    persist();
+    render();
+    notify('Recovered your latest local backup. Download a separate backup as well.');
+    return true;
+  }catch(e){
+    // Keep the recovery-needed flag set. Clearing it and persisting a blank ledger
+    // here could overwrite the only recoverable copy after a temporary read error.
+    console.warn('Local backup recovery unavailable; existing data was not overwritten',e);
+    notify('Recovery could not be completed. Your existing data was not overwritten; keep this account open and retry recovery or restore a downloaded backup.');
+    return false;
+  }
 }
 function audit(action,details={}){
   db.auditTrail=db.auditTrail||[];
