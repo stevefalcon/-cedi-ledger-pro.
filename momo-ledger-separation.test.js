@@ -94,13 +94,22 @@ const workspaceStart=html.indexOf('function resolveTransactionWorkspace(t){');
 const workspaceEnd=html.indexOf('const wsAccounts=',workspaceStart);
 assert.ok(workspaceStart>=0&&workspaceEnd>workspaceStart,'workspace resolver must exist');
 const workspaceSource=html.slice(workspaceStart,workspaceEnd);
-const resolveWorkspace=new Function('db','wsOf',workspaceSource+';return resolveTransactionWorkspace;')(
+const momoGuardStart=html.indexOf('function isMomoLedgerTransaction(t){');
+const momoGuardEnd=html.indexOf('function isLoanLedgerCategory',momoGuardStart);
+assert.ok(momoGuardStart>=0&&momoGuardEnd>momoGuardStart,'MoMo wallet identity guard must exist');
+const momoGuardSource=html.slice(momoGuardStart,momoGuardEnd);
+const resolveWorkspace=new Function('db','wsOf',momoGuardSource+workspaceSource+';return resolveTransactionWorkspace;')(
  {accounts:[{id:'momo',name:'MTN MoMo',ws:'personal'},{id:'biz',name:'Palm business',ws:'business'}]},
  a=>a.ws||'personal'
 );
 assert.equal(resolveWorkspace({id:'fx',account:'momo',sourceEngine:'MTN MoMo',category:'Forex trading',ws:'business'}),'','Forex-classified MoMo records must never enter Personal or Business mode');
 assert.equal(resolveWorkspace({id:'inv',account:'momo',sourceEngine:'MTN MoMo',category:'Savings / investments'}),'','investment-labelled MoMo records must remain MoMo-only');
 assert.equal(resolveWorkspace({id:'loan',account:'momo',sourceEngine:'MTN MoMo',category:'Debt repayment'}),'','the original loan transaction also remains in the MoMo register; only its loan balance/payment is mirrored');
+assert.equal(resolveWorkspace({id:'manual-momo',account:'momo',category:'Food / household',type:'Expense'}),'','manual entries attached to the MoMo wallet must also stay outside Personal and Business modes');
+assert.ok(html.includes("const LEDGERS={momo:'MTN MoMo register'};"),'the MoMo activity screen must expose one wallet register, not business/personal sub-ledgers');
+assert.ok(html.includes("const LEDG_KEYS=['momo'];"),'MoMo counterparty grouping must not create other ledger destinations');
+assert.ok(html.includes("db.transactions.filter(isMomoLedgerTransaction).forEach(t=>{"),'MoMo ledger totals must be calculated from MoMo wallet rows only');
+assert.ok(html.includes("function openLedgerMove(){\n  notify('MTN MoMo activity cannot be moved into another finance mode.');"),'MoMo movements must not be moved between other finance modes');
 const loanSyncStart=html.indexOf('function syncLoanTransaction(t){');
 const loanSyncEnd=html.indexOf('function syncInvestmentTransactionFromWallet(t)',loanSyncStart);
 assert.ok(loanSyncStart>=0&&loanSyncEnd>loanSyncStart,'loan-only cross-mode synchroniser must exist');
