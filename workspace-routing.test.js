@@ -30,7 +30,7 @@ assert.ok(personal.includes("resolveTransactionWorkspace(t)==='personal'"),'pers
 
 const businessDashboard=fs.readFileSync(path.join(__dirname,'business-dashboard.js'),'utf8');
 const combinedStart=businessDashboard.indexOf('function combinedHome(v){');
-const combinedEnd=businessDashboard.indexOf('function businessCard(',combinedStart);
+const combinedEnd=businessDashboard.indexOf('window.dash=',combinedStart);
 assert.ok(combinedStart>=0&&combinedEnd>combinedStart,'combined dashboard calculation must exist');
 const combined=businessDashboard.slice(combinedStart,combinedEnd);
 assert.match(combined,/const excluded=\['Internal Transfer','Savings \/ investments','Cash deposit','Cash withdrawal','Loan received','Debt repayment','Loan receivable','Loan repayment received'\]/,'combined cash flow must exclude cash deposits and withdrawals just like the personal dashboard');
