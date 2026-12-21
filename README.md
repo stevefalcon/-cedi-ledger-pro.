@@ -20,7 +20,7 @@
 - Corrects IC Wealth statement normalization: ICLF and TradeLive movements stay separate, share trades retain settlement evidence, the three asset-class snapshots are imported without a duplicate aggregate total, and reported holding values/ISINs are preserved for reconciliation.
 
 
-This repository contains the current Cedi Ledger Pro web and Android source (v2.26.1).
+This repository contains the current Cedi Ledger Pro web and Android source (v2.26.3).
 
 ## Run locally or on a Node.js host
 
