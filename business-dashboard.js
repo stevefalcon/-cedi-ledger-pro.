@@ -63,7 +63,7 @@
   const m=month(),label=new Date(m+'-02T12:00:00').toLocaleDateString('en-GH',{month:'long',year:'numeric'});
   const accounts=db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||'')));
   const tx=db.transactions.filter(t=>resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t)&&String(t.date||'').slice(0,7)===m);
-  const excluded=['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
+  const excluded=['Internal Transfer','Savings / investments','Cash deposit','Cash withdrawal','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
   const income=sum(tx.filter(t=>t.type==='Income'&&!isTopup(t)&&!excluded.includes(t.category)),t=>t.amount);
   const expense=sum(tx.filter(t=>(t.type==='Expense'||isTopup(t))&&!excluded.includes(t.category)),t=>t.amount);
   const cash=sum(accounts,a=>balance(a));
