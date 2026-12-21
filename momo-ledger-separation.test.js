@@ -126,7 +126,7 @@ assert.ok(html.includes("db.transactions.filter(t=>isLoanTx(t)&&(isMomoLedgerTra
 
 assert.ok(html.includes("const LEDGERS={momo:'MTN MoMo register'};"),'the MoMo activity screen must expose one wallet register, not business/personal sub-ledgers');
 assert.ok(html.includes("const LEDG_KEYS=['momo'];"),'MoMo counterparty grouping must not create other ledger destinations');
-assert.ok(html.includes("db.transactions.filter(isMomoLedgerTransaction).forEach(t=>{"),'MoMo ledger totals must be calculated from MoMo wallet rows only');
+assert.ok(html.includes("const momoRows=db.transactions.filter(isMomoLedgerTransaction);"),'MoMo ledger totals must be calculated from MoMo wallet rows only');
 assert.ok(html.includes("const wsAccounts=()=>db.accounts.filter(a=>(WS==='all'||wsOf(a)===WS)&&!(WS!=='all'&&/mtn|momo/i.test(String(a.name||''))));"),'MoMo wallet accounts must be excluded from Personal and Business workspace account summaries');
 assert.ok(html.includes("const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||'')))"),'Personal reports must not include the MoMo wallet balance');
 assert.ok(html.includes("db.accounts.filter(a=>!/mtn|momo/i.test(String(a.name||''))),balance)"),'cash forecasting must not mix the MoMo wallet balance into personal or business cash');
