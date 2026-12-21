@@ -175,7 +175,11 @@ const makeAfterTxSaved=(db)=>{
     if(t&&t.ws==='personal')return 'personal';
     return '';
   };
-  return new Function('db','pName','pKey','r2','id','today','resolveTransactionWorkspace','mobileTopupCategory',html.slice(loanFnStart,loanFnEnd)+'; return afterTxSaved;')(
+  const momoGuardStart=html.indexOf('function isMomoLedgerTransaction(t){');
+  const momoGuardEnd=html.indexOf('function openTxQuickFilter',momoGuardStart);
+  assert.ok(momoGuardStart>=0&&momoGuardEnd>momoGuardStart,'MoMo wallet guard and normalizer must be available to transaction saving');
+  const momoGuardSource=html.slice(momoGuardStart,momoGuardEnd);
+  return new Function('db','pName','pKey','r2','id','today','resolveTransactionWorkspace','mobileTopupCategory',momoGuardSource+html.slice(loanFnStart,loanFnEnd)+'; return afterTxSaved;')(
     db,
     (n,c)=>String(n).replace(/^(?:Loan received|Loan repayment received|Debt repayment|Loan receivable|Loan repayment|Repayment received|Loan given):\\s*/i,'').trim()||'Unlabelled',
     n=>String(n).toLowerCase().replace(/[^a-z]/g,''),
