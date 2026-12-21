@@ -8,7 +8,7 @@ for(const [label,src] of [
  ['business sale/cost entries',section('function openBiz(k,kind){','function openCoconutHarvest','business entry')],
  ['supplier balance payments',section('function paySupplierBalance(purchaseId){','function openContainerModal','supplier balance')]
 ]){
- assert.match(src,/db\.accounts\.filter\(a=>wsOf\(a\)==='business'&&!\/mtn\|momo\/i\.test\(String\(a\.name\|\|' '\)\)/,'business selector must be limited to non-MoMo business accounts: '+label);
+ assert.ok(src.includes("db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||'')))"),'business selector must be limited to non-MoMo business accounts: '+label);
  assert.doesNotMatch(src,/db\.accounts\.filter\(a=>wsOf\(a\)==='personal'&&\/mtn\|momo\/i/,'business payment must never select the personal MTN MoMo wallet: '+label);
 }
 console.log('Business wallet isolation regression tests passed.');
