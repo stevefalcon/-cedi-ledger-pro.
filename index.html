@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102a43">
 <meta name="description" content="Cedi Ledger Pro: manage personal finances, palm oil and coconut businesses, MoMo transactions, savings, investments and loans.">
-<title>Cedi Ledger Pro v2.26.3</title>
+<title>Cedi Ledger Pro v2.26.4</title>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{--navy:#0b3d2e;--navy2:#14573f;--teal:#0e7a55;--teal2:#dff0e8;--gold:#c9a227;--bg:#f6f6f3;--card:#fff;--ink:#172b4d;--muted:#62748a;--line:#e3eaf1;--green:#16845b;--red:#c0394b;--amber:#a86b00;--shadow:0 8px 26px rgba(16,42,67,.07)}
@@ -462,11 +462,11 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
 
 <nav class="tabbar" id="tabbar" aria-label="Primary navigation"><button data-go="dashboard" onclick="go('dashboard')"><i>⌂</i>Home</button><button data-go="debts" onclick="go('debts')"><i>⇅</i>Loans</button><button class="fab" onclick="openQuickAdd()" aria-label="Add transaction">+</button><button data-go="savings" onclick="go('savings')"><i>◈</i>Invest</button><button data-go="more" onclick="go('more')"><i>▦</i>More</button></nav>
 <input type="file" id="rcptFile" accept="image/*" capture="environment" hidden onchange="scanReceipt(this.files[0]);this.value=''">
-<script src="import-date.js?v=2.26.3&rev=partial-date-v1"></script>
+<script src="import-date.js?v=2.26.4&rev=partial-date-v1"></script>
 <script>
 let KEY;
 const LEGACY_KEY='cedi-ledger-pro-v3';
-const APP_VERSION='2.26.3';
+const APP_VERSION='2.26.4';
 // Gemini credentials stay on the backend. Only the short-lived backend access token is held in page memory.
 let runtimeAiGateToken='';
 // Optional account-level encryption for the active local ledger. The key exists only in page memory.
@@ -694,7 +694,8 @@ function loadDbForAccount(seedSample){
   }catch(e){
     db=seedSample?sampleData():blank();
   }
-  normalize();
+  const migrated=normalize();
+  if(migrated)persist();
 }
 function updateChrome(){
   const name=(activeAccount&&activeAccount.name)||db.profile?.name||'Cedi Ledger Pro';
@@ -1090,6 +1091,47 @@ function migrateSingleMomoWallet(){
   return changed;
 }
 
+
+function migrateLegacyMomoInvestmentLinks(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoInvestmentLinksV1)return false;
+  db.transactions=Array.isArray(db.transactions)?db.transactions:[];
+  db.investmentTxs=Array.isArray(db.investmentTxs)?db.investmentTxs:[];
+  const momoTransactionIds=new Set(db.transactions.filter(isMomoLedgerTransaction).map(t=>String(t.id||'')).filter(Boolean));
+  const removedInvestmentIds=new Set();
+  const detachedMomoTransactionIds=new Set();
+  db.investmentTxs=(db.investmentTxs||[]).filter(inv=>{
+    if(String(inv.sourceEngine||'').trim().toLowerCase()==='mtn momo'){
+      if(inv.id)removedInvestmentIds.add(String(inv.id));
+      return false;
+    }
+    // An independently imported IC Wealth/Databank investment movement is real
+    // investment data. Preserve it, but remove any legacy link to a MoMo wallet row.
+    const linkedWalletIds=['sourceWalletTransactionId','walletTransactionId','linkedWalletTransactionId']
+      .map(key=>String(inv[key]||'').trim()).filter(Boolean);
+    const linkedMomoIds=linkedWalletIds.filter(id=>momoTransactionIds.has(id));
+    linkedMomoIds.forEach(id=>detachedMomoTransactionIds.add(id));
+    if(linkedMomoIds.length){
+      delete inv.sourceWalletTransactionId;
+      delete inv.walletTransactionId;
+      delete inv.linkedWalletTransactionId;
+    }
+    return true;
+  });
+  db.transactions.forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx))return;
+    const linkedId=String(tx.investmentTransactionId||'');
+    const legacyInvestmentLink=detachedMomoTransactionIds.has(String(tx.id||''))||(linkedId&&removedInvestmentIds.has(linkedId))||tx.economicEventType==='investment_transfer';
+    if(legacyInvestmentLink){
+      delete tx.investmentTransactionId;
+      delete tx.investmentLinkStatus;
+      delete tx.economicEventType;
+    }
+  });
+  db.migrations.momoInvestmentLinksV1=true;
+  return true;
+}
+
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1098,6 +1140,7 @@ db.budgets=db.budgets||[];
 db.debts=db.debts||[];db.ledgerRules=db.ledgerRules||{};db.recon=db.recon||{};migrateSingleMomoWallet();db.debts.forEach(d=>{d.principal=Number(d.principal||0);d.balance=Number(d.balance??d.principal);d.payments=Array.isArray(d.payments)?d.payments:[];d.history=Array.isArray(d.history)?d.history:[];});migrateLegacyPersonalReceivables();
 db.savings=Array.isArray(db.savings)?db.savings:[]; // Preserve every user portfolio; exclusions must be source-specific, never keyword-wide.
 db.investmentTxs=db.investmentTxs||[];
+const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
 db.excludedRecords=Array.isArray(db.excludedRecords)?db.excludedRecords:[];
 const bluePenguinPortfolioIds=new Set((db.savings||[]).filter(p=>isBluePenguinRecord(p)).map(p=>p.id));
@@ -1124,6 +1167,7 @@ db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?d
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
 (db.business.coconut.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));});
 (db.business.palm.purchases||[]).forEach(x=>{x.paid=Number(x.paid||0);x.advanceUsed=Number(x.advanceUsed||0);x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-x.paid-x.advanceUsed));x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&x.paid>0)x.paymentHistory.push({id:id(),date:x.date,amount:x.paid,method:'Previously recorded; method unspecified',legacy:true});});
+return legacyMomoInvestmentLinksChanged;
 }
 
 function openLedgerVault(){
@@ -7082,17 +7126,17 @@ function exportCSV(){
   notify('CSV exported!');
 }
 </script>
-<script src="financial-planning.js?v=2.26.3"></script>
+<script src="financial-planning.js?v=2.26.4"></script>
 <script src="enhancements.js"></script>
-<script src="ledger-core.js?v=2.26.3&rev=pesewa-integrity-v1"></script>
+<script src="ledger-core.js?v=2.26.4&rev=pesewa-integrity-v1"></script>
 <script src="momo-reconciliation.js"></script>
 <script src="finance-integrity.js"></script>
 <script src="backup-validation.js"></script>
-<script src="business-dashboard.js?v=2.26.3"></script>
-<script src="personal-dashboard.js?v=2.26.3"></script>
-<script src="statement-import-engine.js?v=2.26.3&rev=momo-pdf-column-reconstruction-20261220-v8"></script>
-<script src="business-intelligence.js?v=2.26.3"></script>
-<script src="global-navigation.js?v=2.26.3"></script>
+<script src="business-dashboard.js?v=2.26.4"></script>
+<script src="personal-dashboard.js?v=2.26.4"></script>
+<script src="statement-import-engine.js?v=2.26.4&rev=momo-pdf-column-reconstruction-20261220-v8"></script>
+<script src="business-intelligence.js?v=2.26.4"></script>
+<script src="global-navigation.js?v=2.26.4"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
 </body>
 </html>
