@@ -16,7 +16,9 @@ const db={
   ],
   transactions:[
     {id:'momo-in',account:'business',sourceEngine:'MTN MoMo',type:'Income',amount:50},
-    {id:'manual',account:'business',type:'Expense',amount:7}
+    {id:'manual',account:'business',type:'Expense',amount:7},
+    {id:'legacy-transfer-out',account:'personal',xfer:'transfer',type:'Expense',amount:5},
+    {id:'legacy-transfer-in',account:'business',xfer:'transfer',type:'Income',amount:5}
   ],
   transfers:[{id:'transfer',from:'personal',to:'business'}],
   trash:[{col:'transactions',item:{id:'old',account:'business'}}],
@@ -28,9 +30,9 @@ assert.equal(db.accounts.filter(a=>/mtn|momo/i.test(a.name)).length,1,'only one 
 assert.equal(db.accounts.find(a=>a.id==='personal').name,'MTN MoMo');
 assert.equal(db.accounts.find(a=>a.id==='personal').opening,10,'the chosen personal wallet opening balance is preserved without adding a duplicate legacy wallet balance');
 assert.equal(db.accounts.some(a=>a.id==='business'),false,'duplicate business wallet is removed');
-assert.deepEqual(db.transactions.map(t=>t.account),['personal','personal'],'all wallet movements remain attached to the sole wallet');
-assert.equal(db.transfers[0].from,'personal');
-assert.equal(db.transfers[0].to,'personal');
+assert.deepEqual(db.transactions.map(t=>t.account),['personal','personal'],'all genuine wallet movements remain attached to the sole wallet');
+assert.equal(db.transactions.some(t=>t.xfer==='transfer'),false,'legacy transfers between duplicate wallet IDs must not become a self-transfer or distort the balance');
+assert.equal(db.transfers.length,0,'legacy transfers between duplicate wallet IDs must be removed after consolidation');
 assert.equal(db.trash[0].item.account,'personal');
 assert.equal(db.settings.importDefaultAccount,'personal');
 assert.equal(db.recon.closingByAccount.business,undefined,'stale duplicate-wallet reconciliation is removed');
