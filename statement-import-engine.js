@@ -17,11 +17,19 @@
     if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
     if(/blue\s*penguin/i.test(text))return 'Other';
     if(/tradelive/i.test(text))return 'Internal Transfer';
-    if(/debt_repayment/i.test(sourceType))return 'Debt repayment';
+    if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
     if(/cash_out/i.test(sourceType))return 'Cash withdrawal';
-    if(/ic liquidity|tradelive|liquidity fund|ics3|ic securities|investment contribution|investment withdrawal/i.test(text))return 'Savings / investments';
-    if(/qwikloan|loan repayment|debt_repayment|repay(?:ment)?/i.test(text))return direction==='in'?'Loan repayment received':'Debt repayment';
+    // Only identifiable savings/investment providers or explicit purpose terms
+    // are linked to those registers. Generic transfers remain MoMo-only.
+    if(/ic liquidity|liquidity fund|ics3|ic securities|investment contribution|investment withdrawal|investment deposit|investment account|databank|mfund/i.test(text))return 'Savings / investments';
+    if(/susu|savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'Savings / investments';
+    if(/loan|qwikloan|bosea|adepa|apsnm|onewallet|repay(?:ment)?/i.test(text)){
+      if(direction==='in'&&/repay(?:ment)?|repaid|paid back|settlement/i.test(text))return 'Loan repayment received';
+      if(direction==='in')return 'Loan received';
+      if(/loan given|lent to|disburs(?:e|ed|ement)|advance to/i.test(text))return 'Loan receivable';
+      return 'Debt repayment';
+    }
     // Preserve valid but purpose-unknown wallet activity under neutral movement
     // categories. These labels describe the MTN statement rail, not personal
     // income/expense purpose; the MoMo ledger remains excluded from P&L.
