@@ -44,6 +44,12 @@ assert.equal(validReminderTime('23:59'),true,'last minute of the day must be val
 assert.equal(validReminderTime('24:00'),false,'24:00 must be rejected');
 assert.equal(validReminderTime('9:00'),false,'single-digit hours must be rejected');
 assert.equal(validReminderTime('12:60'),false,'invalid minutes must be rejected');
+const dateHelperLine=js.split('\n').find(line=>line.includes('const validReminderDate='));
+const validReminderDate=new Function(dateHelperLine+'; return validReminderDate;')();
+assert.equal(validReminderDate('2026-12-22'),true,'valid ISO calendar dates must be accepted');
+assert.equal(validReminderDate('2026-02-29'),false,'non-leap February 29 must be rejected');
+assert.equal(validReminderDate('2026-02-30'),false,'rolled-over calendar dates must be rejected');
+assert.equal(validReminderDate('22-12-2026'),false,'non-ISO reminder dates must be rejected');
 assert.match(js,/function reminderOccurrence\(/,'user reminder schedule calculator must exist');
 assert.match(js,/function checkCustomReminders\(/,'custom reminder delivery engine must exist');
 assert.match(js,/setInterval\(runForegroundChecks,30000\)/,'reminder checks must run periodically while the app is active');
@@ -64,6 +70,7 @@ assert.equal(reminderOccurrence({date:'2026-12-22',time:'09:00',repeat:'weekly'}
 assert.equal(reminderOccurrence({date:'2026-01-31',time:'09:00',repeat:'monthly'},new Date('2026-02-28T10:00:00')),'2026-02-28','monthly reminders created on the 31st must run on February’s final day');
 assert.equal(reminderOccurrence({date:'2026-12-22',time:'09:00',repeat:'daily'},new Date('2026-12-22T08:59:00')) ,null,'daily reminders must not fire before their selected time');
 assert.equal(reminderOccurrence({date:'2026-12-22',time:'09:00',repeat:'daily',active:false},new Date('2026-12-22T10:00:00')),null,'paused reminders must never be returned as due');
+assert.equal(reminderOccurrence({date:'2026-02-30',time:'09:00',repeat:'daily'},new Date('2026-03-02T10:00:00')),null,'invalid rolled-over dates must never trigger reminders');
 assert.match(js,/Notification\.permission==='granted'/,'browser delivery must respect granted notification permission');
 assert.match(js,/dark-mode/,'dark theme support must exist');
 assert.doesNotThrow(()=>new Function(js),'enhancement JavaScript must parse');
