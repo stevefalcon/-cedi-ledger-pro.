@@ -1170,7 +1170,7 @@ function migrateLegacyMomoCategoriesV1(){
   });
   db.migrations.momoCategoryIsolationV1=true;
   db.migrations.momoCategoryIsolationV1Changed=changed;
-  return changed>0;
+  return true;
 }
 
 function normalize(){
