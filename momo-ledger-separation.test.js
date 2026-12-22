@@ -129,6 +129,13 @@ assert.equal(loanRow.category,'Loan received','genuine loan transactions must re
 assert.ok(html.includes("db.transactions.filter(t=>isLoanTx(t)&&(isMomoLedgerTransaction(t)||resolveTransactionWorkspace(t)!=='business'))"),'MoMo loan exceptions must remain visible in Loans & Debts even though ordinary MoMo is hidden from Personal mode');
 
 assert.ok(html.includes("const LEDGERS={momo:'MTN MoMo register'};"),'the MoMo activity screen must expose one wallet register, not business/personal sub-ledgers');
+const previewStart=html.indexOf('function renderStagedPreview(){');
+const previewEnd=html.indexOf('function ',previewStart+30);
+assert.ok(previewStart>=0&&previewEnd>previewStart,'staged import preview must exist');
+const previewSource=html.slice(previewStart,previewEnd);
+assert.ok(previewSource.includes("x.kind==='transaction'&&String(x.sourceEngine||'').trim()==='MTN MoMo'?'<span class=\"small muted\">Wallet: MTN MoMo (fixed)</span>'"),'MTN MoMo statement rows must display the fixed single-wallet destination');
+assert.ok(previewSource.includes("x.kind==='transaction'?`"),'ordinary bank and non-MoMo transaction imports must retain their destination-wallet selector');
+
 assert.ok(html.includes("const LEDG_KEYS=['momo'];"),'MoMo counterparty grouping must not create other ledger destinations');
 assert.ok(html.includes("const momoRows=db.transactions.filter(isMomoLedgerTransaction);"),'MoMo ledger totals must be calculated from MoMo wallet rows only');
 assert.ok(html.includes("db.transactions.filter(isMomoLedgerTransaction).forEach(t=>{")&&html.includes("normalizeMomoLedgerTransaction(t);")&&html.includes("if(normalized)persist();"),'opening the MoMo register must migrate old Forex and investment-labelled MoMo rows without deleting them');
