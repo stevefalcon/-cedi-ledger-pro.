@@ -20,15 +20,40 @@
   }
   function ledgerSummary(kind,ledger,statement,bounds,rate){
     const rows=arr(ledger&&ledger.sales).filter(x=>String(x.date||'')>=bounds.start&&String(x.date||'')<=bounds.end);
-    const revenue=round(sum(rows,x=>x.total));
-    const paidAgainstSales=round(sum(rows,x=>x.paid));
-    const receivables=round(sum(rows,x=>Math.max(0,num(x.balance!==undefined?x.balance:num(x.total)-num(x.paid)))));
+    const warnings=[];
+    let revenueMinor=0,paidMinor=0,receivablesMinor=0;
+    rows.forEach((row,index)=>{
+      const total=Number(row&&row.total),paid=row&&row.paid!==undefined&&row.paid!==null&&row.paid!==''?Number(row.paid):0;
+      if(!Number.isFinite(total)||total<0){
+        warnings.push({kind:'sale',index,message:'Sale total is missing or invalid; this sale is excluded from revenue, collections and receivables.'});
+        return;
+      }
+      if(!Number.isFinite(paid)||paid<0){
+        warnings.push({kind:'sale',index,message:'Recorded payment is invalid; this sale is excluded from collections and receivables until corrected.'});
+        revenueMinor+=Math.round(total*100);
+        return;
+      }
+      const totalMinor=Math.round(total*100),paidValueMinor=Math.round(paid*100);
+      revenueMinor+=totalMinor;
+      paidMinor+=paidValueMinor;
+      receivablesMinor+=Math.max(0,totalMinor-paidValueMinor);
+      if(paidValueMinor>totalMinor)warnings.push({kind:'sale',index,message:'Payments exceed the sale total; verify the overpayment before relying on this receivable.'});
+      if(row.balance!==undefined&&row.balance!==null&&row.balance!==''){
+        const saved=Number(row.balance);
+        if(!Number.isFinite(saved)||saved<0||Math.abs(Math.round(saved*100)-Math.max(0,totalMinor-paidValueMinor))>1){
+          warnings.push({kind:'sale',index,message:'Saved customer balance differs from sale total less recorded payments; the report uses the calculated balance.'});
+        }
+      }
+    });
+    const revenue=round(revenueMinor/100);
+    const paidAgainstSales=round(paidMinor/100);
+    const receivables=round(receivablesMinor/100);
     const costRows=arr(ledger&&ledger.costs).filter(x=>String(x.date||'')>=bounds.start&&String(x.date||'')<=bounds.end);
     const costByCategory={};
     costRows.forEach(x=>{const category=String(x.category||x.costType||'Unclassified — review');costByCategory[category]=round((costByCategory[category]||0)+num(x.amount));});
     const inputCost=kind==='palm'?round(sum(arr(ledger&&ledger.purchases).filter(x=>String(x.date||'')>=bounds.start&&String(x.date||'')<=bounds.end),x=>x.total)+sum(costRows,x=>x.amount)):round(sum(costRows,x=>x.amount));
     const profit=round(statement&&statement.profit);
-    return {kind,month:bounds.month,revenue,paidAgainstSales,receivables,inputCost,openingInventory:round(statement&&statement.opening),closingInventory:round(statement&&statement.closing),costOfGoodsSold:round(statement&&statement.cogs),estimatedProfit:profit,quality:String(statement&&statement.quality||'Not available'),taxReserveRate:rate===null||rate===undefined||rate===''?null:Number(rate),taxReserve:reserveEstimate(profit,rate),costByCategory};
+    return {kind,month:bounds.month,revenue,paidAgainstSales,receivables,inputCost,openingInventory:round(statement&&statement.opening),closingInventory:round(statement&&statement.closing),costOfGoodsSold:round(statement&&statement.cogs),estimatedProfit:profit,quality:String(statement&&statement.quality||'Not available'),taxReserveRate:rate===null||rate===undefined||rate===''?null:Number(rate),taxReserve:reserveEstimate(profit,rate),costByCategory,warnings};
   }
   root.CediBusinessIntelligenceCore={monthBounds,reserveEstimate,ledgerSummary};
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
