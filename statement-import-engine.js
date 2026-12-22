@@ -18,15 +18,18 @@
     // User-confirmed MTN MoMo counterparty rules. Match the named provider/person
     // from the source description or counterparty, without changing wallet direction.
     const party=String([description,counterparty].filter(Boolean).join(' ')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-    if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'Savings / investments';
-    if(/\btradelive\b/.test(party))return 'Savings / investments';
-    if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return direction==='in'?'Dividend income':'Savings / investments';
-    if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(party))return 'Forex trading';
-    if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'Forex trading';
-    if(/\bcompany limited mobile money\b/.test(party))return 'Forex trading';
-    if(/\bcustomer mobile money\b/.test(party))return 'Forex trading';
-    if(/\btransflow\b/.test(party)||/\btransaction due mobile money\b/.test(party))return 'Forex trading';
-    if(/\bvpos\b/.test(party))return 'Forex trading';
+    // Named providers and Forex-related counterparties remain in the MoMo
+    // register. Their names/context are retained separately; never route these
+    // wallet movements into Savings, Investments, Dividends or a Forex ledger.
+    if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'MoMo transfer';
+    if(/\btradelive\b/.test(party))return 'MoMo transfer';
+    if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return 'MoMo transfer';
+    if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(party))return 'MoMo transfer';
+    if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'MoMo transfer';
+    if(/\bcompany limited mobile money\b/.test(party))return 'MoMo transfer';
+    if(/\bcustomer mobile money\b/.test(party))return 'MoMo transfer';
+    if(/\btransflow\b/.test(party)||/\btransaction due mobile money\b/.test(party))return 'MoMo transfer';
+    if(/\bvpos\b/.test(party))return 'MoMo transfer';
     if(/\bnancy nyanewah\b|\bpriscilla asase\b/.test(party))return 'Family';
     if(/\bmojopay\b/.test(party))return 'Data bundles';
     if(/\bcash\s*out\b/.test(party))return 'Cash withdrawal';
