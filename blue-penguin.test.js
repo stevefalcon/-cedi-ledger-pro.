@@ -17,20 +17,20 @@ assert.ok(server.includes("Blue Penguin is an ordinary transaction counterparty.
 assert.ok(!server.includes("exclude every source row involving the counterparty/name “Blue Penguin”"));
 assert.ok(html.includes("Blue Penguin is retained as a normal transaction"));
 
-// MoMo classification is shared by preview and import; Forex is a category/context,
-// not a second wallet or a reason to remove the original MoMo transaction.
+// MoMo classification is shared by preview and import; Forex is context only,
+// and named providers remain in the MoMo register.
 assert.ok(html.includes("statementEngine?.classifyMomo?.(type,inc?'in':'out',t,merchantName)"));
 assert.ok(html.includes("const category=momoCategory(m[4],isIncome,m[2]+' '+cp+' '+tail,cp)"));
-assert.equal(engine.classifyMomo('TRANSFER','out','Transfer to The Blue Penguin Company Limited',''),'Forex trading');
-assert.equal(engine.classifyMomo('TRANSFER','out','Company Limited Mobile Money',''),'Forex trading');
-assert.equal(engine.classifyMomo('TRANSFER','out','Customer Mobile Money',''),'Forex trading');
-assert.equal(engine.classifyMomo('TRANSFER','out','NS Momo',''),'Forex trading');
-assert.equal(engine.classifyMomo('TRANSFER','out','Transaction Due Mobile Money',''),'Forex trading');
-assert.equal(engine.classifyMomo('TRANSFER','out','VPOS',''),'Forex trading');
-assert.equal(engine.classifyMomo('TRANSFER','out','IC Liquidity Fund',''),'Savings / investments');
-assert.equal(engine.classifyMomo('TRANSFER','out','Tradelive',''),'Savings / investments');
-assert.equal(engine.classifyMomo('TRANSFER','in','Acces Pay dividend',''),'Dividend income');
-assert.equal(engine.classifyMomo('TRANSFER','out','Acces Pay',''),'Savings / investments');
+assert.equal(engine.classifyMomo('TRANSFER','out','Transfer to The Blue Penguin Company Limited',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','Company Limited Mobile Money',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','Customer Mobile Money',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','NS Momo',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','Transaction Due Mobile Money',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','VPOS',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','IC Liquidity Fund',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','Tradelive',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','in','Acces Pay dividend',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','Acces Pay',''),'MoMo transfer');
 assert.equal(engine.classifyMomo('TRANSFER','out','Nancy Nyanewah',''),'Family');
 assert.equal(engine.classifyMomo('TRANSFER','out','Priscilla Asase',''),'Family');
 assert.equal(engine.classifyMomo('PAYMENT','out','Mojopay data bundle',''),'Data bundles');
