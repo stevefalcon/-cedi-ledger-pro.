@@ -304,7 +304,14 @@
   window.requestCediNotificationPermission=requestPermission;
   window.addEventListener('DOMContentLoaded',()=>{
     setTimeout(()=>{install();refresh();},2500);
-    setInterval(()=>{if(typeof activeAccount!=='undefined'&&activeAccount){refresh();install();}},60000);
+    const runForegroundChecks=()=>{
+      if(typeof activeAccount==='undefined'||!activeAccount||document.visibilityState==='hidden')return;
+      try{refresh();install();}catch(error){console.warn('Cedi Ledger Pro reminder check failed:',error);}
+    };
+    setInterval(runForegroundChecks,30000);
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')runForegroundChecks();});
+    window.addEventListener('focus',runForegroundChecks);
+    window.addEventListener('pageshow',runForegroundChecks);
     const view=byId('view');
     if(view&&'MutationObserver' in window)new MutationObserver(()=>{install();}).observe(view,{childList:true,subtree:false});
     document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();byId('globalSearch')?.focus();}});
