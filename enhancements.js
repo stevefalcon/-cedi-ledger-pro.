@@ -7,6 +7,23 @@
   const prefs=()=>db.notificationPrefs||(db.notificationPrefs={inApp:true,push:false,dueDates:true,customerDebts:true,lowStock:true,backupHealth:true,dailySummary:false});
   const ensureStore=()=>{db.notifications=db.notifications||[];db.notificationMeta=db.notificationMeta||{};};
   const dayDelta=date=>Math.round((new Date(String(date)+'T00:00:00')-new Date(today+'T00:00:00'))/86400000);
+  const localDay=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  function reminderOccurrence(reminder,now=new Date()){
+    if(!reminder||!reminder.date||reminder.active===false)return null;
+    const time=/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(reminder.time||''))?String(reminder.time):'09:00';
+    const start=new Date(String(reminder.date)+'T'+time+':00');
+    if(!Number.isFinite(start.getTime())||now<start)return null;
+    const todayAt=new Date(now.getFullYear(),now.getMonth(),now.getDate(),Number(time.slice(0,2)),Number(time.slice(3,5)));
+    if(now<todayAt)return null;
+    const repeat=reminder.repeat||'none';
+    if(repeat==='daily')return localDay(now);
+    if(repeat==='weekly')return now.getDay()===start.getDay()?localDay(now):null;
+    if(repeat==='monthly'){
+      const lastDay=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+      return now.getDate()===Math.min(start.getDate(),lastDay)?localDay(now):null;
+    }
+    return localDay(start);
+  }
   const addCandidate=(arr,key,title,body,level,page)=>arr.push({key,title,body,level,page});
   function candidates(){
     const p=prefs(),out=[];
@@ -74,9 +91,47 @@
     const el=byId('notificationBadge');
     if(el){el.textContent=unread>99?'99+':String(unread);el.style.display=unread?'inline-block':'none';}
   }
+  function checkCustomReminders(){
+    if(!Array.isArray(db.userReminders)||!db.userReminders.length)return;
+    const now=new Date(),p=prefs();let changed=false;
+    db.userReminders.forEach(r=>{
+      if(!r||r.active===false)return;
+      const occurrence=reminderOccurrence(r,now);if(!occurrence||r.lastFired===occurrence)return;
+      const key='custom-reminder:'+r.id+':'+occurrence;
+      r.lastFired=occurrence;changed=true;
+      if(db.notifications.some(n=>n.key===key))return;
+      const item={id:id(),key,title:'Reminder: '+r.title,body:(r.notes?r.notes+' · ':'')+'Scheduled '+r.date+' at '+(r.time||'09:00'),level:'medium',page:'settings',createdAt:now.toISOString(),read:false};
+      if(p.inApp!==false)db.notifications.unshift(item);
+      if(p.push&&'Notification' in window&&Notification.permission==='granted')pushNote(item.title,item.body);
+    });
+    if(changed){if(db.notifications.length>200)db.notifications.length=200;persist();updateBadge();}
+  }
+  function renderUserReminders(){
+    const list=byId('userReminderList');if(!list)return;
+    const rows=Array.isArray(db.userReminders)?db.userReminders.slice().sort((a,b)=>(String(a.date)+String(a.time)).localeCompare(String(b.date)+String(b.time))):[];
+    list.innerHTML=rows.length?rows.map(r=>'<div class="histrow" style="gap:8px;align-items:center"><span style="min-width:0;flex:1"><b>'+escText(r.title)+'</b><small class="muted" style="display:block">'+escText(r.date)+' · '+escText(r.time||'09:00')+' · '+escText(r.repeat||'none')+(r.active===false?' · Paused':' · Active')+'</small>'+(r.notes?'<small class="muted">'+escText(r.notes)+'</small>':'')+'</span><button class="btn sm" data-reminder-toggle="'+escText(r.id)+'">'+(r.active===false?'Resume':'Pause')+'</button><button class="btn sm danger" data-reminder-delete="'+escText(r.id)+'">Delete</button></div>').join(''):'<div class="empty">No personal reminders created yet.</div>';
+  }
+  function addUserReminder(){
+    const title=String(byId('userReminderTitle')?.value||'').trim(),date=String(byId('userReminderDate')?.value||''),time=String(byId('userReminderTime')?.value||'09:00'),repeat=String(byId('userReminderRepeat')?.value||'none'),notes=String(byId('userReminderNotes')?.value||'').trim();
+    if(!title||!date||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)||!['none','daily','weekly','monthly'].includes(repeat)){notify('Enter a reminder title, valid date and time.');return;}
+    const when=new Date(date+'T'+time+':00');if(!Number.isFinite(when.getTime())){notify('Choose a valid reminder date.');return;}
+    db.userReminders=Array.isArray(db.userReminders)?db.userReminders:[];
+    db.userReminders.push({id:id(),title,date,time,repeat,notes,active:true,lastFired:''});persist();
+    if(byId('userReminderTitle'))byId('userReminderTitle').value='';if(byId('userReminderNotes'))byId('userReminderNotes').value='';
+    renderUserReminders();notify('Reminder saved. It will alert when Cedi Ledger Pro is open.');
+  }
+  function reminderListAction(e){
+    const toggle=e.target.closest('[data-reminder-toggle]'),remove=e.target.closest('[data-reminder-delete]');if(!toggle&&!remove)return;
+    const target=toggle||remove,idv=target.dataset.reminderToggle||target.dataset.reminderDelete;
+    const row=(db.userReminders||[]).find(r=>r.id===idv);if(!row)return;
+    if(remove){if(!confirm('Delete this reminder?'))return;db.userReminders=db.userReminders.filter(r=>r.id!==idv);}
+    else row.active=row.active===false;
+    persist();renderUserReminders();
+  }
   function refresh(){
     if(typeof db==='undefined'||!db||typeof activeAccount==='undefined'||!activeAccount)return;
     ensureStore();
+    checkCustomReminders();
     if(prefs().inApp===false){updateBadge();return;}
     const seen=new Set(db.notifications.map(n=>n.key));
     let added=0;
@@ -159,6 +214,13 @@
       +'<label class="prefrow"><input type="checkbox" id="prefBackup" '+(prefs().backupHealth!==false?'checked':'')+'> Backup and storage warnings</label>'
       +'<label class="prefrow"><input type="checkbox" id="prefDaily" '+(prefs().dailySummary?'checked':'')+'> Daily financial summary</label>'
       +'<label class="prefrow"><input type="checkbox" id="prefPush" '+(prefs().push?'checked':'')+'> Browser notifications</label>'
+      +'<div class="nest"><div class="cardtitle"><h3>My reminders</h3><small class="muted">One-time or repeating</small></div>'
+      +'<div class="formgrid"><div class="field"><label>Reminder title</label><input id="userReminderTitle" maxlength="90" placeholder="e.g. Collect payment from customer"></div>'
+      +'<div class="field"><label>Date</label><input id="userReminderDate" type="date" value="'+escText(today)+'"></div>'
+      +'<div class="field"><label>Time</label><input id="userReminderTime" type="time" value="09:00"></div>'
+      +'<div class="field"><label>Repeat</label><select id="userReminderRepeat"><option value="none">Once</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>'
+      +'<div class="field span2"><label>Note (optional)</label><input id="userReminderNotes" maxlength="180" placeholder="Short details to remember"></div></div>'
+      +'<button class="btn primary" id="addUserReminder">＋ Add reminder</button><div id="userReminderList" style="margin-top:10px"></div></div>'
       +'<div class="actions" style="margin-top:12px"><button class="btn primary" id="saveNotificationPrefs">Save preferences</button><button class="btn" id="enableBrowserAlerts">Enable browser alerts</button><button class="btn" id="openNotificationCentre">Open notification centre</button></div>'
       +'<p class="small muted" id="notificationPermissionStatus">Browser permission: '+('Notification' in window?Notification.permission:'Not supported')+'</p>'
       +'<div class="field"><label>Display theme</label><select id="displayTheme"><option value="light" '+(db.displayTheme!=='dark'?'selected':'')+'>Light</option><option value="dark" '+(db.displayTheme==='dark'?'selected':'')+'>Dark</option></select></div></section>';
@@ -211,6 +273,9 @@
       const grid=view.querySelector('.grid.two');
       if(grid)grid.insertAdjacentHTML('beforeend',settingsCard());
     }
+    renderUserReminders();
+    const addReminder=byId('addUserReminder');if(addReminder&&!addReminder.dataset.bound){addReminder.dataset.bound='1';addReminder.addEventListener('click',addUserReminder);}
+    const reminderList=byId('userReminderList');if(reminderList&&!reminderList.dataset.bound){reminderList.dataset.bound='1';reminderList.addEventListener('click',reminderListAction);}
     const save=byId('saveNotificationPrefs');if(save&&!save.dataset.bound){save.dataset.bound='1';save.addEventListener('click',savePrefs);}
     const enable=byId('enableBrowserAlerts');if(enable&&!enable.dataset.bound){enable.dataset.bound='1';enable.addEventListener('click',requestPermission);}
     const centre=byId('openNotificationCentre');if(centre&&!centre.dataset.bound){centre.dataset.bound='1';centre.addEventListener('click',openCentre);}
