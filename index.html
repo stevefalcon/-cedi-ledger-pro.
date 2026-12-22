@@ -4435,10 +4435,14 @@ function canonicalInvestmentPlatform(value){
 function sourceTransactionIdentity(x){
   const id=String(x&&x.txId||'').trim().toLowerCase();
   if(!id)return '';
-  // MTN can reuse an F_ID across different source wallets. Keep every
-  // downstream identity check aligned with the statement parser.
+  // MTN F_IDs are scoped to a wallet and can be reused by distinct source
+  // event types. Preserve the exact zero-value DEBT_REPAYMENT row even when
+  // MTN prints the same F_ID on a separate TRANSFER row.
   if(String(x.sourceEngine||'').trim()==='MTN MoMo'){
-    return 'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id;
+    const wallet=String(x.sourceAccountNumber||'').trim();
+    const sourceType=String(x.sourceTransactionType||'').trim().toUpperCase();
+    const time=String(x.statementTime||'').trim();
+    return 'momo:'+wallet+'|'+id+'|'+sourceType+'|'+time;
   }
   return 'tx:'+id;
 }
@@ -4472,7 +4476,7 @@ function reviewStagedImportDuplicates(records,isDuplicate){
     // The caller's legacy ID-only predicate is unsafe for MoMo because F_ID
     // values are not globally unique across wallets.
     const alreadySaved=String(x.sourceEngine||'').trim()==='MTN MoMo'
-      ?(db.transactions||[]).some(t=>t.src==='stmt'&&t.sourceEngine==='MTN MoMo'&&String(t.sourceAccountNumber||'').trim()===String(x.sourceAccountNumber||'').trim()&&String(t.txId||'').trim().toLowerCase()===String(x.txId).trim().toLowerCase())
+      ?(db.transactions||[]).some(t=>t.src==='stmt'&&t.sourceEngine==='MTN MoMo'&&sourceTransactionIdentity(t)===key)
 
       :!!(typeof isDuplicate==='function'&&isDuplicate(String(x.txId).trim()));
     const repeatedInFile=seenIds.has(key);
@@ -4494,7 +4498,7 @@ function isDuplicateBusinessRecord(x){
   if(x.txId&&!isMomoSource&&isDuplicateTxId(x.txId))return true;
   const persistedFingerprint=x.txId
     ?(String(x.sourceEngine||'').trim()==='MTN MoMo'
-      ?'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+String(x.txId).trim().toLowerCase()
+      ?sourceTransactionIdentity(x)
       :'tx:'+String(x.txId).trim().toLowerCase())
     :'row:'+String(x.sourceEngine||x.src||'').trim().toLowerCase()+'|'+String(x.account||x.accountId||'').trim().toLowerCase()+'|'+(String(x.sourceText||x.statementRaw||'').trim().toLowerCase().replace(/\s+/g,' ')||importRecordSignature(x));
   if(x.kind==='investmentTrade'){
