@@ -570,7 +570,7 @@
         const h=line.match(/^(.+?)\s+([A-Z0-9]{8,20})\s+([\d,]+)\s+(-|[\d,.]+)\s+([\d,.]+)\s+([\d,.]+)$/i);
         if(h){
           const symbol=h[1].trim(),isin=h[2].toUpperCase(),quantity=Number(h[3].replace(/,/g,'')),price=Number(h[5].replace(/,/g,'')),value=Number(h[6].replace(/,/g,''));
-          if(quantity>0&&price>=0&&value>=0){out.push(symbol+' ISIN '+isin+' nominal '+quantity+' market price GH₵'+price+' market value GH₵'+value);fixedIncomeHoldings++;holdings++;holdingsMarketValueTotal+=value;}
+          if(quantity>0&&price>=0&&value>=0){out.push(symbol+' ISIN '+isin+' nominal '+quantity+' market price GH₵'+price+' market value GH₵'+value);fixedIncomeHoldings++;holdings++;}
           continue;
         }
       }
@@ -691,7 +691,7 @@
       const h=line.match(holdingRx);
       if(h){
         const isin=h[2].toUpperCase(),qty=Number(h[3].replace(/,/g,'')),cost=Number(h[4].replace(/,/g,'')),price=Number(h[5].replace(/,/g,'')),value=Number(h[6].replace(/,/g,''));
-        if(qty>0&&cost>0&&price>0&&value>=0){out.push((reportDate?reportDate+' ':'')+h[1].toUpperCase()+' ISIN '+isin+' qty '+qty+' average cost GH₵'+cost+' market price GH₵'+price+' market value GH₵'+value);holdings++;}
+        if(qty>0&&cost>0&&price>0&&value>=0){out.push((reportDate?reportDate+' ':'')+h[1].toUpperCase()+' ISIN '+isin+' qty '+qty+' average cost GH₵'+cost+' market price GH₵'+price+' market value GH₵'+value);holdings++;holdingsMarketValueTotal+=value;}
         continue;
       }
       if(activeSection==='summary'){
