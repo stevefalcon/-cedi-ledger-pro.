@@ -70,7 +70,7 @@ self.addEventListener('fetch',event=>{
 
   if(!CACHEABLE_PATHS.has(url.pathname))return;
   event.respondWith((async()=>{
-    const cached=await caches.match(request,{ignoreSearch:true});
+    const cached=await caches.match(event.request,{ignoreSearch:true});
     if(cached)return cached;
     const response=await fetch(request);
     try{await saveStaticResponse(request,response);}catch(error){/* A cache write must never break a successful asset response. */}
