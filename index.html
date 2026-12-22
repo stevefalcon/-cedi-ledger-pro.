@@ -6286,17 +6286,31 @@ function backupNag(){
   if(d===null||d>=7)notify(d===null?'⚠ No backup yet. Settings → Download backup.':`⚠ Last backup was ${d} days ago. Settings → Download backup.`);
 }
 function backup(){
+  const blob=new Blob([JSON.stringify({...db,profile:{...db.profile,geminiKey:''}},null,2)],{type:'application/json'});
+  download(blob,'cedi-ledger-pro-backup-'+today+'.json');
+  // A successful click only means the browser accepted the download request;
+  // it does not prove that the user saved the file.
   db.lastBackup=today;audit('Manual backup download initiated',{date:today});persist();
-  download(new Blob([JSON.stringify({...db,profile:{...db.profile,geminiKey:''}},null,2)],{type:'application/json'}),'cedi-ledger-pro-backup-'+today+'.json');
   notify('JSON backup download started. Check your Downloads folder.');
 }
 
 function download(blob,name){
-  let a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download=name;
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  let a=null,url=null,attached=false;
+  try{
+    if(!document.body||typeof URL.createObjectURL!=='function')throw new Error('Browser download support is unavailable.');
+    url=URL.createObjectURL(blob);
+    a=document.createElement('a');
+    if(!a)throw new Error('Could not create a backup download link.');
+    a.href=url;a.download=name;
+    document.body.appendChild(a);attached=true;
+    a.click();
+  }catch(error){
+    if(url)try{URL.revokeObjectURL(url);}catch(_){}
+    throw new Error('Recovery backup could not be started: '+(error?.message||String(error)));
+  }finally{
+    if(a&&attached)a.remove();
+    if(url)setTimeout(()=>URL.revokeObjectURL(url),4000);
+  }
 }
 
 function openEncryptedBackupExport(){
@@ -6577,7 +6591,7 @@ function clearDataScope(scope){
   const definitions={
     momo:{title:'MTN MoMo register',description:'MTN MoMo wallet transactions and linked transfer legs. Personal income, expenses, business records, savings and investments will remain.'},
     personal:{title:'Personal income & expenses',description:'personal income and expense transactions, personal budgets, personal debts and personal receivables. The separate MTN MoMo register will remain.'},
-    business:{title:'Business records',description:'business wallet transactions, palm-oil and coconut purchases, sales, production, harvests, costs, supplier advances, stock movements, customer and supplier balances, and business cash-ups'},
+    business:{title:'Business records',description:'palm-oil and coconut purchases, sales, production, harvests, costs, supplier advances, stock movements, customer and supplier balances, and business cash-ups. Your separate MTN MoMo register and personal records will remain.'},
     investments:{title:'Investment records',description:'investment deposits, withdrawals, share trades, linked investment wallet movements, IC Wealth and other investment portfolio holdings and valuation snapshots. Ordinary savings portfolios will remain.'},
     savings:{title:'Savings portfolios',description:'ordinary savings portfolios and goals. IC Wealth and other identified investment portfolios and investment transaction history will remain.'}
   };
@@ -6598,7 +6612,13 @@ function clearDataScope(scope){
       closeButtons.forEach(control=>control.disabled=true);
       // Start the JSON backup synchronously in the confirmation click handler,
       // before yielding to storage promises (important for Android download permissions).
-      backup();
+      try{backup();}catch(error){
+        window.__cediFinancialResetInProgress=false;
+        if(button){button.disabled=false;button.textContent='Permanently delete';}
+        closeButtons.forEach(control=>control.disabled=false);
+        notify('Deletion cancelled because the recovery backup could not be started: '+error.message+'. No records were deleted.');
+        return false;
+      }
       (async()=>{
         let previous=null;
         try{
@@ -6661,7 +6681,13 @@ function clearAll(){
     resetCloseButtons.forEach(button=>button.disabled=true);
     // Trigger the recovery download while the confirmation click still has
     // user activation; waiting for storage first can block downloads on mobile.
-    backup();
+    try{backup();}catch(error){
+      window.__cediFinancialResetInProgress=false;
+      if(resetButton){resetButton.disabled=false;resetButton.textContent='Permanently delete';}
+      resetCloseButtons.forEach(button=>button.disabled=false);
+      notify('Deletion cancelled because the recovery backup could not be started: '+error.message+'. No records were deleted.');
+      return false;
+    }
     (async()=>{
       let previous=null;
       try{
