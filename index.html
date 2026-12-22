@@ -3557,11 +3557,29 @@ function periodRange(p){
 }
 function businessMetricsAt(k,cutoff){
   const original=db.business[k];
-  const copy={...original};
-  ['sales','purchases','production','costs','harvests','supplierAdvances'].forEach(key=>{
-    if(Array.isArray(original[key]))copy[key]=original[key].filter(x=>!x.date||String(x.date)<=cutoff);
+  const copy={...original},core=globalThis.PocketLedgerCore;
+  let undatedCount=0,invalidDateCount=0;
+  ['sales','purchases','production','costs','harvests','supplierAdvances','stockMovements'].forEach(key=>{
+    if(!Array.isArray(original[key]))return;
+    if(core&&typeof core.recordsAtCutoff==='function'){
+      const result=core.recordsAtCutoff(original[key],cutoff);
+      copy[key]=result.records;
+      undatedCount+=result.undatedCount;
+      invalidDateCount+=result.invalidDateCount;
+    }else{
+      copy[key]=original[key].filter(x=>x&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(x.date||''))&&String(x.date)<=cutoff);
+      undatedCount+=original[key].filter(x=>!x||!x.date).length;
+    }
   });
-  try{db.business[k]=copy;return businessMetrics(k);}finally{db.business[k]=original;}
+  try{
+    db.business[k]=copy;
+    const result=businessMetrics(k),warnings=[];
+    if(undatedCount)warnings.push(undatedCount+' undated business record(s) excluded from this historical inventory calculation; add their actual dates to reconcile the period.');
+    if(invalidDateCount)warnings.push(invalidDateCount+' business record(s) have invalid dates and were excluded from this historical inventory calculation.');
+    result.historicalDataWarnings=warnings;
+    if(warnings.length)result.quality+='; '+warnings.join(' ');
+    return result;
+  }finally{db.business[k]=original;}
 }
 function businessPeriodStatement(k,a,b){
   const biz=db.business[k],sales=(biz.sales||[]).filter(x=>x.date>=a&&x.date<=b);
@@ -3572,8 +3590,13 @@ function businessPeriodStatement(k,a,b){
   const inputCost=k==='palm'
     ?sum((biz.purchases||[]).filter(x=>x.date>=a&&x.date<=b),x=>x.total)+sum((biz.costs||[]).filter(x=>x.date>=a&&x.date<=b),x=>x.amount)
     :sum((biz.costs||[]).filter(x=>x.date>=a&&x.date<=b),x=>x.amount);
-  const cogs=r2(Math.max(0,opening+inputCost-closing));
-  return {revenue,opening:r2(opening),inputCost:r2(inputCost),closing:r2(closing),cogs,profit:r2(revenue-cogs),quality:businessMetricsAt(k,b).quality};
+  const rawCogs=opening+inputCost-closing;
+  const cogs=r2(Math.max(0,rawCogs));
+  const closingMetrics=businessMetricsAt(k,b);
+  const warnings=[...(closingMetrics.historicalDataWarnings||[])];
+  if(rawCogs< -0.01)warnings.push('Inventory reconciliation is inconsistent: closing inventory exceeds opening inventory plus recorded period costs by '+money(Math.abs(rawCogs))+'. Cost of goods sold is shown as zero pending review; profit is not verified.');
+  const quality=[closingMetrics.quality,...warnings.filter(x=>!String(closingMetrics.quality).includes(x))].filter(Boolean).join('; ');
+  return {revenue,opening:r2(opening),inputCost:r2(inputCost),closing:r2(closing),cogs,profit:r2(revenue-cogs),quality,warnings,verified:warnings.length===0};
 }
 function flow(type,a,b){
   const excluded=['Internal Transfer','Loan received','Debt repayment','Savings / investments','Loan receivable','Loan repayment received'];
