@@ -1097,24 +1097,38 @@ function migrateLegacyMomoInvestmentLinks(){
   if(db.migrations.momoInvestmentLinksV1)return false;
   db.transactions=Array.isArray(db.transactions)?db.transactions:[];
   db.investmentTxs=Array.isArray(db.investmentTxs)?db.investmentTxs:[];
+  const transactionById=new Map(db.transactions.map(tx=>[String(tx.id||''),tx]).filter(([id])=>id));
   const momoTransactionIds=new Set(db.transactions.filter(isMomoLedgerTransaction).map(t=>String(t.id||'')).filter(Boolean));
   const removedInvestmentIds=new Set();
   const detachedMomoTransactionIds=new Set();
   db.investmentTxs=(db.investmentTxs||[]).filter(inv=>{
-    if(String(inv.sourceEngine||'').trim().toLowerCase()==='mtn momo'){
-      if(inv.id)removedInvestmentIds.add(String(inv.id));
-      return false;
-    }
-    // An independently imported IC Wealth/Databank investment movement is real
-    // investment data. Preserve it, but remove any legacy link to a MoMo wallet row.
     const linkedWalletIds=['sourceWalletTransactionId','walletTransactionId','linkedWalletTransactionId']
       .map(key=>String(inv[key]||'').trim()).filter(Boolean);
     const linkedMomoIds=linkedWalletIds.filter(id=>momoTransactionIds.has(id));
+    const linkedNonMomoRows=linkedWalletIds.map(id=>transactionById.get(id)).filter(tx=>tx&&!isMomoLedgerTransaction(tx));
     linkedMomoIds.forEach(id=>detachedMomoTransactionIds.add(id));
+
+    if(String(inv.sourceEngine||'').trim().toLowerCase()==='mtn momo'){
+      // Older builds mislabeled some bank/cash investment entries as MTN MoMo.
+      // If a real non-MoMo wallet transaction is linked, preserve that investment
+      // and correct its provenance instead of deleting a legitimate record.
+      if(linkedNonMomoRows.length){
+        inv.sourceEngine=String(linkedNonMomoRows[0].sourceEngine||'Wallet transaction').trim();
+        ['sourceWalletTransactionId','walletTransactionId','linkedWalletTransactionId'].forEach(key=>{
+          if(momoTransactionIds.has(String(inv[key]||'').trim()))delete inv[key];
+        });
+        return true;
+      }
+      if(inv.id)removedInvestmentIds.add(String(inv.id));
+      return false;
+    }
+
+    // Independent IC Wealth/Databank investment records are real investment
+    // data. Preserve them, but detach any legacy link to a MoMo wallet row.
     if(linkedMomoIds.length){
-      delete inv.sourceWalletTransactionId;
-      delete inv.walletTransactionId;
-      delete inv.linkedWalletTransactionId;
+      ['sourceWalletTransactionId','walletTransactionId','linkedWalletTransactionId'].forEach(key=>{
+        if(momoTransactionIds.has(String(inv[key]||'').trim()))delete inv[key];
+      });
     }
     return true;
   });
@@ -1132,7 +1146,6 @@ function migrateLegacyMomoInvestmentLinks(){
   db.migrations.momoInvestmentLinksV1=true;
   return true;
 }
-
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
