@@ -165,7 +165,7 @@ function createServer(options = {}) {
       res.writeHead(204,headers);
       return res.end();
     }
-    if (requestPath==='/api/health' && req.method==='GET') return send(res,200,{ok:true,service:'cedi-ledger-pro',version:APP_VERSION});
+    if (requestPath==='/api/health' && req.method==='GET') return send(res,200,{ok:true,service:'cedi-ledger-pro',version:APP_VERSION,commit:process.env.RENDER_GIT_COMMIT||process.env.GITHUB_SHA||null});
     if (requestPath==='/api/ai' && req.method==='POST') return handleAI(req,res);
     if (requestPath.startsWith('/api/')) return send(res,404,{ok:false,error:'API route not found.'});
     if (req.method!=='GET' && req.method!=='HEAD') { res.writeHead(405); return res.end('Method not allowed'); }
