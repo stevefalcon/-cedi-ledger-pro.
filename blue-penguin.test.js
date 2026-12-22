@@ -16,7 +16,7 @@ assert.ok(!html.includes("items.filter(x=>!isBluePenguinRecord(x))"));
 assert.ok(server.includes("Blue Penguin is an ordinary transaction counterparty."));
 assert.ok(!server.includes("exclude every source row involving the counterparty/name “Blue Penguin”"));
 assert.ok(html.includes("Blue Penguin is retained as a normal transaction"));
-assert.ok(html.includes("statement-import-engine.js?v=2.26.5&rev=momo-pdf-column-reconstruction-20261220-v8"));
+assert.ok(html.includes("statement-import-engine.js?v="+require("./package.json").version+"&rev=momo-pdf-column-reconstruction-20261220-v8"));
 
 // Parsing remains syntactically valid and Blue Penguin checks run before review staging.
 assert.ok(html.includes("if(/\\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\\b/.test(text))return 'MoMo transfer';"));
