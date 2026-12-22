@@ -20,6 +20,15 @@ assert.equal(palm.paidAgainstSales,1000);
 assert.equal(palm.receivables,400);
 assert.equal(palm.inputCost,750);
 assert.equal(palm.taxReserve,35);
+assert.deepEqual(palm.warnings,[],'consistent saved sale balances should not raise reconciliation warnings');
+const staleBalance=core.ledgerSummary('palm',{
+ sales:[{date:'2026-12-02',total:100,paid:40,balance:5},{date:'2026-12-03',total:50,paid:60,balance:0}],
+ costs:[]
+},{profit:20,quality:'Estimated'},bounds,null);
+assert.equal(staleBalance.receivables,60,'receivables must be recalculated from sale total less actual payments, not trusted stale saved balances');
+assert.equal(staleBalance.paidAgainstSales,100,'cash collected reflects recorded payments even where an overpayment needs review');
+assert.ok(staleBalance.warnings.some(x=>x.message.includes('Saved customer balance')));
+assert.ok(staleBalance.warnings.some(x=>x.message.includes('Payments exceed')));
 assert.equal(palm.costByCategory.Production,100);
 const coconut=core.ledgerSummary('coconut',{
  sales:[{date:'2026-12-05',total:300,paid:100}],
