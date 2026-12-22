@@ -1,0 +1,69 @@
+name: Live Render smoke test
+permissions:
+  contents: read
+  actions: read
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'server.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'package.json'
+      - 'render.yaml'
+      - '.github/workflows/live-smoke.yml'
+  schedule:
+    - cron: '17 * * * *'
+concurrency:
+  group: cedi-ledger-live-smoke
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Wait for Render auto-deploy and verify production endpoints
+        env:
+          LIVE_URL: https://cedi-ledger-pro-1.onrender.com
+          EXPECTED_VERSION: ${{ fromJSON(hashFiles('package.json') != '' && '"' + '' + '"' || '""') }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const base = process.env.LIVE_URL;
+          const expected = JSON.parse(fs.readFileSync('package.json','utf8')).version;
+          let lastError = 'No response received';
+          for (let attempt=1; attempt<=24; attempt++) {
+            try {
+              const health = await fetch(base + '/api/health', {cache:'no-store', signal:AbortSignal.timeout(12000)});
+              if (!health.ok) throw new Error('Health endpoint HTTP ' + health.status);
+              const healthBody = await health.json();
+              if (healthBody.ok !== true || healthBody.service !== 'cedi-ledger-pro') throw new Error('Health response does not identify Cedi Ledger Pro');
+              if (healthBody.version !== expected) throw new Error('Live version ' + healthBody.version + ' does not match source version ' + expected);
+              if (health.headers.get('cache-control') !== 'no-store') throw new Error('Health endpoint is missing Cache-Control: no-store');
+
+              const [home, worker, engine] = await Promise.all([
+                fetch(base + '/', {cache:'no-store', signal:AbortSignal.timeout(12000)}),
+                fetch(base + '/sw.js', {cache:'no-store', signal:AbortSignal.timeout(12000)}),
+                fetch(base + '/statement-import-engine.js', {cache:'no-store', signal:AbortSignal.timeout(12000)})
+              ]);
+              if (!home.ok || !worker.ok || !engine.ok) throw new Error('One or more public app assets are unavailable: home=' + home.status + ', sw=' + worker.status + ', import=' + engine.status);
+              const [html, sw, importer] = await Promise.all([home.text(), worker.text(), engine.text()]);
+              if (!/<title[^>]*>[^<]*Cedi Ledger Pro/i.test(html)) throw new Error('Live home page title is missing or incorrect');
+              if (!sw.includes("url.pathname==='/api'||url.pathname.startsWith('/api/')")) throw new Error('Live service worker does not exclude API routes from caching');
+              if (!importer.includes('MTN MoMo')) throw new Error('Live statement import engine does not contain the MoMo parser');
+              console.log(JSON.stringify({status:'PASS',version:healthBody.version,home:home.status,serviceWorker:worker.status,statementImport:engine.status,apiCache:'excluded'}));
+              process.exit(0);
+            } catch (error) {
+              lastError = error?.message || String(error);
+              console.log('Attempt ' + attempt + '/24: ' + lastError);
+              if (attempt < 24) await new Promise(resolve=>setTimeout(resolve,15000));
+            }
+          }
+          console.error('Live Render smoke test failed: ' + lastError);
+          process.exit(1);
+          NODE
