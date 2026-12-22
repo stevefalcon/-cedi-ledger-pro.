@@ -8,6 +8,17 @@
   const ensureStore=()=>{db.notifications=db.notifications||[];db.notificationMeta=db.notificationMeta||{};};
   const dayDelta=date=>Math.round((new Date(String(date)+'T00:00:00')-new Date(today+'T00:00:00'))/86400000);
   const localDay=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  const validReminderTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value||''));
+  function pushNote(title,body){
+    if(!('Notification' in window)||Notification.permission!=='granted')return;
+    const options={body:String(body||''),icon:'./icon.svg',tag:'cedi-ledger-pro-'+String(title||'alert').slice(0,60)};
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(reg=>{
+        if(reg&&reg.showNotification)return reg.showNotification(String(title||'Cedi Ledger Pro'),options);
+        new Notification(String(title||'Cedi Ledger Pro'),options);
+      }).catch(()=>{try{new Notification(String(title||'Cedi Ledger Pro'),options);}catch(e){}});
+    }else{try{new Notification(String(title||'Cedi Ledger Pro'),options);}catch(e){}}
+  }
   function reminderOccurrence(reminder,now=new Date()){
     if(!reminder||!reminder.date||reminder.active===false)return null;
     const time=/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(reminder.time||''))?String(reminder.time):'09:00';
