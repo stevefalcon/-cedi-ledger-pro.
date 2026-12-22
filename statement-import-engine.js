@@ -538,7 +538,8 @@
       if(credit>0)out.push(date+' IC Wealth Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);
       else if(debit!==0)out.push(date+' IC Wealth Withdrawal GH₵'+Math.abs(debit)+' - '+description+' Ref: '+rowRef);
     }
-    return {matched:transactionRows>0,detected:true,text:transactionRows?out.join('\n'):raw,diagnostics:{reportDate:'',transactionRows,tradeLiveTrades,tradeLiveDeposits,tradeLiveWithdrawals,contributions,withdrawals,invalidRows,creditTotal:Number(creditTotal.toFixed(2)),debitTotal:Number(debitTotal.toFixed(2)),tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),sourceRowReferences:true,holdingsIncluded:false}};
+    const partialExtraction=invalidRows>0;
+    return {matched:transactionRows>0&&!partialExtraction,detected:true,text:transactionRows>0&&!partialExtraction?out.join('\n'):raw,diagnostics:{reportDate:'',transactionRows,tradeLiveTrades,tradeLiveDeposits,tradeLiveWithdrawals,contributions,withdrawals,invalidRows,partialExtraction,creditTotal:Number(creditTotal.toFixed(2)),debitTotal:Number(debitTotal.toFixed(2)),tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),sourceRowReferences:true,holdingsIncluded:false}};
   }
   function normalizeLegacyICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
@@ -678,12 +679,13 @@
     const holdingRx=/^([A-Z][A-Z0-9]{1,9})\s*\(\s*TradeLive\s*Portfolio\s*\)\s*([A-Z0-9]{6,20})\s+([\d,]+)\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)$/i;
     let holdings=0,contributions=0,withdrawals=0,contributionTotal=0,withdrawalTotal=0;
     let tradeLiveDeposits=0,tradeLiveWithdrawals=0,tradeLiveTrades=0,tradeLiveDepositTotal=0,tradeLiveWithdrawalTotal=0;
-    let summaryClasses=0,activeSection='';
+    let summaryClasses=0,activeSection='',sourceTransactionRows=0,recognizedTransactionRows=0;
     for(let index=0;index<lines.length;index++){
       const line=clean(lines[index]);
       if(/^Portfolio\s*Summary$/i.test(line)){activeSection='summary';continue;}
       if(/^ICLF\s*Transactions$/i.test(line)){activeSection='iclf';out.push('IC Wealth Liquidity Fund');continue;}
       if(/^TradeLive\s*Transactions$/i.test(line)){activeSection='tradelive';out.push('IC TradeLive Cash');continue;}
+      if((activeSection==='iclf'||activeSection==='tradelive')&&/^\d+\s+\d{2}\/\d{2}\/20\d{2}\s+/.test(line))sourceTransactionRows++;
       const h=line.match(holdingRx);
       if(h){
         const isin=h[2].toUpperCase(),qty=Number(h[3].replace(/,/g,'')),cost=Number(h[4].replace(/,/g,'')),price=Number(h[5].replace(/,/g,'')),value=Number(h[6].replace(/,/g,''));
@@ -713,6 +715,7 @@
       }
       const tx=line.match(/^(\d+)\s+(\d{2})\/(\d{2})\/(20\d{2})\s+(.+?)\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})$/);
       if(!tx)continue;
+      recognizedTransactionRows++;
       const date=tx[4]+'-'+tx[3]+'-'+tx[2],description=tx[5].trim(),credit=Number(tx[6].replace(/,/g,'')),debit=Number(tx[7].replace(/,/g,''));
       // The printed row number restarts in each statement section. Include the
       // section and report date so identical legitimate rows remain distinct.
@@ -746,8 +749,9 @@
     const aggregatePortfolioValue=totalMatch?Number(totalMatch[1].replace(/,/g,'')):0;
     const hasComponentSnapshots=summaryClasses>0||(!hasPortfolioSummary&&/IC Liquidity\s*\(IC Liquidity Fund\)|^GHS Cash\b/im.test(raw));
     if(aggregatePortfolioValue>0&&!hasComponentSnapshots)out.push('IC Wealth portfolio value GH₵'+aggregatePortfolioValue);
-    const matched=holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0;
-    return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
+    const partialExtraction=sourceTransactionRows!==recognizedTransactionRows;
+    const matched=(holdings>0||contributions+withdrawals>0||tradeLiveDeposits+tradeLiveWithdrawals+tradeLiveTrades>0||summaryClasses>0)&&!partialExtraction;
+    return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,sourceTransactionRows,recognizedTransactionRows,partialExtraction,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
   root.PocketFinanceStatementEngine={reconcileICWealthHolding,momoMovementIdentity,momoBalanceAccountNumber,classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,parseItemizedNotebookExpenses,allocatePalmCostPayments,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
