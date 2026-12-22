@@ -597,7 +597,7 @@ assert.equal(actualMomoMatches[4][5],'500','IC Liquidity Fund custom-payment amo
 assert.equal(actualMomoMatches[5][5],'0','zero-value debt-repayment events must be recognized without inventing a cash amount');
 
 const identityStart=html.indexOf('function sourceTransactionIdentity(x){');
-const identityEnd=html.indexOf('\\n}',identityStart)+2;
+const identityEnd=html.indexOf('\n}',identityStart)+2;
 assert.ok(identityStart>=0&&identityEnd>identityStart,'source transaction identity helper must exist');
 const sourceIdentity=new Function(html.slice(identityStart,identityEnd)+';return sourceTransactionIdentity;')();
 const sharedFidTransfer={sourceEngine:'MTN MoMo',sourceAccountNumber:'60188049',txId:'93066068099',sourceTransactionType:'TRANSFER',statementTime:'12:45:29'};
@@ -607,7 +607,7 @@ assert.equal(sourceIdentity(sharedFidTransfer),sourceIdentity({...sharedFidTrans
 assert.notEqual(sourceIdentity(sharedFidTransfer),sourceIdentity({...sharedFidTransfer,sourceAccountNumber:'47941167'}),'MoMo F_ID identity must remain scoped to the source wallet');
 
 const dedupeStart=html.indexOf('function dedupeStagedRecords(records){');
-const dedupeEnd=html.indexOf('\\n}\\nfunction reviewStagedImportDuplicates',dedupeStart)+2;
+const dedupeEnd=html.indexOf('\n}\nfunction reviewStagedImportDuplicates',dedupeStart)+2;
 assert.ok(dedupeStart>=0&&dedupeEnd>dedupeStart,'staged import deduplication helper must exist');
 const dedupe=new Function('sourceTransactionIdentity','importRecordSignature',html.slice(dedupeStart,dedupeEnd)+';return dedupeStagedRecords;')(
   sourceIdentity,x=>[x.sourceEngine,x.sourceAccountNumber,x.txId,x.sourceTransactionType,x.statementTime].join('|')
@@ -619,7 +619,7 @@ const repeatedFidRow=dedupe([sharedFidTransfer,{...sharedFidTransfer}]);
 assert.ok(repeatedFidRow[1].duplicateWarning,'an identical repeated source event must still be flagged');
 
 const reviewStart=html.indexOf('function reviewStagedImportDuplicates(records,isDuplicate){');
-const reviewEnd=html.indexOf('\\n}\\nfunction isDuplicatePersonalReceivable',reviewStart)+2;
+const reviewEnd=html.indexOf('\n}\nfunction isDuplicatePersonalReceivable',reviewStart)+2;
 assert.ok(reviewStart>=0&&reviewEnd>reviewStart,'saved import duplicate review helper must exist');
 const review=new Function('db','sourceTransactionIdentity','dedupeStagedRecords',html.slice(reviewStart,reviewEnd)+';return reviewStagedImportDuplicates;')(
   {transactions:[{...sharedFidTransfer,src:'stmt'}]},sourceIdentity,dedupe
