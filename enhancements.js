@@ -21,7 +21,7 @@
   }
   function reminderOccurrence(reminder,now=new Date()){
     if(!reminder||!reminder.date||reminder.active===false)return null;
-    const time=/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(reminder.time||''))?String(reminder.time):'09:00';
+    const time=validReminderTime(reminder.time)?String(reminder.time):'09:00';
     const start=new Date(String(reminder.date)+'T'+time+':00');
     if(!Number.isFinite(start.getTime())||now<start)return null;
     const todayAt=new Date(now.getFullYear(),now.getMonth(),now.getDate(),Number(time.slice(0,2)),Number(time.slice(3,5)));
@@ -124,7 +124,7 @@
   }
   function addUserReminder(){
     const title=String(byId('userReminderTitle')?.value||'').trim(),date=String(byId('userReminderDate')?.value||''),time=String(byId('userReminderTime')?.value||'09:00'),repeat=String(byId('userReminderRepeat')?.value||'none'),notes=String(byId('userReminderNotes')?.value||'').trim();
-    if(!title||!date||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)||!['none','daily','weekly','monthly'].includes(repeat)){notify('Enter a reminder title, valid date and time.');return;}
+    if(!title||!date||!validReminderTime(time)||!['none','daily','weekly','monthly'].includes(repeat)){notify('Enter a reminder title, valid date and time.');return;}
     const when=new Date(date+'T'+time+':00');if(!Number.isFinite(when.getTime())){notify('Choose a valid reminder date.');return;}
     db.userReminders=Array.isArray(db.userReminders)?db.userReminders:[];
     db.userReminders.push({id:id(),title,date,time,repeat,notes,active:true,lastFired:''});persist();
