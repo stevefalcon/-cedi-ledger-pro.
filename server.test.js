@@ -26,7 +26,7 @@ const {createServer}=require('./server');
   const base='http://127.0.0.1:'+server.address().port;
   async function post(body,token=process.env.AI_GATE_TOKEN,origin='',proto=''){const headers={'Content-Type':'application/json','X-Cedi-AI-Token':token};if(origin)headers.Origin=origin;if(proto)headers['X-Forwarded-Proto']=proto;return fetch(base+'/api/ai',{method:'POST',headers,body:JSON.stringify(body)});}
   try{
-    let health=await fetch(base+'/api/health');let healthJson=await health.json();assert.equal(health.status,200);assert.deepEqual(healthJson,{ok:true,service:'cedi-ledger-pro',version:require('./package.json').version});assert.equal(health.headers.get('cache-control'),'no-store');
+    let health=await fetch(base+'/api/health');let healthJson=await health.json();assert.equal(health.status,200);assert.deepEqual(healthJson,{ok:true,service:'cedi-ledger-pro',version:require('./package.json').version,commit:process.env.RENDER_GIT_COMMIT||process.env.GITHUB_SHA||null});assert.equal(health.headers.get('cache-control'),'no-store');
     for(const healthPath of ['/api/health/','/api/health?check=1','/api/health/?check=1']){const normalized=await fetch(base+healthPath);assert.equal(normalized.status,200,healthPath+' should resolve to the health route');assert.deepEqual(await normalized.json(),healthJson);}
     let staticPage=await fetch(base+'/');assert.equal(staticPage.status,200);assert.match(await staticPage.text(),/Cedi Ledger Pro/);
     let xlsxAsset=await fetch(base+'/node_modules/xlsx/dist/xlsx.full.min.js');assert.equal(xlsxAsset.status,200);assert.match(await xlsxAsset.text(),/0.20.3/);
