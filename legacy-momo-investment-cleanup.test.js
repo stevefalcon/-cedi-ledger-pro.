@@ -15,7 +15,7 @@ const normalizeEnd=html.indexOf('\nfunction openLedgerVault()',normalizeStart);
 assert.ok(normalizeStart>=0&&normalizeEnd>normalizeStart,'ledger normalization must include the migration');
 const normalizeSource=html.slice(normalizeStart,normalizeEnd);
 assert.ok(normalizeSource.includes('const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();'),'the one-time migration must run during normal startup');
-assert.ok(normalizeSource.includes('return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged;'),'normalization must report migration changes for persistence');
+assert.ok(normalizeSource.includes('return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed;'),'normalization must report all migration changes for persistence');
 assert.ok(html.includes('if(!needsRecovery)persist();'),'successful boot must persist the migrated ledger');
 
 const walletSyncStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
