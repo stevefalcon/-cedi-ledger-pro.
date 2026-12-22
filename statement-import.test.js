@@ -385,7 +385,7 @@ assert.equal(invDb.investmentTxs.length,0,'MoMo investment-provider activity mus
 assert.equal(momoInvestment.investmentTransactionId,undefined,'MoMo activity must not be linked to an Investments-mode record');
 console.log('Statement import regression tests passed: safe MoMo classification, Blue Penguin transaction inclusion, partial MoMo import handling and IC Wealth unsettled trade handling.');
 
-assert.ok(html.includes('<script src="import-date.js?v=2.26.5&rev=partial-date-v1"></script>'),'strict date parser must load with a cache-busted asset URL before the main app script');
+assert.ok(html.includes('<script src="import-date.js?v='+require("./package.json").version+'&rev=partial-date-v1"></script>'),'strict date parser must load with a cache-busted asset URL before the main app script');
 assert.ok(html.includes("window.PocketFinanceImportDate?.parse(absInLine[0])")&&html.includes("window.PocketFinanceImportDate?.parsePartial(absInLine[0],ref)"),'local note imports must use strict Ghana date parsing and require an explicit reference year for partial dates');
 assert.ok(!importCode.includes('String(ref||today).slice(0,4)'),'yearless dates must never silently inherit the current year');
 assert.ok(importCode.includes("const inheritedStatementDate=investmentSection?statementReportDate:''")&&importCode.includes("date=invalidDateContext?(inheritedStatementDate||''):(curDate||inheritedStatementDate||'')"),'only IC Wealth investment rows may inherit the explicit statement report date; ordinary undated notes must remain undated');
