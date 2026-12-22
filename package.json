@@ -20,5 +20,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.7.1"
+  },
+  "overrides": {
+    "plist": "^5.0.1"
   }
 }
