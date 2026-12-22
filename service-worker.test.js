@@ -71,7 +71,7 @@ const run=async()=>{
 
   online=true;
   handlers.fetch({request:new Request('https://app.example/node_modules/xlsx/dist/xlsx.full.min.js'),respondWith(p){responsePromise=p;}});
-  assert.equal(await (await responsePromise).text(),'fresh:/node_modules/xlsx/dist/xlsx.full.min.js');
+  assert.equal(await (await responsePromise).text(),'asset:./node_modules/xlsx/dist/xlsx.full.min.js');
   const before=networkCalls;
   handlers.fetch({request:new Request('https://app.example/node_modules/xlsx/dist/xlsx.full.min.js'),respondWith(p){responsePromise=p;}});
   assert.equal(await (await responsePromise).text(),'fresh:/node_modules/xlsx/dist/xlsx.full.min.js');
