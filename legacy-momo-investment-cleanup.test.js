@@ -19,7 +19,7 @@ assert.ok(normalizeSource.includes('return legacyMomoInvestmentLinksChanged;'),'
 assert.ok(html.includes('if(!needsRecovery)persist();'),'successful boot must persist the migrated ledger');
 
 const walletSyncStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
-const walletSyncEnd=html.indexOf('\\nfunction postTx(t)',walletSyncStart);
+const walletSyncEnd=html.indexOf('\nfunction postTx(t)',walletSyncStart);
 assert.ok(walletSyncStart>=0&&walletSyncEnd>walletSyncStart,'non-MoMo investment sync helper must exist');
 const walletSyncSource=html.slice(walletSyncStart,walletSyncEnd);
 assert.ok(walletSyncSource.includes("sourceEngine:String(t.sourceEngine||'Wallet transaction')"),'investment entries created from a bank/cash wallet must preserve their real source instead of being mislabeled MTN MoMo');
