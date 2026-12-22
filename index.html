@@ -2252,7 +2252,7 @@ function syncInvestmentTransactionFromWallet(t){
   if(!inv&&candidates.length>1){t.investmentLinkStatus='Needs review — multiple matching investment entries';return;}
   const createdFromWallet=!inv;
   if(!inv){
-    inv={id:id(),portfolioId:portfolio.id,kind,date:t.date,amount:r2(t.amount),accountId:t.account||'',notes:t.description||'',sourceEngine:'MTN MoMo',sourceWalletTransactionId:t.id,sourceTransactionId:t.txId||''};
+    inv={id:id(),portfolioId:portfolio.id,kind,date:t.date,amount:r2(t.amount),accountId:t.account||'',notes:t.description||'',sourceEngine:String(t.sourceEngine||'Wallet transaction'),sourceWalletTransactionId:t.id,sourceTransactionId:t.txId||''};
     db.investmentTxs.push(inv);
   }else{
     inv.walletTransactionId=t.id;inv.sourceWalletTransactionId=t.id;inv.sourceTransactionId=inv.sourceTransactionId||t.txId||'';
