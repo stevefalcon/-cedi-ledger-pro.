@@ -34,6 +34,7 @@ assert.match(js,/customerDebts/,'customer overdue preference must exist');
 assert.match(js,/lowStock/,'low stock preference must exist');
 assert.match(js,/Notification\.requestPermission/,'browser notification permission must be requested explicitly');
 assert.match(js,/dailySummary/,'daily summary preference must exist');
+assert.match(js,/db\.transactions\.filter\(t=>t\.date===today&&!isMomoTransaction\(t\)\)/,'daily summaries must exclude the separate MoMo register');
 assert.match(js,/function reminderOccurrence\(/,'user reminder schedule calculator must exist');
 assert.match(js,/function checkCustomReminders\(/,'custom reminder delivery engine must exist');
 assert.match(js,/userReminderList/,'settings must expose the reminder manager');
