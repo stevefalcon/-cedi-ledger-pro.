@@ -36,7 +36,7 @@ const fakeFetch=async request=>{
   if(!online)throw new Error('offline');
   const url=new URL(typeof request==='string'?request:request.url,'https://app.example');
   if(url.pathname==='/api/health')return new Response('live-api',{headers:{'Cache-Control':'no-store'}});
-  if(url.pathname==='/index.html'||url.pathname==='/')return new Response('fresh-shell');
+  if(url.pathname==='/index.html'||url.pathname==='/')return new Response('fresh-shell',{headers:{'Cache-Control':'no-store'}});
   return new Response('fresh:'+url.pathname,{headers:{'Cache-Control':'public, max-age=3600'}});
 };
 const source=fs.readFileSync(require('node:path').join(__dirname,'sw.js'),'utf8');
@@ -64,10 +64,10 @@ const run=async()=>{
 
   let responsePromise;
   handlers.fetch({request:new Request('https://app.example/index.html',{mode:'same-origin'}),respondWith(p){responsePromise=p;}});
-  assert.equal(await (await responsePromise).text(),'fresh-shell');
+  assert.equal(await (await responsePromise).text(),'fresh-shell','navigation should still return the live response');
   online=false;
   handlers.fetch({request:new Request('https://app.example/index.html?route=/another-route',{mode:'same-origin'}),respondWith(p){responsePromise=p;}});
-  assert.equal(await (await responsePromise).text(),'fresh-shell','offline navigation must use the cached application shell');
+  assert.equal(await (await responsePromise).text(),'asset:./index.html','no-store navigation responses must not overwrite the precached offline shell');
 
   online=true;
   handlers.fetch({request:new Request('https://app.example/node_modules/xlsx/dist/xlsx.full.min.js'),respondWith(p){responsePromise=p;}});
