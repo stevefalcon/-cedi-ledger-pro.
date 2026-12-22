@@ -1,6 +1,6 @@
 {
   "name": "pocket-finance-ai",
-  "version": "2.26.6",
+  "version": "2.26.7",
   "private": true,
   "description": "Cedi Ledger Pro with financial reporting, statement import integrity and verified scoped data clearing",
   "scripts": {
