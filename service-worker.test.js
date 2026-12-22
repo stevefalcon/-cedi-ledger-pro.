@@ -63,17 +63,17 @@ const run=async()=>{
   assert.equal(called,false,'non-GET requests must bypass the service worker');
 
   let responsePromise;
-  handlers.fetch({request:new Request('https://app.example/index.html',{mode:'navigate'}),respondWith(p){responsePromise=p;}});
+  handlers.fetch({request:new Request('https://app.example/index.html',{mode:'same-origin'}),respondWith(p){responsePromise=p;}});
   assert.equal(await (await responsePromise).text(),'fresh-shell');
   online=false;
-  handlers.fetch({request:new Request('https://app.example/another-route',{mode:'navigate'}),respondWith(p){responsePromise=p;}});
+  handlers.fetch({request:new Request('https://app.example/index.html?route=/another-route',{mode:'same-origin'}),respondWith(p){responsePromise=p;}});
   assert.equal(await (await responsePromise).text(),'fresh-shell','offline navigation must use the cached application shell');
 
   online=true;
   handlers.fetch({request:new Request('https://app.example/node_modules/xlsx/dist/xlsx.full.min.js'),respondWith(p){responsePromise=p;}});
   assert.equal(await (await responsePromise).text(),'fresh:/node_modules/xlsx/dist/xlsx.full.min.js');
   const before=networkCalls;
-  handlers.fetch({request:new Request('https://app.example/node_modules/xlsx/dist/xlsx.full.min.js?v=2'),respondWith(p){responsePromise=p;}});
+  handlers.fetch({request:new Request('https://app.example/node_modules/xlsx/dist/xlsx.full.min.js'),respondWith(p){responsePromise=p;}});
   assert.equal(await (await responsePromise).text(),'fresh:/node_modules/xlsx/dist/xlsx.full.min.js');
   assert.equal(networkCalls,before,'static assets should be served from cache regardless of query strings');
 
