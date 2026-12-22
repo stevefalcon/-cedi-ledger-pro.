@@ -30,7 +30,6 @@ jobs:
       - name: Wait for Render auto-deploy and verify production endpoints
         env:
           LIVE_URL: https://cedi-ledger-pro-1.onrender.com
-          EXPECTED_VERSION: ${{ fromJSON(hashFiles('package.json') != '' && '"' + '' + '"' || '""') }}
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
