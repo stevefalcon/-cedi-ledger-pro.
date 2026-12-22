@@ -19,7 +19,7 @@ assert.ok(sw.includes("'./business-intelligence.js'"),'Business intelligence mod
 assert.ok(sw.includes('cedi-ledger-pro-shell-v'+version.replace(/\./g,'-')),'Service-worker cache key must be versioned for this release');
 assert.ok(sw.includes('statement-import-recovery-v33'),'service-worker cache revision must advance when statement-import assets are repaired');
 assert.ok(sw.includes('clear-backup-android-v1'),'service-worker cache revision must advance when backup and Android-facing application assets change');
-assert.match(html,/statement-import-engine\.js\?v=\d+\.\d+\.\d+&rev=momo-pdf-column-reconstruction-20261220-v8/,'statement importer must carry the audited release cache revision to avoid stale browser assets');
+assert.match(html,/statement-import-engine\.js\?v=\d+\.\d+\.\d+&rev=momo-only-classification-fid-identity-20261222-v9/,'statement importer must carry the audited release cache revision to avoid stale browser assets');
 assert.ok(readme.includes('Cedi Ledger Pro v'+version),'README must identify the current release');
 assert.ok(readme.includes('This repository contains the current Cedi Ledger Pro web and Android source (v'+version+').'),'README current-source statement must match the actual package release');
 assert.equal(manifest.name,'Cedi Ledger Pro','PWA display name must use the product identity');
