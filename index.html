@@ -1146,6 +1146,33 @@ function migrateLegacyMomoInvestmentLinks(){
   db.migrations.momoInvestmentLinksV1=true;
   return true;
 }
+
+function migrateLegacyMomoCategoriesV1(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoCategoryIsolationV1)return false;
+  let changed=0;
+  const legacyCategories=new Set(['Unclassified — review','Forex trading','Savings / investments','Trading / investment income','Dividend income','Interest / Gain']);
+  (db.transactions||[]).forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx))return;
+    const previous=String(tx.category||'');
+    if(legacyCategories.has(previous)){
+      const source=[tx.description,tx.notes,tx.sourceCounterparty,tx.merchant,tx.statementRaw].filter(Boolean).join(' ');
+      const incoming=String(tx.sourceDirection||'').toLowerCase()==='in'||tx.type==='Income';
+      const category=momoCategory(tx.sourceTransactionType||'',incoming,source,tx.merchant||tx.counterparty||tx.sourceCounterparty);
+      if(category&&category!=='Unclassified — review'&&category!==previous){
+        tx.category=category;
+        tx.suggestedCategory=category;
+        tx.importStatus='Confirmed';
+        changed++;
+      }
+    }
+    normalizeMomoLedgerTransaction(tx);
+  });
+  db.migrations.momoCategoryIsolationV1=true;
+  db.migrations.momoCategoryIsolationV1Changed=changed;
+  return changed>0;
+}
+
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1155,6 +1182,7 @@ db.debts=db.debts||[];db.ledgerRules=db.ledgerRules||{};db.recon=db.recon||{};mi
 db.savings=Array.isArray(db.savings)?db.savings:[]; // Preserve every user portfolio; exclusions must be source-specific, never keyword-wide.
 db.investmentTxs=db.investmentTxs||[];
 const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();
+const legacyMomoCategoriesChanged=migrateLegacyMomoCategoriesV1();
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
 db.excludedRecords=Array.isArray(db.excludedRecords)?db.excludedRecords:[];
 const bluePenguinPortfolioIds=new Set((db.savings||[]).filter(p=>isBluePenguinRecord(p)).map(p=>p.id));
@@ -1181,7 +1209,7 @@ db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?d
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
 (db.business.coconut.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));});
 (db.business.palm.purchases||[]).forEach(x=>{x.paid=Number(x.paid||0);x.advanceUsed=Number(x.advanceUsed||0);x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-x.paid-x.advanceUsed));x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&x.paid>0)x.paymentHistory.push({id:id(),date:x.date,amount:x.paid,method:'Previously recorded; method unspecified',legacy:true});});
-return legacyMomoInvestmentLinksChanged;
+return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged;
 }
 
 function openLedgerVault(){
@@ -2919,7 +2947,7 @@ function normalizeMomoLedgerTransaction(t){
     t.transactionContext='Forex';
     t.contextTags=Array.from(new Set([...(Array.isArray(t.contextTags)?t.contextTags:[]),'Forex']));
   }
-  if(!isLoanLedgerCategory(t.category)&&['Savings / investments','Trading / investment income','Forex trading'].includes(String(t.category||''))){
+  if(!isLoanLedgerCategory(t.category)&&['Savings / investments','Trading / investment income','Forex trading','Dividend income','Interest / Gain'].includes(String(t.category||''))){
     t.category='MoMo transfer';
     t.suggestedCategory='MoMo transfer';
   }
@@ -4294,7 +4322,7 @@ function momoCategory(type,inc,t,merchantName){
   // This keeps the preview classifier and committed importer in agreement.
   const statementEngine=typeof window!=='undefined'&&window.PocketFinanceStatementEngine;
   const namedParty=statementEngine?.classifyMomo?.(type,inc?'in':'out',t,merchantName);
-  if(namedParty&&namedParty!=='Unclassified — review'&&namedParty!=='MoMo transfer received'&&namedParty!=='MoMo transfer sent'&&namedParty!=='Merchant / service payment'&&namedParty!=='Other MoMo debit')return namedParty;
+  if(namedParty&&namedParty!=='Unclassified — review')return namedParty;
   if(/\bmojopay\b/.test(text))return 'Data bundles';
   if(/\bcash\s*out\b/.test(text))return 'Cash withdrawal';
   if(/^debt_repayment$/i.test(type))return inc?'Loan repayment received':'Debt repayment';
