@@ -19,4 +19,5 @@ jobs:
       - name: Verify live Render deployment
         env:
           LIVE_URL: https://cedi-ledger-pro-1.onrender.com
+          EXPECTED_COMMIT: ${{ github.sha }}
         run: node live-smoke.js
