@@ -1,4 +1,5 @@
 name: Build Android APK
+# Dependency lockfile includes the patched plist parser override.
 concurrency:
   group: cedi-ledger-android-${{ github.ref }}
   cancel-in-progress: false
