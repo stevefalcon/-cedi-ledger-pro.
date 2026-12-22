@@ -11,7 +11,7 @@ const cacheFor=name=>{
     stores.set(name,{
       async addAll(files){for(const file of files)entries.set(new URL(file,'https://app.example').href,new Response('asset:'+file));},
       async put(request,response){entries.set(typeof request==='string'?new URL(request,'https://app.example').href:request.url,response);},
-      async match(request){return entries.get(typeof request==='string'?new URL(request,'https://app.example').href:request.url);},
+      async match(request){const value=entries.get(typeof request==='string'?new URL(request,'https://app.example').href:request.url);return value&&value.clone();},
       entries
     });
   }
@@ -74,8 +74,8 @@ const run=async()=>{
   assert.equal(await (await responsePromise).text(),'asset:./node_modules/xlsx/dist/xlsx.full.min.js');
   const before=networkCalls;
   handlers.fetch({request:new Request('https://app.example/node_modules/xlsx/dist/xlsx.full.min.js'),respondWith(p){responsePromise=p;}});
-  assert.equal(await (await responsePromise).text(),'fresh:/node_modules/xlsx/dist/xlsx.full.min.js');
-  assert.equal(networkCalls,before,'static assets should be served from cache regardless of query strings');
+  assert.equal(await (await responsePromise).text(),'asset:./node_modules/xlsx/dist/xlsx.full.min.js');
+  assert.equal(networkCalls,before,'static assets should be served from cache without another network request');
 
   assert.ok(source.includes("url.pathname==='/api'||url.pathname.startsWith('/api/')"),'API exclusion must remain explicit');
   assert.ok(source.includes("policy.includes('no-store')"),'no-store responses must not be cached');
