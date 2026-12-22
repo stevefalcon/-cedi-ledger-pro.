@@ -1173,6 +1173,60 @@ function migrateLegacyMomoCategoriesV1(){
   return true;
 }
 
+function resolveMomoMigrationCounterparty(tx){
+  const engine=window.PocketFinanceStatementEngine;
+  const raw=String(tx.statementRaw||'');
+  const txId=String(tx.txId||'').replace(/-(?:FEE|ELEVY)$/i,'');
+  const direction=String(tx.sourceDirection|| (tx.type==='Income'?'in':'out')).toLowerCase();
+  const first=raw.match(/^\s*\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}\s*(?:AM|PM)?\s+(\d{8,9})/i);
+  const fromAccount=first?first[1]:'';
+  const toMatch=raw.match(/\b(\d{8,9})\s*(?:\|\s*)?\d{11}\b/);
+  const toAccount=toMatch?toMatch[1]:'';
+  const mapped=engine?.extractMomoCounterparty?.('',raw,txId,direction,'',fromAccount,toAccount)||'';
+  const current=String(tx.sourceCounterparty||tx.merchant||tx.counterparty||'').trim();
+  const generic=/^(?:internal(?:\s+.*)?|unknown|sj|yourrequested|saah|mobile money(?: payment)?)$/i.test(current);
+  return mapped&&mapped!=='Unknown sender'&&mapped!=='Unknown recipient'&&(generic||!current)?mapped:current||mapped;
+}
+function migrateLegacyMomoCategoriesV2(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoCategoryIsolationV2)return false;
+  const repairable=new Set(['Unclassified — review','Unclassified','Other','Internal Transfer','Airtime','Data bundles','Savings / investments','Forex trading','Trading / investment income','Dividend income','Interest / Gain']);
+  const engine=window.PocketFinanceStatementEngine;
+  let changed=0,renamed=0;
+  (db.transactions||[]).forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx))return;
+    const previous=String(tx.category||'');
+    if(!repairable.has(previous))return;
+    const counterparty=resolveMomoMigrationCounterparty(tx);
+    if(counterparty&&counterparty!==String(tx.sourceCounterparty||'')){
+      tx.sourceCounterparty=counterparty;
+      renamed++;
+    }
+    const direction=String(tx.sourceDirection|| (tx.type==='Income'?'in':'out')).toLowerCase();
+    const source=[tx.description,tx.notes,tx.sourceCounterparty,tx.merchant,tx.statementRaw].filter(Boolean).join(' ');
+    let category=engine?.classifyMomo?.(tx.sourceTransactionType||'',direction,source,counterparty||tx.sourceCounterparty||'');
+    if(!category||category==='Unclassified — review'){
+      const type=String(tx.sourceTransactionType||'').toUpperCase();
+      if(type==='TRANSFER')category=direction==='in'?'MoMo transfer received':'MoMo transfer sent';
+      else if(type==='DEBIT')category='Other MoMo debit';
+      else if(type==='PAYMENT'||type==='CUSTOM_PAYMENT')category='Merchant / service payment';
+      else if(type==='CASH_IN')category='Cash deposit';
+      else if(type==='CASH_OUT')category='Cash withdrawal';
+      else category='MoMo transfer';
+    }
+    if(category!==previous){
+      tx.category=category;
+      tx.suggestedCategory=category;
+      tx.importStatus='Confirmed';
+      changed++;
+    }
+    normalizeMomoLedgerTransaction(tx);
+  });
+  db.migrations.momoCategoryIsolationV2=true;
+  db.migrations.momoCategoryIsolationV2Changed=changed;
+  db.migrations.momoCategoryIsolationV2Counterparties=renamed;
+  return true;
+}
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1183,6 +1237,7 @@ db.savings=Array.isArray(db.savings)?db.savings:[]; // Preserve every user portf
 db.investmentTxs=db.investmentTxs||[];
 const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();
 const legacyMomoCategoriesChanged=migrateLegacyMomoCategoriesV1();
+const legacyMomoCategoriesV2Changed=migrateLegacyMomoCategoriesV2();
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
 db.excludedRecords=Array.isArray(db.excludedRecords)?db.excludedRecords:[];
 const bluePenguinPortfolioIds=new Set((db.savings||[]).filter(p=>isBluePenguinRecord(p)).map(p=>p.id));
@@ -1209,7 +1264,7 @@ db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?d
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
 (db.business.coconut.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));});
 (db.business.palm.purchases||[]).forEach(x=>{x.paid=Number(x.paid||0);x.advanceUsed=Number(x.advanceUsed||0);x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-x.paid-x.advanceUsed));x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&x.paid>0)x.paymentHistory.push({id:id(),date:x.date,amount:x.paid,method:'Previously recorded; method unspecified',legacy:true});});
-return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged;
+return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed;
 }
 
 function openLedgerVault(){
@@ -4323,7 +4378,7 @@ function momoCategory(type,inc,t,merchantName){
   const statementEngine=typeof window!=='undefined'&&window.PocketFinanceStatementEngine;
   const namedParty=statementEngine?.classifyMomo?.(type,inc?'in':'out',t,merchantName);
   if(namedParty&&namedParty!=='Unclassified — review')return namedParty;
-  if(/\bmojopay\b/.test(text))return 'Data bundles';
+  // MojoPay is a payment provider, not proof that the transaction bought data.
   if(/\bcash\s*out\b/.test(text))return 'Cash withdrawal';
   if(/^debt_repayment$/i.test(type))return inc?'Loan repayment received':'Debt repayment';
   if(/^(cash_in)$/i.test(type))return 'Cash deposit';
