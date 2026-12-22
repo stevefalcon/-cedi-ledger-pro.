@@ -54,7 +54,7 @@ self.addEventListener('fetch',event=>{
     event.respondWith((async()=>{
       try{
         const response=await fetch(request);
-        if(response&&response.ok){
+        if(cacheableResponse(response)){
           const cache=await caches.open(CACHE);
           await cache.put('./index.html',response.clone());
         }
