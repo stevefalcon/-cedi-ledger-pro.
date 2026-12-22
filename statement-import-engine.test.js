@@ -723,6 +723,12 @@ assert.equal(actualICNovemberResult.diagnostics.tradeLiveTrades,3,'all three exe
 assert.equal(actualICNovemberResult.diagnostics.partialExtraction,false,'a complete IC Wealth statement must pass the row-completeness guard');
 assert.equal(actualICNovemberResult.diagnostics.sourceTransactionRows,actualICNovemberResult.diagnostics.recognizedTransactionRows,'every numbered IC Wealth transaction row must be recognised before import');
 assert.equal(actualICNovemberResult.diagnostics.aggregatePortfolioValue,1794.33);
+assert.equal(actualICNovemberResult.diagnostics.holdingsValueTotal,1692.73,'sum of extracted share holdings must be reconciled');
+assert.equal(actualICNovemberResult.diagnostics.equitySummaryValue,1692.73,'equity summary value must be retained for comparison');
+assert.equal(actualICNovemberResult.diagnostics.equityHoldingsDifference,0,'share holdings must reconcile to the Equities summary');
+assert.equal(actualICNovemberResult.diagnostics.componentSummaryTotal,1794.33,'ICLF, Equities and Cash summaries must add to total portfolio value');
+assert.equal(actualICNovemberResult.diagnostics.portfolioComponentsDifference,0,'portfolio component summaries must reconcile to aggregate portfolio value');
+assert.deepEqual(actualICNovemberResult.diagnostics.reconciliationWarnings,[],'a reconciled IC Wealth statement must have no reconciliation warnings');
 const partialICNovember=engine.normalizeICWealthStatementText(actualICNovember2026.replace('6 24/11/2026 Bought 3 KASA at 1.67 for a consideration of 5.01 and total charges of 0.13 0.00 5.14','6 24/11/2026 Bought 3 KASA at 1.67 for a consideration of 5.01 and total charges of 0.13'));
 assert.equal(partialICNovember.detected,true,'a damaged IC Wealth statement must still be recognised as IC Wealth');
 assert.equal(partialICNovember.matched,false,'a partially extracted IC Wealth statement must be blocked instead of importing an incomplete ledger');
