@@ -67,6 +67,19 @@
   const [year,month,day]=s.split('-').map(Number),date=new Date(Date.UTC(year,month-1,day));
   return date.getUTCFullYear()===year&&date.getUTCMonth()===month-1&&date.getUTCDate()===day;
  }
+ // Historical reporting must never silently place undated or malformed records
+ // into every prior period. Keep those records visible as exceptions instead.
+ function recordsAtCutoff(rows,cutoff){
+  const date=String(cutoff||'');
+  if(!validISODate(date))throw new Error('A valid reporting cutoff date is required.');
+  const included=[],undated=[],invalid=[];
+  arr(rows).forEach((row,index)=>{
+   const value=String(row&&row.date||'');
+   if(!validISODate(value)){(value?invalid:undated).push({index,row});return;}
+   if(value<=date)included.push(row);
+  });
+  return {records:included,undatedCount:undated.length,invalidDateCount:invalid.length,excludedCount:undated.length+invalid.length,mutates:false};
+ }
  function createWalletTransfer(input){
   const x=input||{},from=String(x.from||''),to=String(x.to||''),date=String(x.date||'');
   const amountMinor=moneyToMinor(x.amount);
@@ -332,7 +345,7 @@
   return report;
  }
 
- const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,walletBalanceSummary,accountReconciliation,createWalletTransfer,validISODate,validateImportBatch,periodState,saleBalance,palmStock,businessReconciliation,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
+ const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,walletBalanceSummary,accountReconciliation,createWalletTransfer,validISODate,recordsAtCutoff,validateImportBatch,periodState,saleBalance,palmStock,businessReconciliation,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
  root.PocketLedgerCore=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
