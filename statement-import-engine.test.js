@@ -40,7 +40,7 @@ assert.equal(engine.classifyMomo('TRANSFER','out','VPOS','VPOS'),'MoMo transfer'
 assert.equal(engine.classifyMomo('TRANSFER','in','QWIKLOAN-PERSONAL loan disbursement','QWIKLOAN-PERSONAL'),'Loan received','incoming loan proceeds must route to Loans, not personal income');
 assert.equal(engine.classifyMomo('TRANSFER','in','loan repayment from borrower','Kwame'),'Loan repayment received','incoming loan repayments must route to Loans');
 assert.equal(engine.classifyMomo('TRANSFER','out','repayment to QWIKLOAN-PERSONAL','QWIKLOAN-PERSONAL'),'Debt repayment','outgoing loan repayments must route to Loans');
-assert.equal(engine.classifyMomo('TRANSFER','out','susu savings deposit','Susu'),'Savings / investments','identified savings movements must route to Savings');
+assert.equal(engine.classifyMomo('TRANSFER','out','susu savings deposit','Susu'),'MoMo transfer sent','savings-like memo text must not route a wallet transaction into the Savings register');
 assert.equal(engine.classifyMomo('TRANSFER','out','IC Securities investment contribution','IC Securities'),'MoMo transfer','identified investment movements must route to Investments');
 assert.equal(engine.classifyMomo('TRANSFER','in','money received from Yaw','Yaw'),'MoMo transfer received','ordinary incoming transfers must remain MoMo-only');
 assert.equal(engine.classifyMomo('TRANSFER','out','money sent to Yaw','Yaw'),'MoMo transfer sent','ordinary outgoing transfers must remain MoMo-only');
