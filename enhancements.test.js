@@ -46,6 +46,9 @@ assert.equal(validReminderTime('9:00'),false,'single-digit hours must be rejecte
 assert.equal(validReminderTime('12:60'),false,'invalid minutes must be rejected');
 assert.match(js,/function reminderOccurrence\(/,'user reminder schedule calculator must exist');
 assert.match(js,/function checkCustomReminders\(/,'custom reminder delivery engine must exist');
+assert.match(js,/setInterval\(runForegroundChecks,30000\)/,'reminder checks must run periodically while the app is active');
+assert.match(js,/addEventListener\('visibilitychange'/,'reminders must be rechecked when the app returns to the foreground');
+assert.match(js,/addEventListener\('pageshow'/,'reminders must be rechecked when the app page is restored');
 assert.match(js,/userReminderList/,'settings must expose the reminder manager');
 assert.match(js,/data-reminder-toggle/,'reminders must be pausable and resumable');
 assert.match(js,/custom-reminder:/,'each reminder occurrence must have a stable de-duplication key');
