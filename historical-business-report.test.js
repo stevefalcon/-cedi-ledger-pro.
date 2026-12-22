@@ -27,12 +27,12 @@ const context={
 };
 vm.createContext(context);
 vm.runInContext(source+';globalThis.__metricsAt=businessMetricsAt;globalThis.__statement=businessPeriodStatement;',context);
-const cutoff=context.__metricsAt('palm','2026-12-31');
+const cutoff=context.globalThis.__metricsAt('palm','2026-12-31');
 assert.equal(db.business.palm.purchases.length,2,'historical calculation must not mutate saved business records');
 assert.equal(cutoff.inventoryValue,150,'dated inventory is included while undated inventory is excluded');
 assert.match(cutoff.quality,/1 undated business record/);
 assert.equal(cutoff.historicalDataWarnings.length,1);
-const report=context.__statement('palm','2026-12-01','2026-12-31');
+const report=context.globalThis.__statement('palm','2026-12-01','2026-12-31');
 assert.equal(report.revenue,200,'undated sales must not inflate period revenue');
 assert.equal(report.inputCost,100,'undated purchases must not inflate period costs');
 assert.equal(report.closing,150,'undated inventory must not enter the closing stock calculation');
