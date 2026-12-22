@@ -270,7 +270,7 @@ assert.ok(html.includes("if(x.kind==='investmentTrade')"));
 assert.ok(html.includes("db.investmentTrades.push(trade)"));
 assert.ok(html.includes("source:'IC Wealth statement'"));
 assert.ok(html.includes("function investmentTradeExpectedCash(t)"));
-assert.ok(html.includes("const category=isTransFlow?'Unclassified — review':momoCategory(m[4],isIncome,m[2]+' '+cp+' '+tail,cp);"),'Blue Penguin MoMo movements must enter the ordinary transaction category flow');
+assert.ok(html.includes("const category=momoCategory(m[4],isIncome,m[2]+' '+cp+' '+tail,cp);"),'Blue Penguin MoMo movements must enter the ordinary transaction category flow');
 assert.ok(!html.includes('archiveBluePenguin({...x'),'Blue Penguin rows must not be archived instead of recorded');
 assert.ok(html.includes('parsedRows<expectedRows'),'MoMo completeness must compare every source row, including Blue Penguin transactions');
 assert.ok(html.includes('statementBalanceBefore:before'));
