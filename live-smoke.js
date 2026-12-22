@@ -1,6 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const expectedVersion = require('./package.json').version;
+const expectedCommit = String(process.env.EXPECTED_COMMIT || '').trim();
 const base = process.env.LIVE_URL || 'https://cedi-ledger-pro-1.onrender.com';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -17,6 +18,7 @@ async function main() {
       const data = await health.json();
       if (data.ok !== true || data.service !== 'cedi-ledger-pro') throw new Error('Unexpected health response');
       if (data.version !== expectedVersion) throw new Error('Live version ' + data.version + ' differs from source version ' + expectedVersion);
+      if (expectedCommit && String(data.commit || '').toLowerCase() !== expectedCommit.toLowerCase()) throw new Error('Live commit ' + (data.commit || 'unknown') + ' differs from source commit ' + expectedCommit);
       if (health.headers.get('cache-control') !== 'no-store') throw new Error('Health endpoint must return Cache-Control: no-store');
 
       const [home, worker, importer] = await Promise.all([
@@ -35,6 +37,7 @@ async function main() {
       console.log(JSON.stringify({
         result: 'PASS',
         version: data.version,
+        commit: data.commit,
         endpoints: { health: health.status, home: home.status, serviceWorker: worker.status, statementImporter: importer.status },
         healthCache: health.headers.get('cache-control'),
         apiCaching: 'excluded'
