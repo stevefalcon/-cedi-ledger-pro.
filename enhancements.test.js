@@ -60,6 +60,10 @@ assert.equal(reminderOccurrence({date:'2026-12-23',time:'09:00',repeat:'none'},n
 assert.equal(reminderOccurrence({date:'2026-12-21',time:'09:00',repeat:'daily'},new Date('2026-12-22T10:00:00')),'2026-12-22','daily reminders must create a separate occurrence each day');
 assert.equal(reminderOccurrence({date:'2026-12-21',time:'09:00',repeat:'weekly'},new Date('2026-12-22T10:00:00')),null,'weekly reminders must wait for the matching weekday');
 assert.equal(reminderOccurrence({date:'2026-12-22',time:'09:00',repeat:'monthly'},new Date('2027-01-22T10:00:00')),'2027-01-22','monthly reminders must repeat on the selected day');
+assert.equal(reminderOccurrence({date:'2026-12-22',time:'09:00',repeat:'weekly'},new Date('2026-12-29T10:00:00')),'2026-12-29','weekly reminders must fire on the matching weekday in later weeks');
+assert.equal(reminderOccurrence({date:'2026-01-31',time:'09:00',repeat:'monthly'},new Date('2026-02-28T10:00:00')),'2026-02-28','monthly reminders created on the 31st must run on February’s final day');
+assert.equal(reminderOccurrence({date:'2026-12-22',time:'09:00',repeat:'daily'},new Date('2026-12-22T08:59:00')) ,null,'daily reminders must not fire before their selected time');
+assert.equal(reminderOccurrence({date:'2026-12-22',time:'09:00',repeat:'daily',active:false},new Date('2026-12-22T10:00:00')),null,'paused reminders must never be returned as due');
 assert.match(js,/Notification\.permission==='granted'/,'browser delivery must respect granted notification permission');
 assert.match(js,/dark-mode/,'dark theme support must exist');
 assert.doesNotThrow(()=>new Function(js),'enhancement JavaScript must parse');
