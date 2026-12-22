@@ -734,7 +734,7 @@ assert.match(actualICNovemberResult.text,/cash credited GH₵241.2/,'TradeLive s
 
 const wrappedICNovember2026=actualICNovember2026.replace(
   '7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 6.18 241.20 0.00',
-  '7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 241.20 0.00\\n6.18'
+  '7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 241.20 0.00\n6.18'
 );
 const wrappedICNovemberResult=engine.normalizeICWealthStatementText(wrappedICNovember2026);
 assert.equal(wrappedICNovemberResult.matched,true,'the actual IC Wealth PDF line-wrap layout must still import: '+JSON.stringify(wrappedICNovemberResult.diagnostics));
