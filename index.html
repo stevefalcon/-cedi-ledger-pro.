@@ -1336,7 +1336,7 @@ function businessMetrics(k){
   const revenue=reconciliation?reconciliation.sales.gross:r2(sum(b.sales||[],x=>x.total));
   const receivables=reconciliation?reconciliation.customerReceivables:r2(sum(b.sales||[],x=>Math.max(0,Number(x.balance??(Number(x.total||0)-Number(x.paid||0))))));
   const received=reconciliation?reconciliation.cashCollected:r2(sum(b.sales||[],x=>x.paid));
-  let costs=0,cogs=0,inventoryValue=0,inventoryQty=0,unitCost=0,quality='Estimated',stockSummary=null;
+  let costs=0,cogs=0,inventoryValue=0,inventoryQty=0,unitCost=0,quality='Estimated',stockSummary=null,stockShortfall=0;
   if(k==='palm'){
     const purchases=b.purchases||[],production=b.production||[],sales=b.sales||[];
     const purchaseValue=sum(purchases,x=>x.total),basketQty=sum(purchases,x=>x.quantity),basketsProcessed=sum(production,x=>x.baskets);
@@ -1352,24 +1352,25 @@ function businessMetrics(k){
     inventoryQty=finishedRemaining; // Oil gallons only. Raw fruit baskets are reported separately.
     inventoryValue=rawInventory+finishedRemaining*unitCost;
     stockSummary=globalThis.PocketLedgerCore?globalThis.PocketLedgerCore.palmStock(b):null;
-    if(stockSummary)inventoryQty=stockSummary.edibleGallons+stockSummary.nonEdibleGallons+stockSummary.unclassifiedGallons;
+    if(stockSummary){inventoryQty=stockSummary.edibleGallons+stockSummary.nonEdibleGallons+stockSummary.unclassifiedGallons;stockShortfall=stockSummary.stockShortfall;}
     costs=purchaseValue+operating;
     cogs=Math.max(0,costs-inventoryValue);
-    quality=(produced>0&&sales.every(x=>Number(x.quantity||0)>0)&&hasBasketUsage)?'Estimated using average production cost and recorded basket usage':(produced>0&&sales.every(x=>Number(x.quantity||0)>0)?'No baskets-per-batch usage recorded; raw fruit remains unallocated stock until batch usage is recorded':'Incomplete quantities — estimate only');
+    quality=stockShortfall>0?`Stock shortfall of ${stockShortfall} gallons; verify production, borrowed oil and sales quantities`:(produced>0&&sales.every(x=>Number(x.quantity||0)>0)&&hasBasketUsage)?'Estimated using average production cost and recorded basket usage':(produced>0&&sales.every(x=>Number(x.quantity||0)>0)?'No baskets-per-batch usage recorded; raw fruit remains unallocated stock until batch usage is recorded':'Incomplete quantities — estimate only');
   }else{
     const harvests=b.harvests||[],sales=b.sales||[];
     const harvested=sum(harvests,x=>Math.max(0,Number(x.quantity||0)-Number(x.spoiled||0)));
     const sold=sum(sales,x=>Number(x.quantity||0));
+    stockShortfall=Math.max(0,sold-harvested);
     costs=sum(b.costs||[],x=>x.amount);
     const missingQty=sales.some(x=>Number(x.total||0)>0&&Number(x.quantity||0)<=0);
     unitCost=harvested>0?costs/harvested:0;
     inventoryQty=missingQty?0:Math.max(0,harvested-sold);
     inventoryValue=missingQty?0:inventoryQty*unitCost;
     cogs=Math.max(0,costs-inventoryValue);
-    quality=missingQty?'Some sales have no quantity; full costs expensed for conservative estimate':'Estimated from harvest costs per usable nut';
+    quality=missingQty?'Some sales have no quantity; full costs expensed for conservative estimate':stockShortfall>0?`Sales exceed usable harvest by ${r2(stockShortfall)} nuts; verify harvest, spoilage and sales records`:'Estimated from harvest costs per usable nut';
   }
-  const inventoryLabel=k==='palm'?`${(sum(b.production||[],x=>x.baskets||0)>0?Math.max(0,sum(b.purchases||[],x=>x.quantity)-sum(b.production||[],x=>x.baskets||0)):0).toLocaleString()} baskets raw + ${Math.max(0,(sum(b.production||[],x=>x.litres)-sum(b.sales||[],x=>x.quantity||0))).toLocaleString()} gal oil${stockSummary&&stockSummary.borrowedOutstanding>0?` · ${stockSummary.borrowedOutstanding} gal borrowed owed`:''}${stockSummary&&stockSummary.stockShortfall>0?` · ${stockSummary.stockShortfall} gal stock shortfall`:''}`:`${inventoryQty.toLocaleString()} nuts`;
-  return {revenue,received,receivables,reconciliation,reconciliationWarnings:reconciliation?reconciliation.warnings:[],stockMovementWarnings:stockSummary?stockSummary.stockMovementWarnings:[],costs:r2(costs),cogs:r2(cogs),inventoryQty:r2(inventoryQty),rawFruitBaskets:stockSummary?stockSummary.rawFruitBaskets:0,edibleGallons:stockSummary?stockSummary.edibleGallons:0,nonEdibleGallons:stockSummary?stockSummary.nonEdibleGallons:0,unclassifiedGallons:stockSummary?stockSummary.unclassifiedGallons:0,borrowedGallons:stockSummary?stockSummary.borrowedIn:0,borrowedReturnedGallons:stockSummary?stockSummary.borrowedReturned:0,borrowedOutstandingGallons:stockSummary?stockSummary.borrowedOutstanding:0,netPhysicalStock:stockSummary?stockSummary.netPhysicalStock:0,stockShortfall:stockSummary?stockSummary.stockShortfall:0,inventoryLabel,inventoryValue:r2(inventoryValue),unitCost:r2(unitCost),profit:r2(revenue-cogs),quality,stockUnitWarning:!!(stockSummary&&stockSummary.unitWarning)};
+  const inventoryLabel=k==='palm'?`${(sum(b.production||[],x=>x.baskets||0)>0?Math.max(0,sum(b.purchases||[],x=>x.quantity)-sum(b.production||[],x=>x.baskets||0)):0).toLocaleString()} baskets raw + ${Math.max(0,(sum(b.production||[],x=>x.litres)-sum(b.sales||[],x=>x.quantity||0))).toLocaleString()} gal oil${stockSummary&&stockSummary.borrowedOutstanding>0?` · ${stockSummary.borrowedOutstanding} gal borrowed owed`:''}${stockSummary&&stockSummary.stockShortfall>0?` · ${stockSummary.stockShortfall} gal stock shortfall`:''}` : `${inventoryQty.toLocaleString()} nuts${stockShortfall>0?` · ${stockShortfall} nut stock shortfall`:''}`;
+  return {revenue,received,receivables,reconciliation,reconciliationWarnings:reconciliation?reconciliation.warnings:[],stockMovementWarnings:stockSummary?stockSummary.stockMovementWarnings:[],costs:r2(costs),cogs:r2(cogs),inventoryQty:r2(inventoryQty),rawFruitBaskets:stockSummary?stockSummary.rawFruitBaskets:0,edibleGallons:stockSummary?stockSummary.edibleGallons:0,nonEdibleGallons:stockSummary?stockSummary.nonEdibleGallons:0,unclassifiedGallons:stockSummary?stockSummary.unclassifiedGallons:0,borrowedGallons:stockSummary?stockSummary.borrowedIn:0,borrowedReturnedGallons:stockSummary?stockSummary.borrowedReturned:0,borrowedOutstandingGallons:stockSummary?stockSummary.borrowedOutstanding:0,netPhysicalStock:stockSummary?stockSummary.netPhysicalStock:0,stockShortfall,inventoryLabel,inventoryValue:r2(inventoryValue),unitCost:r2(unitCost),profit:r2(revenue-cogs),quality,stockUnitWarning:!!(stockSummary&&stockSummary.unitWarning)};
 }
 function businessProfit(k){return businessMetrics(k).profit;}
 
