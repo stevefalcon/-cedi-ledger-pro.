@@ -41,7 +41,7 @@ const {createServer}=require('./server');
     assert.equal(r.headers.get('permissions-policy'),'camera=(self), microphone=(), geolocation=()');
     const cspReportOnly=r.headers.get('content-security-policy-report-only');
     assert.ok(cspReportOnly,'static and AI responses must expose a CSP monitoring policy');
-    for(const directive of ["default-src 'self'","object-src 'none'","frame-ancestors 'none'","worker-src 'self' blob:","https://generativelanguage.googleapis.com","https://accounts.google.com"])assert.ok(cspReportOnly.includes(directive),'CSP monitoring policy must include '+directive);
+    for(const directive of ["default-src 'self'","object-src 'none'","frame-ancestors 'none'","worker-src 'self' blob:","https://generativelanguage.googleapis.com","https://accounts.google.com","https://cdn.jsdelivr.net"])assert.ok(cspReportOnly.includes(directive),'CSP monitoring policy must include '+directive);
     assert.equal(r.headers.get('content-security-policy'),null,'CSP remains report-only until browser compatibility reports are reviewed');
     assert.equal(r.headers.get('strict-transport-security'),null,'HSTS must not be sent on unencrypted local HTTP');
     r=await post({task:'ping'},process.env.AI_GATE_TOKEN,'https://localhost','https');assert.equal(r.headers.get('strict-transport-security'),'max-age=31536000; includeSubDomains','HTTPS requests must receive HSTS');
