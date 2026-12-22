@@ -342,7 +342,7 @@
   const report={sales,operatingCosts:costs,purchases,cashCollected:sales.paid,customerReceivables:sales.due,supplierAndPurchaseOutstanding:purchases.due,costsOutstanding:costs.due,grossProfitBeforeInventoryAndOtherAdjustments:profit,warnings,mutates:false};
   if(Array.isArray(b.production)||Array.isArray(b.stockMovements))report.stock=palmStock(b);
   if(arr(b.supplierAdvances).length){
-   let advanceMinor=0,usedMinor=0,invalidAdvances=0;
+   let advanceMinor=0,usedMinor=0,unusedMinor=0,overAppliedMinor=0,invalidAdvances=0;
    arr(b.supplierAdvances).forEach((row,index)=>{
     const amount=moneyToMinor(row&&row.amount),used=row&&row.used!==undefined&&row.used!==null&&row.used!==''?moneyToMinor(row.used):0;
     if(amount===null||used===null||amount<0||used<0){
@@ -350,9 +350,13 @@
      return;
     }
     advanceMinor+=amount;usedMinor+=used;
+    // Reconcile each prepayment independently: an over-applied advance must
+    // not consume the unused balance of a different supplier advance.
+    unusedMinor+=Math.max(0,amount-used);
+    overAppliedMinor+=Math.max(0,used-amount);
     if(used>amount+1)warnings.push({kind:'supplierAdvance',index,message:'Applied supplier advance exceeds the original prepayment.'});
    });
-   report.supplierAdvances={count:b.supplierAdvances.length,amount:minorToMoney(advanceMinor),used:minorToMoney(usedMinor),unused:minorToMoney(Math.max(0,advanceMinor-usedMinor)),overApplied:minorToMoney(Math.max(0,usedMinor-advanceMinor)),invalid:invalidAdvances};
+   report.supplierAdvances={count:b.supplierAdvances.length,amount:minorToMoney(advanceMinor),used:minorToMoney(usedMinor),unused:minorToMoney(unusedMinor),overApplied:minorToMoney(overAppliedMinor),invalid:invalidAdvances};
   }
   return report;
  }
