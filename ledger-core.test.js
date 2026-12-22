@@ -200,6 +200,21 @@ assert.ok(reviewWarnings.warnings.some(x=>x.message.includes('customer name')));
 assert.ok(reviewWarnings.warnings.some(x=>x.message.includes('cost purpose')));
 
 
+// Historical cutoffs include only valid dated records and expose excluded rows.
+const datedCutoff=core.recordsAtCutoff([
+ {id:'before',date:'2026-10-01'},
+ {id:'on',date:'2026-10-31'},
+ {id:'after',date:'2026-11-01'},
+ {id:'missing'},
+ {id:'bad',date:'2026-02-30'}
+],'2026-10-31');
+assert.deepEqual(datedCutoff.records.map(x=>x.id),['before','on']);
+assert.equal(datedCutoff.undatedCount,1);
+assert.equal(datedCutoff.invalidDateCount,1);
+assert.equal(datedCutoff.excludedCount,2);
+assert.equal(datedCutoff.mutates,false);
+assert.throws(()=>core.recordsAtCutoff([],'2026-13-01'),/valid reporting cutoff/);
+
 const reconciled=core.businessReconciliation({
  sales:[{total:'500.00',paid:'300.00',balance:'200.00',paymentHistory:[{amount:'300.00'}]},{total:'250.00',paid:'100.00',balance:'150.00',paymentHistory:[{amount:'100.00'}]}],
  costs:[{amount:'120.00',paid:'70.00',balance:'50.00',paymentHistory:[{amount:'70.00'}]}],
