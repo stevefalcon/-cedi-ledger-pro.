@@ -1,3 +1,15 @@
+# Cedi Ledger Pro v2.26.7
+
+## v2.26.7 MTN MoMo reconciliation and category repair
+- Adds a second, idempotent startup migration to repair legacy MTN MoMo classifications and recover known counterparties from the original statement account columns.
+- Keeps ordinary MoMo transfers in the single MoMo wallet register; it does not convert incoming transfers into personal income or route investment-provider movements into Savings/Investments.
+- Corrects legacy TradeLive transfers that were mislabelled as Airtime, repairs known family counterparty names, and stops assuming every MojoPay payment is a data bundle.
+- Preserves amounts, transaction IDs, original statement text, fee rows, user-selected Family categories, and independent IC Wealth records.
+- Adds regression coverage for legacy category migration, counterparty recovery, preservation of transaction identity, and migration idempotency.
+- Advances the service-worker shell cache and importer asset revision so Android and browser clients fetch the repaired application code.
+
+This repository contains the current Cedi Ledger Pro web and Android source (v2.26.7).
+
 # Cedi Ledger Pro v2.26.6
 
 ## v2.26.6 MoMo source identity and production verification
