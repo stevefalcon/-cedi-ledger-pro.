@@ -13,4 +13,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm test
+      - name: Run regression suite with deprecation trace enabled
+        run: npm test
+        env:
+          NODE_OPTIONS: --trace-deprecation
