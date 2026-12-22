@@ -43,12 +43,14 @@ const db={
     {id:'momo-linked-statement',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',category:'Savings / investments',amount:50,txId:'MOMO-2',investmentTransactionId:'icw-entry'},
     {id:'momo-forex',account:'momo',sourceEngine:'MTN MoMo',type:'Expense',category:'Forex trading',amount:25,txId:'MOMO-3'},
     {id:'momo-loan',account:'momo',sourceEngine:'MTN MoMo',type:'Income',category:'Loan received',amount:100,txId:'MOMO-4'},
-    {id:'cash-entry',account:'cash',type:'Expense',amount:10,investmentTransactionId:'manual-entry',economicEventType:'investment_transfer'}
+    {id:'cash-entry',account:'cash',type:'Expense',amount:10,investmentTransactionId:'manual-entry',economicEventType:'investment_transfer'},
+    {id:'bank-entry',account:'cash',sourceEngine:'Bank statement',type:'Expense',category:'Savings / investments',amount:80,txId:'BANK-80'}
   ],
   investmentTxs:[
     {id:'legacy-copy',portfolioId:'momo-created',kind:'Deposit',amount:2000,sourceEngine:'MTN MoMo',sourceWalletTransactionId:'momo-copy',walletTransactionId:'momo-copy'},
     {id:'icw-entry',portfolioId:'icw',kind:'Deposit',amount:50,sourceEngine:'IC Wealth statement',statementReference:'ICW-001',sourceWalletTransactionId:'momo-linked-statement',walletTransactionId:'momo-linked-statement'},
     {id:'manual-entry',portfolioId:'manual',kind:'Deposit',amount:10,sourceEngine:'Manual',sourceWalletTransactionId:'cash-entry',walletTransactionId:'cash-entry'},
+    {id:'bank-mislabelled',portfolioId:'bank',kind:'Deposit',amount:80,sourceEngine:'MTN MoMo',sourceWalletTransactionId:'bank-entry',walletTransactionId:'bank-entry'},
     {id:'independent-entry',portfolioId:'icw',kind:'Withdrawal',amount:75,sourceEngine:'IC Wealth statement',statementReference:'ICW-002'}
   ],
   investmentTrades:[{id:'trade-1',portfolioId:'icw',symbol:'GCB',quantity:1}],
@@ -59,8 +61,8 @@ const db={
   migrations:{}
 };
 assert.equal(run(db),true,'first run records the migration');
-assert.deepEqual(db.investmentTxs.map(x=>x.id).sort(),['icw-entry','independent-entry','manual-entry'],'only investment rows created from MTN MoMo are removed');
-assert.equal(db.transactions.length,5,'all original wallet and personal transaction rows are preserved');
+assert.deepEqual(db.investmentTxs.map(x=>x.id).sort(),['bank-mislabelled','icw-entry','independent-entry','manual-entry'],'only genuine MoMo investment copies are removed; bank-linked investments survive');
+assert.equal(db.transactions.length,6,'all original wallet and personal transaction rows are preserved');
 const momoCopy=db.transactions.find(x=>x.id==='momo-copy');
 assert.equal(momoCopy.amount,2000);
 assert.equal(momoCopy.txId,'MOMO-1');
@@ -84,6 +86,12 @@ assert.equal(icw.sourceWalletTransactionId,undefined,'real IC Wealth statement e
 assert.equal(icw.walletTransactionId,undefined);
 const manual=db.investmentTxs.find(x=>x.id==='manual-entry');
 assert.equal(manual.walletTransactionId,'cash-entry','unrelated non-MoMo investment link is preserved');
+
+const bankInvestment=db.investmentTxs.find(x=>x.id==='bank-mislabelled');
+assert.equal(bankInvestment.sourceEngine,'Bank statement','legacy false MoMo provenance must be corrected from the linked bank transaction');
+assert.equal(bankInvestment.walletTransactionId,'bank-entry','the legitimate bank investment link must be preserved');
+assert.equal(bankInvestment.sourceWalletTransactionId,'bank-entry','the bank source transaction reference must remain intact');
+
 assert.equal(db.investmentTrades.length,1,'real share trades are preserved');
 assert.equal(db.savings.length,2,'user portfolios and valuations are preserved');
 assert.equal(db.savings.find(x=>x.id==='icw').marketValue,100.89);
