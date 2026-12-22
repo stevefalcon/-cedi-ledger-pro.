@@ -47,4 +47,12 @@ assert.equal(db.transactions.find(x=>x.id==='bank-row').category,'Unclassified â
 const snapshot=JSON.stringify(db);
 assert.equal(migrate(),false,'migration must be idempotent');
 assert.equal(JSON.stringify(db),snapshot,'repeat startup must not alter the ledger again');
+
+const emptyDb={accounts:[],transactions:[],migrations:{}};
+const migrateEmpty=new Function('db','window','smartCategory','mobileTopupCategory',
+  momoIdentity+loanCategory+momoNormalize+momoClassifier+migration+';return migrateLegacyMomoCategoriesV1;'
+)(emptyDb,windowStub,()=> 'Other',()=> '');
+assert.equal(migrateEmpty(),true,'first run must persist the migration marker even when no legacy rows exist');
+assert.equal(migrateEmpty(),false,'empty-ledger migration marker must make subsequent starts idempotent');
+
 console.log('MoMo category migration tests passed: legacy unclassified and cross-ledger categories are normalized without changing amounts, rows or manual categories.');
