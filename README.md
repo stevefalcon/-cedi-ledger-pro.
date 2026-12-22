@@ -1,6 +1,13 @@
-# Cedi Ledger Pro v2.26.5
+# Cedi Ledger Pro v2.26.6
 
-## v2.26.5 security, import integrity, reporting and planning
+## v2.26.6 MoMo source identity and production verification
+- Distinguishes reused MTN MoMo F_ID values by source wallet, transaction type and statement time.
+- Preserves the original zero-value source event in import diagnostics without posting it as cash.
+- Adds automated Render production smoke checks for health, application assets and service-worker API isolation.
+- Maintains one-wallet MoMo isolation and non-destructive historical-record migration safeguards.
+
+
+## v2.26.6 security, import integrity, reporting and planning
 
 - Adds recognition for the IC Wealth CSV transaction-history export, preserving separate identical trade executions with stable generated source-row references.
 
@@ -22,7 +29,7 @@
 - The same migration normalizes legacy MoMo investment/Forex category labels into MoMo-only activity, retains Forex as transaction context, and preserves genuine loan categories for Loans & Debts.
 
 
-This repository contains the current Cedi Ledger Pro web and Android source (v2.26.5).
+This repository contains the current Cedi Ledger Pro web and Android source (v2.26.6).
 
 ## Run locally or on a Node.js host
 
