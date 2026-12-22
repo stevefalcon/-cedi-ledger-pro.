@@ -148,7 +148,7 @@
       if(db.notificationMeta.dailySummary!==stamp){
         const month=monthKey(),personal=db.accounts.filter(a=>wsOf(a)==='personal'),business=db.accounts.filter(a=>wsOf(a)==='business');
         const pids=new Set(personal.map(a=>a.id)),bids=new Set(business.map(a=>a.id));
-        const tx=db.transactions.filter(t=>t.date===today);
+        const tx=db.transactions.filter(t=>t.date===today&&!isMomoTransaction(t));
         const income=sum(tx.filter(t=>t.type==='Income'&&pids.has(t.account)),t=>t.amount);
         const expense=sum(tx.filter(t=>t.type==='Expense'&&pids.has(t.account)),t=>t.amount);
         const palm=sum(db.business.palm.sales.filter(x=>x.date===today),x=>x.total);
