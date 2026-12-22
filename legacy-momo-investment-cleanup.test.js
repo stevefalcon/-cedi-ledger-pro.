@@ -17,6 +17,14 @@ const normalizeSource=html.slice(normalizeStart,normalizeEnd);
 assert.ok(normalizeSource.includes('const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();'),'the one-time migration must run during normal startup');
 assert.ok(normalizeSource.includes('return legacyMomoInvestmentLinksChanged;'),'normalization must report migration changes for persistence');
 assert.ok(html.includes('if(!needsRecovery)persist();'),'successful boot must persist the migrated ledger');
+
+const walletSyncStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
+const walletSyncEnd=html.indexOf('\\nfunction postTx(t)',walletSyncStart);
+assert.ok(walletSyncStart>=0&&walletSyncEnd>walletSyncStart,'non-MoMo investment sync helper must exist');
+const walletSyncSource=html.slice(walletSyncStart,walletSyncEnd);
+assert.ok(walletSyncSource.includes("sourceEngine:String(t.sourceEngine||'Wallet transaction')"),'investment entries created from a bank/cash wallet must preserve their real source instead of being mislabeled MTN MoMo');
+assert.ok(!walletSyncSource.includes("sourceEngine:'MTN MoMo'"),'non-MoMo wallet investment records must never be tagged as MoMo and deleted by the MoMo cleanup migration');
+
 const momoSource=html.slice(momoStart,momoEnd);
 const normalizeMomoStart=html.indexOf('function normalizeMomoLedgerTransaction(t){');
 const normalizeMomoEnd=html.indexOf('function openTxQuickFilter',normalizeMomoStart);
