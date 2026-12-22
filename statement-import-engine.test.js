@@ -732,6 +732,18 @@ assert.match(actualICNovemberResult.text,/2026-11-24 IC Wealth Liquidity Fund Wi
 assert.match(actualICNovemberResult.text,/2026-11-30 Sold 38 MTNGH at 6.51/,'the MTNGH sale and settlement must be retained');
 assert.match(actualICNovemberResult.text,/cash credited GH₵241.2/,'TradeLive sale proceeds must retain the net settlement amount');
 
+const wrappedICNovember2026=actualICNovember2026.replace(
+  '7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 6.18 241.20 0.00',
+  '7 30/11/2026 Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 241.20 0.00\\n6.18'
+);
+const wrappedICNovemberResult=engine.normalizeICWealthStatementText(wrappedICNovember2026);
+assert.equal(wrappedICNovemberResult.matched,true,'the actual IC Wealth PDF line-wrap layout must still import');
+assert.equal(wrappedICNovemberResult.diagnostics.partialExtraction,false,'a wrapped TradeLive fee must not trigger a false partial-extraction block');
+assert.equal(wrappedICNovemberResult.diagnostics.sourceTransactionRows,25,'all 18 ICLF and 7 TradeLive source rows must be counted');
+assert.equal(wrappedICNovemberResult.diagnostics.recognizedTransactionRows,25,'all 25 numbered source rows must be recognized');
+assert.match(wrappedICNovemberResult.text,/Sold 38 MTNGH at 6.51 for a consideration of 247.38 and total charges of 6.18; cash credited GH₵241.2/,'wrapped fee, share quantity, gross consideration and net proceeds must remain intact');
+
+
 
 // Downstream import fingerprints must retain the MoMo source-wallet scope,
 // not collapse valid transactions that share an F_ID across different wallets.
