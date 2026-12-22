@@ -753,7 +753,7 @@ assert.match(wrappedICNovemberResult.text,/Sold 38 MTNGH at 6.51 for a considera
 
 // Downstream import fingerprints must retain the MoMo source-wallet scope,
 // not collapse valid transactions that share an F_ID across different wallets.
-assert.ok(html.includes("return 'momo:'+String(x.sourceAccountNumber||'').trim()+'|'+id;"),'MoMo transaction identity must include source wallet and F_ID');
+assert.ok(html.includes("return 'momo:'+wallet+'|'+id+'|'+sourceType+'|'+time;"),'MoMo transaction identity must include source wallet, F_ID, source event type and statement time');
 assert.match(html,/function importRecordFingerprint\(x\)[\s\S]*?if\(x\.txId\)return sourceTransactionIdentity\(x\)/);
 assert.match(html,/function dedupeStagedRecords\(records\)[\s\S]*?const k=sourceTransactionIdentity\(x\)/);
 assert.match(html,/function reviewStagedImportDuplicates\(records,isDuplicate\)[\s\S]*?const key=sourceTransactionIdentity\(x\)/);
