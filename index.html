@@ -4267,6 +4267,16 @@ function momoCategory(type,inc,t,merchantName){
   const momoType=String(type||'').toUpperCase(),isOutgoingPurchase=!inc&&(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType)||(momoType==='DEBIT'&&/airtime|data bundle/i.test(String(merchantName||''))));
   if(isOutgoingPurchase&&/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(text))return 'Data bundles';
   if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
+  // These counterparties describe MoMo payment context, not separate finance modes.
+  if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(text))return 'MoMo transfer';
+  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'MoMo transfer';
+  if(/\btradelive\b/.test(text))return 'MoMo transfer';
+  if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'MoMo transfer';
+  if(/\bcompany limited mobile money\b/.test(text))return 'MoMo transfer';
+  if(/\bcustomer mobile money\b/.test(text))return 'MoMo transfer';
+  if(/\btransflow\b|\btransaction due mobile money\b/.test(text))return 'MoMo transfer';
+  if(/\bvpos\b/.test(text))return 'MoMo transfer';
+  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return 'MoMo transfer';
   // Apply the same user-confirmed provider/person rules as the statement engine.
   // This keeps the preview classifier and committed importer in agreement.
   const statementEngine=typeof window!=='undefined'&&window.PocketFinanceStatementEngine;
