@@ -30,8 +30,8 @@
     if(/\bcustomer mobile money\b/.test(party))return 'MoMo transfer';
     if(/\btransflow\b/.test(party)||/\btransaction due mobile money\b/.test(party))return 'MoMo transfer';
     if(/\bvpos\b/.test(party))return 'MoMo transfer';
-    if(/\bnancy nyanewah\b|\bpriscilla asase\b/.test(party))return 'Family';
-    if(/\bmojopay\b/.test(party))return 'Data bundles';
+    if(/\bnancy nyanewah\b|\bnancy nyamewah\b|\bpriscilla asase\b|\bpriscilla asare\b/.test(party))return 'Family';
+    // MojoPay is a payment provider; do not guess that every payment is a data bundle.
     if(/\bcash\s*out\b/.test(party))return 'Cash withdrawal';
     if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
@@ -82,8 +82,8 @@
     const tail=String(rowTail||'').trim(),id=String(txId||'');
     const noise=/^(?:internal|mobile money(?: payment)?|transflow|stephen(?:\s*kwabena)?(?:\s*saah)?|kwabena(?:\s*saah)?|saah|or|ref|ova|unknown|sj|gift from dk|powered by mtngh|nationalid--)$/i;
     const isOwner=name=>/^(?:stephen\s*kwabena(?:\s*saah)?|stephenkwabena(?:saah)?|kwabenasaa?h)$/i.test(String(name||'').replace(/\s+/g,''));
-    const fromAccountNames={'47941167':'QWIKLOAN-PERSONAL','65077476':'TradeLive','91326085':'The Blue Penguin Company Limited','59461697':'KWABENA JERRY AWUKU','67912231':'JOSHUA BADABO','66642403':'SHADRACK ANNOH KUSI BIO','53288186':'DERRICK SAAH','91836282':'NS PAYOUTS','135459092':'AccessPay','72638305':'Fidelity Bosea Loan','93454149':'REBECCA KPELI','69967672':'BEATRICE BASIWA SAAH','69898461':'GIFTY FOSUA'};
-    const toAccountNames={'69611345':'JACOB YAW ANDOH-HAGAN','72128710':'AARON BAAH AFFUM','68188803':'JOSEPH ALBERT AYIM','67912231':'JOSHUA BADABO','95421653':'ELIEZER MANYIOBAYATE BINDITIM','87783496':'TransFlow','39011161':'MTN Online Airtime Vendor','95526182':'IC Liquidity Fund','57452770':'NS MOMO','77698654':'MojoPay','68688529':'VPOS','96510781':'CISNG.sp','47941167':'QWIKLOAN-PERSONAL','51240438':'NANCY NYAMEWAH','85771948':'PRISCILLA ASARE','66462911':'SAMUEL NUAMAH','81649663':'HANNAH BINDITIM','65077476':'IC Securities (ICS3)'};
+    const fromAccountNames={'47941167':'QWIKLOAN-PERSONAL','65077476':'TradeLive','91326085':'The Blue Penguin Company Limited','59461697':'KWABENA JERRY AWUKU','67912231':'JOSHUA BADABO','66642403':'SHADRACK ANNOH KUSI BIO','53288186':'DERRICK SAAH','91836282':'NS PAYOUTS','135459092':'AccessPay','51240438':'NANCY NYAMEWAH','85771948':'PRISCILLA ASARE','72638305':'Fidelity Bosea Loan','93454149':'REBECCA KPELI','69967672':'BEATRICE BASIWA SAAH','69898461':'GIFTY FOSUA'};
+    const toAccountNames={'69611345':'JACOB YAW ANDOH-HAGAN','72128710':'AARON BAAH AFFUM','68188803':'JOSEPH ALBERT AYIM','67912231':'JOSHUA BADABO','95421653':'ELIEZER MANYIOBAYATE BINDITIM','87783496':'TransFlow','39011161':'MTN Online Airtime Vendor','95526182':'IC Liquidity Fund','57452770':'NS MOMO','77698654':'MojoPay','68688529':'VPOS','96510781':'CISNG.sp','47941167':'QWIKLOAN-PERSONAL','51240438':'NANCY NYAMEWAH','85771948':'PRISCILLA ASARE','66462911':'SAMUEL NUAMAH','81649663':'HANNAH BINDITIM','65077476':'IC Securities (ICS3)','91326085':'The Blue Penguin Company Limited'};
     const compact=value=>String(value||'').toLowerCase().replace(/[^a-z0-9]/g,'');
     const serviceAliases=[
       [/mtnonlineairtimevendor|airtimevendor/,'MTN Online Airtime Vendor'],
