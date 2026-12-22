@@ -8,7 +8,7 @@
   const ensureStore=()=>{db.notifications=db.notifications||[];db.notificationMeta=db.notificationMeta||{};};
   const dayDelta=date=>Math.round((new Date(String(date)+'T00:00:00')-new Date(today+'T00:00:00'))/86400000);
   const localDay=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
-  const validReminderDate=value=>{const s=String(value||''),m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(s);if(!m)return false;const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return Number.isFinite(d.getTime())&&localDay(d)===s;};
+  const validReminderDate=value=>{const s=String(value||''),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(!m)return false;const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return Number.isFinite(d.getTime())&&localDay(d)===s;};
   const validReminderTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value||''));
   function pushNote(title,body){
     if(!('Notification' in window)||Notification.permission!=='granted')return;
