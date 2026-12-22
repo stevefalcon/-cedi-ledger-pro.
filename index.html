@@ -4480,8 +4480,10 @@ function isDuplicateBusinessRecord(x){
       const p=(db.savings||[]).find(v=>v.id===t.portfolioId);
       const platformValues=[p?.provider,p?.name].map(v=>String(v||'').trim().toLowerCase()).filter(Boolean);
       const samePlatform=!platform||platformValues.some(v=>canonicalInvestmentPlatform(v).toLowerCase()===platform);
-      if(x.reference&&String(t.reference||'').trim()===String(x.reference).trim())return samePlatform;
-      return !x.reference&&samePlatform&&String(t.tradeDate||'')===String(x.tradeDate||x.date||'')&&String(t.symbol||'').toUpperCase()===String(x.symbol||'').toUpperCase()&&t.side===x.side&&Number(t.quantity||0)===Number(x.quantity||0)&&Number(t.unitPrice||0)===Number(x.unitPrice||0)&&Number(t.fees||0)===Number(x.fees||0);
+      const sameExecution=String(t.tradeDate||'')===String(x.tradeDate||x.date||'')&&String(t.symbol||'').toUpperCase()===String(x.symbol||'').toUpperCase()&&t.side===x.side&&Number(t.quantity||0)===Number(x.quantity||0)&&Number(t.unitPrice||0)===Number(x.unitPrice||0)&&Number(t.fees||0)===Number(x.fees||0);
+      // A contract note can contain several executions. Its reference is a
+      // supporting identity, not a globally unique trade key by itself.
+      return samePlatform&&sameExecution&&(!x.reference||String(t.reference||'').trim()===String(x.reference).trim());
     });
   }
   if(x.kind==='investmentHolding')return (db.savings||[]).some(p=>canonicalInvestmentPlatform(p.name)===canonicalInvestmentPlatform(x.platform||'IC TradeLive Equities')&&p.holdingsAsOf===x.date&&(p.holdings||[]).some(h=>String(h.sym||'').toUpperCase()===String(x.symbol||'').toUpperCase()&&String(h.isin||'').toUpperCase()===String(x.isin||'').toUpperCase()&&Number(h.qty||0)===Number(x.quantity||0)&&Number(h.cost||0)===Number(x.averageCost||0)&&Number(h.price||0)===Number(x.marketPrice||0)&&r2(h.marketValue??Number(h.qty||0)*Number(h.price||0))===r2(x.marketValue??Number(x.quantity||0)*Number(x.marketPrice||0))));

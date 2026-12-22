@@ -752,6 +752,7 @@ assert.match(html,/function importRecordFingerprint\(x\)[\s\S]*?if\(x\.txId\)ret
 assert.match(html,/function dedupeStagedRecords\(records\)[\s\S]*?const k=sourceTransactionIdentity\(x\)/);
 assert.match(html,/function reviewStagedImportDuplicates\(records,isDuplicate\)[\s\S]*?const key=sourceTransactionIdentity\(x\)/);
 assert.match(html,/function isDuplicateBusinessRecord\(x\)[\s\S]*?const isMomoSource=String\(x\.sourceEngine\|\|''\)\.trim\(\)==='MTN MoMo';[\s\S]*?if\(x\.txId&&!isMomoSource&&isDuplicateTxId\(x\.txId\)\)return true;/,'MoMo business-record duplicate checks must not use a globally unique F_ID lookup');
+assert.match(html,/const sameExecution=String\(t\.tradeDate\|\|''\)===String\(x\.tradeDate\|\|x\.date\|\|''\)[\s\S]*?String\(t\.symbol\|\|''\)\.toUpperCase\(\)===String\(x\.symbol\|\|''\)\.toUpperCase\(\)[\s\S]*?Number\(t\.fees\|\|0\)===Number\(x\.fees\|\|0\)[\s\S]*?return samePlatform&&sameExecution&&\(!x\.reference\|\|String\(t\.reference\|\|''\)\.trim\(\)===String\(x\.reference\)\.trim\(\)\);/,'IC Wealth trade duplicate detection must compare the full execution as well as a shared contract-note reference');
 
 /*
  * User-provided Cedi Ledger Pro notebook-ledger acceptance examples.
