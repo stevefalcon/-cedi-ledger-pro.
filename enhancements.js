@@ -8,6 +8,7 @@
   const ensureStore=()=>{db.notifications=db.notifications||[];db.notificationMeta=db.notificationMeta||{};};
   const dayDelta=date=>Math.round((new Date(String(date)+'T00:00:00')-new Date(today+'T00:00:00'))/86400000);
   const localDay=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  const validReminderDate=value=>{const s=String(value||''),m=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(s);if(!m)return false;const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return Number.isFinite(d.getTime())&&localDay(d)===s;};
   const validReminderTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(value||''));
   function pushNote(title,body){
     if(!('Notification' in window)||Notification.permission!=='granted')return;
@@ -20,7 +21,7 @@
     }else{try{new Notification(String(title||'Cedi Ledger Pro'),options);}catch(e){}}
   }
   function reminderOccurrence(reminder,now=new Date()){
-    if(!reminder||!reminder.date||reminder.active===false)return null;
+    if(!reminder||!validReminderDate(reminder.date)||reminder.active===false)return null;
     const time=validReminderTime(reminder.time)?String(reminder.time):'09:00';
     const start=new Date(String(reminder.date)+'T'+time+':00');
     if(!Number.isFinite(start.getTime())||now<start)return null;
@@ -124,7 +125,7 @@
   }
   function addUserReminder(){
     const title=String(byId('userReminderTitle')?.value||'').trim(),date=String(byId('userReminderDate')?.value||''),time=String(byId('userReminderTime')?.value||'09:00'),repeat=String(byId('userReminderRepeat')?.value||'none'),notes=String(byId('userReminderNotes')?.value||'').trim();
-    if(!title||!date||!validReminderTime(time)||!['none','daily','weekly','monthly'].includes(repeat)){notify('Enter a reminder title, valid date and time.');return;}
+    if(!title||!validReminderDate(date)||!validReminderTime(time)||!['none','daily','weekly','monthly'].includes(repeat)){notify('Enter a reminder title, valid calendar date and time.');return;}
     const when=new Date(date+'T'+time+':00');if(!Number.isFinite(when.getTime())){notify('Choose a valid reminder date.');return;}
     db.userReminders=Array.isArray(db.userReminders)?db.userReminders:[];
     db.userReminders.push({id:id(),title,date,time,repeat,notes,active:true,lastFired:''});persist();
