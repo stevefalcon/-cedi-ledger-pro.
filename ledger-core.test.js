@@ -256,3 +256,16 @@ assert.ok(excessBorrowReturn.stockMovementWarnings.some(x=>x.message.includes('e
 const invalidMovement=core.palmStock({production:[],sales:[],stockMovements:[{direction:'sideways',quantity:0}]});
 assert.ok(invalidMovement.stockMovementWarnings.length>=2);
 assert.equal(invalidMovement.unitWarning,true);
+
+const advanceCheck=core.businessReconciliation({sales:[],costs:[],purchases:[],supplierAdvances:[
+ {amount:'500.00',used:'340.00'},
+ {amount:'100.00',used:'120.00'},
+ {amount:'bad',used:0}
+]});
+assert.deepEqual(advanceCheck.supplierAdvances,{count:3,amount:600,used:460,unused:160,overApplied:0,invalid:1});
+assert.ok(advanceCheck.warnings.some(x=>x.message.includes('exceeds the original prepayment')));
+assert.ok(advanceCheck.warnings.some(x=>x.message.includes('missing, invalid, or negative')));
+const exactAdvance=core.businessReconciliation({sales:[],costs:[],purchases:[],supplierAdvances:[{amount:500,used:500}]});
+assert.equal(exactAdvance.supplierAdvances.unused,0,'fully applied advances have no remaining prepayment asset');
+assert.equal(exactAdvance.mutates,false,'supplier advance reconciliation is read-only');
+console.log('Supplier advance reconciliation tests passed.');
