@@ -341,7 +341,19 @@
   const profit=minorToMoney((moneyToMinor(sales.gross)||0)-(moneyToMinor(costs.gross)||0));
   const report={sales,operatingCosts:costs,purchases,cashCollected:sales.paid,customerReceivables:sales.due,supplierAndPurchaseOutstanding:purchases.due,costsOutstanding:costs.due,grossProfitBeforeInventoryAndOtherAdjustments:profit,warnings,mutates:false};
   if(Array.isArray(b.production)||Array.isArray(b.stockMovements))report.stock=palmStock(b);
-  if(arr(b.supplierAdvances).length)report.supplierAdvances={count:b.supplierAdvances.length,amount:minorToMoney(sumField(b.supplierAdvances,'amount')),used:minorToMoney(sumField(b.supplierAdvances,'used'))};
+  if(arr(b.supplierAdvances).length){
+   let advanceMinor=0,usedMinor=0,invalidAdvances=0;
+   arr(b.supplierAdvances).forEach((row,index)=>{
+    const amount=moneyToMinor(row&&row.amount),used=row&&row.used!==undefined&&row.used!==null&&row.used!==''?moneyToMinor(row.used):0;
+    if(amount===null||used===null||amount<0||used<0){
+     invalidAdvances++;warnings.push({kind:'supplierAdvance',index,message:'Supplier advance amount or applied amount is missing, invalid, or negative; verify this advance.'});
+     return;
+    }
+    advanceMinor+=amount;usedMinor+=used;
+    if(used>amount+1)warnings.push({kind:'supplierAdvance',index,message:'Applied supplier advance exceeds the original prepayment.'});
+   });
+   report.supplierAdvances={count:b.supplierAdvances.length,amount:minorToMoney(advanceMinor),used:minorToMoney(usedMinor),unused:minorToMoney(Math.max(0,advanceMinor-usedMinor)),overApplied:minorToMoney(Math.max(0,usedMinor-advanceMinor)),invalid:invalidAdvances};
+  }
   return report;
  }
 
