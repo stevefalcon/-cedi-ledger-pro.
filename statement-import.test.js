@@ -596,6 +596,39 @@ assert.ok(actualMomoMatches[3][3].includes('JOSHUA BADABO')&&actualMomoMatches[3
 assert.equal(actualMomoMatches[4][5],'500','IC Liquidity Fund custom-payment amount must remain separate from fees and balance fields');
 assert.equal(actualMomoMatches[5][5],'0','zero-value debt-repayment events must be recognized without inventing a cash amount');
 
+const identityStart=html.indexOf('function sourceTransactionIdentity(x){');
+const identityEnd=html.indexOf('\\n}',identityStart)+2;
+assert.ok(identityStart>=0&&identityEnd>identityStart,'source transaction identity helper must exist');
+const sourceIdentity=new Function(html.slice(identityStart,identityEnd)+';return sourceTransactionIdentity;')();
+const sharedFidTransfer={sourceEngine:'MTN MoMo',sourceAccountNumber:'60188049',txId:'93066068099',sourceTransactionType:'TRANSFER',statementTime:'12:45:29'};
+const sharedFidDebtRepayment={sourceEngine:'MTN MoMo',sourceAccountNumber:'60188049',txId:'93066068099',sourceTransactionType:'DEBT_REPAYMENT',statementTime:'12:45:29'};
+assert.notEqual(sourceIdentity(sharedFidTransfer),sourceIdentity(sharedFidDebtRepayment),'the same wallet F_ID must not collapse different MTN source event types');
+assert.equal(sourceIdentity(sharedFidTransfer),sourceIdentity({...sharedFidTransfer}),'identical source events must retain a stable duplicate identity');
+assert.notEqual(sourceIdentity(sharedFidTransfer),sourceIdentity({...sharedFidTransfer,sourceAccountNumber:'47941167'}),'MoMo F_ID identity must remain scoped to the source wallet');
+
+const dedupeStart=html.indexOf('function dedupeStagedRecords(records){');
+const dedupeEnd=html.indexOf('\\n}\\nfunction reviewStagedImportDuplicates',dedupeStart)+2;
+assert.ok(dedupeStart>=0&&dedupeEnd>dedupeStart,'staged import deduplication helper must exist');
+const dedupe=new Function('sourceTransactionIdentity','importRecordSignature',html.slice(dedupeStart,dedupeEnd)+';return dedupeStagedRecords;')(
+  sourceIdentity,x=>[x.sourceEngine,x.sourceAccountNumber,x.txId,x.sourceTransactionType,x.statementTime].join('|')
+);
+const sameFidRows=dedupe([sharedFidDebtRepayment,sharedFidTransfer]);
+assert.equal(sameFidRows.length,2,'both source events sharing an F_ID must remain in the staged import');
+assert.equal(sameFidRows.some(x=>x.duplicateWarning),false,'different source event types must not be falsely flagged as duplicate');
+const repeatedFidRow=dedupe([sharedFidTransfer,{...sharedFidTransfer}]);
+assert.ok(repeatedFidRow[1].duplicateWarning,'an identical repeated source event must still be flagged');
+
+const reviewStart=html.indexOf('function reviewStagedImportDuplicates(records,isDuplicate){');
+const reviewEnd=html.indexOf('\\n}\\nfunction isDuplicatePersonalReceivable',reviewStart)+2;
+assert.ok(reviewStart>=0&&reviewEnd>reviewStart,'saved import duplicate review helper must exist');
+const review=new Function('db','sourceTransactionIdentity','dedupeStagedRecords',html.slice(reviewStart,reviewEnd)+';return reviewStagedImportDuplicates;')(
+  {transactions:[{...sharedFidTransfer,src:'stmt'}]},sourceIdentity,dedupe
+);
+const reviewRows=review([sharedFidDebtRepayment,sharedFidTransfer]);
+assert.equal(reviewRows[0].needsReview,undefined,'a different source event type with the same F_ID must remain importable');
+assert.equal(reviewRows[1].needsReview,true,'an identical source event already saved in the wallet must still be detected');
+
+
 
 assert.ok(html.includes('momoDuplicateRows:0,momoZeroAmountRows:0'),'MoMo importer must separately count duplicate and zero-amount source rows');
 assert.ok(html.includes('stagedImportDiagnostics.momoDuplicateRows++'),'MoMo duplicate rows must be diagnosed rather than silently disappearing');
