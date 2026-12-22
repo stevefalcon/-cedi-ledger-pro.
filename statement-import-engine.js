@@ -36,10 +36,9 @@
     if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
     if(/cash_out/i.test(sourceType))return 'Cash withdrawal';
-    // Only identifiable savings/investment providers or explicit purpose terms
-    // are linked to those registers. Generic transfers remain MoMo-only.
-    if(/ic liquidity|liquidity fund|ics3|ic securities|investment contribution|investment withdrawal|investment deposit|investment account|databank|mfund/i.test(text))return 'Savings / investments';
-    if(/susu|savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'Savings / investments';
+    // MTN MoMo is a standalone wallet register. Savings and investment
+    // activity must be entered in their own modules, not inferred from a
+    // wallet counterparty or memo. Only genuine loans/repayments are linked.
     if(/loan|qwikloan|bosea|adepa|apsnm|onewallet|repay(?:ment)?/i.test(text)){
       if(direction==='in'&&/repay(?:ment)?|repaid|paid back|settlement/i.test(text))return 'Loan repayment received';
       if(direction==='in')return 'Loan received';
