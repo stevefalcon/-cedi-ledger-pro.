@@ -39,8 +39,8 @@ assert.match(js,/function checkCustomReminders\(/,'custom reminder delivery engi
 assert.match(js,/userReminderList/,'settings must expose the reminder manager');
 assert.match(js,/data-reminder-toggle/,'reminders must be pausable and resumable');
 assert.match(js,/custom-reminder:/,'each reminder occurrence must have a stable de-duplication key');
-const occurrenceStart=js.indexOf('function reminderOccurrence('),occurrenceEnd=js.indexOf('function candidates()',occurrenceStart);
-const reminderOccurrence=new Function('return ('+js.slice(occurrenceStart,occurrenceEnd).match(/function reminderOccurrence\([\s\S]*?\n  }/)[0]+')')();
+const occurrenceStart=js.indexOf('const localDay='),occurrenceEnd=js.indexOf('function candidates()',occurrenceStart);
+const reminderOccurrence=new Function(js.slice(occurrenceStart,occurrenceEnd)+'; return reminderOccurrence;')();
 const once=reminderOccurrence({date:'2026-12-22',time:'09:00',repeat:'none'},new Date('2026-12-22T10:00:00'));
 assert.equal(once,'2026-12-22','one-time reminders must fire after their scheduled time');
 assert.equal(reminderOccurrence({date:'2026-12-23',time:'09:00',repeat:'none'},new Date('2026-12-22T10:00:00')),null,'future reminders must not fire early');
