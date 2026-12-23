@@ -67,7 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          BRANCH="automation/dependency-lock-${GITHUB_RUN_NUMBER}"
+          BRANCH="automation/dependency-lock-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package-lock.json
