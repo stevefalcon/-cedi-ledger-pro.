@@ -1,6 +1,7 @@
 name: Dependency Security Audit
 permissions:
   contents: write
+  pull-requests: write
 concurrency:
   group: cedi-ledger-dependency-lock-main
   cancel-in-progress: false
@@ -17,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -59,30 +62,28 @@ jobs:
           console.log('Final vulnerability count:', total);
           if (total > 0) process.exit(1);
           NODE
-      - name: Commit audited dependency lockfile
+      - name: Create reviewable dependency-lock pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          for attempt in 1 2 3; do
-            git fetch origin main
-            git reset --hard origin/main
-            npm install --package-lock-only --ignore-scripts
-            npm ci --ignore-scripts
-            npm audit --audit-level=low
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            if git diff --cached --quiet; then
-              echo "Audited lockfile already matches package.json."
-              exit 0
-            fi
-            git commit -m "build: lock audited dependencies"
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-            echo "Concurrent main-branch update detected; refreshing and retrying."
-          done
-          echo "Could not publish the audited lockfile after three attempts."
-          exit 1
+          set -euo pipefail
+          BRANCH="automation/dependency-lock-${GITHUB_RUN_NUMBER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "Audited lockfile already matches package.json; no pull request is needed."
+            exit 0
+          fi
+          git checkout -b "$BRANCH"
+          git commit -m "build: lock audited dependencies"
+          git push origin "$BRANCH"
+          gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --base main \
+            --head "$BRANCH" \
+            --title "build: update audited dependency lockfile" \
+            --body "Automated dependency-lockfile refresh. The workflow ran npm ci and npm audit successfully before opening this pull request. Review and merge this change manually; this workflow never pushes dependency changes directly to main."
       - uses: actions/upload-artifact@v5
         with:
           name: cedi-ledger-pro-npm-audit
