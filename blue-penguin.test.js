@@ -21,20 +21,20 @@ assert.ok(html.includes("Blue Penguin is retained as a normal transaction"));
 // and named providers remain in the MoMo register.
 assert.ok(html.includes("statementEngine?.classifyMomo?.(type,inc?'in':'out',t,merchantName)"));
 assert.ok(html.includes("const category=momoCategory(m[4],isIncome,m[2]+' '+cp+' '+tail,cp)"));
-assert.equal(engine.classifyMomo('TRANSFER','out','Transfer to The Blue Penguin Company Limited',''),'MoMo transfer');
-assert.equal(engine.classifyMomo('TRANSFER','out','Company Limited Mobile Money',''),'MoMo transfer');
-assert.equal(engine.classifyMomo('TRANSFER','out','Customer Mobile Money',''),'MoMo transfer');
-assert.equal(engine.classifyMomo('TRANSFER','out','NS Momo',''),'MoMo transfer');
-assert.equal(engine.classifyMomo('TRANSFER','out','Transaction Due Mobile Money',''),'MoMo transfer');
-assert.equal(engine.classifyMomo('TRANSFER','out','VPOS',''),'MoMo transfer');
-assert.equal(engine.classifyMomo('TRANSFER','out','IC Liquidity Fund',''),'MoMo transfer');
-assert.equal(engine.classifyMomo('TRANSFER','out','Tradelive',''),'MoMo transfer');
-assert.equal(engine.classifyMomo('TRANSFER','in','Acces Pay dividend',''),'MoMo transfer');
-assert.equal(engine.classifyMomo('TRANSFER','out','Acces Pay',''),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','Transfer to The Blue Penguin Company Limited',''),'Forex');
+assert.equal(engine.classifyMomo('TRANSFER','out','Company Limited Mobile Money',''),'Forex');
+assert.equal(engine.classifyMomo('TRANSFER','out','Customer Mobile Money',''),'Forex');
+assert.equal(engine.classifyMomo('TRANSFER','out','NS Momo',''),'Forex');
+assert.equal(engine.classifyMomo('TRANSFER','out','Transaction Due Mobile Money',''),'Forex');
+assert.equal(engine.classifyMomo('TRANSFER','out','VPOS',''),'Forex');
+assert.equal(engine.classifyMomo('TRANSFER','out','IC Liquidity Fund',''),'Savings & Investment');
+assert.equal(engine.classifyMomo('TRANSFER','out','Tradelive',''),'Savings & Investment');
+assert.equal(engine.classifyMomo('TRANSFER','in','Acces Pay dividend',''),'Dividend Income');
+assert.equal(engine.classifyMomo('TRANSFER','out','Acces Pay',''),'Savings & Investment — review');
 assert.equal(engine.classifyMomo('TRANSFER','out','Nancy Nyanewah',''),'Family');
 assert.equal(engine.classifyMomo('TRANSFER','out','Priscilla Asase',''),'Family');
-assert.equal(engine.classifyMomo('PAYMENT','out','Mojopay data bundle',''),'Data bundles');
-assert.equal(engine.classifyMomo('CASH_OUT','out','Cash out',''),'Cash withdrawal');
+assert.equal(engine.classifyMomo('PAYMENT','out','Mojopay data bundle',''),'Data Bundles');
+assert.equal(engine.classifyMomo('CASH_OUT','out','Cash out',''),'Withdrawal');
 
 // Parsing remains syntactically valid.
 const scriptAnchor=html.indexOf('function quickParseNotebook');
