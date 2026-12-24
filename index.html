@@ -4393,7 +4393,7 @@ function momoCategory(type,inc,t,merchantName){
   if(/\bvpos\b/.test(text))return 'Forex';
   if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Dividend Income':'Savings & Investment — review';
   if(/\bnancy nyanewah\b|\bnancy nyamewah\b|\bpriscilla asase\b|\bpriscilla asare\b/.test(text))return 'Family';
-  if(/\bmojo\s*pay\b|\bmojopay\b/.test(text))return 'Data Bundles';
+  if(/\bmojo\s*pay\b|\bmojopay\b/.test(text))return 'Data bundles';
     // Apply the same user-confirmed provider/person rules as the statement engine.
   // This keeps the preview classifier and committed importer in agreement.
   const statementEngine=typeof window!=='undefined'&&window.PocketFinanceStatementEngine;
