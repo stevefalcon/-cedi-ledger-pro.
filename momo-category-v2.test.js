@@ -31,7 +31,7 @@ assert.equal(db.transactions.length,7,'migration must not create or delete trans
 assert.equal(db.transactions.find(x=>x.id==='trade-in').category,'Savings & Investment','TradeLive incoming transfers use the user-confirmed savings and investment label in the MoMo register');
 assert.equal(db.transactions.find(x=>x.id==='trade-in').sourceCounterparty,'TradeLive','the source account mapping must repair the displayed counterparty');
 assert.equal(db.transactions.find(x=>x.id==='ic-out').category,'Savings & Investment','IC Liquidity movements use the user-confirmed savings and investment label in the MoMo register');
-assert.equal(db.transactions.find(x=>x.id==='mojo').category,'Data Bundles','MojoPay follows the user-confirmed data bundles mapping');
+assert.equal(db.transactions.find(x=>x.id==='mojo').category,'Data bundles','MojoPay follows the user-confirmed data bundles mapping');
 assert.equal(db.transactions.find(x=>x.id==='unknown-in').category,'MoMo transfer received','ordinary incoming transfers must not be treated as income');
 assert.equal(db.transactions.find(x=>x.id==='nancy').category,'Family','known family counterparties must retain their user-defined category');
 assert.equal(db.transactions.find(x=>x.id==='nancy').sourceCounterparty,'NANCY NYAMEWAH','legacy internal memo must resolve from the recipient account number');
