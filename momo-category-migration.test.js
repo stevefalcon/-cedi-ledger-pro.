@@ -37,9 +37,9 @@ assert.equal(migrate(),true,'first startup should migrate legacy MoMo categories
 assert.equal(db.migrations.momoCategoryIsolationV1,true);
 assert.equal(db.migrations.momoCategoryIsolationV1Changed,4);
 assert.equal(db.transactions.length,6,'category migration must not add or delete transactions');
-assert.equal(db.transactions.find(x=>x.id==='blue').category,'MoMo transfer','Forex-context counterparty must remain in the MoMo register');
+assert.equal(db.transactions.find(x=>x.id==='blue').category,'Forex','Forex-context counterparty is labelled Forex inside the MoMo register');
 assert.equal(db.transactions.find(x=>x.id==='blue').transactionContext,'Forex','Forex must be retained as context, not as a separate ledger');
-assert.equal(db.transactions.find(x=>x.id==='ic').category,'MoMo transfer','IC Liquidity movement must not be routed into Investments');
+assert.equal(db.transactions.find(x=>x.id==='ic').category,'Savings & Investment','IC Liquidity uses the user-confirmed category inside the MoMo register');
 assert.equal(db.transactions.find(x=>x.id==='incoming').category,'MoMo transfer received','ordinary incoming transfer must not become personal income');
 assert.equal(db.transactions.find(x=>x.id==='debit').category,'Other MoMo debit','unknown debit must be retained with a neutral MoMo category');
 assert.equal(db.transactions.find(x=>x.id==='manual').category,'Family','user-confirmed MoMo categories must not be overwritten');
