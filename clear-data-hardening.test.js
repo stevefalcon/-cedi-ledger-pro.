@@ -17,9 +17,9 @@ for(const scope of ['personal','business','investments','savings']){
 assert.ok(settings.includes("onclick=\"clearAll()\""),'Settings must expose full financial reset');
 
 const scoped=section('function clearDataScope(scope){','function clearAll(){');
-assert.ok(scoped.indexOf('backup();')<scoped.indexOf('(async()=>{'),'Scoped backup download must start synchronously before yielding to asynchronous storage work');
-assert.ok(scoped.includes('A JSON recovery backup will be downloaded before deletion'),'Scoped-clear confirmation must accurately disclose the recovery backup');
-assert.ok(scoped.includes('try{backup();}catch(error){'),'Scoped deletion must stop if the recovery download cannot be initiated');
+assert.ok(scoped.includes("if(document.getElementById('backupBeforeScopedClear')?.checked)"),'Scoped backup must be optional and opt-in');
+assert.ok(scoped.includes('A recovery backup is recommended but optional'),'Scoped-clear confirmation must disclose that backup is optional');
+assert.ok(scoped.includes('try{backup();}catch(error){'),'Scoped deletion must safely stop if an explicitly requested backup cannot be initiated');
 assert.ok(scoped.includes('No records were deleted.'),'Scoped backup failure must explicitly confirm that no deletion occurred');
 assert.ok(scoped.includes("business records will remain")||scoped.includes("business records, savings and investments will remain"),'MTN MoMo clear scope must disclose that business records are preserved');
 
@@ -37,11 +37,11 @@ assert.ok(backupSection.includes('Manual backup download initiated'),'Backup aud
 assert.ok(backupSection.includes('JSON backup download started. Check your Downloads folder.'),'Backup confirmation must instruct the user to verify the file');
 assert.ok(!backupSection.includes('JSON backup downloaded!'),'Backup UI must not claim an unverified download completed');
 const full=section('function clearAll(){','/* Build a 12-month operational trend');
-assert.ok(full.indexOf('backup();')<full.indexOf('(async()=>{'),'Full backup download must start synchronously before yielding to asynchronous storage work');
+assert.ok(full.includes("if(document.getElementById('backupBeforeFullReset')?.checked)"),'Full-reset backup must be optional and opt-in');
 assert.ok(full.includes('try{backup();}catch(error){'),'Full reset must stop if the recovery download cannot be initiated');
 assert.ok(full.includes('No records were deleted.'),'Full-reset backup failure must explicitly confirm that no deletion occurred');
-assert.ok(full.includes('A JSON recovery backup will be downloaded before deletion'),'Full-clear confirmation must accurately disclose the recovery backup');
-assert.ok(full.includes('recovery backup download was initiated before deletion'),'Full-clear completion message must accurately describe the backup action');
+assert.ok(full.includes('A recovery backup is recommended but optional'),'Full-clear confirmation must disclose that backup is optional');
+assert.ok(full.includes('If you requested a recovery backup'),'Full-clear completion message must not imply a backup was mandatory');
 assert.ok(!full.includes('No backup was created.'),'Full-clear completion must not contradict the pre-deletion recovery backup');
 
 
