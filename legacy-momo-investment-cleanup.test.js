@@ -15,7 +15,7 @@ const normalizeEnd=html.indexOf('\nfunction openLedgerVault()',normalizeStart);
 assert.ok(normalizeStart>=0&&normalizeEnd>normalizeStart,'ledger normalization must include the migration');
 const normalizeSource=html.slice(normalizeStart,normalizeEnd);
 assert.ok(normalizeSource.includes('const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();'),'the one-time migration must run during normal startup');
-assert.ok(normalizeSource.includes('return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed;'),'normalization must report all migration changes for persistence');
+assert.ok(normalizeSource.includes('return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed;'),'normalization must report all migration changes for persistence');
 assert.ok(html.includes('if(!needsRecovery)persist();'),'successful boot must persist the migrated ledger');
 
 const walletSyncStart=html.indexOf('function syncInvestmentTransactionFromWallet(t){');
@@ -66,15 +66,15 @@ assert.equal(db.transactions.length,6,'all original wallet and personal transact
 const momoCopy=db.transactions.find(x=>x.id==='momo-copy');
 assert.equal(momoCopy.amount,2000);
 assert.equal(momoCopy.txId,'MOMO-1');
-assert.equal(momoCopy.category,'MoMo transfer','legacy investment-labelled MoMo transactions must be normalized into the MoMo register');
+assert.equal(momoCopy.category,'Savings / investments','link cleanup preserves the original MoMo category; the V3 user-rule migration reclassifies it separately');
 assert.equal(momoCopy.investmentTransactionId,undefined);
 assert.equal(momoCopy.economicEventType,undefined);
 const momoLinked=db.transactions.find(x=>x.id==='momo-linked-statement');
 assert.equal(momoLinked.investmentTransactionId,undefined,'MoMo must not retain a link to an independent IC Wealth entry');
 assert.equal(momoLinked.economicEventType,undefined);
-assert.equal(momoLinked.category,'MoMo transfer');
+assert.equal(momoLinked.category,'Savings / investments');
 const momoForex=db.transactions.find(x=>x.id==='momo-forex');
-assert.equal(momoForex.category,'MoMo transfer','Forex-classified wallet activity must remain MoMo activity');
+assert.equal(momoForex.category,'Forex trading','link cleanup preserves the MoMo row category while retaining Forex as context');
 assert.equal(momoForex.transactionContext,'Forex');
 assert.ok(momoForex.contextTags.includes('Forex'));
 const momoLoan=db.transactions.find(x=>x.id==='momo-loan');
