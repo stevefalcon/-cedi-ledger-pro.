@@ -6827,7 +6827,7 @@ function clearDataScope(scope){
 }
 function clearAll(){
   openModal('Permanently Delete All Financial Records',`
-    <div class="notice danger">A JSON recovery backup will be downloaded before deletion. This backup is not password-encrypted; store it securely. Confirm that your browser permits the download before proceeding.</div>
+    <div class="notice">A recovery backup is recommended but optional. If selected, the JSON backup is not password-encrypted; store it securely.</div>
     <p><b>Records to be deleted:</b> personal transactions, budgets, debts, savings, investments, transfers, collections, import history, reconciliations, cash-ups, customer and supplier balances, palm-oil purchases, production, costs and sales, coconut sales, costs and harvest records, and recently deleted records.</p>
     <p>Your app sign-in profile and non-financial preferences will remain. This action cannot be undone.</p>
     <label style="display:flex;gap:9px;align-items:flex-start"><input id="backupBeforeFullReset" type="checkbox" style="margin-top:3px"> Download a recovery backup first (optional).</label><label style="display:flex;gap:9px;align-items:flex-start"><input id="confirmPermanentFinancialReset" type="checkbox" style="margin-top:3px"> I understand that all existing financial records will be permanently deleted.</label>`,()=>{
