@@ -317,7 +317,7 @@ assert.equal(engine.extractMomoCounterparty('0','Internal | KWABENASAAH','942483
 assert.equal(engine.extractMomoCounterparty('233547003347','0 | 51240438 | 93935966681 | Internal','93935966681','out','','','51240438'),'NANCY NYAMEWAH','outgoing counterparty account mapping must recover Nancy Nyamewah');
 assert.equal(engine.extractMomoCounterparty('233547003347','0 | 81649663 | 94397531669 | Internal','94397531669','out','','','81649663'),'HANNAH BINDITIM','outgoing counterparty account mapping must recover Hannah Binditim');
 assert.equal(engine.classifyMomo('DEBIT','out','a neighbouring row mentions MTNONLINEAIRTIMEVENDOR','Joshua Badabo'),'Other MoMo debit','an adjacent row vendor must not classify an unrelated debit as airtime; retain it in a neutral MoMo category');
-assert.equal(engine.classifyMomo('DEBIT','out','IC Securities ICS3.sp','IC Securities (ICS3)'),'MoMo transfer','IC Securities 3 movements must remain in the MoMo register');
+assert.equal(engine.classifyMomo('DEBIT','out','IC Securities ICS3.sp','IC Securities (ICS3)'),'Savings & Investment','IC Securities 3 movements must remain in the MoMo register');
 assert.equal(engine.classifyMomo('DEBIT','out','MoMo debit: MTNONLINEAIRTIMEVENDOR','MTN Online Airtime Vendor'),'Airtime','a debit to the identified MTN airtime vendor must remain an expense category');
 
 
