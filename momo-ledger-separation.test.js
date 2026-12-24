@@ -89,7 +89,7 @@ assert.ok(!momoCategorySource.includes("return 'Forex trading';"),'Forex must no
 assert.ok(!momoCategorySource.includes("return 'Savings / investments';"),'MoMo transactions must never be categorised as savings or investments');
 assert.ok(!momoCategorySource.includes("return inc?'Trading / investment income'"),'MoMo inflows must not be labelled as investment income');
 assert.ok(html.includes("t.transactionContext='Forex';"),'Forex may be retained as transaction context only');
-assert.ok(html.includes("if(t.transactionContext==='Forex'||String(t.category||'')==='Forex trading'"),'historical Forex context must survive repeated MoMo normalisation passes');
+assert.ok(html.includes("if(t.transactionContext==='Forex'||String(t.category||'')==='Forex'||String(t.category||'')==='Forex trading'"),'historical Forex context must survive repeated MoMo normalisation passes');
 assert.ok(html.includes("t.contextTags=Array.from(new Set"),'Forex context must be preserved as a tag without creating another ledger');
 assert.ok(html.includes("x.category==='MoMo transfer'?PERSONAL_CATS.concat('MoMo transfer'):PERSONAL_CATS"),'MoMo transfer must remain selectable in the import review without adding it to ordinary personal categories');
 assert.ok(html.includes("['Person / organisation','Entries','Received','Sent','Context','Register']"),'Forex context must be visible as a context column in MoMo counterparty analysis');
@@ -120,6 +120,9 @@ normalizeMomo(forexRow);
 assert.equal(forexRow.category,'Forex trading','the normalizer preserves the source category; V3 migration applies the named counterparty category');
 assert.equal(forexRow.transactionContext,'Forex','Forex must be retained only as transaction context');
 assert.ok(forexRow.contextTags.includes('Forex'),'Forex context tag must survive normalisation');
+const namedForexRow={account:'momo',category:'Forex',description:'Customer Mobile Money',type:'Expense'};
+normalizeMomo(namedForexRow);
+assert.equal(namedForexRow.transactionContext,'Forex','all user-mapped Forex counterparties must retain Forex as context, not as a separate ledger');
 const investmentRow={account:'momo',category:'Savings / investments',description:'IC Wealth contribution',type:'Expense'};
 normalizeMomo(investmentRow);
 assert.equal(investmentRow.category,'Savings / investments','the normalizer preserves the source category; V3 migration applies the named counterparty category');
