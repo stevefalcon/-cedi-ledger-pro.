@@ -74,7 +74,7 @@ assert.ok(afterSaved.includes('syncLoanTransaction(t);'),'genuine MoMo loans and
 assert.ok(afterSaved.includes('if(!momoWallet)syncInvestmentTransactionFromWallet(t);'),'only non-MoMo transactions may sync into savings or investments');
 assert.ok(afterSaved.includes('normalizeMomoLedgerTransaction(t);'),'MoMo records must be normalised before any cross-mode processing');
 assert.ok(html.includes("return !!account&&/\\bmtn\\b|\\bmomo\\b/i.test(String(account.name||''));"),'manual transactions attached to the MTN MoMo wallet must also be protected from cross-mode posting');
-assert.ok(html.includes("t.category='MoMo transfer';"),'investment and Forex-like MoMo classifications must remain MoMo activity rather than another mode');
+assert.ok(!html.includes("t.category='MoMo transfer';"),'normalization must not overwrite the user-confirmed MoMo purpose category');
 assert.ok(html.includes("String(t.sourceEngine||'').trim()!=='MTN MoMo'&&ledgerOf(t)==='business'"),'MoMo statement receipts must not be offered for business invoice matching');
 assert.ok(html.includes("String(t.sourceEngine||'').trim()==='MTN MoMo'||t.businessReceiptLink"),'MoMo statement rows must be rejected by business customer reconciliation');
 assert.ok(html.includes("String(savedWallet.sourceEngine||'').trim()!=='MTN MoMo'"),'MoMo imports must not be auto-linked to investment statement movements');
@@ -84,7 +84,7 @@ const momoCategoryStart=html.indexOf('function momoCategory(type,inc,t,merchantN
 const momoCategoryEnd=html.indexOf('/* Re-run the matcher',momoCategoryStart);
 assert.ok(momoCategoryStart>=0&&momoCategoryEnd>momoCategoryStart,'MoMo-specific categorisation must exist');
 const momoCategorySource=html.slice(momoCategoryStart,momoCategoryEnd);
-assert.ok(momoCategorySource.includes("return 'MoMo transfer';"),'Forex and investment-provider movements must be categorised as MoMo activity');
+assert.ok(momoCategorySource.includes("return 'Forex';")&&momoCategorySource.includes("return 'Savings & Investment';"),'named counterparties must show the user-confirmed Forex and Savings & Investment categories inside the MoMo register');
 assert.ok(!momoCategorySource.includes("return 'Forex trading';"),'Forex must not be a separate transaction destination or ledger');
 assert.ok(!momoCategorySource.includes("return 'Savings / investments';"),'MoMo transactions must never be categorised as savings or investments');
 assert.ok(!momoCategorySource.includes("return inc?'Trading / investment income'"),'MoMo inflows must not be labelled as investment income');
@@ -117,12 +117,12 @@ const normalizeMomo=new Function('db',momoNormalizeSource+';return normalizeMomo
 );
 const forexRow={account:'momo',category:'Forex trading',description:'Blue Penguin Limited payment',type:'Expense'};
 normalizeMomo(forexRow);
-assert.equal(forexRow.category,'MoMo transfer','Forex-related wallet activity must remain categorised as MoMo activity');
+assert.equal(forexRow.category,'Forex trading','the normalizer preserves the source category; V3 migration applies the named counterparty category');
 assert.equal(forexRow.transactionContext,'Forex','Forex must be retained only as transaction context');
 assert.ok(forexRow.contextTags.includes('Forex'),'Forex context tag must survive normalisation');
 const investmentRow={account:'momo',category:'Savings / investments',description:'IC Wealth contribution',type:'Expense'};
 normalizeMomo(investmentRow);
-assert.equal(investmentRow.category,'MoMo transfer','MoMo investment-provider movements must not be posted as Savings or Investments');
+assert.equal(investmentRow.category,'Savings / investments','the normalizer preserves the source category; V3 migration applies the named counterparty category');
 const loanRow={account:'momo',category:'Loan received',description:'Loan borrowed',type:'Income'};
 normalizeMomo(loanRow);
 assert.equal(loanRow.category,'Loan received','genuine loan transactions must remain eligible for Loans & Debts');
