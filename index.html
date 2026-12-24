@@ -3019,7 +3019,7 @@ function normalizeMomoLedgerTransaction(t){
   if(!t||!isMomoLedgerTransaction(t))return t;
   const source=[t.description,t.notes,t.counterparty,t.sourceCounterparty,t.merchant,t.statementRaw].filter(Boolean).join(' ');
   // Forex identifies transaction context/counterparty only; it is not a ledger or destination.
-  if(t.transactionContext==='Forex'||String(t.category||'')==='Forex trading'||/\b(?:forex|blue\s*penguin|ns\s*momo|ns\s*payouts|transflow|vpos)\b/i.test(source)){
+  if(t.transactionContext==='Forex'||String(t.category||'')==='Forex'||String(t.category||'')==='Forex trading'||/\b(?:forex|blue\s*penguin|ns\s*momo|ns\s*payouts|transflow|vpos)\b/i.test(source)){
     t.transactionContext='Forex';
     t.contextTags=Array.from(new Set([...(Array.isArray(t.contextTags)?t.contextTags:[]),'Forex']));
   }
