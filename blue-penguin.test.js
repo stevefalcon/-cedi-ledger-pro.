@@ -33,7 +33,7 @@ assert.equal(engine.classifyMomo('TRANSFER','in','Acces Pay dividend',''),'Divid
 assert.equal(engine.classifyMomo('TRANSFER','out','Acces Pay',''),'Savings & Investment — review');
 assert.equal(engine.classifyMomo('TRANSFER','out','Nancy Nyanewah',''),'Family');
 assert.equal(engine.classifyMomo('TRANSFER','out','Priscilla Asase',''),'Family');
-assert.equal(engine.classifyMomo('PAYMENT','out','Mojopay data bundle',''),'Data Bundles');
+assert.equal(engine.classifyMomo('PAYMENT','out','Mojopay data bundle',''),'Data bundles');
 assert.equal(engine.classifyMomo('CASH_OUT','out','Cash out',''),'Withdrawal');
 
 // Parsing remains syntactically valid.
