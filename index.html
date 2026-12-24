@@ -6762,10 +6762,10 @@ function clearDataScope(scope){
   const selected=definitions[scope];
   if(!selected){notify('Unknown data-clear scope.');return;}
   openModal('Permanently delete '+selected.title,`
-    <div class="notice danger">A JSON recovery backup will be downloaded before deletion. This backup is not password-encrypted; store it securely. Confirm that your browser permits the download before proceeding.</div>
+    <div class="notice">A recovery backup is recommended but optional. If selected, the JSON backup is not password-encrypted; store it securely.</div>
     <p><b>Records affected:</b> ${selected.description}.</p>
     <p>Other ledger scopes will be left unchanged. This action cannot be undone.</p>
-    <label style="display:flex;gap:9px;align-items:flex-start"><input id="confirmScopedFinancialClear" type="checkbox" style="margin-top:3px"> I understand that the selected records will be permanently deleted.</label>`,()=>{
+    <label style="display:flex;gap:9px;align-items:flex-start"><input id="backupBeforeScopedClear" type="checkbox" style="margin-top:3px"> Download a recovery backup first (optional).</label><label style="display:flex;gap:9px;align-items:flex-start"><input id="confirmScopedFinancialClear" type="checkbox" style="margin-top:3px"> I understand that the selected records will be permanently deleted.</label>`,()=>{
       if(!document.getElementById('confirmScopedFinancialClear')?.checked){notify('Confirm permanent deletion before proceeding.');return false;}
       if(window.__cediFinancialResetInProgress)return false;
       if(vaultEncryptionEnabled&&!activeVaultKey){notify('Unlock your encrypted ledger before clearing records. Nothing has been deleted.');return false;}
@@ -6774,14 +6774,16 @@ function clearDataScope(scope){
       const closeButtons=['closeModal','cancelModal'].map(id=>document.getElementById(id)).filter(Boolean);
       if(button){button.disabled=true;button.textContent='Deleting…';}
       closeButtons.forEach(control=>control.disabled=true);
-      // Start the JSON backup synchronously in the confirmation click handler,
-      // before yielding to storage promises (important for Android download permissions).
-      try{backup();}catch(error){
-        window.__cediFinancialResetInProgress=false;
-        if(button){button.disabled=false;button.textContent='Permanently delete';}
-        closeButtons.forEach(control=>control.disabled=false);
-        notify('Deletion cancelled because the recovery backup could not be started: '+error.message+'. No records were deleted.');
-        return false;
+      // A backup is optional. If requested, start it synchronously while the
+      // confirmation click still has user activation (important on Android).
+      if(document.getElementById('backupBeforeScopedClear')?.checked){
+        try{backup();}catch(error){
+          window.__cediFinancialResetInProgress=false;
+          if(button){button.disabled=false;button.textContent='Permanently delete';}
+          closeButtons.forEach(control=>control.disabled=false);
+          notify('Deletion cancelled because the requested recovery backup could not be started: '+error.message+'. No records were deleted.');
+          return false;
+        }
       }
       (async()=>{
         let previous=null;
@@ -6825,10 +6827,10 @@ function clearDataScope(scope){
 }
 function clearAll(){
   openModal('Permanently Delete All Financial Records',`
-    <div class="notice danger">A JSON recovery backup will be downloaded before deletion. This backup is not password-encrypted; store it securely. Confirm that your browser permits the download before proceeding.</div>
+    <div class="notice">A recovery backup is recommended but optional. If selected, the JSON backup is not password-encrypted; store it securely.</div>
     <p><b>Records to be deleted:</b> personal transactions, budgets, debts, savings, investments, transfers, collections, import history, reconciliations, cash-ups, customer and supplier balances, palm-oil purchases, production, costs and sales, coconut sales, costs and harvest records, and recently deleted records.</p>
     <p>Your app sign-in profile and non-financial preferences will remain. This action cannot be undone.</p>
-    <label style="display:flex;gap:9px;align-items:flex-start"><input id="confirmPermanentFinancialReset" type="checkbox" style="margin-top:3px"> I understand that all existing financial records will be permanently deleted after the recovery backup is downloaded.</label>`,()=>{
+    <label style="display:flex;gap:9px;align-items:flex-start"><input id="backupBeforeFullReset" type="checkbox" style="margin-top:3px"> Download a recovery backup first (optional).</label><label style="display:flex;gap:9px;align-items:flex-start"><input id="confirmPermanentFinancialReset" type="checkbox" style="margin-top:3px"> I understand that all existing financial records will be permanently deleted.</label>`,()=>{
     if(!document.getElementById('confirmPermanentFinancialReset')?.checked){
       notify('Confirm permanent deletion before proceeding. No records were changed.');
       return false;
@@ -6843,14 +6845,16 @@ function clearAll(){
     const resetCloseButtons=['closeModal','cancelModal'].map(id=>document.getElementById(id)).filter(Boolean);
     if(resetButton){resetButton.disabled=true;resetButton.textContent='Deleting…';}
     resetCloseButtons.forEach(button=>button.disabled=true);
-    // Trigger the recovery download while the confirmation click still has
-    // user activation; waiting for storage first can block downloads on mobile.
-    try{backup();}catch(error){
-      window.__cediFinancialResetInProgress=false;
-      if(resetButton){resetButton.disabled=false;resetButton.textContent='Permanently delete';}
-      resetCloseButtons.forEach(button=>button.disabled=false);
-      notify('Deletion cancelled because the recovery backup could not be started: '+error.message+'. No records were deleted.');
-      return false;
+    // A recovery download is optional. If selected, trigger it while the
+    // confirmation click still has user activation on mobile browsers.
+    if(document.getElementById('backupBeforeFullReset')?.checked){
+      try{backup();}catch(error){
+        window.__cediFinancialResetInProgress=false;
+        if(resetButton){resetButton.disabled=false;resetButton.textContent='Permanently delete';}
+        resetCloseButtons.forEach(button=>button.disabled=false);
+        notify('Deletion cancelled because the requested recovery backup could not be started: '+error.message+'. No records were deleted.');
+        return false;
+      }
     }
     (async()=>{
       let previous=null;
@@ -6979,7 +6983,7 @@ function clearAll(){
         resetCloseButtons.forEach(button=>button.disabled=false);
         closeModal();
         render();
-        notify('All personal and business financial records permanently deleted from this installation. The recovery backup download was initiated before deletion; verify the JSON file is in Downloads and keep it secure.');
+        notify('All personal and business financial records permanently deleted from this installation. The selected financial records were cleared. If you requested a recovery backup, verify the JSON file is in Downloads and keep it secure.');
       }catch(error){
         db=previous;
         try{persist();await vaultWriteQueue;}catch(rollbackError){console.error('Reset rollback persistence failed',rollbackError);}
