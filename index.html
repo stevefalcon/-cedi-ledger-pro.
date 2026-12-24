@@ -1227,6 +1227,26 @@ function migrateLegacyMomoCategoriesV2(){
   db.migrations.momoCategoryIsolationV2Counterparties=renamed;
   return true;
 }
+function migrateLegacyMomoCategoriesV3(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoCategoryUserRulesV3)return false;
+  const engine=window.PocketFinanceStatementEngine;
+  const repairable=new Set(['MoMo transfer','MoMo transfer received','MoMo transfer sent','Other MoMo debit','Merchant / service payment','Unclassified — review','Unclassified','Other','Internal Transfer','Airtime','Data bundles','Savings / investments','Forex trading','Trading / investment income','Dividend income','Interest / Gain','Cash withdrawal','Savings & Investment — review']);
+  let changed=0;
+  (db.transactions||[]).forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx))return;
+    const party=[tx.description,tx.notes,tx.sourceCounterparty,tx.merchant,tx.counterparty,tx.statementRaw].filter(Boolean).join(' ');
+    const direction=String(tx.sourceDirection||(tx.type==='Income'?'in':'out')).toLowerCase();
+    const next=engine?.classifyMomo?.(tx.sourceTransactionType||'',direction,party,tx.sourceCounterparty||tx.merchant||'');
+    if(!next||!repairable.has(String(tx.category||'')))return;
+    if(next!==tx.category){tx.category=next;tx.suggestedCategory=next;tx.importStatus=next==='Savings & Investment — review'?'Needs review':'Confirmed';changed++;}
+    if(next==='Forex'){tx.transactionContext='Forex';tx.contextTags=Array.from(new Set([...(Array.isArray(tx.contextTags)?tx.contextTags:[]),'Forex']));}
+    normalizeMomoLedgerTransaction(tx);
+  });
+  db.migrations.momoCategoryUserRulesV3=true;
+  db.migrations.momoCategoryUserRulesV3Changed=changed;
+  return true;
+}
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1238,6 +1258,7 @@ db.investmentTxs=db.investmentTxs||[];
 const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();
 const legacyMomoCategoriesChanged=migrateLegacyMomoCategoriesV1();
 const legacyMomoCategoriesV2Changed=migrateLegacyMomoCategoriesV2();
+const legacyMomoCategoriesV3Changed=migrateLegacyMomoCategoriesV3();
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
 db.excludedRecords=Array.isArray(db.excludedRecords)?db.excludedRecords:[];
 const bluePenguinPortfolioIds=new Set((db.savings||[]).filter(p=>isBluePenguinRecord(p)).map(p=>p.id));
@@ -1264,7 +1285,7 @@ db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?d
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
 (db.business.coconut.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));});
 (db.business.palm.purchases||[]).forEach(x=>{x.paid=Number(x.paid||0);x.advanceUsed=Number(x.advanceUsed||0);x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-x.paid-x.advanceUsed));x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&x.paid>0)x.paymentHistory.push({id:id(),date:x.date,amount:x.paid,method:'Previously recorded; method unspecified',legacy:true});});
-return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed;
+return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed;
 }
 
 function openLedgerVault(){
@@ -3002,10 +3023,8 @@ function normalizeMomoLedgerTransaction(t){
     t.transactionContext='Forex';
     t.contextTags=Array.from(new Set([...(Array.isArray(t.contextTags)?t.contextTags:[]),'Forex']));
   }
-  if(!isLoanLedgerCategory(t.category)&&['Savings / investments','Trading / investment income','Forex trading','Dividend income','Interest / Gain'].includes(String(t.category||''))){
-    t.category='MoMo transfer';
-    t.suggestedCategory='MoMo transfer';
-  }
+  // Preserve purpose labels on the MoMo row; never route it to another ledger.
+
   return t;
 }
 function openTxQuickFilter(term,month){
@@ -4363,26 +4382,28 @@ function momoCategory(type,inc,t,merchantName){
   const momoType=String(type||'').toUpperCase(),isOutgoingPurchase=!inc&&(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType)||(momoType==='DEBIT'&&/airtime|data bundle/i.test(String(merchantName||''))));
   if(isOutgoingPurchase&&/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(text))return 'Data bundles';
   if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
-  // These counterparties describe MoMo payment context, not separate finance modes.
-  if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(text))return 'MoMo transfer';
-  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'MoMo transfer';
-  if(/\btradelive\b/.test(text))return 'MoMo transfer';
-  if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'MoMo transfer';
-  if(/\bcompany limited mobile money\b/.test(text))return 'MoMo transfer';
-  if(/\bcustomer mobile money\b/.test(text))return 'MoMo transfer';
-  if(/\btransflow\b|\btransaction due mobile money\b/.test(text))return 'MoMo transfer';
-  if(/\bvpos\b/.test(text))return 'MoMo transfer';
-  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return 'MoMo transfer';
-  // Apply the same user-confirmed provider/person rules as the statement engine.
+  // Named counterparty labels are displayed in the MoMo register only.
+  if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(text))return 'Forex';
+  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings & Investment';
+  if(/\btradelive\b/.test(text))return 'Savings & Investment';
+  if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'Forex';
+  if(/\bcompany limited mobile money\b/.test(text))return 'Forex';
+  if(/\bcustomer mobile money\b/.test(text))return 'Forex';
+  if(/\btransflow\b|\btransaction due mobile money\b/.test(text))return 'Forex';
+  if(/\bvpos\b/.test(text))return 'Forex';
+  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Dividend Income':'Savings & Investment — review';
+  if(/\bnancy nyanewah\b|\bnancy nyamewah\b|\bpriscilla asase\b|\bpriscilla asare\b/.test(text))return 'Family';
+  if(/\bmojo\s*pay\b|\bmojopay\b/.test(text))return 'Data Bundles';
+    // Apply the same user-confirmed provider/person rules as the statement engine.
   // This keeps the preview classifier and committed importer in agreement.
   const statementEngine=typeof window!=='undefined'&&window.PocketFinanceStatementEngine;
   const namedParty=statementEngine?.classifyMomo?.(type,inc?'in':'out',t,merchantName);
   if(namedParty&&namedParty!=='Unclassified — review')return namedParty;
   // MojoPay is a payment provider, not proof that the transaction bought data.
-  if(/\bcash\s*out\b/.test(text))return 'Cash withdrawal';
+  if(/\bcash\s*out\b/.test(text))return 'Withdrawal';
   if(/^debt_repayment$/i.test(type))return inc?'Loan repayment received':'Debt repayment';
   if(/^(cash_in)$/i.test(type))return 'Cash deposit';
-  if(/^(cash_out)$/i.test(type))return 'Cash withdrawal';
+  if(/^(cash_out)$/i.test(type))return 'Withdrawal';
   if(/dividend|interest|yield|profit|gain/.test(text))return 'MoMo transfer';
   if(/ic liquidity|ics3|icliquidity|65077476|95526182|56514393|ic securities|databank|mfund|investment contribution|investment withdrawal/i.test(text))return 'MoMo transfer';
   if(/susu|savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'MoMo transfer';
