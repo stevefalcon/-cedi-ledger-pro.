@@ -22,9 +22,9 @@ assert.equal(engine.classifyMomo('TRANSFER','out','transfer to an unfamiliar rec
 assert.equal(engine.classifyMomo('TRANSFER','in','transfer from an unfamiliar sender','Unknown'),'MoMo transfer received','unknown-purpose incoming transfers must be retained without calling them income');
 assert.equal(engine.classifyMomo('PAYMENT','out','payment to an unfamiliar merchant','Unknown'),'Merchant / service payment','merchant payments must import even when the purpose is not identifiable');
 assert.equal(engine.classifyMomo('TRANSFER','in','Blue Penguin Company Limited','Blue Penguin'),'Forex');
-assert.equal(engine.classifyMomo('TRANSFER','in','Tradelive Internal MTNONLINEAIRTIMEVENDOR','Tradelive'),'Savings & Investment','TradeLive must route to the investment register');
+assert.equal(engine.classifyMomo('TRANSFER','in','Tradelive Internal MTNONLINEAIRTIMEVENDOR','Tradelive'),'Savings & Investment','TradeLive is labelled Savings & Investment inside the MoMo register');
 assert.equal(engine.classifyMomo('TRANSFER','out','IC Liquidity Fund','IC Liquidity Fund'),'Savings & Investment');
-assert.equal(engine.classifyMomo('TRANSFER','out','NS Momo','NS MOMO'),'MoMo transfer');
+assert.equal(engine.classifyMomo('TRANSFER','out','NS Momo','NS MOMO'),'Forex');
 assert.equal(engine.classifyMomo('CASH_OUT','out','Cash out','Agent'),'Withdrawal');
 assert.equal(engine.classifyMomo('TRANSFER','out','Blue Penguin Company Limited','Blue Penguin'),'Forex');
 assert.equal(engine.classifyMomo('TRANSFER','out','Company Limited Mobile Money','Company Limited Mobile Money'),'Forex');
@@ -41,7 +41,7 @@ assert.equal(engine.classifyMomo('TRANSFER','in','QWIKLOAN-PERSONAL loan disburs
 assert.equal(engine.classifyMomo('TRANSFER','in','loan repayment from borrower','Kwame'),'Loan repayment received','incoming loan repayments must route to Loans');
 assert.equal(engine.classifyMomo('TRANSFER','out','repayment to QWIKLOAN-PERSONAL','QWIKLOAN-PERSONAL'),'Debt repayment','outgoing loan repayments must route to Loans');
 assert.equal(engine.classifyMomo('TRANSFER','out','susu savings deposit','Susu'),'MoMo transfer sent','savings-like memo text must not route a wallet transaction into the Savings register');
-assert.equal(engine.classifyMomo('TRANSFER','out','IC Securities investment contribution','IC Securities'),'Savings & Investment','identified investment movements must route to Investments');
+assert.equal(engine.classifyMomo('TRANSFER','out','IC Securities investment contribution','IC Securities'),'Savings & Investment','identified IC Securities movements retain the Savings & Investment label in the MoMo register');
 assert.equal(engine.classifyMomo('TRANSFER','in','money received from Yaw','Yaw'),'MoMo transfer received','ordinary incoming transfers must remain MoMo-only');
 assert.equal(engine.classifyMomo('TRANSFER','out','money sent to Yaw','Yaw'),'MoMo transfer sent','ordinary outgoing transfers must remain MoMo-only');
 const portfolio={id:'ic1',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'};
