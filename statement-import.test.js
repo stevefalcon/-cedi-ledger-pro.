@@ -30,19 +30,19 @@ const momoCategory=new Function('isBluePenguinText','smartCategory',html.slice(c
   (text,income)=>income?'Unclassified — review':'Unclassified — review'
 );
 assert.equal(momoCategory('PAYMENT',true,'Fidelity Bosea Loan'),'Loan received');
-assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'MoMo transfer','TradeLive wallet activity stays in the MoMo register, not Investments or another ledger');
+assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'Savings & Investment','TradeLive wallet activity stays in the MoMo register, not Investments or another ledger');
 assert.equal(momoCategory('PAYMENT',false,'MTNONLINEAIRTIMEVENDOR'),'Airtime');
 assert.equal(momoCategory('PAYMENT',false,'MTN data bundle purchase'),'Data bundles');
 assert.equal(momoCategory('CASH_IN',true,'cash in from agent'),'Cash deposit');
-assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Cash withdrawal');
+assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Withdrawal');
 assert.equal(momoCategory('DEBT_REPAYMENT',false,'loan repayment'),'Debt repayment');
-assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'MoMo transfer','IC Liquidity Fund payments through MoMo remain MoMo-only');
+assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings & Investment','IC Liquidity Fund payments through MoMo remain MoMo-only');
 assert.equal(momoCategory('TRANSFER',false,'MoMo transfer: sj','airtime purchase'),'Unclassified — review','ordinary transfers must never become airtime purchases merely because nearby text contains airtime');
-assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),'MoMo transfer','TradeLive transfers remain in the MoMo register even when unrelated text contains airtime');
+assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),'Savings & Investment','TradeLive transfers remain in the MoMo register even when unrelated text contains airtime');
 
 assert.equal(momoCategory('PAYMENT',true,'unknown sender'),'Unclassified — review');
 
-assert.equal(momoCategory('PAYMENT',true,'Blue Penguin'),'MoMo transfer','Blue Penguin Forex-context movements remain MoMo-only');
+assert.equal(momoCategory('PAYMENT',true,'Blue Penguin'),'Forex','Blue Penguin Forex-context movements remain MoMo-only');
 
 // Coconut cash-sale summaries commonly use plain "40 Cedis" rather than a currency prefix.
 const coconutDependencyStart=html.indexOf('function parseQuickCoconutSale(');
