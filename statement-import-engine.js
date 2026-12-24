@@ -18,22 +18,20 @@
     // User-confirmed MTN MoMo counterparty rules. Match the named provider/person
     // from the source description or counterparty, without changing wallet direction.
     const party=String([description,counterparty].filter(Boolean).join(' ')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-    // Named providers and Forex-related counterparties remain in the MoMo
-    // register. Their names/context are retained separately; never route these
-    // wallet movements into Savings, Investments, Dividends or a Forex ledger.
-    if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'MoMo transfer';
-    if(/\btradelive\b/.test(party))return 'MoMo transfer';
-    if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return 'MoMo transfer';
-    if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(party))return 'MoMo transfer';
-    if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'MoMo transfer';
-    if(/\bcompany limited mobile money\b/.test(party))return 'MoMo transfer';
-    if(/\bcustomer mobile money\b/.test(party))return 'MoMo transfer';
-    if(/\btransflow\b/.test(party)||/\btransaction due mobile money\b/.test(party))return 'MoMo transfer';
-    if(/\bvpos\b/.test(party))return 'MoMo transfer';
+    // User-confirmed named counterparties; labels remain inside the MoMo register.
+    if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'Savings & Investment';
+    if(/\btradelive\b/.test(party))return 'Savings & Investment';
+    if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return direction==='in'?'Dividend Income':'Savings & Investment — review';
+    if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(party))return 'Forex';
+    if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'Forex';
+    if(/\bcompany limited mobile money\b/.test(party))return 'Forex';
+    if(/\bcustomer mobile money\b/.test(party))return 'Forex';
+    if(/\btransflow\b/.test(party)||/\btransaction due mobile money\b/.test(party))return 'Forex';
+    if(/\bvpos\b/.test(party))return 'Forex';
     if(/\bnancy nyanewah\b|\bnancy nyamewah\b|\bpriscilla asase\b|\bpriscilla asare\b/.test(party))return 'Family';
-    // MojoPay is a payment provider; do not guess that every payment is a data bundle.
-    if(/\bcash\s*out\b/.test(party))return 'Cash withdrawal';
-    if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
+    if(/\bmojo\s*pay\b|\bmojopay\b/.test(party))return 'Data Bundles';
+    if(/\bcash\s*out\b/.test(party))return 'Withdrawal';
+        if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
     if(/cash_out/i.test(sourceType))return 'Cash withdrawal';
     // MTN MoMo is a standalone wallet register. Savings and investment
