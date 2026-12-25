@@ -21,6 +21,7 @@
     // User-confirmed named counterparties; labels remain inside the MoMo register.
     if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'Savings & Investment';
     if(/\btradelive\b/.test(party))return 'Savings & Investment';
+    if(/\bdatabank\b|\bmfund\b/.test(party))return 'Savings & Investment';
     if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return direction==='in'?'Dividend Income':'Savings & Investment — review';
     if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(party))return 'Forex';
     if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'Forex';
