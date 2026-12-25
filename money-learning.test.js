@@ -43,4 +43,12 @@ assert.ok(source.includes('data-action="open-lesson"'),'Lesson cards must open a
 assert.ok(source.includes('mla-nextprev'),'Lesson reader must provide previous and next navigation');
 assert.ok(source.includes('@media(max-width:680px)'),'Academy must include a dedicated mobile layout');
 
+
+const renderRoot={innerHTML:'',querySelectorAll:()=>[],querySelector:()=>null};
+a.api.render(renderRoot);
+assert.ok(renderRoot.innerHTML.includes('Money Learning Academy'),'Academy dashboard should render');
+assert.ok(renderRoot.innerHTML.includes('Learning paths'),'Academy dashboard should render its course discovery section');
+assert.ok(renderRoot.innerHTML.includes('mla-progress'),'Academy dashboard should render learning progress');
+assert.ok(renderRoot.innerHTML.includes('Search lessons or topics'),'Academy dashboard should render its search control');
+
 console.log('Money Learning Academy tests passed: 12 lessons, quiz scoring, progress, bookmarks, account isolation and invalid input handling.');
