@@ -54,4 +54,14 @@ const moreContext={
 vm.runInNewContext(moreSource+';more(view);',Object.assign(moreContext,{view}));
 assert.match(view.innerHTML,/Accounts/);
 assert.match(view.innerHTML,/Reports/);
-console.log('UI render safety: table fallbacks, dashboard-only workspace selector, and More hub legacy-data fallback passed.');
+// Authentication must fail closed until Google ID tokens are verified by a
+// trusted server. Decoding a JWT payload in the browser is not verification.
+assert.doesNotMatch(html,/decodeJwt\\s*\\(/,'Browser must not decode and trust Google JWT payloads.');
+assert.match(html,/Google sign-in is temporarily unavailable until secure server-side token verification is configured/,'Unverified Google sign-in must be explicitly disabled.');
+// Imported quantities and invoice identifiers are untrusted data and must be
+// escaped before writing the generated invoice document.
+const invoiceSource=extract('function invoiceHtml(title,name,lines,note){','function printDoc(html){');
+assert.match(invoiceSource,/esc\\(l\\.qty\\?\\?''\\)/,'Invoice quantities must be HTML-escaped.');
+assert.match(invoiceSource,/esc\\(invoiceNumber\\)/,'Invoice number must be HTML-escaped.');
+assert.match(html,/w\\.opener=null/,'Print windows must not retain an opener reference.');
+console.log('UI render safety and authentication/invoice injection regression checks passed.');
