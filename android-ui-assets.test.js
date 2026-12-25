@@ -18,4 +18,7 @@ for(const src of localScripts){
   assert.ok(fs.existsSync(path.join(root,src)), 'Referenced local script must exist: '+src);
 }
 assert.ok(cache.includes("'./money-learning.js'"),'Offline shell should cache Money Learning module');
+const businessNav=html.slice(html.indexOf('id="businessQuickNav"'),html.indexOf('</nav>',html.indexOf('id="businessQuickNav"')));
+assert.ok(businessNav.length>0,'Business shortcut navigation must exist');
+assert.doesNotMatch(businessNav,/Wallet Transactions|data-business-go="accounts"/,'Business navigation must not imply a business wallet or route to wallet accounts');
 console.log('Android UI asset tests passed: all locally loaded scripts exist and are included in the APK web asset copy step.');
