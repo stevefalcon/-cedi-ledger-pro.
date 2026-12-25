@@ -14,7 +14,7 @@ function section(start,end,label){
 // belong to the palm/coconut ledgers and must never create business-wallet legs.
 assert.match(html,/const businessWallet=null;/,'quick business-note parsing must not resolve a business wallet');
 assert.match(html,/const personalAccounts=db\.accounts\.filter\(a=>wsOf\(a\)==='personal'[^;]*businessAccounts=\[\]/,'reports must not aggregate business wallets');
-assert.match(section('function accounts(v){','/* ==================== 3. BUDGETS'),'db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))','active wallet screen must show only the MTN MoMo wallet');
+assert.ok(section('function accounts(v){','/* ==================== 3. BUDGETS').includes("db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))"),'active wallet screen must show only the MTN MoMo wallet');
 
 for(const id of ['pyAcc','rcAcc','pcAcc','payAcc','spWallet','bizWallet']){
   assert.ok(!html.includes("field('Payment method','"+id+"'"),'business payment forms must not expose a wallet selector: '+id);
