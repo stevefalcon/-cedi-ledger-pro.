@@ -32,14 +32,15 @@ const importHelpers=new Function('r2','money',html.slice(importHelperStart,impor
 );
 const importAccounts=[{id:'p',name:'Personal MoMo'},{id:'b',name:'Business MoMo'}];
 assert.equal(importHelpers.resolveBusinessWalletHint('Maa Zalia paid 100',importAccounts),null);
-assert.equal(importHelpers.resolveBusinessWalletHint('Maa Zalia paid 100 from Business MoMo',importAccounts)?.id,'b');
+assert.equal(importHelpers.resolveBusinessWalletHint('Maa Zalia paid 100 from Business MoMo',importAccounts),null,'business payments must never resolve to a business wallet');
 assert.equal(importHelpers.resolveBusinessWalletHint('Maa Zalia paid 100 from MoMo',importAccounts),null);
 assert.equal(importHelpers.resolveBusinessWalletHint('cash sale',importAccounts),null);
 assert.equal(importHelpers.inferPalmPurchasePaid('Sofo Kwansah 40 baskets 800',800),0);
 assert.equal(importHelpers.inferPalmPurchasePaid('Sofo Kwansah 40 baskets 800 paid 500',800),500);
 assert.equal(importHelpers.inferPalmPurchasePaid('Sofo Kwansah 40 baskets 800 paid in full',800),800);
 assert.equal(importHelpers.resolveAIImportAccount('palmSale','',importAccounts,'p','p'),'');
-assert.equal(importHelpers.resolveAIImportAccount('palmSale','Business MoMo',importAccounts,'p','p'),'b');
+assert.equal(importHelpers.resolveAIImportAccount('palmSale','Business MoMo',importAccounts,'p','p'),'','business sales must never be assigned to a wallet');
+assert.equal(importHelpers.resolveAIImportAccount('transaction','Business MoMo',importAccounts,'b','p','business'),'','business transaction imports must not create business-wallet entries');
 assert.equal(importHelpers.resolveAIImportAccount('transaction','',importAccounts,'b','p'),'','wallet must remain unassigned when the source does not name an account');
 assert.equal(importHelpers.resolveAIImportAccount('investment','',importAccounts,'b','p'),'','investment cash movements must not inherit an unspecified wallet');
 console.log('Pocket Finance account-separation tests passed: business wallet posting requires explicit selection and unpaid purchases remain unpaid.');
