@@ -2,7 +2,7 @@ name: Dependency Security Audit
 permissions:
   contents: read
 concurrency:
-  group: cedi-ledger-dependency-lock-main
+  group: cedi-ledger-dependency-lock-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 on:
   workflow_dispatch:
