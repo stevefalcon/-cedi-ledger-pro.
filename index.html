@@ -4398,6 +4398,7 @@ function momoCategory(type,inc,t,merchantName){
   if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(text))return 'Forex';
   if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings & Investment';
   if(/\btradelive\b/.test(text))return 'Savings & Investment';
+  if(/\bdatabank\b|\bmfund\b/.test(text))return 'Savings & Investment';
   if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'Forex';
   if(/\bcompany limited mobile money\b/.test(text))return 'Forex';
   if(/\bcustomer mobile money\b/.test(text))return 'Forex';
@@ -4418,7 +4419,7 @@ function momoCategory(type,inc,t,merchantName){
   if(/^(cash_out)$/i.test(type))return 'Withdrawal';
   if(/dividend|interest|yield|profit|gain/.test(text))return 'MoMo transfer';
   if(/ic liquidity|ics3|icliquidity|65077476|95526182|56514393|ic securities|databank|mfund|investment contribution|investment withdrawal/i.test(text))return 'MoMo transfer';
-  if(/susu|savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'MoMo transfer';
+  if(/savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'MoMo transfer';
   if(/loan|adepa|bosea|qwik|apsnm|onewallet|47941167|56503421|113969719|72638305|repay(?:ment)?/.test(text)){
     if(inc&&/repay|repaid|repayment|paid back|settlement/.test(text))return 'Loan repayment received';
     if(inc)return 'Loan received';
