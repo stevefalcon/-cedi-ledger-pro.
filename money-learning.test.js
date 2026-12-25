@@ -32,4 +32,15 @@ assert.equal(a.api.getProgress().bookmarks,1,'Bookmark should be persisted');
 assert.equal(b.api.getProgress().completed,0,'Learning progress must be isolated by account');
 assert.equal(a.api.answer('unknown',0),null,'Unknown lesson IDs must be rejected');
 assert.equal(a.api.answer('cashflow',99),null,'Out-of-range quiz answers must be rejected');
+
+assert.ok(source.includes('class="mla-paths"'),'Academy must have a structured learning-path overview');
+assert.ok(source.includes('class="mla-outline"'),'Lesson reader must provide a course outline');
+assert.ok(source.includes('data-action="answer"'),'Knowledge checks must have a working answer action');
+assert.ok(source.includes('data-action="complete"'),'Lessons must expose completion controls');
+assert.ok(source.includes('data-action="bookmarks"'),'Saved lessons must be reachable from Academy navigation');
+assert.ok(source.includes('id="mla-search"'),'Academy must provide lesson search');
+assert.ok(source.includes('data-action="open-lesson"'),'Lesson cards must open a lesson reader');
+assert.ok(source.includes('mla-nextprev'),'Lesson reader must provide previous and next navigation');
+assert.ok(source.includes('@media(max-width:680px)'),'Academy must include a dedicated mobile layout');
+
 console.log('Money Learning Academy tests passed: 12 lessons, quiz scoring, progress, bookmarks, account isolation and invalid input handling.');
