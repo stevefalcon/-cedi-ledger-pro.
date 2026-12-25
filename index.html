@@ -786,10 +786,8 @@ function resetIdleTimer(){
 }
 ['click','keydown','touchstart','mousemove','visibilitychange'].forEach(evt=>document.addEventListener(evt,resetIdleTimer,{passive:true}));
 function initAuth(){
-  const accounts=getAccountsList();
-  const rememberedId=localStorage.getItem(ACTIVE_ACCOUNT_KEY);
-  const remembered=rememberedId&&accounts.find(a=>a.id===rememberedId);
-  if(remembered){bootAccount(remembered);return;}
+  // Never auto-open a remembered local profile. Require its password on every
+  // fresh page load; an optional app PIN remains an additional in-session lock.
   showAuthGate();
 }
 function authAttemptKey(accountId,scope){return 'cedi-auth-attempts:'+String(accountId||'unknown')+':'+String(scope||'signin');}
