@@ -10,6 +10,7 @@ const {createServer}=require('./server');
   const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
   const publicDir=fs.mkdtempSync(path.join(os.tmpdir(),'cedi-ledger-public-'));
   fs.writeFileSync(path.join(publicDir,'index.html'),'<h1>Cedi Ledger Pro</h1>');
+  fs.writeFileSync(path.join(publicDir,'money-learning.js'),'window.CediMoneyLearning={ready:true};');
   fs.writeFileSync(path.join(publicDir,'.env'),'GEMINI_API_KEY=must-not-leak');
   fs.writeFileSync(path.join(publicDir,'server.js'),'internal server code');
   fs.writeFileSync(path.join(publicDir,'package.json'),'{"private":true}');
@@ -29,6 +30,7 @@ const {createServer}=require('./server');
     let health=await fetch(base+'/api/health');let healthJson=await health.json();assert.equal(health.status,200);assert.deepEqual(healthJson,{ok:true,service:'cedi-ledger-pro',version:require('./package.json').version,commit:process.env.RENDER_GIT_COMMIT||process.env.GITHUB_SHA||null});assert.equal(health.headers.get('cache-control'),'no-store');
     for(const healthPath of ['/api/health/','/api/health?check=1','/api/health/?check=1']){const normalized=await fetch(base+healthPath);assert.equal(normalized.status,200,healthPath+' should resolve to the health route');assert.deepEqual(await normalized.json(),healthJson);}
     let staticPage=await fetch(base+'/');assert.equal(staticPage.status,200);assert.match(await staticPage.text(),/Cedi Ledger Pro/);
+    let learningAsset=await fetch(base+'/money-learning.js');assert.equal(learningAsset.status,200);assert.match(await learningAsset.text(),/CediMoneyLearning/);
     let xlsxAsset=await fetch(base+'/node_modules/xlsx/dist/xlsx.full.min.js');assert.equal(xlsxAsset.status,200);assert.match(await xlsxAsset.text(),/0.20.3/);
     let pdfAsset=await fetch(base+'/node_modules/pdfjs-dist/build/pdf.mjs');assert.equal(pdfAsset.status,200);assert.match(pdfAsset.headers.get('content-type'),/javascript/);
     let pdfWorker=await fetch(base+'/node_modules/pdfjs-dist/build/pdf.worker.mjs');assert.equal(pdfWorker.status,200);
