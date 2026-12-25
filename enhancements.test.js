@@ -155,8 +155,8 @@ assert.doesNotThrow(()=>new Function(html.slice(inlineStart,inlineEnd)),'main ap
 console.log('Cedi Ledger Pro report export, print layout and import review checks passed.');
 
 assert.ok(html.includes('validStageDate'),'import preview must validate calendar dates before confirmation');
-assert.ok(html.includes('Business wallet')&&html.includes('businessWalletIds'),'business CSV must include business wallet activity as well as operational records');
-console.log('Cedi Ledger Pro exact-date and business-wallet export checks passed.');
+assert.ok(html.includes("csvDownloadRows(rows,'cedi-ledger-business-'")&&!html.includes('businessWalletIds')&&!html.includes("rows.push(['Business wallet'"),'business CSV must export palm/coconut operational records without a separate business wallet');
+console.log('Cedi Ledger Pro exact-date and single-wallet business export checks passed.');
 
 assert.match(integrity,/businessSnapshot/,'integrity review must return separate business ledger summaries');
 assert.match(integrity,/supplierPrepaymentsRecorded/,'supplier prepayments must be shown separately from purchase payments');
