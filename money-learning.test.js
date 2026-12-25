@@ -7,7 +7,7 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'ut
 assert.ok(html.includes('data-page="learning"'),'Academy must be reachable from the main navigation');
 assert.ok(html.includes("mrow('📚','Money Learning Academy'"),'Academy must also be reachable from the mobile More screen');
 assert.ok(html.includes('money-learning.js?v=1.0.0'),'Academy module must be loaded by the app shell');
-assert.ok(html.includes("titles.learning='Money Learning Academy'"),'Academy route must set its page title');
+assert.ok(source.includes("titles.learning='Money Learning Academy'"),'Academy route must set its page title');
 function setup(account='account-a'){
   const data=new Map();
   const window={};
