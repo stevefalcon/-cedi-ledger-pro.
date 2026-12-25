@@ -3548,7 +3548,7 @@ function receiveFromCustomer(name){
   const rows=custAllSales(name),owed=r2(sum(rows,x=>x.balance));
   openModal('Receive from '+name,`<div class="notice">${esc(name)} owes <b>${money(owed)}</b>. Payments are allocated to the oldest outstanding palm oil or coconut sale first.</div><div class="formgrid">${field('Amount received (GH₵)','rcAmt','number',owed)}${field('Date','rcDate','date',today)}${field('Payment method','rcMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}</div>`,()=>{
     const a=num('rcAmt');if(a<=0||a>owed+0.001){notify('Enter an amount up to '+money(owed));return false;}
-    const result=applyUnifiedCustomerPayment(name,a,val('rcDate'),' ',val('rcMethod'));
+    const result=applyUnifiedCustomerPayment(name,a,val('rcDate'),'',val('rcMethod'));
     notify(`Allocated ${money(result.allocated)} from ${name}.`);
   });
 }
@@ -4138,7 +4138,7 @@ function payCustomer(name){
   </div>`,()=>{
     const a=num('pcAmt');
     if(a<=0||a>owed+0.001){notify('Enter an amount up to '+money(owed));return false;}
-    const result=applyBusinessCustomerReceipt('coconut',name,a,val('pcDate'),' ',val('pcMethod'));if(result.applied+0.001<a){notify(result.error||'Payment could not be fully allocated.');return false;}
+    const result=applyBusinessCustomerReceipt('coconut',name,a,val('pcDate'),'',val('pcMethod'));if(result.applied+0.001<a){notify(result.error||'Payment could not be fully allocated.');return false;}
     notify(`Received ${money(a)} from ${name}.`);
   });
 }
@@ -4180,7 +4180,7 @@ function recordBizSalePayment(k,saleId){
   `,()=>{
     let amt=num('payAmt');
     if(amt<=0||amt>sale.balance){notify('Enter a valid amount up to '+money(sale.balance));return false;}
-    const result=applyBusinessCustomerReceipt(k,sale.customer,amt,val('payDate'),' ',val('payMethod'),saleId);
+    const result=applyBusinessCustomerReceipt(k,sale.customer,amt,val('payDate'),'',val('payMethod'),saleId);
     if(result.error){notify(result.error);return false;}
     if(result.applied+0.001<amt){notify('The full payment could not be allocated. No receipt was posted.');return false;}
     notify(`Received ${money(result.applied)} from ${sale.customer}!`);
