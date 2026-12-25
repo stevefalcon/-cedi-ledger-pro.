@@ -23,7 +23,7 @@ const bar={hidden:false};
 const menu={setAttribute(){}};
 const document={
   body:{dataset:{},classList:{remove(){}}},
-  querySelectorAll(){return [{classList:{toggle(){}}}];},
+  querySelectorAll(){return [{dataset:{page:'dashboard',go:'more'},classList:{toggle(){}}}];},
   getElementById(id){return id==='workspaceBar'?bar:id==='menuBtn'?menu:null}
 };
 const context={
