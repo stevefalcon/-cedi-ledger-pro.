@@ -197,7 +197,7 @@ assert.equal(walletRecon.accounts[1].periodClosing,60);
 assert.ok(walletRecon.accounts[0].warnings.some(x=>x.includes('Opening balance date is not recorded')));
 assert.equal(walletRecon.mutates,false);
 assert.ok(html.includes('Personal wallet reconciliation ·'));
-assert.ok(html.includes('Business wallet reconciliation ·'));
+assert.ok(!html.includes('Business wallet reconciliation ·'),'business reports must not expose a second wallet reconciliation');
 
 console.log('Pocket Finance import safety tests passed: portfolio preservation, workspace-safe account assignment, duplicate review, and coconut/palm cost classification.');
 
