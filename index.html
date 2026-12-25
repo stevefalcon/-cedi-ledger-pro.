@@ -633,30 +633,19 @@ function isGmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e||'').trim(
    the client ID below. Until that's done the button simply won't appear, and sign-up still
    works — everyone must still type a @gmail.com address either way, this just verifies it. */
 const GOOGLE_CLIENT_ID='PASTE_YOUR_GOOGLE_OAUTH_CLIENT_ID_HERE.apps.googleusercontent.com';
-function decodeJwt(token){
-  try{
-    const payload=token.split('.')[1];
-    const json=decodeURIComponent(atob(payload.replace(/-/g,'+').replace(/_/g,'/')).split('').map(c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join(''));
-    return JSON.parse(json);
-  }catch(e){return null;}
-}
-function googleReady(){return GOOGLE_CLIENT_ID.indexOf('PASTE_YOUR')!==0&&typeof google!=='undefined'&&google.accounts&&google.accounts.id;}
+function googleReady(){return false;}
+// Google Identity Services credentials must be verified server-side (signature,
+// issuer, audience, expiry and nonce) before an identity can be trusted. This
+// local-first build has no such verification endpoint, so fail closed rather
+// than treating an unsigned, merely decoded JWT payload as a verified email.
 function renderGoogleButton(mountId,onVerified){
   const mount=document.getElementById(mountId);
   if(!mount)return;
-  if(!googleReady()){
-    mount.innerHTML='<div class="small muted" style="text-align:center">Google sign-up isn\'t set up on this device yet — enter an email address below instead.</div>';
-    return;
-  }
-  try{
-    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:resp=>{
-      const payload=decodeJwt(resp.credential);
-      if(!payload||!payload.email){mount.insertAdjacentHTML('afterend','<div class="authfoot negative">Google sign-in failed. Try again, or use the email field below.</div>');return;}
-      if(!isGmail(payload.email)){mount.insertAdjacentHTML('afterend','<div class="authfoot negative">Please enter a valid email address.</div>');return;}
-      onVerified(payload);
-    }});
-    google.accounts.id.renderButton(mount,{theme:'outline',size:'large',width:300,text:'signup_with'});
-  }catch(e){mount.innerHTML='<div class="small muted" style="text-align:center">Google sign-up couldn\'t load — enter an email address below instead.</div>';}
+  const message=document.createElement('div');
+  message.className='small muted';
+  message.style.textAlign='center';
+  message.textContent='Google sign-in is temporarily unavailable until secure server-side token verification is configured. Use the email and password fields instead.';
+  mount.replaceChildren(message);
 }
 async function hashSecret(secret,saltB64){
   const salt=saltB64?b64ToBytes(saltB64):crypto.getRandomValues(new Uint8Array(16));
@@ -3566,9 +3555,9 @@ function receiveFromCustomer(name){
   });
 }
 function invoiceHtml(title,name,lines,note){
-  db.invNo=(db.invNo||0)+1;persist();
-  const tot=sum(lines,l=>l.total),paid=sum(lines,l=>l.paid||0);
-  return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${title} ${db.invNo}</title><style>body{font:15px system-ui,sans-serif;margin:24px;color:#111}h1{margin:0}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:8px 4px;border-bottom:1px solid #ddd;text-align:left}.n{text-align:right}.t{font-weight:800}
+  db.invNo=(Number(db.invNo)||0)+1;persist();
+  const invoiceNumber=String(db.invNo),safeTitle=esc(title),tot=sum(lines,l=>l.total),paid=sum(lines,l=>l.paid||0);
+  return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>${safeTitle} ${esc(invoiceNumber)}</title><style>body{font:15px system-ui,sans-serif;margin:24px;color:#111}h1{margin:0}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:8px 4px;border-bottom:1px solid #ddd;text-align:left}.n{text-align:right}.t{font-weight:800}
 /* Cedi Ledger Pro mobile interaction and visual consistency pass */
 :focus-visible{outline:3px solid rgba(14,122,85,.42);outline-offset:2px}
 button,a,[role="button"],summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -3594,9 +3583,9 @@ button,a,[role="button"],summary{touch-action:manipulation;-webkit-tap-highlight
 @media(hover:none){
   .btn:active,.chip:active,.tabbar button:active,.nav button:active,.personal-tool:active,.personal-stat-card:active{filter:brightness(.96);transform:scale(.985)}
 }
-</style><h1>${title}</h1><p>No. ${String(db.invNo).padStart(4,'0')} · ${today}<br>For: <b>${esc(name)}</b><br>From: ${esc(db.profile&&db.profile.name||'')}</p><table><tr><th>Date</th><th>Item</th><th class=n>Qty</th><th class=n>Price</th><th class=n>Total</th></tr>${lines.map(l=>`<tr><td>${esc(l.date||'')}</td><td>${esc(l.item)}</td><td class=n>${l.qty||''}</td><td class=n>${l.price?money(l.price):''}</td><td class=n>${money(l.total)}</td></tr>`).join('')}<tr class=t><td colspan=4>Total</td><td class=n>${money(tot)}</td></tr>${paid?`<tr><td colspan=4>Paid</td><td class=n>${money(paid)}</td></tr><tr class=t><td colspan=4>Balance due</td><td class=n>${money(tot-paid)}</td></tr>`:''}</table><p>${esc(note||'Thank you for your business.')}</p><script>setTimeout(function(){print()},400)<\/script>`;
+</style><h1>${safeTitle}</h1><p>No. ${esc(invoiceNumber.padStart(4,'0'))} · ${esc(today)}<br>For: <b>${esc(name)}</b><br>From: ${esc(db.profile&&db.profile.name||'')}</p><table><tr><th>Date</th><th>Item</th><th class=n>Qty</th><th class=n>Price</th><th class=n>Total</th></tr>${lines.map(l=>`<tr><td>${esc(l.date||'')}</td><td>${esc(l.item)}</td><td class=n>${esc(l.qty??'')}</td><td class=n>${l.price?money(l.price):''}</td><td class=n>${money(l.total)}</td></tr>`).join('')}<tr class=t><td colspan=4>Total</td><td class=n>${money(tot)}</td></tr>${paid?`<tr><td colspan=4>Paid</td><td class=n>${money(paid)}</td></tr><tr class=t><td colspan=4>Balance due</td><td class=n>${money(tot-paid)}</td></tr>`:''}</table><p>${esc(note||'Thank you for your business.')}</p><script>setTimeout(function(){print()},400)<\/script>`;
 }
-function printDoc(html){const w=window.open('','_blank');if(!w){notify('Allow pop-ups to print or save as PDF.');return;}w.document.write(html);w.document.close();}
+function printDoc(html){const w=window.open('','_blank');if(!w){notify('Allow pop-ups to print or save as PDF.');return;}w.opener=null;w.document.write(html);w.document.close();}
 function openInvoice(name){
   const lines=db.business.palm.sales.filter(x=>canon(x.customer)===name&&saleOutstanding(x)>0).map(x=>({date:x.date,item:(x.product||'Palm oil')+' ('+x.quantity+' gal)',qty:x.quantity,price:x.unitPrice,total:x.total,paid:x.paid}))
     .concat(db.business.coconut.sales.filter(x=>canon(x.customer)===name&&saleOutstanding(x)>0).map(x=>({date:x.date,item:'Coconuts on credit',qty:x.quantity||'',price:0,total:x.total,paid:x.paid})));
