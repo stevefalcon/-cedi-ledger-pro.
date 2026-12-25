@@ -27,10 +27,10 @@ assert.match(advance,/method,notes:val\('saNotes'\)/,'supplier advance history m
 assert.doesNotMatch(advance,/db\.transactions\.push/,'supplier advances must not post a second business-wallet transaction');
 
 const businessStart=html.indexOf('function openBiz(k,kind){');
-const businessEnd=html.indexOf('\\nfunction ',businessStart+20);
+const businessEnd=html.indexOf('function ',businessStart+20);
 assert.ok(businessStart>=0&&businessEnd>businessStart,'business entry function must exist');
 const businessEntry=html.slice(businessStart,businessEnd);
-assert.doesNotMatch(businessEntry,/db\\.transactions\\.push/,'business purchases, sales and costs must remain in business ledgers, not wallet transactions');
+assert.doesNotMatch(businessEntry,/db\.transactions\.push/,'business purchases, sales and costs must remain in business ledgers, not wallet transactions');
 
 assert.match(html,/Business cash and payment records/,'business report must explain its ledger-based cash/payment model');
 assert.doesNotMatch(html,/Business wallet reconciliation/,'business reports must not display a business-wallet reconciliation');
