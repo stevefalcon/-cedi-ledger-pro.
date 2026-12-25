@@ -155,8 +155,8 @@ assert.doesNotThrow(()=>new Function(html.slice(inlineStart,inlineEnd)),'main ap
 console.log('Cedi Ledger Pro report export, print layout and import review checks passed.');
 
 assert.ok(html.includes('validStageDate'),'import preview must validate calendar dates before confirmation');
-assert.ok(html.includes('Business wallet')&&html.includes('businessWalletIds'),'business CSV must include business wallet activity as well as operational records');
-console.log('Cedi Ledger Pro exact-date and business-wallet export checks passed.');
+assert.ok(html.includes("csvDownloadRows(rows,'cedi-ledger-business-'")&&!html.includes('businessWalletIds')&&!html.includes("rows.push(['Business wallet'"),'business CSV must export palm/coconut operational records without a separate business wallet');
+console.log('Cedi Ledger Pro exact-date and single-wallet business export checks passed.');
 
 assert.match(integrity,/businessSnapshot/,'integrity review must return separate business ledger summaries');
 assert.match(integrity,/supplierPrepaymentsRecorded/,'supplier prepayments must be shown separately from purchase payments');
@@ -364,7 +364,7 @@ assert.match(html,/Transport — raw fruit delivery/,'raw-fruit transport must b
 assert.match(html,/Select the exact expense category before saving/,'business cost entry must require a specific category');
 assert.match(html,/Totals by exact expense category/,'business ledger must show cost totals by category');
 assert.match(html,/Individual expense and payment register/,'business ledger must show each expense, amount paid and amount unpaid');
-assert.match(html,/businessCostCategory/,'wallet-linked business expense movements must preserve the specific cost category');
+assert.doesNotMatch(html,/businessCostCategory/,'business expenses must remain in the business cost ledger rather than a wallet transaction');
 assert.match(html,/category:c\.category\|\|c\.costType/,'later cost payments must retain the original expense category');
 assert.doesNotMatch(html,/Labor \/ Food &amp; Water/,'new historical seed records must not combine labour with food and water');
 const seededCostBlock=html.match(/P\.costs=\[([\s\S]*?)\n  \];/);

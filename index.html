@@ -604,10 +604,10 @@ function payCost(i){return payBizCost('palm',i);}
 function payBizCost(k,i){
   const c=db.business[k].costs.find(x=>x.id===i);if(!c)return;
   const due=r2(c.amount-(c.paid||0));
-  openModal('Pay cost',`<div class="notice">${esc(c.description)} · owed <b>${money(due)}</b></div><div class="formgrid">${field('Amount paid (GH₵)','pyAmt','number',due)}${field('Payment date','pyDate','date',today)}${field('Payment method','pyMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from','pyAcc','select','','<option value="">No wallet (already in MoMo import)</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+  openModal('Pay cost',`<div class="notice">${esc(c.description)} · owed <b>${money(due)}</b></div><div class="formgrid">${field('Amount paid (GH₵)','pyAmt','number',due)}${field('Payment date','pyDate','date',today)}${field('Payment method','pyMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}</div>`,()=>{
     const a=num('pyAmt');if(a<=0||a>due+0.001){notify('Enter up to '+money(due));return false;}
     c.paid=r2((c.paid||0)+a);c.balance=r2(Math.max(0,c.amount-c.paid));c.status=c.paid>=c.amount?'Paid':'Unpaid';c.paymentHistory=c.paymentHistory||[];c.paymentHistory.push({id:id(),date:val('pyDate'),amount:a,method:val('pyMethod'),category:c.category||c.costType||'Unclassified — review',description:c.description||'Business expense'});
-    if(val('pyAcc'))db.transactions.push({id:id(),type:'Expense',date:val('pyDate'),description:`${k==='palm'?'Palm oil':'Coconut'} — ${c.category||c.costType||'Unclassified'}: payment for ${c.description}`,category:'Business expenses',businessLedger:k,businessCostCategory:c.category||c.costType||'Unclassified — review',businessCostId:c.id,amount:a,account:val('pyAcc'),ws:'business',notes:'Payment against '+(c.category||c.costType||'business expense')});
+    // Payment is recorded in the cost's payment history; no business wallet entry is created.
     audit('Business cost payment recorded',{business:k,description:c.description,category:c.category||c.costType||'Unclassified — review',amount:a,date:val('pyDate'),method:val('pyMethod')});notify('Payment recorded against '+(c.category||c.costType||'this expense')+'.');
   });
 }
@@ -1722,7 +1722,7 @@ function dash(v){
 }
 function findAccountByHint(text){
   let lower=text.toLowerCase();
-  if(/business momo/.test(lower)) return db.accounts.find(a=>/business momo/i.test(a.name))||db.accounts[0];
+  if(/business momo/.test(lower)) return null;
   if(/personal momo|momo/.test(lower)) return db.accounts.find(a=>/personal momo|momo/i.test(a.name))||db.accounts[0];
   if(/bank/.test(lower)) return db.accounts.find(a=>/bank/i.test(a.name))||db.accounts[0];
   if(/cash/.test(lower)) return db.accounts.find(a=>/cash/i.test(a.name))||db.accounts[0];
@@ -1887,7 +1887,8 @@ function quickParseNotebook(){
   let lower=raw.toLowerCase();
   let nums=(raw.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
   let acc=findAccountByHint(raw);
-  const businessWallet=resolveBusinessWalletHint(raw,db.accounts);
+  // Business ledgers have no wallet. Record the payment method and ledger balance only.
+  const businessWallet=null;
 
   // 1. Investment shorthand: "IC Wealth deposit 300 from momo" or "Databank withdrawal 500"
   if(/ic wealth|databank|mfund|epack/.test(lower)){
@@ -1914,7 +1915,6 @@ function quickParseNotebook(){
     if(coconutCash.quantity>available){notify('Not enough harvested coconut stock. Available: '+available+' nuts.');return;}
     const amount=r2(coconutCash.amount);
     db.business.coconut.sales.push({id:id(),date:today,customer:coconutCash.customer,quantity:coconutCash.quantity,total:amount,product:'Coconuts',paid:amount,balance:0,paymentStatus:'Paid in full',paymentHistory:[{id:id(),date:today,amount,method:'Cash',legacy:false}],notes:raw});
-    if(businessWallet)db.transactions.push({id:id(),type:'Income',date:today,description:'Coconut cash sale: '+coconutCash.customer,category:'Business income',amount,account:businessWallet.id,ws:'business',notes:raw});
     persist();render();notify('Recorded coconut cash sale of '+money(amount)+' as fully paid.');
     return;
   }
@@ -1927,7 +1927,6 @@ function quickParseNotebook(){
       const available=Math.max(0,sum(db.business.coconut.harvests||[],x=>Number(x.quantity||0)-Number(x.spoiled||0))-sum(db.business.coconut.sales||[],x=>Number(x.quantity||0)));
       if(sale.quantity>available){notify('Not enough harvested coconut stock. Available: '+available+' nuts.');return;}
       db.business.coconut.sales.push({id:id(),date:today,...sale,notes:raw});
-      if(sale.paid>0&&businessWallet)db.transactions.push({id:id(),type:'Income',date:today,description:'Coconut sale: '+sale.customer,category:'Business income',amount:sale.paid,account:businessWallet.id,ws:'business',notes:raw});
       persist();render();notify('Coconut sale to '+sale.customer+': '+sale.quantity+' nuts, '+money(sale.total)+' total, '+money(sale.balance)+' outstanding.');
       return;
     }
@@ -1938,8 +1937,7 @@ function quickParseNotebook(){
     const who=canon((raw.match(/^(.+?)\s+(?:owes?|paid|pays|received|took|bought|\d)/i)||[])[1]);
     if(who){
       if(/paid|pays|received|repaid/.test(lower)){
-        const wal=businessWallet;
-        const got=applyCustomerPayment(who,nums[0],today,wal?.id||'');
+        const got=applyCustomerPayment(who,nums[0],today,'');
         persist();render();notify(got>0?who+' paid '+money(got)+'.':who+' has no coconut balance to pay.');
       }else{
         addCoconutCredit(who,nums[0],today,0,raw);
@@ -1956,9 +1954,6 @@ function quickParseNotebook(){
     if(sale&&sale.error){notify(sale.error);return;}
     if(sale){
       db.business.palm.sales.push({id:id(),date:today,...sale,notes:raw});
-      if(sale.paid>0&&businessWallet){
-        db.transactions.push({id:id(),type:'Income',date:today,description:`Palm oil sale: ${sale.customer}`,category:'Business income',amount:sale.paid,account:businessWallet.id,ws:'business',notes:raw});
-      }
       persist();render();notify(`Logged Palm Oil sale to ${sale.customer} (${money(sale.total)}, received: ${money(sale.paid)}, owed: ${money(sale.balance)})!`);
       return;
     }
@@ -1986,9 +1981,6 @@ function quickParseNotebook(){
       db.business.palm.purchases.push(purchaseRec);
       if(advanceUsed>0)db.business.palm.supplierAdvances.push({id:id(),date:today,supplier,amount:advanceUsed,type:'Applied to purchase',purchaseRef:purchaseRec.id,notes:'Existing supplier prepayment applied through quick entry'});
       audit('Palm fruit purchase recorded',{supplier,total,advanceUsed,cashPaid,balance:bal,quantity:qty,source:'quick entry'});
-      if(cashPaid>0&&businessWallet){
-        db.transactions.push({id:id(),type:'Expense',date:today,description:`Palm fruit purchase: ${supplier}`,category:'Business expenses',amount:cashPaid,account:businessWallet.id,ws:'business',notes:raw});
-      }
       persist();render();notify(`Logged ${qty} baskets from ${supplier} (${money(total)})!`);
       return;
     }
@@ -2116,7 +2108,7 @@ function accounts(v){
   v.innerHTML=`
   <div class="pagehead"><div><h2>Accounts & Wallets</h2><div class="muted">MTN MoMo is the only wallet. Savings and investments are separate products; palm and coconut operations are business ledgers, not wallets.</div></div><div class="actions"><button class="btn primary" onclick="openAccount()">＋ Set up MTN MoMo</button></div></div>
   <div class="grid three">
-    ${db.accounts.map(a=>`
+    ${db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`
       <div class="card" data-clp-record-type="account" data-clp-record-id="${esc(a.id)}" tabindex="0" role="button" aria-label="Open wallet account ${esc(a.name)}">
         <div class="stathead"><span>${esc(a.type)}</span><span class="staticon">▣</span></div>
         <h3 style="margin:12px 0 4px"><button class="record-link" onclick="openRecordDetail('account','${a.id}')">${esc(a.name)} ›</button></h3>
@@ -2606,7 +2598,7 @@ function ensureReportStatStyles(){if(document.getElementById('report-stat-tappab
 function reports(v){
   ensureReportStatStyles();
   const P=WS!=='business',B=WS!=='personal';
-  const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||''))),businessAccounts=db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||'')));
+  const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||''))),businessAccounts=[]; // Business records are not wallets.
   const personalIds=new Set(personalAccounts.map(a=>a.id)),personalTx=db.transactions.filter(t=>personalIds.has(t.account)&&!isMomoLedgerTransaction(t));
   const excl=['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
   // Use the economic event classification as well as the display category.
@@ -2659,8 +2651,8 @@ function reports(v){
     <div class="grid stats">${reportStat('Business sales revenue',money(pm.revenue+cm.revenue),'Palm oil + coconut','↗',"setWS('business');go('palm')")}${reportStat('Business operating costs',money(pm.costs+cm.costs),'Recorded business costs','↘',"setWS('business');go('palm')")}${reportStat('Estimated business result',money(pm.profit+cm.profit),'Inventory-based estimate','±',"setWS('business');go('reports')")}${reportStat('Customer receivables',money(businessReceivables),'Unpaid business sales','▤',"setWS('business');go('customers')")}</div>
     <div class="grid two"><div class="card"><h3>Palm Oil Business</h3>${table(['Measure','Amount'],[['Sales',money(pm.revenue)],['Cost of goods sold',money(pm.cogs)],['Closing inventory',money(pm.inventoryValue)],['Customer balances',money(pm.receivables)],['Estimated result',money(pm.profit)]])}<p class="small muted">${esc(pm.quality)}</p><button class="btn sm" onclick="go('palm')">Open Palm Oil ledger</button></div>
     <div class="card"><h3>Coconut Farm Business</h3>${table(['Measure','Amount'],[['Sales',money(cm.revenue)],['Cost of goods sold',money(cm.cogs)],['Closing inventory',money(cm.inventoryValue)],['Customer balances',money(cm.receivables)],['Estimated result',money(cm.profit)]])}<p class="small muted">${esc(cm.quality)}</p><button class="btn sm" onclick="go('coconut')">Open Coconut ledger</button></div></div>
-    ${table(['Business financial position','Amount'],[['Business wallets',money(sum(businessAccounts,balance))],['Customer receivables',money(businessReceivables)],['Estimated inventory',money(pm.inventoryValue+cm.inventoryValue)],['Supplier / cost payables',money(payables)],['Supplier advances',money(sum(db.suppliers||[],x=>Number(x.advanceBalance||0))) ]])}
-    <div class="card" style="margin-top:12px"><h3>Business wallet reconciliation · ${esc(monthKey())}</h3><p class="small muted">This reconciles business wallet movements only. Transfers between wallets are separated from operating income and expenses. The opening balance date is not stored; confirm the assumed opening figure against your starting statement.</p>${walletReconciliationTable(businessWalletReconciliation)}</div>
+    ${table(['Business financial position','Amount'],[['Cash received from sales',money(pm.received+cm.received)],['Customer receivables',money(businessReceivables)],['Estimated inventory',money(pm.inventoryValue+cm.inventoryValue)],['Supplier / cost payables',money(payables)],['Supplier advances',money(sum(db.suppliers||[],x=>Number(x.advanceBalance||0))) ]])}
+    <div class="card" style="margin-top:12px"><h3>Business cash and payment records</h3><p class="small muted">Business receipts and payments are tracked in the palm-oil and coconut ledgers, including payment method, amounts paid, customer balances, supplier advances and payables. No separate business wallet is used. MTN MoMo remains the only wallet; its statement transactions stay in the MoMo register.</p></div>
     <p class="small muted">Business profit is an estimate based on recorded purchases, harvest costs, operating costs and inventory. It is not an audited statement.</p></section>`:'';
   v.innerHTML=`<div class="pagehead"><div><h2>Financial reports</h2><div class="muted">Personal and business reports are kept separate. Choose a workspace to view one report or both together.</div></div><div class="actions"><button class="btn" onclick="printFinancialReport()">Save as PDF</button><button class="btn" onclick="exportCSV()">↓ Transactions CSV</button><button class="btn primary" onclick="exportFullWorkbook()">↓ Full Excel report</button></div></div>
     ${personalHtml}${businessHtml}
@@ -3059,7 +3051,7 @@ function setWS(w){
   render();
   notify(w==='all'?'Showing combined finances.':'Showing '+w+' finances.');
 }
-function setAcctWs(i,w){db.accounts.find(a=>a.id===i).ws=w;persist();render();}
+function setAcctWs(i,w){const a=db.accounts.find(x=>x.id===i);if(!a)return;if(w==='business'){notify('There is no business wallet. Keep MTN MoMo as the only wallet; business records are tracked in their own ledgers.');return;}a.ws='personal';persist();render();}
 function netWorth(){
   const P=WS!=='business',B=WS!=='personal';
   const core=globalThis.PocketLedgerCore,accounts=wsAccounts();
@@ -3519,9 +3511,7 @@ function applyUnifiedCustomerPayment(name,amount,date,accountId,method='Cash / M
     s.paymentHistory.push({id:id(),date:date||today,amount:part,method:method||'Unspecified',allocation:'Customer receipt',...(sourceKey?{sourceTxId:sourceKey,txId:sourceKey}: {})});
     left=r2(left-part);allocated=r2(allocated+part);
   });
-  if(allocated>0&&accountId){
-    postTx({id:id(),type:'Income',date:date||today,description:'Customer payment: '+customer,category:'Business income',amount:allocated,account:accountId,ws:'business',notes:'Allocated against oldest open palm oil / coconut invoices'});
-  }
+  // Receipt allocation updates the business sales ledger only; it never posts to a wallet.
   audit('Unified customer payment allocated',{customer,amount:allocated,unapplied:r2(total-allocated),method,accountId:accountId||null,date:date||today});
   return {allocated,unapplied:r2(total-allocated)};
 }
@@ -3556,9 +3546,9 @@ function editPhone(n){openModal('Phone for '+n,`<div class="formgrid">${field('P
 function receiveFromCustomer(name){
   if(tillLocked()){askTill(()=>receiveFromCustomer(name));return;}
   const rows=custAllSales(name),owed=r2(sum(rows,x=>x.balance));
-  openModal('Receive from '+name,`<div class="notice">${esc(name)} owes <b>${money(owed)}</b>. Payments are allocated to the oldest outstanding palm oil or coconut sale first.</div><div class="formgrid">${field('Amount received (GH₵)','rcAmt','number',owed)}${field('Date','rcDate','date',today)}${field('Payment method','rcMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Deposit into','rcAcc','select','','<option value="">No wallet (already recorded elsewhere / do not post income)</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}" ${/cash/i.test(a.name)?'selected':''}>${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+  openModal('Receive from '+name,`<div class="notice">${esc(name)} owes <b>${money(owed)}</b>. Payments are allocated to the oldest outstanding palm oil or coconut sale first.</div><div class="formgrid">${field('Amount received (GH₵)','rcAmt','number',owed)}${field('Date','rcDate','date',today)}${field('Payment method','rcMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}</div>`,()=>{
     const a=num('rcAmt');if(a<=0||a>owed+0.001){notify('Enter an amount up to '+money(owed));return false;}
-    const result=applyUnifiedCustomerPayment(name,a,val('rcDate'),val('rcAcc'),val('rcMethod'));
+    const result=applyUnifiedCustomerPayment(name,a,val('rcDate'),'',val('rcMethod'));
     notify(`Allocated ${money(result.allocated)} from ${name}.`);
   });
 }
@@ -3908,7 +3898,7 @@ function checkReminders(){
 function workspaces(v){
   v.innerHTML=`<div class="pagehead"><div><h2>Workspace</h2><div class="muted">Keep personal and business money apart. Each wallet belongs to one side.</div></div></div>
   <div class="chips">${[['all','Both'],['personal','Personal'],['business','Business']].map(x=>`<button class="chip ${WS===x[0]?'on':''}" onclick="setWS('${x[0]}')">${x[1]}</button>`).join('')}</div>
-  <section class="card"><div class="cardtitle"><h3>Which side is each wallet on?</h3></div>${db.accounts.map(a=>`<div class="histrow"><span>${esc(a.name)}</span><select data-id="${a.id}" onchange="setAcctWs(this.dataset.id,this.value)"><option value="personal" ${wsOf(a)==='personal'?'selected':''}>Personal</option><option value="business" ${wsOf(a)==='business'?'selected':''}>Business</option></select></div>`).join('')}<p class="small muted">Business also holds your palm oil and coconut customers and unpaid costs. Personal holds investments and loans.</p></section>`;
+  <section class="card"><div class="cardtitle"><h3>Wallet setup</h3></div><p class="small muted">MTN MoMo is the only wallet. Business operations are recorded in the Palm Oil and Coconut ledgers, not in a separate business wallet. Use the Business workspace to review those records.</p></section>`;
 }
 function investmentTradeExpectedCash(t){
   const gross=r2(Number(t.quantity||0)*Number(t.unitPrice||0));
@@ -4096,10 +4086,8 @@ function applyBusinessCustomerReceipt(k,name,amt,date,accId,method='Cash / MoMo'
     left=r2(left-part);
   }
   const applied=r2(amount-left);
-  if(applied>0&&accId){
-    db.transactions.push({id:id(),type:'Income',date:paymentDate,description:`${k==='palm'?'Palm oil':'Coconut'} credit payment: ${customer}`,category:'Business income',amount:applied,account:accId,ws:'business',notes:`Customer receipt · ${method||'Unspecified'} · Receipt ${receiptId}`,...(sourceTxId?{txId:sourceTxId,sourceTxId}: {})});
-  }
-  if(applied>0)audit('Business customer receipt allocated',{business:k,customer,amount:applied,receiptAmount:amount,unapplied:r2(left),receiptId,sourceTxId:sourceTxId||null,date:paymentDate,method:method||'Unspecified',walletPosted:!!accId,saleId:saleId||null,allocations});
+  // Receipt allocation updates the business sales ledger only; it never posts to a wallet.
+  if(applied>0)audit('Business customer receipt allocated',{business:k,customer,amount:applied,receiptAmount:amount,unapplied:r2(left),receiptId,sourceTxId:sourceTxId||null,date:paymentDate,method:method||'Unspecified',walletPosted:false,saleId:saleId||null,allocations});
   return {applied,remaining:r2(left),receiptId,allocations};
 }
 function applyCustomerPayment(name,amt,date,accId,method='Cash / MoMo',sourceTxId=''){
@@ -4146,11 +4134,11 @@ function payCustomer(name){
     ${field('Amount received (GH₵)','pcAmt','number',owed)}
     ${field('Date','pcDate','date',today)}
     ${field('Payment method','pcMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}
-    ${field('Deposit into','pcAcc','select','','<option value="">No wallet (don’t post income)</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}" ${/cash/i.test(a.name)?'selected':''}>${esc(a.name)}</option>`).join(''))}
+    
   </div>`,()=>{
     const a=num('pcAmt');
     if(a<=0||a>owed+0.001){notify('Enter an amount up to '+money(owed));return false;}
-    const result=applyBusinessCustomerReceipt('coconut',name,a,val('pcDate'),val('pcAcc'),val('pcMethod'));if(result.applied+0.001<a){notify(result.error||'Payment could not be fully allocated.');return false;}
+    const result=applyBusinessCustomerReceipt('coconut',name,a,val('pcDate'),'',val('pcMethod'));if(result.applied+0.001<a){notify(result.error||'Payment could not be fully allocated.');return false;}
     notify(`Received ${money(a)} from ${name}.`);
   });
 }
@@ -4185,14 +4173,14 @@ function recordBizSalePayment(k,saleId){
     <div class="notice">Customer: <b>${esc(sale.customer)}</b> · Remaining Balance: <b>${money(saleOutstanding(sale))}</b></div>
     <div class="formgrid">
       ${field('Amount received (GH₵)','payAmt','number',saleOutstanding(sale))}
-      ${field('Deposit into wallet (optional)','payAcc','select','','<option value="">None — already recorded in MoMo/import</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}" ${/cash/i.test(a.name)?'selected':''}>${esc(a.name)}</option>`).join(''))}
+      
       ${field('Payment date','payDate','date',today)}
       ${field('Payment method','payMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}
     </div>
   `,()=>{
     let amt=num('payAmt');
     if(amt<=0||amt>sale.balance){notify('Enter a valid amount up to '+money(sale.balance));return false;}
-    const result=applyBusinessCustomerReceipt(k,sale.customer,amt,val('payDate'),val('payAcc'),val('payMethod'),saleId);
+    const result=applyBusinessCustomerReceipt(k,sale.customer,amt,val('payDate'),'',val('payMethod'),saleId);
     if(result.error){notify(result.error);return false;}
     if(result.applied+0.001<amt){notify('The full payment could not be allocated. No receipt was posted.');return false;}
     notify(`Received ${money(result.applied)} from ${sale.customer}!`);
@@ -5207,15 +5195,8 @@ function readBulkText(){
   if(flaggedDuplicates)notify(`${flaggedDuplicates} possible duplicate row(s) retained for review; none were silently removed.`);
 }
 
-function resolveBusinessWalletHint(raw,accounts){
-  const line=String(raw||'').toLowerCase();
-  const rows=accounts||[];
-  const exact=rows.find(a=>a.name&&line.includes(String(a.name).toLowerCase()));
-  if(exact)return exact;
-  if(/\bbusiness\s+momo\b/i.test(line))return rows.find(a=>/business\s*momo/i.test(a.name||''))||null;
-  if(/\bpersonal\s+momo\b/i.test(line))return rows.find(a=>/personal\s*momo/i.test(a.name||''))||null;
-  if(/\bbank(?:\s+account)?\b/i.test(line))return rows.find(a=>/bank/i.test(a.name||''))||null;
-  if(/\bcash\s+wallet\b/i.test(line))return rows.find(a=>/cash/i.test(a.name||''))||null;
+function resolveBusinessWalletHint(){
+  // Business receipts and payments belong to business ledgers, never a wallet.
   return null;
 }
 function inferPalmPurchasePaid(raw,total){
@@ -5236,6 +5217,8 @@ function inferCoconutCreditPayment(raw,fallbackTotal){
   return {total:r2(total),paid:r2(paid),paymentStatus:overpaid?'Overpayment — review':paid>=total&&total>0?'Paid in full':paid>0?'Partially Paid':'Unpaid',needsReview:overpaid,error:overpaid?'Recorded payment exceeds the coconut credit total; verify the source amounts.':''};
 }
 function resolveAIImportAccount(kind,requested,accounts,defaultAccountId,personalAccountId,requestedWorkspace=''){
+  const businessKinds=['palmSale','palmPurchase','palmCost','palmProduction','palmSupplierAdvance','coconutCashSale','coconutCredit','coconutHarvest','coconutCost','coconutPayment','containerMovement'];
+  if(businessKinds.includes(kind)||requestedWorkspace==='business')return '';
   const raw=String(requested||'').trim().toLowerCase();
   const match=(accounts||[]).find(a=>a.id===requested||String(a.name||'').trim().toLowerCase()===raw);
   const accountWorkspace=a=>String(a&&a.ws||(/business/i.test(String(a&&a.name||''))?'business':'personal'));
@@ -5622,7 +5605,7 @@ async function confirmBulkText(){
     }else if(x.kind==='coconutCashSale'){
       const saleTotal=r2(x.amount),salePaid=r2(x.paid??x.amount);
       db.business.coconut.sales.push({id:id(),date:x.date,customer:x.customer||x.person||'Cash sales',quantity:Number(x.quantity||0),total:saleTotal,product:'Coconuts',paid:salePaid,balance:r2(Math.max(0,saleTotal-salePaid)),paymentStatus:salePaid>=saleTotal?'Paid':salePaid>0?'Partially Paid':'Unspecified',paymentHistory:salePaid>0?[{id:id(),date:x.date,amount:salePaid,method:'Cash sale',legacy:true}]:[],notes:x.notes||x.description||'Direct coconut sale'});
-      if(salePaid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut cash sale',category:'Business income',amount:salePaid,account:x.account,ws:'business',notes:x.notes||'Imported cash sale'});
+      
       n++;
     }else if(x.kind==='personalReceivable'){
       recordPersonalReceivable({date:x.date,person:x.person,amount:x.amount,account:x.account,description:x.description,notes:x.notes,due:x.due});n++;
@@ -5651,14 +5634,14 @@ async function confirmBulkText(){
     }else if(x.kind==='palmSale'){
       const quantity=Number(x.quantity||0),unitPrice=Number(x.unitPrice||0),total=r2(Number(x.total||0)>0?x.total:(unitPrice>0?quantity*unitPrice:x.amount)),paid=r2(x.paid||0),delivered=x.containersDelivered||0,returned=x.containersReturned||0;
       db.business.palm.sales.push({id:id(),date:x.date,customer:x.customer,quantity,unitPrice:unitPrice||r2(total/quantity),total,product:x.product,paid,balance:r2(total-paid),paymentStatus:x.paymentStatus||'Unspecified',paymentHistory:paid>0?[{id:id(),date:x.date,amount:paid,method:x.paymentMethod||'Imported payment; method unspecified',legacy:true}]:[],containersDelivered:delivered,containersReturned:returned,containersOwed:Math.max(0,delivered-returned),notes:x.notes});
-      if(paid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:`Palm oil sale: ${x.customer}`,category:'Business income',amount:paid,account:x.account,ws:'business',notes:x.notes||'Imported sale payment'});
+      
       n++;
     }else if(x.kind==='coconutCredit'){
       const customer=x.person||x.customer,total=r2(x.amount),paid=r2(x.paid||0);
       const dupe=db.business.coconut.sales.some(s=>canon(s.customer)===canon(customer)&&s.date===x.date&&r2(s.total)===total&&s.notes===x.notes);
       if(!dupe){
         db.business.coconut.sales.push({id:id(),date:x.date,customer:canon(customer),quantity:Number(x.quantity||0),total,product:'Coconuts',paid,balance:r2(Math.max(0,total-paid)),paymentStatus:x.paymentStatus||(paid>=total?'Paid':paid>0?'Partially Paid':'Unspecified'),paymentHistory:paid>0?[{id:id(),date:x.date,amount:paid,method:x.paymentMethod||'Imported partial payment',legacy:true,sourceTxId:x.txId||''}]:[],notes:x.notes||''});
-        if(paid>0&&x.account)db.transactions.push({id:id(),type:'Income',date:x.date,description:'Coconut credit sale payment: '+canon(customer),category:'Business income',amount:paid,account:x.account,ws:'business',txId:x.txId||'',notes:x.notes||'Partial payment received with credit sale'});
+        
         n++;
       }
     }else if(x.kind==='coconutPayment'){
@@ -6220,18 +6203,15 @@ function openSupplierAdvanceModal(){
     ${field('Supplier name','saSupplier','text','Sofo Kwansah')}
     ${field('Advance amount (GH₵)','saAmount','number')}
     ${field('Date','saDate','date',today)}
-    ${field('Deduct from wallet','saWallet','select','','<option value="">None (Already paid)</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
+    ${field('Payment method','saMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}
     ${field('Notes','saNotes','textarea')}
   </div>`,()=>{
-    let amt=num('saAmount'),supName=val('saSupplier'),wId=val('saWallet');
+    let amt=num('saAmount'),supName=val('saSupplier'),method=val('saMethod');
     if(!supName||amt<=0)return false;
     let sup=db.suppliers.find(s=>s.name.toLowerCase()===supName.toLowerCase());
     if(!sup){sup={id:id(),name:supName,advanceBalance:0,phone:''};db.suppliers.push(sup);}
     sup.advanceBalance=Number(sup.advanceBalance||0)+amt;
-    db.business.palm.supplierAdvances.push({id:id(),date:val('saDate'),supplier:sup.name,amount:amt,type:'Advance deposited',notes:val('saNotes')});audit('Supplier advance recorded',{supplier:sup.name,amount:amt,date:val('saDate')});
-    if(wId){
-      db.transactions.push({id:id(),type:'Expense',date:val('saDate'),description:`Palm supplier advance: ${sup.name}`,category:'Business expenses',amount:amt,account:wId,ws:'business',notes:val('saNotes')});
-    }
+    db.business.palm.supplierAdvances.push({id:id(),date:val('saDate'),supplier:sup.name,amount:amt,type:'Advance deposited',method,notes:val('saNotes')});audit('Supplier advance recorded',{supplier:sup.name,amount:amt,date:val('saDate')});
     notify(`Recorded ${money(amt)} advance for ${sup.name}!`);
   });
 }
@@ -6260,10 +6240,10 @@ function supplierPayables(){return (db.business.palm.purchases||[]).filter(x=>Nu
 function paySupplierBalance(purchaseId){
   const x=db.business.palm.purchases.find(y=>y.id===purchaseId);if(!x)return;
   const due=r2(x.balance||0);
-  openModal('Pay supplier balance',`<div class="notice">${esc(x.supplier)} · outstanding ${money(due)}</div><div class="formgrid">${field('Amount paid (GH₵)','spAmt','number',due)}${field('Payment date','spDate','date',today)}${field('Payment method','spMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from wallet','spWallet','select','','<option value="">Do not post to wallet</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+  openModal('Pay supplier balance',`<div class="notice">${esc(x.supplier)} · outstanding ${money(due)}</div><div class="formgrid">${field('Amount paid (GH₵)','spAmt','number',due)}${field('Payment date','spDate','date',today)}${field('Payment method','spMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}</div>`,()=>{
     const a=r2(num('spAmt'));if(a<=0||a>due+0.001){notify('Enter an amount up to '+money(due));return false;}
     x.paid=r2(Number(x.paid||0)+a);x.balance=r2(Math.max(0,Number(x.total||0)-Number(x.advanceUsed||0)-x.paid));x.paymentHistory=x.paymentHistory||[];x.paymentHistory.push({id:id(),date:val('spDate'),amount:a,method:val('spMethod')});
-    if(val('spWallet'))db.transactions.push({id:id(),type:'Expense',date:val('spDate'),description:`Palm supplier balance: ${x.supplier}`,category:'Business expenses',amount:a,account:val('spWallet'),ws:'business',notes:'Supplier payable settlement'});
+    // Supplier settlement remains in the supplier purchase payment history; no business wallet entry is created.
     audit('Supplier payment recorded',{supplier:x.supplier,amount:a,date:val('spDate'),method:val('spMethod')});notify('Supplier payment saved.');
   });
 }
@@ -6308,12 +6288,12 @@ function openBiz(k,kind){
     ${!purchase&&!sale?field('Amount (GH₵)','bizTotal','number'):''}
     ${!purchase&&!sale?field('Paid now (GH₵)','bizPaid','number','0'):''}
     ${!purchase&&!sale?field('Expense category','bizCategory','select','',costCats):''}
-    ${field('Sync actual cash movement with wallet','bizWallet','select','','<option value="">None — do not post to wallet</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}" ${/cash/i.test(a.name)?'selected':''}>${esc(a.name)}</option>`).join(''))}
+    ${field('Payment method','bizMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}
     ${field('Notes','bizNotes','textarea')}
   </div>`,()=>{
     if(!val('bizName')||num('bizTotal')<=0){notify('Enter name/description and valid amount.');return false;}
     if(!purchase&&!sale&&!val('bizCategory')){notify('Select the exact expense category before saving.');return false;}
-    let wId=val('bizWallet'),total=r2(num('bizTotal'));
+    let total=r2(num('bizTotal')),paymentMethod=val('bizMethod')||'Unspecified';
     let rec={id:id(),date:val('bizDate'),description:val('bizName'),notes:val('bizNotes')};
     if(purchase){
       let supName=val('bizName'),qty=num('bizQty'),sup=db.suppliers.find(x=>x.name.toLowerCase()===supName.toLowerCase());
@@ -6325,10 +6305,9 @@ function openBiz(k,kind){
       sup.advanceBalance=r2(Number(sup.advanceBalance||0)-advanceUsed);
       if(advanceUsed>0)db.business.palm.supplierAdvances.push({id:id(),date:val('bizDate'),supplier:supName,amount:advanceUsed,type:'Applied to purchase',purchaseRef:rec.id,notes:'Existing supplier prepayment applied'});
       const due=r2(total-advanceUsed-cashPaid);
-      Object.assign(rec,{supplier:supName,quantity:qty,unit:qty?total/qty:total,total,paid:cashPaid,advanceUsed,balance:due,paymentHistory:cashPaid>0?[{id:id(),date:val('bizDate'),amount:cashPaid,method:'Initial purchase payment'}]:[],notes:val('bizNotes')});
+      Object.assign(rec,{supplier:supName,quantity:qty,unit:qty?total/qty:total,total,paid:cashPaid,advanceUsed,balance:due,paymentHistory:cashPaid>0?[{id:id(),date:val('bizDate'),amount:cashPaid,method:paymentMethod}]:[],notes:val('bizNotes')});
       db.business.palm.purchases.push(rec);
-      if(wId&&cashPaid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`Palm fruit purchase: ${supName}`,category:'Business expenses',amount:cashPaid,account:wId,ws:'business',notes:'Actual cash paid on purchase'});
-      audit('Palm fruit purchase recorded',{supplier:supName,total,advanceUsed,cashPaid,balance:due,quantity:qty});
+audit('Palm fruit purchase recorded',{supplier:supName,total,advanceUsed,cashPaid,balance:due,quantity:qty});
       notify(`Purchase saved. Advance applied ${money(advanceUsed)}; cash paid ${money(cashPaid)}; supplier balance ${money(due)}.`);
     }else if(sale){
       const qty=num('bizQty'),paid=r2(num('bizPaid')),contDel=p?num('bizContDel'):0;
@@ -6338,19 +6317,17 @@ function openBiz(k,kind){
       if(qty>stock+0.001){notify(`Not enough stock. Available: ${Math.max(0,stock)} ${p?'gallons':'nuts'}.`);return false;}
       if(contDel<0||contDel%1!==0){notify('Container quantity must be a whole number.');return false;}
       const due=r2(total-paid);
-      Object.assign(rec,{customer:canon(val('bizName')),quantity:qty,total,product:p?val('bizProd'):'Coconuts',paid,balance:due,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:'Initial payment'}]:[],containersDelivered:contDel,containersReturned:0,containersOwed:contDel});
+      Object.assign(rec,{customer:canon(val('bizName')),quantity:qty,total,product:p?val('bizProd'):'Coconuts',paid,balance:due,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:paymentMethod}]:[],containersDelivered:contDel,containersReturned:0,containersOwed:contDel});
       db.business[k].sales.push(rec);
-      if(wId&&paid>0)db.transactions.push({id:id(),type:'Income',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} sale: ${rec.customer}`,category:'Business income',amount:paid,account:wId,ws:'business',notes:val('bizNotes')});
-      audit('Business sale recorded',{business:k,customer:rec.customer,total,paid,balance:due,quantity:qty,product:rec.product});
+audit('Business sale recorded',{business:k,customer:rec.customer,total,paid,balance:due,quantity:qty,product:rec.product});
       notify(`Sale recorded. Customer balance: ${money(due)}.`);
     }else{
       let amt=total,paid=r2(num('bizPaid'));
       if(paid>amt+0.001){notify('Amount paid cannot exceed the cost.');return false;}
       const category=val('bizCategory');
-      Object.assign(rec,{amount:amt,paid,balance:r2(amt-paid),status:paid>=amt?'Paid':'Unpaid',category,costType:category,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:'Initial payment',category,description:val('bizName')}]:[]});
+      Object.assign(rec,{amount:amt,paid,balance:r2(amt-paid),status:paid>=amt?'Paid':'Unpaid',category,costType:category,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:paymentMethod,category,description:val('bizName')}]:[]});
       db.business[k].costs.push(rec);
-      if(wId&&paid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} — ${category}: ${val('bizName')}`,category:'Business expenses',businessLedger:k,businessCostCategory:category,businessCostId:rec.id,amount:paid,account:wId,ws:'business',notes:val('bizNotes')||category});
-      audit('Business cost recorded',{business:k,description:val('bizName'),category,amount:amt,paid,balance:amt-paid});
+audit('Business cost recorded',{business:k,description:val('bizName'),category,amount:amt,paid,balance:amt-paid});
       notify(`Cost recorded under ${category}. Paid ${money(paid)}; outstanding ${money(amt-paid)}.`);
     }
   });
@@ -6435,12 +6412,20 @@ function refreshTrashModal(){const body=document.getElementById('modalBody');if(
 function restoreTrash(i){
   const t=(db.trash||[])[i];if(!t)return;
   db[t.col]=db[t.col]||[];
+  if(t.item&&t.item.id&&db[t.col].some(x=>x&&x.id===t.item.id)){notify('This record is already active. It was not restored twice.');return;}
   db[t.col].push(t.item);
   db.trash.splice(i,1);
   if(t.col==='transactions')afterTxSaved(t.item);
   persist();refreshTrashModal();notify('Restored.');
 }
-function purgeTrashItem(i){db.trash.splice(i,1);persist();refreshTrashModal();}
+function purgeTrashItem(i){
+  const t=(db.trash||[])[i];if(!t)return;
+  openModal('Delete this record forever?',`<p><b>${esc(t.item?.description||t.item?.name||t.item?.title||t.col)}</b></p><p>This permanently removes this item from Recently Deleted. It cannot be restored. Other records will remain unchanged.</p>`,()=>{
+    if(db.trash[i]!==t){notify('Recently Deleted changed. Refresh and try again.');return false;}
+    db.trash.splice(i,1);audit('Record permanently deleted from Recently Deleted',{collection:t.col,recordId:t.item?.id||''});persist();refreshTrashModal();notify('Record permanently deleted.');
+  });
+  const save=document.getElementById('saveModal');if(save)save.textContent='Delete forever';
+}
 function openTrash(){
   openModal('Recently deleted',trashListHtml(),()=>{});
   document.getElementById('saveModal').textContent='Close';
@@ -7311,8 +7296,6 @@ function exportBusinessLedgerCSV(){
   (db.business.coconut.harvests||[]).forEach(x=>rows.push(['Coconut farm',x.date,'Own-farm harvest',x.plot||'Own farm',x.quantity||'', '', '', '', '',x.notes||'']));
   (db.business.coconut.costs||[]).forEach(x=>add('Coconut farm','Farm cost',x));
   (db.business.coconut.sales||[]).forEach(x=>add('Coconut farm','Sale',x));
-  const businessWalletIds=new Set(db.accounts.filter(a=>wsOf(a)==='business').map(a=>a.id));
-  db.transactions.filter(t=>businessWalletIds.has(t.account)).forEach(t=>rows.push(['Business wallet',t.date,'Wallet transaction',t.description||'', '', '',t.amount,t.type==='Expense'?t.amount:'', '',(t.category||'')+' · '+(db.accounts.find(a=>a.id===t.account)?.name||'')+' · '+(t.notes||'')]));
   csvDownloadRows(rows,'cedi-ledger-business-'+today+'.csv');
   notify('Palm oil and coconut business records exported separately.');
 }
