@@ -100,7 +100,7 @@ tr:last-child td{border-bottom:0}
 .quickform input{flex:1;min-width:240px;border:1px solid #bfd7d7;border-radius:8px;padding:10px 12px;background:#fff;outline:none}
 .quickform input:focus{border-color:var(--teal);box-shadow:0 0 0 3px #087e8b18}
 .mobilemenu{display:none}
-.workspace-bar{position:sticky;top:68px;z-index:4;display:flex;align-items:center;gap:9px;padding:9px 28px;background:#f6f6f3;border-bottom:1px solid var(--line)}
+.workspace-bar{position:sticky;top:68px;z-index:4;display:flex;align-items:center;gap:9px;padding:9px 28px;background:#f6f6f3;border-bottom:1px solid var(--line)}.workspace-bar[hidden]{display:none!important}
 .workspace-back{flex:none}
 .workspace-modes{display:flex;gap:4px;padding:4px;background:#e9efeb;border-radius:11px}
 .workspace-modes button{border:0;background:transparent;color:var(--muted);padding:7px 13px;border-radius:8px;font-size:12px;font-weight:750;white-space:nowrap}
@@ -1563,6 +1563,9 @@ function go(p,trackHistory=true){
   if(p!=='transactions')window.txQuickScope='';
   if(trackHistory&&page&&page!==p){navigationHistory.push(page);if(navigationHistory.length>40)navigationHistory.shift();}
   page=p;
+  document.body.dataset.page=p;
+  const workspaceBar=document.getElementById('workspaceBar');
+  if(workspaceBar)workspaceBar.hidden=p!=='dashboard';
   updatePersonalQuickNav();
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));
   let topTitle=document.getElementById('topTitle');
@@ -3216,12 +3219,22 @@ function coachData(){
   return {score,label,factors,moves:moves.slice(0,6),insights,n:{inc,exp,debtPay,loanIn,fees,rate,cover,dshare,owedTotal,months,savedOut:cat('Expense','Savings / investments'),invest:w.invest},leaks:{list:leaks.sort((a,b)=>b.total-a.total),total:sum(leaks,x=>x.total)}};
 }
 function more(v){
-  const w=netWorth(),c=coachData(),due=comingList().length;
-  v.innerHTML=`<div class="mprofile"><div class="avatar">${esc((db.profile&&db.profile.name||'S')[0])}</div><div><b>${esc(db.profile&&db.profile.name||'You')}</b><div class="small muted">${db.lastBackup?'Backed up · '+esc(dayLabel(db.lastBackup).toLowerCase()):'Not backed up yet'}</div></div></div>
-  <div class="msec">MONEY</div><div class="mcard">${mrow('▣','Accounts','Across '+db.accounts.length,money(w.liquid),'accounts')}${mrow('🗂','Workspace','Personal, business or both',WS==='all'?'Both':WS[0].toUpperCase()+WS.slice(1),'workspaces')}${mrow('⚖','Net worth','Own minus owe',money(w.total),'sikanest')}${mrow('◈','Savings & investments','Record what you own',money(w.invest),'savings')}${mrow('🌴','Palm oil business','Sales · credit · containers',money(businessProfit('palm')),'palm')}${mrow('🥥','Coconut business','Harvest · credit',money(businessProfit('coconut')),'coconut')}${mrow('⇄','Transactions','Everything you logged',db.transactions.length,'transactions')}${mrow('👥','Customer book','Credit, part-payments, reminders',money(sum(custRows(),x=>x.owed)),'customers')}${mrow('📦','Stock','Low-stock alerts, expiry',(db.stock||[]).length+' items','stock')}${mrow('▤','Statements','Balance sheet & income',' ','statements')}${mrow('💵','Daily cash-up','Count the till',' ','cashup')}</div>
-  <div class="msec">PLAN AHEAD</div><div class="mcard">${mrow('✔','Your plan','Moves ranked for you today',c.moves.length,'coach')}${mrow('🔔',"What's coming",'Next 45 days',due?due+' due':'All clear','coming')}${mrow('🎯','Goals','Nests you are filling',db.nests.length+' active','sikanest')}${mrow('◔','Budgets','Spend with a plan','','budgets')}${mrow('⇅','Loans & debts','Snowball plan','','debts')}</div>
+  // Keep the More hub available even when an older or partially restored profile lacks optional arrays.
+  const safeArray=value=>Array.isArray(value)?value:[];
+  let w={liquid:0,total:null,invest:0},c={moves:[],insights:[],leaks:{total:0},label:'Not enough records yet',score:0},due=0;
+  try{w=netWorth()||w;}catch(error){console.warn('More hub net-worth summary unavailable:',error);}
+  try{c=coachData()||c;}catch(error){console.warn('More hub coach summary unavailable:',error);}
+  try{due=safeArray(comingList()).length;}catch(error){console.warn('More hub reminders unavailable:',error);}
+  c.moves=safeArray(c.moves);c.insights=safeArray(c.insights);c.leaks=c.leaks||{total:0};
+  const profile=db.profile||{},accounts=safeArray(db.accounts),transactions=safeArray(db.transactions),nests=safeArray(db.nests),susu=safeArray(db.susu),stock=safeArray(db.stock);
+  const customerTotal=(()=>{try{return sum(custRows(),x=>x.owed);}catch(error){return 0;}})();
+  const palmProfit=(()=>{try{return businessProfit('palm');}catch(error){return 0;}})();
+  const coconutProfit=(()=>{try{return businessProfit('coconut');}catch(error){return 0;}})();
+  v.innerHTML=`<div class="mprofile"><div class="avatar">${esc((profile.name||'S')[0])}</div><div><b>${esc(profile.name||'You')}</b><div class="small muted">${db.lastBackup?'Backed up · '+esc(dayLabel(db.lastBackup).toLowerCase()):'Not backed up yet'}</div></div></div>
+  <div class="msec">MONEY</div><div class="mcard">${mrow('▣','Accounts','Across '+accounts.length,money(w.liquid),'accounts')}${mrow('🗂','Workspace','Personal, business or both',WS==='all'?'Both':WS[0].toUpperCase()+WS.slice(1),'workspaces')}${mrow('⚖','Net worth','Own minus owe',money(w.total),'sikanest')}${mrow('◈','Savings & investments','Record what you own',money(w.invest),'savings')}${mrow('🌴','Palm oil business','Sales · credit · containers',money(palmProfit),'palm')}${mrow('🥥','Coconut business','Harvest · credit',money(coconutProfit),'coconut')}${mrow('⇄','Transactions','Everything you logged',transactions.length,'transactions')}${mrow('👥','Customer book','Credit, part-payments, reminders',money(customerTotal),'customers')}${mrow('📦','Stock','Low-stock alerts, expiry',stock.length+' items','stock')}${mrow('▤','Statements','Balance sheet & income',' ','statements')}${mrow('💵','Daily cash-up','Count the till',' ','cashup')}</div>
+  <div class="msec">PLAN AHEAD</div><div class="mcard">${mrow('✔','Your plan','Moves ranked for you today',c.moves.length,'coach')}${mrow('🔔',"What's coming",'Next 45 days',due?due+' due':'All clear','coming')}${mrow('🎯','Goals','Nests you are filling',nests.length+' active','sikanest')}${mrow('◔','Budgets','Spend with a plan','','budgets')}${mrow('⇅','Loans & debts','Snowball plan','','debts')}</div>
   <div class="msec">UNDERSTAND</div><div class="mcard">${mrow('📚','Money Learning Academy','Lessons, quizzes and money habits','','learning')}${mrow('↗','Insights','This vs last period, year view',c.insights.length+' new','insights')}${mrow('💧','Money leaks','Small spends that add up',money(c.leaks.total),'coach')}${mrow('♥','Financial health',c.label,c.score,'coach')}</div>
-  <div class="msec">TOGETHER</div><div class="mcard">${mrow('↻','Susu circles','Rotating savings',(db.susu||[]).length?db.susu.length+' active':'Start one','susu')}${mrow('◎','Collections & hustles','Group savings, side hustles','','collections')}${mrow('🤝','Accountability','People & organisations','','parties')}</div>
+  <div class="msec">TOGETHER</div><div class="mcard">${mrow('↻','Susu circles','Rotating savings',susu.length?susu.length+' active':'Start one','susu')}${mrow('◎','Collections & hustles','Group savings, side hustles','','collections')}${mrow('🤝','Accountability','People & organisations','','parties')}</div>
   <div class="msec">APP</div><div class="mcard">${mrow('⚙','Settings','Backup, app lock, lite mode','','settings')}${mrow('⇧','Import statements & SMS','MoMo, IC Wealth, notes','','import')}${mrow('▤','Reports & P&L','Profit and totals','','reports')}</div>`;
 }
 function mrow(icon,title,sub,value,page){return `<button class="mrow" onclick="go('${page}')"><span class="mic">${icon}</span><span class="mtx"><b>${title}</b><small>${sub}</small></span><span class="mval">${value}</span><span class="chev">›</span></button>`;}
