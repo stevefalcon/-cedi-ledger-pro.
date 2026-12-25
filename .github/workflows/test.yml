@@ -2,7 +2,7 @@ name: Cedi Ledger Pro checks
 # Dependency lockfile includes the patched plist parser override.
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/money-learning-academy']
   pull_request:
     branches: [main]
 jobs:
