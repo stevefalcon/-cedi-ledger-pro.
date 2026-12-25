@@ -4989,7 +4989,7 @@ function readBulkText(){
       }
       const isICInvestmentLine=amount&&(!isBluePenguinText(lower))&&(/ic wealth|databank|mfund|epack|bfund|edifund/.test(lower)||investmentSection);
       if(isICInvestmentLine){
-        const platform=/databank/i.test(lower)?'Databank':(/liquidity|\biclf\b/.test(lower)||investmentSection==='IC Wealth Liquidity Fund'?'IC Wealth Liquidity Fund':(/tradelive\s*cash|cash balance/.test(lower)||investmentSection==='IC TradeLive Cash'?'IC TradeLive Cash':'IC Wealth'));
+        const platform=/databank/i.test(lower)?'Databank':((/tradelive\s*cash|cash balance/.test(lower)||investmentSection==='IC TradeLive Cash')?'IC TradeLive Cash':(/liquidity|\biclf\b/.test(lower)||investmentSection==='IC Wealth Liquidity Fund'?'IC Wealth Liquidity Fund':'IC Wealth'));
         const invKind=/withdraw|redeem|redemption|cashout|payout|debit/.test(lower)?'Withdrawal':/interest|dividend|yield|profit|gain/.test(lower)?'Interest / Gain':/fee|charge|commission|levy/.test(lower)?'Fee':'Deposit';
         items.push({kind:'investment',date,platform,invKind,amount,accountId:defaultAccId,accountName:defaultAccName,description:line,reference:sourceRowRef,txId,notes:line});
         return;
