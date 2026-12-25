@@ -364,7 +364,7 @@ assert.match(html,/Transport — raw fruit delivery/,'raw-fruit transport must b
 assert.match(html,/Select the exact expense category before saving/,'business cost entry must require a specific category');
 assert.match(html,/Totals by exact expense category/,'business ledger must show cost totals by category');
 assert.match(html,/Individual expense and payment register/,'business ledger must show each expense, amount paid and amount unpaid');
-assert.match(html,/businessCostCategory/,'wallet-linked business expense movements must preserve the specific cost category');
+assert.doesNotMatch(html,/businessCostCategory/,'business expenses must remain in the business cost ledger rather than a wallet transaction');
 assert.match(html,/category:c\.category\|\|c\.costType/,'later cost payments must retain the original expense category');
 assert.doesNotMatch(html,/Labor \/ Food &amp; Water/,'new historical seed records must not combine labour with food and water');
 const seededCostBlock=html.match(/P\.costs=\[([\s\S]*?)\n  \];/);
