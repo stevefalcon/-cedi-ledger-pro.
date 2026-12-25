@@ -1608,6 +1608,8 @@ function recordDetail(v){
  v.innerHTML='<div class="pagehead"><div><button class="btn sm" onclick="goBack()">← Back</button><h2 style="margin-top:10px">'+title+'</h2></div></div><section class="card" style="max-width:850px">'+body+'</section>';
 }
 function table(headers,rows,empty='No records yet.'){
+  headers=Array.isArray(headers)?headers:[];
+  rows=Array.isArray(rows)?rows:[];
   return `<div class="tablewrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}" class="empty">${empty}</td></tr>`}</tbody></table></div>`;
 }
 
