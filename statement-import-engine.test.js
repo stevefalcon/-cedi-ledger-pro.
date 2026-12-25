@@ -818,3 +818,15 @@ assert.deepEqual(engine.reconcileICWealthHolding(3,39.78,79.56),{calculatedValue
 assert.deepEqual(engine.reconcileICWealthHolding(158,0.74,116.92),{calculatedValue:116.92,statedValue:116.92,difference:0,mismatch:false});
 
 assert.match(html,/valuationMismatch:!!x\.valuationMismatch/,'IC Wealth valuation discrepancy flags and both source/calculated values must survive import into the saved holdings record');
+
+
+// TradeLive cash movements can mention ICLF as their destination/purpose.
+// The source account/section must win over a liquidity-fund memo so that
+// cash transfers are not misfiled in the ICLF portfolio.
+const platformLine=html.match(/const platform=(\/databank\/i\.test\(lower\)[^;]+);/);
+assert.ok(platformLine,'the IC Wealth movement platform resolver must remain present');
+const resolveICPlatform=new Function('lower','investmentSection','return '+platformLine[1].replace(/^const platform=/,'')+';');
+assert.equal(resolveICPlatform('ic tradelive cash withdrawal - transfer of funds to iclf','IC TradeLive Cash'),'IC TradeLive Cash');
+assert.equal(resolveICPlatform('ic tradelive cash withdrawal - funding for ic liquidity fund - memopost','IC TradeLive Cash'),'IC TradeLive Cash');
+assert.equal(resolveICPlatform('ic wealth liquidity fund withdrawal','IC Wealth Liquidity Fund'),'IC Wealth Liquidity Fund');
+assert.equal(resolveICPlatform('ic wealth liquidity fund contribution (tradelive)','IC Wealth Liquidity Fund'),'IC Wealth Liquidity Fund');
