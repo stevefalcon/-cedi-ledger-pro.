@@ -1,7 +1,6 @@
 name: Dependency Security Audit
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 concurrency:
   group: cedi-ledger-dependency-lock-main
   cancel-in-progress: false
@@ -16,25 +15,33 @@ on:
 jobs:
   audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: npm
       - name: Resolve dependencies and create reproducible lockfile
         run: |
           npm install --package-lock-only --ignore-scripts
           npm ci --ignore-scripts
-          npm explain tar || true
-          npm ls tar --all || true
       - name: Run npm security audit
         run: |
-          npm audit --json > npm-audit.json || true
+          npm audit --json > npm-audit.json || audit_status=$?
           node - <<'NODE'
           const fs = require('fs');
-          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          let report;
+          try {
+            report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          } catch {
+            console.error('npm audit did not produce valid JSON; refusing to treat the scan as clean.');
+            process.exit(1);
+          }
           const counts = report.metadata?.vulnerabilities || {};
           console.log('Vulnerability totals:', JSON.stringify(counts));
           for (const [name, item] of Object.entries(report.vulnerabilities || {})) {
@@ -45,23 +52,36 @@ jobs:
               installedRange: item.range,
               fixAvailable: item.fixAvailable,
               via: item.via.map(v => typeof v === 'string' ? v : {
-                title: v.title,
-                url: v.url,
-                range: v.range
+                title: v.title, url: v.url, range: v.range
               })
             }));
           }
+          if ((counts.total || 0) > 0) process.exit(1);
           NODE
-      - name: Fail the check if vulnerabilities remain
-        run: |
-          node - <<'NODE'
-          const fs = require('fs');
-          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
-          const counts = report.metadata?.vulnerabilities || {};
-          const total = counts.total || 0;
-          console.log('Final vulnerability count:', total);
-          if (total > 0) process.exit(1);
-          NODE
+      - uses: actions/upload-artifact@v5
+        with:
+          name: cedi-ledger-pro-npm-audit
+          path: |
+            npm-audit.json
+            package-lock.json
+          if-no-files-found: error
+
+  dependency-lock-pr:
+    needs: audit
+    if: success()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/download-artifact@v6
+        with:
+          name: cedi-ledger-pro-npm-audit
       - name: Create reviewable dependency-lock pull request
         env:
           GH_TOKEN: ${{ github.token }}
@@ -84,10 +104,3 @@ jobs:
             --head "$BRANCH" \
             --title "build: update audited dependency lockfile" \
             --body "Automated dependency-lockfile refresh. The workflow ran npm ci and npm audit successfully before opening this pull request. Review and merge this change manually; this workflow never pushes dependency changes directly to main."
-      - uses: actions/upload-artifact@v5
-        with:
-          name: cedi-ledger-pro-npm-audit
-          path: |
-            npm-audit.json
-            package-lock.json
-          if-no-files-found: error
