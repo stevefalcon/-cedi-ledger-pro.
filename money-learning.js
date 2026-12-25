@@ -43,6 +43,7 @@
   }
   function routeRender(){if(typeof page!=='undefined'&&page==='learning'){if(typeof titles!=='undefined')titles.learning='Money Learning Academy';render(document.getElementById('view'));return;}if(typeof baseRender==='function')baseRender();}
   const baseRender=window.render;
+  if(typeof titles!=='undefined')titles.learning='Money Learning Academy';
   if(typeof baseRender==='function')window.render=routeRender;
   window.CediMoneyLearning={getLessons:()=>lessons.map(({id,track,level,title,minutes,summary})=>({id,track,level,title,minutes,summary})),getProgress,complete,bookmark,answer,render};
 })();
