@@ -23,9 +23,11 @@ assert.ok(html.includes("const visible=WS==='personal';"),'Personal quick naviga
 assert.ok(html.includes("function openTxQuickFilter(term,month)"),'Quick transaction shortcuts must open the transaction list with a filter and optional month');
 assert.ok(html.includes("window.txQuickSearch=String(term||'')"),'Quick transaction shortcuts must apply the selected search term');
 assert.ok(html.includes('id="businessQuickNav"'),'Business Finance must have its own quick-navigation bar');
-for(const destination of ['dashboard','transactions','palm','coconut','customers','stock','accounts','reports','statements']){
+for(const destination of ['dashboard','palm','coconut','customers','stock','reports']){
   assert.ok(html.includes('data-business-go="'+destination+'"'),'Business quick navigation must directly expose '+destination);
 }
+const businessNav=html.slice(html.indexOf('id="businessQuickNav"'),html.indexOf('</nav>',html.indexOf('id="businessQuickNav"')));
+assert.doesNotMatch(businessNav,/Wallet Transactions|data-business-go="accounts"/,'Business navigation must not imply a business wallet or route to wallet accounts');
 assert.ok(html.includes("const visible=WS==='business';"),'Business quick navigation must appear only in the Business workspace');
 assert.ok(html.includes('updatePersonalQuickNav();'),'Workspace and page changes must refresh shortcut visibility and active state');
 
