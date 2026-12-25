@@ -6,6 +6,12 @@ concurrency:
   cancel-in-progress: false
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dependency-audit.yml'
   push:
     branches: [main]
     paths:
@@ -68,7 +74,7 @@ jobs:
 
   dependency-lock-pr:
     needs: audit
-    if: success()
+    if: success() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
