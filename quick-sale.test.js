@@ -104,7 +104,7 @@ assert.equal(partPaidCashSale.balance,20);
 
 assert.match(html,/const coconutCash=parseQuickCoconutCashSale\(raw,today\)/,'quick entry must route direct coconut cash sales into the coconut sales ledger');
 assert.match(html,/paymentStatus:'Paid in full'/,'quick-entry coconut cash sales must be recorded as paid');
-assert.match(html,/description:'Coconut cash sale: '\+coconutCash\.customer/,'quick-entry coconut cash sales must also update the selected business wallet');
+assert.doesNotMatch(html,/description:'Coconut cash sale: '\+coconutCash\.customer/,'quick-entry coconut cash sales must not create a business-wallet transaction');
 assert.match(html,/if\(section==='coconut'&&!isRepayment\)[\s\S]*?parseQuickCoconutCashSale\(line,date\)/,'offline text import must route coconut cash-sale lines into the Coconut ledger');
 assert.ok(html.includes("x.error?'<b class=\"negative\">"),'import preview must visibly flag malformed coconut cash-sale rows');
 assert.match(html,/customer:x\.customer\|\|x\.person\|\|\'Cash sales\'/,'cash sale import must preserve a named customer when supplied');
