@@ -42,8 +42,8 @@ assert.equal(engine.classifyMomo('TRANSFER','in','loan repayment from borrower',
 assert.equal(engine.classifyMomo('TRANSFER','out','repayment to QWIKLOAN-PERSONAL','QWIKLOAN-PERSONAL'),'Debt repayment','outgoing loan repayments must route to Loans');
 assert.equal(engine.classifyMomo('TRANSFER','out','ordinary transfer','Internal SAAH'),'MoMo transfer sent','generic parser placeholders must not be promoted to people or routed into another ledger');
 assert.equal(engine.classifyMomo('TRANSFER','out','IC Securities investment contribution','IC Securities'),'Savings & Investment','identified IC Securities movements retain the Savings & Investment label in the MoMo register');
-assert.equal(engine.classifyMomo('TRANSFER','in','money received from Yaw','Yaw'),'MoMo transfer received','ordinary incoming transfers must remain MoMo-only');
-assert.equal(engine.classifyMomo('TRANSFER','out','money sent to Yaw','Yaw'),'MoMo transfer sent','ordinary outgoing transfers must remain MoMo-only');
+assert.equal(engine.classifyMomo('TRANSFER','in','money received from Yaw','Yaw'),'Yaw','preserve the statement's actual sender name while keeping the movement in the MoMo register');
+assert.equal(engine.classifyMomo('TRANSFER','out','money sent to Yaw','Yaw'),'Yaw','preserve the statement's actual recipient name while keeping the movement in the MoMo register');
 const portfolio={id:'ic1',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'};
 const investment={id:'i1',portfolioId:'ic1',kind:'Deposit',date:'2026-11-07',amount:2000};
 const wallet={id:'w1',type:'Expense',date:'2026-11-07',amount:2000,description:'MoMo debit: IC Liquidity Fund'};
