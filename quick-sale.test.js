@@ -280,7 +280,7 @@ assert.ok(importStart>=0&&importEnd>importStart,'bulk import confirmation functi
 const importSource=html.slice(importStart,importEnd);
 assert.match(importSource,/x\.person\|\|x\.customer/,'coconut credit and repayment imports must accept person or customer as the name field');
 assert.match(importSource,/quantity:Number\(x\.quantity\|\|0\),total,product:'Coconuts',paid,balance:/,'coconut credit imports must preserve quantity, full sale value, partial payments and balance');
-assert.match(importSource,/if\(paid>0&&x\.account\)db\.transactions\.push\(\{id:id\(\),type:'Income'/,'coconut credit imports must post only an explicitly paid amount to the selected wallet');
+assert.doesNotMatch(importSource,/if\(paid>0&&x\.account\)db\.transactions\.push\(\{id:id\(\),type:'Income'/,'coconut credit imports must update the business ledger only, without a business wallet transaction');
 assert.match(importSource,/applyCustomerPayment\(customer,x\.amount,x\.date,x\.account\|\|'',x\.paymentMethod\|\|'Imported payment',x\.txId\|\|''\)/,'coconut repayments must be applied to the named customer account with an import reference');
 assert.match(importSource,/if\(applied\+0\.001>=Number\(x\.amount\|\|0\)\)n\+\+/,'repayment import count must increase only when the full payment was allocated');
 console.log('Cedi Ledger Pro coconut import tests passed: customer/person fallback, quantity retention and repayment allocation.');
