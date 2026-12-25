@@ -49,10 +49,10 @@
     // account identity), so this preserves identity without inventing purpose.
     // Never promote wallet-holder text, generic rail labels or parser placeholders
     // into a person's name; those remain reviewable rather than being mislabelled.
-    const namedParty=String(counterparty||'').replace(/\\s+/g,' ').trim();
+    const namedParty=String(counterparty||'').replace(/\s+/g,' ').trim();
     const partyKey=namedParty.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-    const nonParty=/^(?:internal(?:\\s+[a-z]+)?|[a-z]+ payment|saah|or|sj|yourrequested|transferpayment|giftfromdk|gift from dk|unknown(?: sender| recipient)?|mobile money(?: payment)?|cash out|transflow|mojopay|ns momo|nsmomo|vpos|cisng sp|accesspay|access pay)$/i;
-    if(namedParty&&namedParty.length>1&&!nonParty.test(partyKey)&&!/^\\d+$/.test(namedParty))return namedParty;
+    const nonParty=/^(?:internal(?:\s+[a-z]+)?|[a-z]+ payment|saah|or|sj|yourrequested|transferpayment|giftfromdk|gift from dk|unknown(?: sender| recipient)?|mobile money(?: payment)?|cash out|transflow|mojopay|ns momo|nsmomo|vpos|cisng sp|accesspay|access pay)$/i;
+    if(namedParty&&namedParty.length>1&&!nonParty.test(partyKey)&&!/^\d+$/.test(namedParty))return namedParty;
     // No reliable sender/recipient name was present in the source row.
     if(momoType==='TRANSFER')return direction==='in'?'MoMo transfer received — review':'MoMo transfer sent — review';
     if(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType))return 'Merchant / service payment — review';
