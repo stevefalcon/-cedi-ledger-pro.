@@ -51,7 +51,7 @@
     // into a person's name; those remain reviewable rather than being mislabelled.
     const namedParty=String(counterparty||'').replace(/\\s+/g,' ').trim();
     const partyKey=namedParty.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-    const nonParty=/^(?:internal(?: saah)?|saah|or|sj|yourrequested|transferpayment|unknown(?: sender| recipient)?|mobile money(?: payment)?|cash out|transflow|mojopay|ns momo|nsmomo|vpos|cisng sp|accesspay|access pay)$/i;
+    const nonParty=/^(?:internal(?:\\s+[a-z]+)?|[a-z]+ payment|saah|or|sj|yourrequested|transferpayment|giftfromdk|gift from dk|unknown(?: sender| recipient)?|mobile money(?: payment)?|cash out|transflow|mojopay|ns momo|nsmomo|vpos|cisng sp|accesspay|access pay)$/i;
     if(namedParty&&namedParty.length>1&&!nonParty.test(partyKey)&&!/^\\d+$/.test(namedParty))return namedParty;
     // No reliable sender/recipient name was present in the source row.
     if(momoType==='TRANSFER')return direction==='in'?'MoMo transfer received — review':'MoMo transfer sent — review';
