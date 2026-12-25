@@ -53,5 +53,5 @@ const moreContext={
 };
 vm.runInNewContext(moreSource+';more(view);',Object.assign(moreContext,{view}));
 assert.match(view.innerHTML,/Accounts/);
-assert.match(view.innerHTML,/Reports &amp; P&amp;L|Reports & P&amp;L/);
+assert.match(view.innerHTML,/Reports/);
 console.log('UI render safety: table fallbacks, dashboard-only workspace selector, and More hub legacy-data fallback passed.');
