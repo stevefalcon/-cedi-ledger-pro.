@@ -6325,8 +6325,7 @@ function openBiz(k,kind){
       const due=r2(total-advanceUsed-cashPaid);
       Object.assign(rec,{supplier:supName,quantity:qty,unit:qty?total/qty:total,total,paid:cashPaid,advanceUsed,balance:due,paymentHistory:cashPaid>0?[{id:id(),date:val('bizDate'),amount:cashPaid,method:paymentMethod}]:[],notes:val('bizNotes')});
       db.business.palm.purchases.push(rec);
-      if(wId&&cashPaid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`Palm fruit purchase: ${supName}`,category:'Business expenses',amount:cashPaid,account:wId,ws:'business',notes:'Actual cash paid on purchase'});
-      audit('Palm fruit purchase recorded',{supplier:supName,total,advanceUsed,cashPaid,balance:due,quantity:qty});
+audit('Palm fruit purchase recorded',{supplier:supName,total,advanceUsed,cashPaid,balance:due,quantity:qty});
       notify(`Purchase saved. Advance applied ${money(advanceUsed)}; cash paid ${money(cashPaid)}; supplier balance ${money(due)}.`);
     }else if(sale){
       const qty=num('bizQty'),paid=r2(num('bizPaid')),contDel=p?num('bizContDel'):0;
@@ -6338,8 +6337,7 @@ function openBiz(k,kind){
       const due=r2(total-paid);
       Object.assign(rec,{customer:canon(val('bizName')),quantity:qty,total,product:p?val('bizProd'):'Coconuts',paid,balance:due,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:paymentMethod}]:[],containersDelivered:contDel,containersReturned:0,containersOwed:contDel});
       db.business[k].sales.push(rec);
-      if(wId&&paid>0)db.transactions.push({id:id(),type:'Income',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} sale: ${rec.customer}`,category:'Business income',amount:paid,account:wId,ws:'business',notes:val('bizNotes')});
-      audit('Business sale recorded',{business:k,customer:rec.customer,total,paid,balance:due,quantity:qty,product:rec.product});
+audit('Business sale recorded',{business:k,customer:rec.customer,total,paid,balance:due,quantity:qty,product:rec.product});
       notify(`Sale recorded. Customer balance: ${money(due)}.`);
     }else{
       let amt=total,paid=r2(num('bizPaid'));
@@ -6347,8 +6345,7 @@ function openBiz(k,kind){
       const category=val('bizCategory');
       Object.assign(rec,{amount:amt,paid,balance:r2(amt-paid),status:paid>=amt?'Paid':'Unpaid',category,costType:category,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:paymentMethod,category,description:val('bizName')}]:[]});
       db.business[k].costs.push(rec);
-      if(wId&&paid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} — ${category}: ${val('bizName')}`,category:'Business expenses',businessLedger:k,businessCostCategory:category,businessCostId:rec.id,amount:paid,account:wId,ws:'business',notes:val('bizNotes')||category});
-      audit('Business cost recorded',{business:k,description:val('bizName'),category,amount:amt,paid,balance:amt-paid});
+audit('Business cost recorded',{business:k,description:val('bizName'),category,amount:amt,paid,balance:amt-paid});
       notify(`Cost recorded under ${category}. Paid ${money(paid)}; outstanding ${money(amt-paid)}.`);
     }
   });
