@@ -1722,7 +1722,7 @@ function dash(v){
 }
 function findAccountByHint(text){
   let lower=text.toLowerCase();
-  if(/business momo/.test(lower)) return db.accounts.find(a=>/business momo/i.test(a.name))||db.accounts[0];
+  if(/business momo/.test(lower)) return null;
   if(/personal momo|momo/.test(lower)) return db.accounts.find(a=>/personal momo|momo/i.test(a.name))||db.accounts[0];
   if(/bank/.test(lower)) return db.accounts.find(a=>/bank/i.test(a.name))||db.accounts[0];
   if(/cash/.test(lower)) return db.accounts.find(a=>/cash/i.test(a.name))||db.accounts[0];
@@ -3060,7 +3060,7 @@ function setWS(w){
   render();
   notify(w==='all'?'Showing combined finances.':'Showing '+w+' finances.');
 }
-function setAcctWs(i,w){db.accounts.find(a=>a.id===i).ws=w;persist();render();}
+function setAcctWs(i,w){const a=db.accounts.find(x=>x.id===i);if(!a)return;if(w==='business'){notify('There is no business wallet. Keep MTN MoMo as the only wallet; business records are tracked in their own ledgers.');return;}a.ws='personal';persist();render();}
 function netWorth(){
   const P=WS!=='business',B=WS!=='personal';
   const core=globalThis.PocketLedgerCore,accounts=wsAccounts();
@@ -3909,7 +3909,7 @@ function checkReminders(){
 function workspaces(v){
   v.innerHTML=`<div class="pagehead"><div><h2>Workspace</h2><div class="muted">Keep personal and business money apart. Each wallet belongs to one side.</div></div></div>
   <div class="chips">${[['all','Both'],['personal','Personal'],['business','Business']].map(x=>`<button class="chip ${WS===x[0]?'on':''}" onclick="setWS('${x[0]}')">${x[1]}</button>`).join('')}</div>
-  <section class="card"><div class="cardtitle"><h3>Which side is each wallet on?</h3></div>${db.accounts.map(a=>`<div class="histrow"><span>${esc(a.name)}</span><select data-id="${a.id}" onchange="setAcctWs(this.dataset.id,this.value)"><option value="personal" ${wsOf(a)==='personal'?'selected':''}>Personal</option><option value="business" ${wsOf(a)==='business'?'selected':''}>Business</option></select></div>`).join('')}<p class="small muted">There is one wallet only: MTN MoMo. Palm oil and coconut sales, costs, customer balances and supplier balances are business ledgers, not wallets.</p></section>`;
+  <section class="card"><div class="cardtitle"><h3>Wallet setup</h3></div><p class="small muted">MTN MoMo is the only wallet. Business operations are recorded in the Palm Oil and Coconut ledgers, not in a separate business wallet. Use the Business workspace to review those records.</p></section>`;
 }
 function investmentTradeExpectedCash(t){
   const gross=r2(Number(t.quantity||0)*Number(t.unitPrice||0));
@@ -5208,15 +5208,8 @@ function readBulkText(){
   if(flaggedDuplicates)notify(`${flaggedDuplicates} possible duplicate row(s) retained for review; none were silently removed.`);
 }
 
-function resolveBusinessWalletHint(raw,accounts){
-  const line=String(raw||'').toLowerCase();
-  const rows=accounts||[];
-  const exact=rows.find(a=>a.name&&line.includes(String(a.name).toLowerCase()));
-  if(exact)return exact;
-  if(/\bbusiness\s+momo\b/i.test(line))return rows.find(a=>/business\s*momo/i.test(a.name||''))||null;
-  if(/\bpersonal\s+momo\b/i.test(line))return rows.find(a=>/personal\s*momo/i.test(a.name||''))||null;
-  if(/\bbank(?:\s+account)?\b/i.test(line))return rows.find(a=>/bank/i.test(a.name||''))||null;
-  if(/\bcash\s+wallet\b/i.test(line))return rows.find(a=>/cash/i.test(a.name||''))||null;
+function resolveBusinessWalletHint(){
+  // Business receipts and payments belong to business ledgers, never a wallet.
   return null;
 }
 function inferPalmPurchasePaid(raw,total){
@@ -5237,6 +5230,8 @@ function inferCoconutCreditPayment(raw,fallbackTotal){
   return {total:r2(total),paid:r2(paid),paymentStatus:overpaid?'Overpayment — review':paid>=total&&total>0?'Paid in full':paid>0?'Partially Paid':'Unpaid',needsReview:overpaid,error:overpaid?'Recorded payment exceeds the coconut credit total; verify the source amounts.':''};
 }
 function resolveAIImportAccount(kind,requested,accounts,defaultAccountId,personalAccountId,requestedWorkspace=''){
+  const businessKinds=['palmSale','palmPurchase','palmCost','palmProduction','palmSupplierAdvance','coconutCashSale','coconutCredit','coconutHarvest','coconutCost','coconutPayment','containerMovement'];
+  if(businessKinds.includes(kind)||requestedWorkspace==='business')return '';
   const raw=String(requested||'').trim().toLowerCase();
   const match=(accounts||[]).find(a=>a.id===requested||String(a.name||'').trim().toLowerCase()===raw);
   const accountWorkspace=a=>String(a&&a.ws||(/business/i.test(String(a&&a.name||''))?'business':'personal'));
