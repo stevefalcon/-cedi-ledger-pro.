@@ -43,12 +43,20 @@
       if(/loan given|lent to|disburs(?:e|ed|ement)|advance to/i.test(text))return 'Loan receivable';
       return 'Debt repayment';
     }
-    // Preserve valid but purpose-unknown wallet activity under neutral movement
-    // categories. These labels describe the MTN statement rail, not personal
-    // income/expense purpose; the MoMo ledger remains excluded from P&L.
-    if(momoType==='TRANSFER')return direction==='in'?'MoMo transfer received':'MoMo transfer sent';
-    if(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType))return 'Merchant / service payment';
-    if(momoType==='DEBIT')return 'Other MoMo debit';
+    // For all other genuine counterparties, use the sender's name on incoming
+    // movements and the recipient's name on outgoing movements. `counterparty`
+    // is populated from the statement's FROM NAME / TO NAME fields (or a mapped
+    // account identity), so this preserves identity without inventing purpose.
+    // Never promote wallet-holder text, generic rail labels or parser placeholders
+    // into a person's name; those remain reviewable rather than being mislabelled.
+    const namedParty=String(counterparty||'').replace(/\\s+/g,' ').trim();
+    const partyKey=namedParty.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const nonParty=/^(?:internal(?: saah)?|saah|or|sj|yourrequested|transferpayment|unknown(?: sender| recipient)?|mobile money(?: payment)?|cash out|transflow|mojopay|ns momo|nsmomo|vpos|cisng sp|accesspay|access pay)$/i;
+    if(namedParty&&namedParty.length>1&&!nonParty.test(partyKey)&&!/^\\d+$/.test(namedParty))return namedParty;
+    // No reliable sender/recipient name was present in the source row.
+    if(momoType==='TRANSFER')return direction==='in'?'MoMo transfer received — review':'MoMo transfer sent — review';
+    if(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType))return 'Merchant / service payment — review';
+    if(momoType==='DEBIT')return 'Other MoMo debit — review';
     return 'Unclassified — review';
   }
   // MTN's extracted rows place the recipient number and account before the F_ID.
