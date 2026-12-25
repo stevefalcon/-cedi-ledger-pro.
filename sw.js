@@ -1,13 +1,13 @@
 // Cedi Ledger Pro offline shell cache. Bump CACHE for every release.
 'use strict';
-const CACHE='cedi-ledger-pro-shell-v2-26-7-statement-import-recovery-v33-clear-backup-android-v1-momo-counterparty-parser-v2-20261222-offline-api-isolation-v1-momo-fid-event-identity-v1-momo-only-classification-v2-momo-category-repair-v2-20261222-wallet-source-provenance-v1';
+const CACHE='cedi-ledger-pro-shell-v2-26-7-statement-import-recovery-v33-clear-backup-android-v1-momo-counterparty-parser-v2-20261222-offline-api-isolation-v1-momo-fid-event-identity-v1-momo-only-classification-v2-momo-category-repair-v2-20261222-wallet-source-provenance-v1-money-learning-academy-v1';
 const FILES=[
   './','./index.html','./manifest.webmanifest','./icon.svg','./enhancements.js',
   './integrity-controls.js','./momo-reconciliation.js','./statement-import-engine.js',
   './finance-integrity.js','./backup-validation.js','./import-date.js',
   './business-dashboard.js','./personal-dashboard.js','./financial-planning.js',
   './business-intelligence.js','./ledger-core.js','./global-navigation.js',
-  './global-interactions.js','./node_modules/xlsx/dist/xlsx.full.min.js',
+  './global-interactions.js','./money-learning.js','./node_modules/xlsx/dist/xlsx.full.min.js',
   './node_modules/pdfjs-dist/build/pdf.mjs','./node_modules/pdfjs-dist/build/pdf.worker.mjs'
 ];
 const CACHEABLE_PATHS=new Set(FILES.map(file=>new URL(file,self.location.origin).pathname));
