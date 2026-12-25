@@ -604,7 +604,7 @@ function payCost(i){return payBizCost('palm',i);}
 function payBizCost(k,i){
   const c=db.business[k].costs.find(x=>x.id===i);if(!c)return;
   const due=r2(c.amount-(c.paid||0));
-  openModal('Pay cost',`<div class="notice">${esc(c.description)} · owed <b>${money(due)}</b></div><div class="formgrid">${field('Amount paid (GH₵)','pyAmt','number',due)}${field('Payment date','pyDate','date',today)}${field('Payment method','pyMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from','pyAcc','select','','<option value="">No wallet (already in MoMo import)</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+  openModal('Pay cost',`<div class="notice">${esc(c.description)} · owed <b>${money(due)}</b></div><div class="formgrid">${field('Amount paid (GH₵)','pyAmt','number',due)}${field('Payment date','pyDate','date',today)}${field('Payment method','pyMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Payment method','pyAcc','select','','<option value="">No wallet (already in MoMo import)</option>')}</div>`,()=>{
     const a=num('pyAmt');if(a<=0||a>due+0.001){notify('Enter up to '+money(due));return false;}
     c.paid=r2((c.paid||0)+a);c.balance=r2(Math.max(0,c.amount-c.paid));c.status=c.paid>=c.amount?'Paid':'Unpaid';c.paymentHistory=c.paymentHistory||[];c.paymentHistory.push({id:id(),date:val('pyDate'),amount:a,method:val('pyMethod'),category:c.category||c.costType||'Unclassified — review',description:c.description||'Business expense'});
     if(val('pyAcc'))db.transactions.push({id:id(),type:'Expense',date:val('pyDate'),description:`${k==='palm'?'Palm oil':'Coconut'} — ${c.category||c.costType||'Unclassified'}: payment for ${c.description}`,category:'Business expenses',businessLedger:k,businessCostCategory:c.category||c.costType||'Unclassified — review',businessCostId:c.id,amount:a,account:val('pyAcc'),ws:'business',notes:'Payment against '+(c.category||c.costType||'business expense')});
@@ -1887,7 +1887,8 @@ function quickParseNotebook(){
   let lower=raw.toLowerCase();
   let nums=(raw.match(/\d+(?:\.\d+)?/g)||[]).map(Number);
   let acc=findAccountByHint(raw);
-  const businessWallet=resolveBusinessWalletHint(raw,db.accounts);
+  // Business ledgers have no wallet. Record the payment method and ledger balance only.
+  const businessWallet=null;
 
   // 1. Investment shorthand: "IC Wealth deposit 300 from momo" or "Databank withdrawal 500"
   if(/ic wealth|databank|mfund|epack/.test(lower)){
@@ -2116,7 +2117,7 @@ function accounts(v){
   v.innerHTML=`
   <div class="pagehead"><div><h2>Accounts & Wallets</h2><div class="muted">MTN MoMo is the only wallet. Savings and investments are separate products; palm and coconut operations are business ledgers, not wallets.</div></div><div class="actions"><button class="btn primary" onclick="openAccount()">＋ Set up MTN MoMo</button></div></div>
   <div class="grid three">
-    ${db.accounts.map(a=>`
+    ${db.accounts.filter(a=>wsOf(a)==='personal'&&/mtn|momo/i.test(String(a.name||''))).map(a=>`
       <div class="card" data-clp-record-type="account" data-clp-record-id="${esc(a.id)}" tabindex="0" role="button" aria-label="Open wallet account ${esc(a.name)}">
         <div class="stathead"><span>${esc(a.type)}</span><span class="staticon">▣</span></div>
         <h3 style="margin:12px 0 4px"><button class="record-link" onclick="openRecordDetail('account','${a.id}')">${esc(a.name)} ›</button></h3>
@@ -2606,7 +2607,7 @@ function ensureReportStatStyles(){if(document.getElementById('report-stat-tappab
 function reports(v){
   ensureReportStatStyles();
   const P=WS!=='business',B=WS!=='personal';
-  const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||''))),businessAccounts=db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||'')));
+  const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||''))),businessAccounts=[]; // Business records are not wallets.
   const personalIds=new Set(personalAccounts.map(a=>a.id)),personalTx=db.transactions.filter(t=>personalIds.has(t.account)&&!isMomoLedgerTransaction(t));
   const excl=['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
   // Use the economic event classification as well as the display category.
@@ -2659,8 +2660,8 @@ function reports(v){
     <div class="grid stats">${reportStat('Business sales revenue',money(pm.revenue+cm.revenue),'Palm oil + coconut','↗',"setWS('business');go('palm')")}${reportStat('Business operating costs',money(pm.costs+cm.costs),'Recorded business costs','↘',"setWS('business');go('palm')")}${reportStat('Estimated business result',money(pm.profit+cm.profit),'Inventory-based estimate','±',"setWS('business');go('reports')")}${reportStat('Customer receivables',money(businessReceivables),'Unpaid business sales','▤',"setWS('business');go('customers')")}</div>
     <div class="grid two"><div class="card"><h3>Palm Oil Business</h3>${table(['Measure','Amount'],[['Sales',money(pm.revenue)],['Cost of goods sold',money(pm.cogs)],['Closing inventory',money(pm.inventoryValue)],['Customer balances',money(pm.receivables)],['Estimated result',money(pm.profit)]])}<p class="small muted">${esc(pm.quality)}</p><button class="btn sm" onclick="go('palm')">Open Palm Oil ledger</button></div>
     <div class="card"><h3>Coconut Farm Business</h3>${table(['Measure','Amount'],[['Sales',money(cm.revenue)],['Cost of goods sold',money(cm.cogs)],['Closing inventory',money(cm.inventoryValue)],['Customer balances',money(cm.receivables)],['Estimated result',money(cm.profit)]])}<p class="small muted">${esc(cm.quality)}</p><button class="btn sm" onclick="go('coconut')">Open Coconut ledger</button></div></div>
-    ${table(['Business financial position','Amount'],[['Business wallets',money(sum(businessAccounts,balance))],['Customer receivables',money(businessReceivables)],['Estimated inventory',money(pm.inventoryValue+cm.inventoryValue)],['Supplier / cost payables',money(payables)],['Supplier advances',money(sum(db.suppliers||[],x=>Number(x.advanceBalance||0))) ]])}
-    <div class="card" style="margin-top:12px"><h3>Business wallet reconciliation · ${esc(monthKey())}</h3><p class="small muted">This reconciles business wallet movements only. Transfers between wallets are separated from operating income and expenses. The opening balance date is not stored; confirm the assumed opening figure against your starting statement.</p>${walletReconciliationTable(businessWalletReconciliation)}</div>
+    ${table(['Business financial position','Amount'],[['Business wallets',money(0)],['Customer receivables',money(businessReceivables)],['Estimated inventory',money(pm.inventoryValue+cm.inventoryValue)],['Supplier / cost payables',money(payables)],['Supplier advances',money(sum(db.suppliers||[],x=>Number(x.advanceBalance||0))) ]])}
+    <div class="card" style="margin-top:12px"><h3>Business cash and payment records</h3><p class="small muted">Business receipts and payments are tracked in the palm-oil and coconut ledgers, including payment method, amounts paid, customer balances, supplier advances and payables. No separate business wallet is used. MTN MoMo remains the only wallet; its statement transactions stay in the MoMo register.</p></div>
     <p class="small muted">Business profit is an estimate based on recorded purchases, harvest costs, operating costs and inventory. It is not an audited statement.</p></section>`:'';
   v.innerHTML=`<div class="pagehead"><div><h2>Financial reports</h2><div class="muted">Personal and business reports are kept separate. Choose a workspace to view one report or both together.</div></div><div class="actions"><button class="btn" onclick="printFinancialReport()">Save as PDF</button><button class="btn" onclick="exportCSV()">↓ Transactions CSV</button><button class="btn primary" onclick="exportFullWorkbook()">↓ Full Excel report</button></div></div>
     ${personalHtml}${businessHtml}
@@ -3556,7 +3557,7 @@ function editPhone(n){openModal('Phone for '+n,`<div class="formgrid">${field('P
 function receiveFromCustomer(name){
   if(tillLocked()){askTill(()=>receiveFromCustomer(name));return;}
   const rows=custAllSales(name),owed=r2(sum(rows,x=>x.balance));
-  openModal('Receive from '+name,`<div class="notice">${esc(name)} owes <b>${money(owed)}</b>. Payments are allocated to the oldest outstanding palm oil or coconut sale first.</div><div class="formgrid">${field('Amount received (GH₵)','rcAmt','number',owed)}${field('Date','rcDate','date',today)}${field('Payment method','rcMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Deposit into','rcAcc','select','','<option value="">No wallet (already recorded elsewhere / do not post income)</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}" ${/cash/i.test(a.name)?'selected':''}>${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+  openModal('Receive from '+name,`<div class="notice">${esc(name)} owes <b>${money(owed)}</b>. Payments are allocated to the oldest outstanding palm oil or coconut sale first.</div><div class="formgrid">${field('Amount received (GH₵)','rcAmt','number',owed)}${field('Date','rcDate','date',today)}${field('Payment method','rcMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Payment method','rcAcc','select','','<option value="">No wallet (already recorded elsewhere / do not post income)</option>')}</div>`,()=>{
     const a=num('rcAmt');if(a<=0||a>owed+0.001){notify('Enter an amount up to '+money(owed));return false;}
     const result=applyUnifiedCustomerPayment(name,a,val('rcDate'),val('rcAcc'),val('rcMethod'));
     notify(`Allocated ${money(result.allocated)} from ${name}.`);
@@ -3908,7 +3909,7 @@ function checkReminders(){
 function workspaces(v){
   v.innerHTML=`<div class="pagehead"><div><h2>Workspace</h2><div class="muted">Keep personal and business money apart. Each wallet belongs to one side.</div></div></div>
   <div class="chips">${[['all','Both'],['personal','Personal'],['business','Business']].map(x=>`<button class="chip ${WS===x[0]?'on':''}" onclick="setWS('${x[0]}')">${x[1]}</button>`).join('')}</div>
-  <section class="card"><div class="cardtitle"><h3>Which side is each wallet on?</h3></div>${db.accounts.map(a=>`<div class="histrow"><span>${esc(a.name)}</span><select data-id="${a.id}" onchange="setAcctWs(this.dataset.id,this.value)"><option value="personal" ${wsOf(a)==='personal'?'selected':''}>Personal</option><option value="business" ${wsOf(a)==='business'?'selected':''}>Business</option></select></div>`).join('')}<p class="small muted">Business also holds your palm oil and coconut customers and unpaid costs. Personal holds investments and loans.</p></section>`;
+  <section class="card"><div class="cardtitle"><h3>Which side is each wallet on?</h3></div>${db.accounts.map(a=>`<div class="histrow"><span>${esc(a.name)}</span><select data-id="${a.id}" onchange="setAcctWs(this.dataset.id,this.value)"><option value="personal" ${wsOf(a)==='personal'?'selected':''}>Personal</option><option value="business" ${wsOf(a)==='business'?'selected':''}>Business</option></select></div>`).join('')}<p class="small muted">There is one wallet only: MTN MoMo. Palm oil and coconut sales, costs, customer balances and supplier balances are business ledgers, not wallets.</p></section>`;
 }
 function investmentTradeExpectedCash(t){
   const gross=r2(Number(t.quantity||0)*Number(t.unitPrice||0));
@@ -4146,7 +4147,7 @@ function payCustomer(name){
     ${field('Amount received (GH₵)','pcAmt','number',owed)}
     ${field('Date','pcDate','date',today)}
     ${field('Payment method','pcMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}
-    ${field('Deposit into','pcAcc','select','','<option value="">No wallet (don’t post income)</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}" ${/cash/i.test(a.name)?'selected':''}>${esc(a.name)}</option>`).join(''))}
+    ${field('Payment method','pcAcc','select','','<option value="">No wallet (don’t post income)</option>')}
   </div>`,()=>{
     const a=num('pcAmt');
     if(a<=0||a>owed+0.001){notify('Enter an amount up to '+money(owed));return false;}
@@ -4185,7 +4186,7 @@ function recordBizSalePayment(k,saleId){
     <div class="notice">Customer: <b>${esc(sale.customer)}</b> · Remaining Balance: <b>${money(saleOutstanding(sale))}</b></div>
     <div class="formgrid">
       ${field('Amount received (GH₵)','payAmt','number',saleOutstanding(sale))}
-      ${field('Deposit into wallet (optional)','payAcc','select','','<option value="">None — already recorded in MoMo/import</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}" ${/cash/i.test(a.name)?'selected':''}>${esc(a.name)}</option>`).join(''))}
+      ${field('Payment method','payAcc','select','','<option value="">None — already recorded in MoMo/import</option>')}
       ${field('Payment date','payDate','date',today)}
       ${field('Payment method','payMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}
     </div>
@@ -6220,7 +6221,7 @@ function openSupplierAdvanceModal(){
     ${field('Supplier name','saSupplier','text','Sofo Kwansah')}
     ${field('Advance amount (GH₵)','saAmount','number')}
     ${field('Date','saDate','date',today)}
-    ${field('Deduct from wallet','saWallet','select','','<option value="">None (Already paid)</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}
+    ${field('Payment method','saWallet','select','','<option value="">None (Already paid)</option>')}
     ${field('Notes','saNotes','textarea')}
   </div>`,()=>{
     let amt=num('saAmount'),supName=val('saSupplier'),wId=val('saWallet');
@@ -6260,7 +6261,7 @@ function supplierPayables(){return (db.business.palm.purchases||[]).filter(x=>Nu
 function paySupplierBalance(purchaseId){
   const x=db.business.palm.purchases.find(y=>y.id===purchaseId);if(!x)return;
   const due=r2(x.balance||0);
-  openModal('Pay supplier balance',`<div class="notice">${esc(x.supplier)} · outstanding ${money(due)}</div><div class="formgrid">${field('Amount paid (GH₵)','spAmt','number',due)}${field('Payment date','spDate','date',today)}${field('Payment method','spMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Paid from wallet','spWallet','select','','<option value="">Do not post to wallet</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''))}</div>`,()=>{
+  openModal('Pay supplier balance',`<div class="notice">${esc(x.supplier)} · outstanding ${money(due)}</div><div class="formgrid">${field('Amount paid (GH₵)','spAmt','number',due)}${field('Payment date','spDate','date',today)}${field('Payment method','spMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}${field('Payment method','spWallet','select','','<option value="">Do not post to wallet</option>')}</div>`,()=>{
     const a=r2(num('spAmt'));if(a<=0||a>due+0.001){notify('Enter an amount up to '+money(due));return false;}
     x.paid=r2(Number(x.paid||0)+a);x.balance=r2(Math.max(0,Number(x.total||0)-Number(x.advanceUsed||0)-x.paid));x.paymentHistory=x.paymentHistory||[];x.paymentHistory.push({id:id(),date:val('spDate'),amount:a,method:val('spMethod')});
     if(val('spWallet'))db.transactions.push({id:id(),type:'Expense',date:val('spDate'),description:`Palm supplier balance: ${x.supplier}`,category:'Business expenses',amount:a,account:val('spWallet'),ws:'business',notes:'Supplier payable settlement'});
@@ -6308,7 +6309,7 @@ function openBiz(k,kind){
     ${!purchase&&!sale?field('Amount (GH₵)','bizTotal','number'):''}
     ${!purchase&&!sale?field('Paid now (GH₵)','bizPaid','number','0'):''}
     ${!purchase&&!sale?field('Expense category','bizCategory','select','',costCats):''}
-    ${field('Sync actual cash movement with wallet','bizWallet','select','','<option value="">None — do not post to wallet</option>'+db.accounts.filter(a=>wsOf(a)==='business'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}" ${/cash/i.test(a.name)?'selected':''}>${esc(a.name)}</option>`).join(''))}
+    ${field('Payment method','bizWallet','select','','<option value="">None — do not post to wallet</option>')}
     ${field('Notes','bizNotes','textarea')}
   </div>`,()=>{
     if(!val('bizName')||num('bizTotal')<=0){notify('Enter name/description and valid amount.');return false;}
@@ -6435,12 +6436,20 @@ function refreshTrashModal(){const body=document.getElementById('modalBody');if(
 function restoreTrash(i){
   const t=(db.trash||[])[i];if(!t)return;
   db[t.col]=db[t.col]||[];
+  if(t.item&&t.item.id&&db[t.col].some(x=>x&&x.id===t.item.id)){notify('This record is already active. It was not restored twice.');return;}
   db[t.col].push(t.item);
   db.trash.splice(i,1);
   if(t.col==='transactions')afterTxSaved(t.item);
   persist();refreshTrashModal();notify('Restored.');
 }
-function purgeTrashItem(i){db.trash.splice(i,1);persist();refreshTrashModal();}
+function purgeTrashItem(i){
+  const t=(db.trash||[])[i];if(!t)return;
+  openModal('Delete this record forever?',`<p><b>${esc(t.item?.description||t.item?.name||t.item?.title||t.col)}</b></p><p>This permanently removes this item from Recently Deleted. It cannot be restored. Other records will remain unchanged.</p>`,()=>{
+    if(db.trash[i]!==t){notify('Recently Deleted changed. Refresh and try again.');return false;}
+    db.trash.splice(i,1);audit('Record permanently deleted from Recently Deleted',{collection:t.col,recordId:t.item?.id||''});persist();refreshTrashModal();notify('Record permanently deleted.');
+  });
+  const save=document.getElementById('saveModal');if(save)save.textContent='Delete forever';
+}
 function openTrash(){
   openModal('Recently deleted',trashListHtml(),()=>{});
   document.getElementById('saveModal').textContent='Close';
