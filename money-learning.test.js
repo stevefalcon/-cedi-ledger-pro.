@@ -1,0 +1,30 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync(require('node:path').join(__dirname,'money-learning.js'),'utf8');
+function setup(account='account-a'){
+  const data=new Map();
+  const window={};
+  const context={window,localStorage:{getItem:k=>data.has(k)?data.get(k):null,setItem:(k,v)=>data.set(k,v)},KEY:account,Date,Number,String,Math,JSON};
+  vm.runInNewContext(source,context);
+  return {api:window.CediMoneyLearning,data};
+}
+const a=setup(),b=setup('account-b');
+const lessons=a.api.getLessons();
+assert.equal(lessons.length,12,'Academy should ship with 12 structured lessons');
+assert.equal(new Set(lessons.map(x=>x.id)).size,lessons.length,'Lesson IDs must be unique');
+assert.ok(lessons.some(x=>x.track==='Psychology of money'),'Money psychology path must be included');
+assert.ok(lessons.some(x=>x.track==='Business finance'),'Business finance path must be included');
+assert.deepEqual({...a.api.getProgress()},{completed:0,total:12,percent:0,scores:0,bookmarks:0});
+assert.equal(a.api.answer('money-basics',1).correct,true,'Correct quiz answer should be recognised');
+assert.equal(a.api.answer('money-basics',0).correct,false,'Incorrect quiz answer should be recognised');
+assert.equal(a.api.getProgress().scores,1,'Quiz attempt should be persisted');
+assert.equal(a.api.complete('money-basics'),true,'Valid lesson should be completable');
+assert.equal(a.api.getProgress().completed,1,'Completion should update progress');
+assert.equal(a.api.bookmark('cashflow'),true,'Lesson should be bookmarkable');
+assert.equal(a.api.getProgress().bookmarks,1,'Bookmark should be persisted');
+assert.equal(b.api.getProgress().completed,0,'Learning progress must be isolated by account');
+assert.equal(a.api.answer('unknown',0),null,'Unknown lesson IDs must be rejected');
+assert.equal(a.api.answer('cashflow',99),null,'Out-of-range quiz answers must be rejected');
+console.log('Money Learning Academy tests passed: 12 lessons, quiz scoring, progress, bookmarks, account isolation and invalid input handling.');
