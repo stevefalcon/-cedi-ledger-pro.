@@ -6306,12 +6306,12 @@ function openBiz(k,kind){
     ${!purchase&&!sale?field('Amount (GH₵)','bizTotal','number'):''}
     ${!purchase&&!sale?field('Paid now (GH₵)','bizPaid','number','0'):''}
     ${!purchase&&!sale?field('Expense category','bizCategory','select','',costCats):''}
-    
+    ${field('Payment method','bizMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}
     ${field('Notes','bizNotes','textarea')}
   </div>`,()=>{
     if(!val('bizName')||num('bizTotal')<=0){notify('Enter name/description and valid amount.');return false;}
     if(!purchase&&!sale&&!val('bizCategory')){notify('Select the exact expense category before saving.');return false;}
-    let wId=val('bizWallet'),total=r2(num('bizTotal'));
+    let total=r2(num('bizTotal')),paymentMethod=val('bizMethod')||'Unspecified';
     let rec={id:id(),date:val('bizDate'),description:val('bizName'),notes:val('bizNotes')};
     if(purchase){
       let supName=val('bizName'),qty=num('bizQty'),sup=db.suppliers.find(x=>x.name.toLowerCase()===supName.toLowerCase());
@@ -6323,7 +6323,7 @@ function openBiz(k,kind){
       sup.advanceBalance=r2(Number(sup.advanceBalance||0)-advanceUsed);
       if(advanceUsed>0)db.business.palm.supplierAdvances.push({id:id(),date:val('bizDate'),supplier:supName,amount:advanceUsed,type:'Applied to purchase',purchaseRef:rec.id,notes:'Existing supplier prepayment applied'});
       const due=r2(total-advanceUsed-cashPaid);
-      Object.assign(rec,{supplier:supName,quantity:qty,unit:qty?total/qty:total,total,paid:cashPaid,advanceUsed,balance:due,paymentHistory:cashPaid>0?[{id:id(),date:val('bizDate'),amount:cashPaid,method:'Initial purchase payment'}]:[],notes:val('bizNotes')});
+      Object.assign(rec,{supplier:supName,quantity:qty,unit:qty?total/qty:total,total,paid:cashPaid,advanceUsed,balance:due,paymentHistory:cashPaid>0?[{id:id(),date:val('bizDate'),amount:cashPaid,method:paymentMethod}]:[],notes:val('bizNotes')});
       db.business.palm.purchases.push(rec);
       if(wId&&cashPaid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`Palm fruit purchase: ${supName}`,category:'Business expenses',amount:cashPaid,account:wId,ws:'business',notes:'Actual cash paid on purchase'});
       audit('Palm fruit purchase recorded',{supplier:supName,total,advanceUsed,cashPaid,balance:due,quantity:qty});
@@ -6336,7 +6336,7 @@ function openBiz(k,kind){
       if(qty>stock+0.001){notify(`Not enough stock. Available: ${Math.max(0,stock)} ${p?'gallons':'nuts'}.`);return false;}
       if(contDel<0||contDel%1!==0){notify('Container quantity must be a whole number.');return false;}
       const due=r2(total-paid);
-      Object.assign(rec,{customer:canon(val('bizName')),quantity:qty,total,product:p?val('bizProd'):'Coconuts',paid,balance:due,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:'Initial payment'}]:[],containersDelivered:contDel,containersReturned:0,containersOwed:contDel});
+      Object.assign(rec,{customer:canon(val('bizName')),quantity:qty,total,product:p?val('bizProd'):'Coconuts',paid,balance:due,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:paymentMethod}]:[],containersDelivered:contDel,containersReturned:0,containersOwed:contDel});
       db.business[k].sales.push(rec);
       if(wId&&paid>0)db.transactions.push({id:id(),type:'Income',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} sale: ${rec.customer}`,category:'Business income',amount:paid,account:wId,ws:'business',notes:val('bizNotes')});
       audit('Business sale recorded',{business:k,customer:rec.customer,total,paid,balance:due,quantity:qty,product:rec.product});
@@ -6345,7 +6345,7 @@ function openBiz(k,kind){
       let amt=total,paid=r2(num('bizPaid'));
       if(paid>amt+0.001){notify('Amount paid cannot exceed the cost.');return false;}
       const category=val('bizCategory');
-      Object.assign(rec,{amount:amt,paid,balance:r2(amt-paid),status:paid>=amt?'Paid':'Unpaid',category,costType:category,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:'Initial payment',category,description:val('bizName')}]:[]});
+      Object.assign(rec,{amount:amt,paid,balance:r2(amt-paid),status:paid>=amt?'Paid':'Unpaid',category,costType:category,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:paymentMethod,category,description:val('bizName')}]:[]});
       db.business[k].costs.push(rec);
       if(wId&&paid>0)db.transactions.push({id:id(),type:'Expense',date:val('bizDate'),description:`${p?'Palm oil':'Coconut'} — ${category}: ${val('bizName')}`,category:'Business expenses',businessLedger:k,businessCostCategory:category,businessCostId:rec.id,amount:paid,account:wId,ws:'business',notes:val('bizNotes')||category});
       audit('Business cost recorded',{business:k,description:val('bizName'),category,amount:amt,paid,balance:amt-paid});
