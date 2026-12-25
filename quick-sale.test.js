@@ -43,7 +43,7 @@ assert.equal(importHelpers.resolveAIImportAccount('palmSale','Business MoMo',imp
 assert.equal(importHelpers.resolveAIImportAccount('transaction','Business MoMo',importAccounts,'b','p','business'),'','business transaction imports must not create business-wallet entries');
 assert.equal(importHelpers.resolveAIImportAccount('transaction','',importAccounts,'b','p'),'','wallet must remain unassigned when the source does not name an account');
 assert.equal(importHelpers.resolveAIImportAccount('investment','',importAccounts,'b','p'),'','investment cash movements must not inherit an unspecified wallet');
-console.log('Pocket Finance account-separation tests passed: business wallet posting requires explicit selection and unpaid purchases remain unpaid.');
+console.log('Pocket Finance account-separation tests passed: business-ledger receipts do not create wallets and unpaid purchases remain unpaid.');
 const aiSaleStart=html.indexOf('function normalizeAISaleAmounts(');
 const aiSaleEnd=html.indexOf('async function categorizeWithOpenAI()',aiSaleStart);
 assert.ok(aiSaleStart>=0&&aiSaleEnd>aiSaleStart,'AI sale amount normalizer must exist');
