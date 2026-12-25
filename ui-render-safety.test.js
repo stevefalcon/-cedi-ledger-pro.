@@ -54,4 +54,27 @@ const moreContext={
 vm.runInNewContext(moreSource+';more(view);',Object.assign(moreContext,{view}));
 assert.match(view.innerHTML,/Accounts/);
 assert.match(view.innerHTML,/Reports/);
-console.log('UI render safety: table fallbacks, dashboard-only workspace selector, and More hub legacy-data fallback passed.');
+// Authentication must fail closed until Google ID tokens are verified by a
+// trusted server. Decoding a JWT payload in the browser is not verification.
+assert.ok(!html.includes('decodeJwt('),'Browser must not decode and trust Google JWT payloads.');
+assert.match(html,/Google sign-in is temporarily unavailable until secure server-side token verification is configured/,'Unverified Google sign-in must be explicitly disabled.');
+// Imported quantities and invoice identifiers are untrusted data and must be
+// escaped before writing the generated invoice document.
+const invoiceSource=extract('function invoiceHtml(title,name,lines,note){','function printDoc(html){');
+assert.ok(invoiceSource.includes("esc(l.qty??'')"),'Invoice quantities must be HTML-escaped.');
+assert.ok(invoiceSource.includes('esc(invoiceNumber)'),'Invoice number must be HTML-escaped.');
+assert.ok(html.includes('w.opener=null'),'Print windows must not retain an opener reference.');
+const invoiceEsc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const invoiceFn=new Function('db','persist','today','sum','money','esc',invoiceSource+';return invoiceHtml;')(
+  {invNo:0,profile:{name:'<svg onload=alert(1)>'}},
+  ()=>{},'2026-12-25',
+  (rows,fn)=>rows.reduce((n,row)=>n+Number(fn(row)||0),0),
+  n=>'GH₵ '+Number(n||0).toFixed(2),
+  invoiceEsc
+);
+const hostileInvoice=invoiceFn('<img src=x onerror=alert(1)>','<svg onload=alert(2)>',[{date:'<script>alert(3)</script>',item:'<iframe src=javascript:alert(4)>',qty:'<img src=x onerror=alert(5)>',price:1,total:1,paid:0}],'<svg onload=alert(6)>');
+for(const payload of ['<img src=x onerror=alert(1)>','<svg onload=alert(2)>','<script>alert(3)</script>','<iframe src=javascript:alert(4)>','<img src=x onerror=alert(5)>','<svg onload=alert(6)>']){
+  assert.ok(!hostileInvoice.includes(payload),'Invoice output must not contain raw attacker-controlled markup: '+payload);
+}
+assert.ok(hostileInvoice.includes('&lt;img'),'Invoice output should retain escaped user content rather than silently dropping it.');
+console.log('UI render safety and authentication/invoice injection regression checks passed.');
