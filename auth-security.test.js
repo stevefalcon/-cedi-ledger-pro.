@@ -22,8 +22,7 @@ assert.equal(fifth.until,33000,'the fifth failed attempt should start a 30-secon
 assert.equal(authAttemptsBlocked(account,'password',4000).blocked,true);
 assert.equal(authAttemptsBlocked(account,'password',32999).remainingMs,1);
 assert.equal(authAttemptsBlocked(account,'password',33000).blocked,false,'the cooldown should expire');
-const tenth=recordAuthFailure(account,'password',34000);
-for(let i=0;i<4;i++)recordAuthFailure(account,'password',34001+i);
+for(let i=0;i<4;i++)recordAuthFailure(account,'password',34000+i);
 const tenthFinal=recordAuthFailure(account,'password',34005);
 assert.equal(tenthFinal.count,10);
 assert.equal(tenthFinal.until,94005,'the tenth failure should increase the cooldown to 60 seconds');
