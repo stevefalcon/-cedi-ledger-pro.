@@ -64,4 +64,16 @@ const invoiceSource=extract('function invoiceHtml(title,name,lines,note){','func
 assert.ok(invoiceSource.includes("esc(l.qty??'')"),'Invoice quantities must be HTML-escaped.');
 assert.ok(invoiceSource.includes('esc(invoiceNumber)'),'Invoice number must be HTML-escaped.');
 assert.ok(html.includes('w.opener=null'),'Print windows must not retain an opener reference.');
+const invoiceContext={
+  db:{invNo:0,profile:{name:'<svg onload=alert(1)>'}},
+  persist(){},today:'2026-12-25',
+  sum:(rows,fn)=>rows.reduce((n,row)=>n+Number(fn(row)||0),0),
+  money:n=>'GH₵ '+Number(n||0).toFixed(2),
+  esc:value=>String(value??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]))
+};
+const hostileInvoice=vm.runInNewContext(invoiceSource+';invoiceHtml(\'<img src=x onerror=alert(1)>\',\'<svg onload=alert(2)>\',[{date:\'<script>alert(3)</script>\',item:\'<iframe src=javascript:alert(4)>\',qty:\'<img src=x onerror=alert(5)>\',price:1,total:1,paid:0}],\'<svg onload=alert(6)>\')',invoiceContext);
+for(const payload of ['<img src=x onerror=alert(1)>','<svg onload=alert(2)>','<script>alert(3)</script>','<iframe src=javascript:alert(4)>','<img src=x onerror=alert(5)>','<svg onload=alert(6)>']){
+  assert.ok(!hostileInvoice.includes(payload),'Invoice output must not contain raw attacker-controlled markup: '+payload);
+}
+assert.ok(hostileInvoice.includes('&lt;img'),'Invoice output should retain escaped user content rather than silently dropping it.');
 console.log('UI render safety and authentication/invoice injection regression checks passed.');
