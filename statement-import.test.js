@@ -222,10 +222,10 @@ assert.ok(server.includes('Palm customer repayments are palmCustomerPayment'),'A
 assert.ok(html.includes("const allocation={id:id(),receiptId,date:paymentDate,amount:part,receiptAmount:amount,method:method||'Unspecified'")&&html.includes('sale.paymentHistory.push(allocation)'),'Palm Oil customer payment history must retain the repayment date, allocated amount, original receipt amount and shared receipt reference');
 assert.ok(importCode.includes("kind:'palmContainerReturn'"),'named customer empty-container returns must be staged as non-cash movements');
 assert.ok(html.includes("x.kind==='palmContainerReturn'"),'customer container returns must be validated and allocated to the named customer');
-assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm customer receipts must be posted through the customer-receipt allocator');
+assert.ok(html.includes("x.kind==='palmCustomerPayment'"),'Palm customer receipts must be allocated to business sale histories without wallet posting');
 assert.ok(html.includes("applyBusinessCustomerReceipt('palm'"),'Palm customer payments must reduce oldest outstanding invoices and retain payment history');
-assert.ok(html.includes("['investment','personalReceivable'].includes(kind)"),'only personal-only record types must reject explicitly named business wallets');
-assert.ok(html.includes("kind==='transaction'&&['personal','business'].includes(requestedWorkspace)"),'explicit AI workspace must constrain wallet assignment to the matching workspace');
+assert.ok(html.includes("businessKinds.includes(kind)||requestedWorkspace==='business'"),'business records and business-workspace imports must never resolve to a wallet');
+assert.ok(html.includes("if(businessKinds.includes(kind)||requestedWorkspace==='business')return ''"),'business workspace must be rejected before any wallet assignment');
 assert.ok(html.includes("const importedWorkspace=selectedWorkspace==='business'?'business':(x.ws==='business'||x.businessLedger?'business':selectedWorkspace||x.ws||'personal');")&&html.includes("ws:recordKind==='transaction'?importedWorkspace:x.ws"),'AI-imported wallet transactions must use the same account-aware workspace resolver as other import paths');
 assert.ok(html.includes("selectedWorkspace||x.ws||'personal'"),'AI-imported unassigned wallet transactions must preserve an explicit workspace and must not invent a business wallet');
 assert.ok(html.includes('const allocatedCustomerReceipts=ready.filter(x=>')&&html.includes('r2(receipt.amount)===r2(x.amount)'),'a matching customer receipt and wallet income row with the same source reference, wallet and amount must be posted only once');
@@ -523,20 +523,15 @@ assert.equal(validReceipt.applied,90);
 assert.equal(receiptDb.business.palm.sales[0].balance,0);
 assert.equal(receiptDb.business.palm.sales[1].balance,40);
 assert.equal(receiptDb.business.palm.sales[1].paymentHistory[0].sourceTxId,'PAY-123');
-assert.equal(receiptDb.transactions.length,1);
-assert.equal(receiptDb.transactions[0].amount,90);
-assert.equal(receiptDb.transactions[0].account,'wallet-1');
-assert.equal(receiptDb.transactions[0].ws,'business','palm and coconut customer receipts must remain in the business workspace');
+assert.equal(receiptDb.transactions.length,0,'business customer receipts must never create wallet transactions');
+assert.equal(receiptAudits[0].details.walletPosted,false,'business customer receipts must be audited as ledger-only payments');
 assert.equal(receiptAudits.length,1);
 
-assert.ok(html.includes("category:'Business income',amount:salePaid,account:x.account,ws:'business'"),'imported coconut cash-sale receipts must be marked as business wallet movements');
-assert.ok(html.includes("category:'Business income',amount:paid,account:x.account,ws:'business'"),'imported palm sale receipts must be marked as business wallet movements');
-assert.ok(html.includes("category:'Business income',amount:paid,account:x.account,ws:'business',txId"),'part-paid coconut credit-sale receipts must be marked as business wallet movements');
-assert.ok(html.includes("category:'Business income',amount:allocated,account:accountId,ws:'business'"),'unified customer receipts must be marked as business wallet movements');
-assert.ok(html.includes("category:'Business expenses',amount:cashPaid,account:businessWallet.id,ws:'business'"),'palm fruit purchase cash payments must remain in the business workspace');
-assert.ok(html.includes("businessCostId:rec.id,amount:paid,account:wId,ws:'business'"),'business operating-cost payments must remain in the business workspace');
+assert.doesNotMatch(html,/category:'Business income',amount:(?:salePaid|paid|allocated),account:(?:x\.account|accountId),ws:'business'/,'business sales and customer receipts must not create wallet movements');
+assert.doesNotMatch(html,/account:businessWallet\.id,ws:'business'/,'business purchases must not create wallet movements');
+assert.doesNotMatch(html,/businessCostId:rec\.id,amount:paid,account:wId,ws:'business'/,'business operating costs must remain in the business cost ledger only');
 
-console.log('Palm customer receipt runtime tests passed: no partial overpayment, oldest-sale allocation, source reference and one wallet posting.');
+console.log('Palm customer receipt runtime tests passed: no partial overpayment, oldest-sale allocation, source reference and no business-wallet posting.');
 
 assert.ok(html.includes("node_modules/xlsx/dist/xlsx.full.min.js"),'spreadsheet parsing must use the pinned local SheetJS build');
 assert.ok(html.includes(String.raw`row.map(v=>String(v??'').replace(/\s+/g,' ').trim()).join(' | ')`),'spreadsheet extraction must preserve empty cells so values cannot shift into the wrong columns');
