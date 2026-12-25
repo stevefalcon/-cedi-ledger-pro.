@@ -792,6 +792,22 @@ function initAuth(){
   if(remembered){bootAccount(remembered);return;}
   showAuthGate();
 }
+function authAttemptKey(accountId,scope){return 'cedi-auth-attempts:'+String(accountId||'unknown')+':'+String(scope||'signin');}
+function readAuthAttempts(accountId,scope){
+  try{const value=JSON.parse(localStorage.getItem(authAttemptKey(accountId,scope))||'{}');return value&&typeof value==='object'?{count:Math.max(0,Number(value.count)||0),until:Math.max(0,Number(value.until)||0)}:{count:0,until:0};}
+  catch(e){return {count:0,until:0};}
+}
+function authAttemptsBlocked(accountId,scope,now=Date.now()){
+  const state=readAuthAttempts(accountId,scope);
+  return state.until>now?{blocked:true,remainingMs:state.until-now,count:state.count}:{blocked:false,remainingMs:0,count:state.count};
+}
+function recordAuthFailure(accountId,scope,now=Date.now()){
+  const state=readAuthAttempts(accountId,scope),count=state.count+1,level=Math.floor(count/5);
+  const until=level>0?now+Math.min(300000,30000*Math.pow(2,Math.min(4,level-1))):0;
+  const next={count,until};try{localStorage.setItem(authAttemptKey(accountId,scope),JSON.stringify(next));}catch(e){}
+  return next;
+}
+function clearAuthFailures(accountId,scope){try{localStorage.removeItem(authAttemptKey(accountId,scope));}catch(e){}}
 function showAuthGate(){
   const accounts=getAccountsList();
   let legacy=null;
@@ -901,8 +917,11 @@ function showAuthGate(){
         const err=document.getElementById('agErr');err.textContent='';
         const acc=accounts.find(a=>a.username===username);
         if(!acc){err.textContent='No account with that username on this device.';return;}
+        const blocked=authAttemptsBlocked(acc.id,'recovery');
+        if(blocked.blocked){err.textContent='Too many recovery attempts. Try again in '+Math.ceil(blocked.remainingMs/1000)+' seconds.';return;}
         const chk=await hashSecret(code,acc.recoverySalt);
-        if(chk.hash!==acc.recoveryHash){err.textContent='That recovery code is not right.';return;}
+        if(chk.hash!==acc.recoveryHash){const failed=recordAuthFailure(acc.id,'recovery');const wait=failed.until>Date.now()?' Recovery is paused for '+Math.ceil((failed.until-Date.now())/1000)+' seconds.':'';err.textContent='That recovery code is not right.'+wait;return;}
+        clearAuthFailures(acc.id,'recovery');
         if(p1.length<6){err.textContent='Password must be at least 6 characters.';return;}
         if(p1!==p2){err.textContent='Passwords do not match.';return;}
         const {hash,salt}=await hashSecret(p1);
@@ -930,8 +949,12 @@ function showAuthGate(){
       document.getElementById('agForgot').onclick=()=>{mode='forgot';paint();};
       const pw=document.getElementById('agPass');pw.focus();
       const tryIn=async()=>{
+        const err=document.getElementById('agErr');
+        const blocked=authAttemptsBlocked(acc.id,'password');
+        if(blocked.blocked){err.textContent='Too many sign-in attempts. Try again in '+Math.ceil(blocked.remainingMs/1000)+' seconds.';return;}
         const chk=await hashSecret(val('agPass'),acc.salt);
-        if(chk.hash===acc.hash){bootAccount(acc);}else{document.getElementById('agErr').textContent='Wrong password.';}
+        if(chk.hash===acc.hash){clearAuthFailures(acc.id,'password');bootAccount(acc);}
+        else{const failed=recordAuthFailure(acc.id,'password');const wait=failed.until>Date.now()?' Sign-in is paused for '+Math.ceil((failed.until-Date.now())/1000)+' seconds.':'';err.textContent='Wrong password.'+wait;}
       };
       pw.onkeydown=e=>{if(e.key==='Enter')tryIn();};
       document.getElementById('agGo').onclick=tryIn;
