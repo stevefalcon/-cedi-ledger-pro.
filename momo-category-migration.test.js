@@ -40,7 +40,7 @@ assert.equal(db.transactions.length,6,'category migration must not add or delete
 assert.equal(db.transactions.find(x=>x.id==='blue').category,'Forex','Forex-context counterparty is labelled Forex inside the MoMo register');
 assert.equal(db.transactions.find(x=>x.id==='blue').transactionContext,'Forex','Forex must be retained as context, not as a separate ledger');
 assert.equal(db.transactions.find(x=>x.id==='ic').category,'Savings & Investment','IC Liquidity uses the user-confirmed category inside the MoMo register');
-assert.equal(db.transactions.find(x=>x.id==='incoming').category,'MoMo transfer received','ordinary incoming transfer must not become personal income');
+assert.equal(db.transactions.find(x=>x.id==='incoming').category,'Yaw Mensah','ordinary incoming transfer retains the actual sender name inside the MoMo register, not personal income');
 assert.equal(db.transactions.find(x=>x.id==='debit').category,'Other MoMo debit','unknown debit must be retained with a neutral MoMo category');
 assert.equal(db.transactions.find(x=>x.id==='manual').category,'Family','user-confirmed MoMo categories must not be overwritten');
 assert.equal(db.transactions.find(x=>x.id==='bank-row').category,'Unclassified — review','non-MoMo transactions must not be changed');
