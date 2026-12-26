@@ -111,7 +111,7 @@ The integrity review module is cached for offline use. Existing import workflows
 
 ## v2.23.0 personal financial planning suite
 
-- Added a dedicated Financial plan workspace with a personal-only safe-to-spend calculation. It excludes business wallets and reserves upcoming personal bills, subscriptions, debt repayments, Susu contributions and planned savings before calculating the daily allowance.
+- Added a dedicated Financial plan workspace with a personal-only safe-to-spend calculation. It excludes business wallets and reserves upcoming personal bills, subscriptions, debt repayments and planned savings before calculating the daily allowance.
 - Added a historical budget builder based on the average of the three completed months before the selected month. Existing budgets are never overwritten; suggestions are staged for confirmation and can be reviewed in Budgets.
 - Added separately managed weekly, monthly and yearly bill/subscription schedules, upcoming obligation visibility and mark-paid history. These schedules do not create wallet transactions; actual payments must still be recorded separately.
 - Added a conservative 30-day personal cash forecast and an annual Money Wrapped summary with personal cash flow and separate palm-oil / own-farm coconut sales.

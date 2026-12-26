@@ -80,6 +80,7 @@ const run=async()=>{
   assert.ok(source.includes("url.pathname==='/api'||url.pathname.startsWith('/api/')"),'API exclusion must remain explicit');
   assert.ok(source.includes("policy.includes('no-store')"),'no-store responses must not be cached');
   assert.ok(source.includes("'./money-learning.js'"),'Money Learning Academy module must be part of the offline shell');
+  assert.ok(source.includes('susu-removal-google-auth-cleanup-v1'),'the offline cache must be versioned so clients receive the removed-feature and authentication cleanup');
   console.log('Service worker tests passed: offline shell, API isolation, same-origin policy, cache cleanup and static asset caching.');
 };
 run().catch(error=>{console.error(error);process.exitCode=1;});

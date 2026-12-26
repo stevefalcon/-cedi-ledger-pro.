@@ -1,6 +1,6 @@
 // Cedi Ledger Pro offline shell cache. Bump CACHE for every release.
 'use strict';
-const CACHE='cedi-ledger-pro-shell-v2-26-7-statement-import-recovery-v33-clear-backup-android-v1-momo-counterparty-parser-v2-20261222-offline-api-isolation-v1-momo-fid-event-identity-v1-momo-only-classification-v2-momo-category-repair-v2-20261222-wallet-source-provenance-v1-money-learning-academy-v1';
+const CACHE='cedi-ledger-pro-shell-v2-26-7-statement-import-recovery-v33-clear-backup-android-v1-momo-counterparty-parser-v2-20261222-offline-api-isolation-v1-momo-fid-event-identity-v1-momo-only-classification-v2-momo-category-repair-v2-20261222-wallet-source-provenance-v1-money-learning-academy-v1-susu-removal-google-auth-cleanup-v1';
 const FILES=[
   './','./index.html','./manifest.webmanifest','./icon.svg','./enhancements.js',
   './integrity-controls.js','./momo-reconciliation.js','./statement-import-engine.js',
