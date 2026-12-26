@@ -55,7 +55,7 @@
     const nonParty=/^(?:internal(?:\s+[a-z]+)?|[a-z]+ payment|saah|or|sj|yourrequested|transferpayment|giftfromdk|gift from dk|unknown(?: sender| recipient)?|mobile money(?: payment)?|cash out|transflow|mojopay|ns momo|nsmomo|vpos|cisng sp|accesspay|access pay)$/i;
     if(namedParty&&namedParty.length>1&&!nonParty.test(partyKey)&&!/^\d+$/.test(namedParty))return namedParty;
     // No reliable sender/recipient name was present in the source row.
-    if(momoType==='TRANSFER')return direction==='in'?'MoMo transfer received':'MoMo transfer sent';
+    if(momoType==='TRANSFER')return direction==='in'?'MoMo transfer received — review':'MoMo transfer sent — review';
     if(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(momoType))return 'Merchant / service payment';
     if(momoType==='DEBIT')return 'Other MoMo debit';
     return 'Unclassified — review';
