@@ -62,10 +62,16 @@ function createServer(options = {}) {
     try { return new URL(origin).host === req.headers.host; } catch { return false; }
   }
   function rateAllowed(ip) {
-    const now=Date.now(), row=limits.get(ip) || {start:now,count:0};
+    const now=Date.now();
+    let row=limits.get(ip);
+    if (!row && limits.size >= 5000) {
+      // Bound memory even when clients present many distinct forwarded IPs.
+      for (const [key,value] of limits) if (now-value.start > 10*60*1000) limits.delete(key);
+      if (limits.size >= 5000) return false;
+    }
+    if (!row) row={start:now,count:0};
     if (now-row.start > 10*60*1000) { row.start=now; row.count=0; }
     row.count++; limits.set(ip,row);
-    if (limits.size > 5000) for (const [k,v] of limits) if (now-v.start > 10*60*1000) limits.delete(k);
     return row.count <= 40;
   }
   async function handleAI(req,res) {
@@ -128,7 +134,7 @@ function createServer(options = {}) {
       return send(res,200,{ok:true,output_text,provider:'Gemini',model});
     } catch (e) { return send(res,502,{ok:false,error:'Could not contact Google Gemini. Check backend connectivity.'}); }
   }
-  return http.createServer(async (req,res)=>{
+  const server=http.createServer(async (req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options','DENY');
@@ -192,6 +198,11 @@ function createServer(options = {}) {
       });
     });
   });
+  // Bound slow-header and slow-body connections instead of relying on host defaults.
+  server.headersTimeout=15_000;
+  server.requestTimeout=65_000;
+  server.keepAliveTimeout=5_000;
+  return server;
 }
 if (require.main===module) {
   loadEnv();
