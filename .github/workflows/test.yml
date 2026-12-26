@@ -14,6 +14,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Audit production and development dependencies
+        run: npm audit --audit-level=high
       - name: Run regression suite with deprecation trace enabled
         run: npm test
         env:
