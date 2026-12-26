@@ -1,5 +1,6 @@
 name: Cedi Ledger Pro checks
 # Dependency lockfile includes the patched plist parser override.
+# This branch is included temporarily to validate the active hardening changes.
 on:
   push:
     branches: [main, 'feature/money-learning-academy', 'fix/financial-integrity-hardening']
