@@ -4359,6 +4359,7 @@ function momoCategory(type,inc,t,merchantName){
   if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(text))return 'Forex';
   if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings & Investment';
   if(/\btradelive\b/.test(text))return 'Savings & Investment';
+  if(/\bdatabank\b|\bmfund\b/.test(text))return 'Savings & Investment';
   if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'Forex';
   if(/\bcompany limited mobile money\b/.test(text))return 'Forex';
   if(/\bcustomer mobile money\b/.test(text))return 'Forex';

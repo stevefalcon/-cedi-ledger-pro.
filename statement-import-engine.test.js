@@ -18,8 +18,8 @@ assert.equal(engine.classifyMomo('CASH_OUT','out','cash out','Agent'),'Withdrawa
 assert.equal(engine.classifyMomo('TRANSFER','out','transfer to Tradelive','Tradelive'),'Savings & Investment');
 assert.equal(engine.classifyMomo('DEBT_REPAYMENT','out','loan repayment','QWIKLOAN'),'Debt repayment');
 assert.equal(engine.classifyMomo('DEBIT','out','unrecognised merchant','Unknown'),'Other MoMo debit','unknown-purpose debits must still import as wallet movements');
-assert.equal(engine.classifyMomo('TRANSFER','out','transfer to an unfamiliar recipient','Unknown'),'MoMo transfer sent','unknown-purpose outgoing transfers must be retained without guessing the reason');
-assert.equal(engine.classifyMomo('TRANSFER','in','transfer from an unfamiliar sender','Unknown'),'MoMo transfer received','unknown-purpose incoming transfers must be retained without calling them income');
+assert.equal(engine.classifyMomo('TRANSFER','out','transfer to an unfamiliar recipient','Unknown'),'MoMo transfer sent — review','unknown-purpose outgoing transfers must be retained without guessing the reason');
+assert.equal(engine.classifyMomo('TRANSFER','in','transfer from an unfamiliar sender','Unknown'),'MoMo transfer received — review','unknown-purpose incoming transfers must be retained without calling them income');
 assert.equal(engine.classifyMomo('PAYMENT','out','payment to an unfamiliar merchant','Unknown'),'Merchant / service payment','merchant payments must import even when the purpose is not identifiable');
 assert.equal(engine.classifyMomo('TRANSFER','in','Blue Penguin Company Limited','Blue Penguin'),'Forex');
 assert.equal(engine.classifyMomo('TRANSFER','in','Tradelive Internal MTNONLINEAIRTIMEVENDOR','Tradelive'),'Savings & Investment','TradeLive is labelled Savings & Investment inside the MoMo register');
@@ -40,10 +40,10 @@ assert.equal(engine.classifyMomo('TRANSFER','out','VPOS','VPOS'),'Forex');
 assert.equal(engine.classifyMomo('TRANSFER','in','QWIKLOAN-PERSONAL loan disbursement','QWIKLOAN-PERSONAL'),'Loan received','incoming loan proceeds must route to Loans, not personal income');
 assert.equal(engine.classifyMomo('TRANSFER','in','loan repayment from borrower','Kwame'),'Loan repayment received','incoming loan repayments must route to Loans');
 assert.equal(engine.classifyMomo('TRANSFER','out','repayment to QWIKLOAN-PERSONAL','QWIKLOAN-PERSONAL'),'Debt repayment','outgoing loan repayments must route to Loans');
-assert.equal(engine.classifyMomo('TRANSFER','out','susu savings deposit','Susu'),'MoMo transfer sent','savings-like memo text must not route a wallet transaction into the Savings register');
+assert.equal(engine.classifyMomo('TRANSFER','out','ordinary transfer','Internal SAAH'),'MoMo transfer sent — review','generic parser placeholders must not be promoted to people or routed into another ledger');
 assert.equal(engine.classifyMomo('TRANSFER','out','IC Securities investment contribution','IC Securities'),'Savings & Investment','identified IC Securities movements retain the Savings & Investment label in the MoMo register');
-assert.equal(engine.classifyMomo('TRANSFER','in','money received from Yaw','Yaw'),'MoMo transfer received','ordinary incoming transfers must remain MoMo-only');
-assert.equal(engine.classifyMomo('TRANSFER','out','money sent to Yaw','Yaw'),'MoMo transfer sent','ordinary outgoing transfers must remain MoMo-only');
+assert.equal(engine.classifyMomo('TRANSFER','in','money received from Yaw','Yaw'),'Yaw','preserve the actual statement sender name while keeping the movement in the MoMo register');
+assert.equal(engine.classifyMomo('TRANSFER','out','money sent to Yaw','Yaw'),'Yaw','preserve the actual statement recipient name while keeping the movement in the MoMo register');
 const portfolio={id:'ic1',name:'IC Wealth Liquidity Fund',provider:'IC Wealth'};
 const investment={id:'i1',portfolioId:'ic1',kind:'Deposit',date:'2026-11-07',amount:2000};
 const wallet={id:'w1',type:'Expense',date:'2026-11-07',amount:2000,description:'MoMo debit: IC Liquidity Fund'};
@@ -316,7 +316,7 @@ assert.equal(engine.extractMomoCounterparty('0','Internal | KWABENASAAH','929178
 assert.equal(engine.extractMomoCounterparty('0','Internal | KWABENASAAH','94248331418','in','','69967672'),'BEATRICE BASIWA SAAH','incoming counterparty account mapping must recover Beatrice Basiwa Saah');
 assert.equal(engine.extractMomoCounterparty('233547003347','0 | 51240438 | 93935966681 | Internal','93935966681','out','','','51240438'),'NANCY NYAMEWAH','outgoing counterparty account mapping must recover Nancy Nyamewah');
 assert.equal(engine.extractMomoCounterparty('233547003347','0 | 81649663 | 94397531669 | Internal','94397531669','out','','','81649663'),'HANNAH BINDITIM','outgoing counterparty account mapping must recover Hannah Binditim');
-assert.equal(engine.classifyMomo('DEBIT','out','a neighbouring row mentions MTNONLINEAIRTIMEVENDOR','Joshua Badabo'),'Other MoMo debit','an adjacent row vendor must not classify an unrelated debit as airtime; retain it in a neutral MoMo category');
+assert.equal(engine.classifyMomo('DEBIT','out','a neighbouring row mentions MTNONLINEAIRTIMEVENDOR','Joshua Badabo'),'Joshua Badabo','an adjacent row vendor must not classify an unrelated debit as airtime; preserve the actual named counterparty');
 assert.equal(engine.classifyMomo('DEBIT','out','IC Securities ICS3.sp','IC Securities (ICS3)'),'Savings & Investment','IC Securities 3 movements must remain in the MoMo register');
 assert.equal(engine.classifyMomo('DEBIT','out','MoMo debit: MTNONLINEAIRTIMEVENDOR','MTN Online Airtime Vendor'),'Airtime','a debit to the identified MTN airtime vendor must remain an expense category');
 
