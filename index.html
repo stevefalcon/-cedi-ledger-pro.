@@ -368,7 +368,6 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
       <button data-page="coming"><span class="ico">🔔</span>What's coming</button>
       <button data-page="insights"><span class="ico">↗</span>Insights</button>
       <button data-page="statements"><span class="ico">▤</span>Statements</button>
-      <button data-page="susu"><span class="ico">↻</span>Susu circles</button>
       <button data-page="more"><span class="ico">▦</span>More</button>
       <button data-page="collections"><span class="ico">◉</span>Collections & Hustles</button>
       <button data-page="reports"><span class="ico">▤</span>Reports & P&L</button>
@@ -1286,7 +1285,7 @@ db.business=db.business||{};
 db.business.palm=db.business.palm||{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[]};
 db.business.coconut=db.business.coconut||{purchases:[],sales:[],costs:[],harvests:[]};
 db.partyGroups=db.partyGroups||{};
-db.merchantMem=db.merchantMem||{};db.payday=db.payday||{};db.susu=db.susu||[];db.stock=db.stock||[];db.cashups=db.cashups||[];db.customers=db.customers||{};db.pins=db.pins||['quickadd','customers','coming','susu','stock','insights'];db.trash=db.trash||[];
+db.merchantMem=db.merchantMem||{};db.payday=db.payday||{};db.susu=Array.isArray(db.susu)?db.susu:[];db.stock=db.stock||[];db.cashups=db.cashups||[];db.customers=db.customers||{};db.pins=(Array.isArray(db.pins)?db.pins:['quickadd','customers','coming','stock','insights']).filter(x=>x!=='susu');db.trash=db.trash||[];
 ['purchases','costs','production','sales','supplierAdvances'].forEach(k=>db.business.palm[k]=db.business.palm[k]||[]);
 db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?db.business.palm.stockMovements:[];
 ['purchases','sales','costs','harvests'].forEach(k=>db.business.coconut[k]=db.business.coconut[k]||[]);
@@ -1509,7 +1508,6 @@ const titles={
   cashup:'Daily cash-up',
   insights:'Insights',
   statements:'Statements',
-  susu:'Susu circles',
   more:'More',
   workspaces:'Workspace',
   parties:'People & Organisations',
@@ -1674,7 +1672,6 @@ function render(){
       cashup:cashup,
       insights:insights,
       statements:statements,
-      susu:susu,
       more:more,
       workspaces:workspaces,
       parties:parties,
@@ -3236,7 +3233,7 @@ function more(v){
   try{c=coachData()||c;}catch(error){console.warn('More hub coach summary unavailable:',error);}
   try{due=safeArray(comingList()).length;}catch(error){console.warn('More hub reminders unavailable:',error);}
   c.moves=safeArray(c.moves);c.insights=safeArray(c.insights);c.leaks=c.leaks||{total:0};
-  const profile=db.profile||{},accounts=safeArray(db.accounts),transactions=safeArray(db.transactions),nests=safeArray(db.nests),susu=safeArray(db.susu),stock=safeArray(db.stock);
+  const profile=db.profile||{},accounts=safeArray(db.accounts),transactions=safeArray(db.transactions),nests=safeArray(db.nests),stock=safeArray(db.stock);
   const customerTotal=(()=>{try{return sum(custRows(),x=>x.owed);}catch(error){return 0;}})();
   const palmProfit=(()=>{try{return businessProfit('palm');}catch(error){return 0;}})();
   const coconutProfit=(()=>{try{return businessProfit('coconut');}catch(error){return 0;}})();
@@ -3244,7 +3241,7 @@ function more(v){
   <div class="msec">MONEY</div><div class="mcard">${mrow('▣','Accounts','Across '+accounts.length,money(w.liquid),'accounts')}${mrow('🗂','Workspace','Personal, business or both',WS==='all'?'Both':WS[0].toUpperCase()+WS.slice(1),'workspaces')}${mrow('⚖','Net worth','Own minus owe',money(w.total),'sikanest')}${mrow('◈','Savings & investments','Record what you own',money(w.invest),'savings')}${mrow('🌴','Palm oil business','Sales · credit · containers',money(palmProfit),'palm')}${mrow('🥥','Coconut business','Harvest · credit',money(coconutProfit),'coconut')}${mrow('⇄','Transactions','Everything you logged',transactions.length,'transactions')}${mrow('👥','Customer book','Credit, part-payments, reminders',money(customerTotal),'customers')}${mrow('📦','Stock','Low-stock alerts, expiry',stock.length+' items','stock')}${mrow('▤','Statements','Balance sheet & income',' ','statements')}${mrow('💵','Daily cash-up','Count the till',' ','cashup')}</div>
   <div class="msec">PLAN AHEAD</div><div class="mcard">${mrow('✔','Your plan','Moves ranked for you today',c.moves.length,'coach')}${mrow('🔔',"What's coming",'Next 45 days',due?due+' due':'All clear','coming')}${mrow('🎯','Goals','Nests you are filling',nests.length+' active','sikanest')}${mrow('◔','Budgets','Spend with a plan','','budgets')}${mrow('⇅','Loans & debts','Snowball plan','','debts')}</div>
   <div class="msec">UNDERSTAND</div><div class="mcard">${mrow('📚','Money Learning Academy','Lessons, quizzes and money habits','','learning')}${mrow('↗','Insights','This vs last period, year view',c.insights.length+' new','insights')}${mrow('💧','Money leaks','Small spends that add up',money(c.leaks.total),'coach')}${mrow('♥','Financial health',c.label,c.score,'coach')}</div>
-  <div class="msec">TOGETHER</div><div class="mcard">${mrow('↻','Susu circles','Rotating savings',susu.length?susu.length+' active':'Start one','susu')}${mrow('◎','Collections & hustles','Group savings, side hustles','','collections')}${mrow('🤝','Accountability','People & organisations','','parties')}</div>
+  <div class="msec">TOGETHER</div><div class="mcard">${}${mrow('◎','Collections & hustles','Group savings, side hustles','','collections')}${mrow('🤝','Accountability','People & organisations','','parties')}</div>
   <div class="msec">APP</div><div class="mcard">${mrow('⚙','Settings','Backup, app lock, lite mode','','settings')}${mrow('⇧','Import statements & SMS','MoMo, IC Wealth, notes','','import')}${mrow('▤','Reports & P&L','Profit and totals','','reports')}</div>`;
 }
 function mrow(icon,title,sub,value,page){return `<button class="mrow" onclick="go('${page}')"><span class="mic">${icon}</span><span class="mtx"><b>${title}</b><small>${sub}</small></span><span class="mval">${value}</span><span class="chev">›</span></button>`;}
@@ -3468,22 +3465,8 @@ function safeToSpend(){
   const spent=sum(txs().filter(t=>t.type==='Expense'&&!isMomoLedgerTransaction(t)&&t.date===today&&!t.bill&&!['Internal Transfer','Savings / investments','Debt repayment','Loan receivable','Loan repayment received','Charges & Fees'].includes(t.category)),t=>t.amount);
   return {verified:true,pd,dl,cash,bills,goals,pool,allow,spent,left:allow-spent};
 }
-function susuCur(c){let r=0;while(susuDue(c,r)<today&&r<500)r++;return r;}
-function susuDue(c,r){return c.freq==='monthly'?addMonths(c.start,r):addDays(c.start,r*(c.freq==='daily'?1:7));}
-function susuDues(until){
-  const out=[];
-  (db.susu||[]).forEach(c=>{
-    const n=c.members.length,cur=susuCur(c);
-    for(let r=cur;r<cur+8;r++){
-      const d=susuDue(c,r);if(d>until)break;
-      if(!(c.paid||{})[r+'|'+c.me])out.push({date:d,t:`Susu: ${c.name}`,amt:c.amount,kind:'out'});
-      if(r%n===c.me)out.push({date:d,t:`Susu payout, your turn: ${c.name}`,amt:c.amount*n,kind:'in'});
-    }
-  });
-  return out;
-}
 function horizon(days){
-  const until=addDays(today,days),out=[...billOccurrences(until),...susuDues(until)];
+  const until=addDays(today,days),out=[...billOccurrences(until)];
   db.debts.filter(d=>d.due&&d.balance>0&&d.due<=until).forEach(d=>out.push({date:d.due<today?today:d.due,t:(d.direction==='I owe'?'Pay ':'Collect from ')+d.person,amt:d.balance,kind:d.direction==='I owe'?'out':'in'}));
   (db.nests||[]).filter(n=>n.deadline&&n.deadline<=until&&Number(n.target)>nestSaved(n)).forEach(n=>out.push({date:n.deadline<today?today:n.deadline,t:'Goal deadline: '+n.name,amt:Number(n.target)-nestSaved(n),kind:'goal'}));
   owedList().forEach(x=>{const a=dBetween(x.date,today);if(a>=14)out.push({date:today,t:`Collect from ${x.name} (${a} days, ${x.what})`,amt:x.owed,kind:'in'});});
@@ -3493,7 +3476,7 @@ function horizon(days){
 function coming(v){
   const h=horizon(45),cash=netWorth().liquid,out=sum(h.filter(x=>x.kind==='out'),x=>x.amt),short=out-cash;
   const bills=billsList();
-  v.innerHTML=`<div class="pagehead"><div><h2>What's coming</h2><div class="muted">The next 45 days: bills, susu dues, debts, goals and money to collect.</div></div><button class="btn primary" onclick="openQuickAdd({bill:true})">＋ Regular bill</button></div>
+  v.innerHTML=`<div class="pagehead"><div><h2>What's coming</h2><div class="muted">The next 45 days: bills, debts, goals and money to collect.</div></div><button class="btn primary" onclick="openQuickAdd({bill:true})">＋ Regular bill</button></div>
   <div class="nesthero"><small>${short>0?'Not fully covered':'Covered'}</small><h1>${money(out)} going out</h1><div class="nrow"><span>Cash in your wallets</span><b>${money(cash)}</b></div><div class="nrow"><span>${short>0?'Short by':'Left after bills and dues'}</span><b>${money(Math.abs(short))}</b></div></div>
   ${forecastCard()}<section class="card" style="margin-top:14px"><div class="cardtitle"><h3>Next 45 days</h3></div>${h.map(x=>`<div class="histrow"><span>${esc(x.t)}<br><span class="muted small">${esc(x.date===today?'Today':x.date)}</span></span><b class="${x.kind==='out'?'negative':x.kind==='in'?'positive':''}">${x.amt?(x.kind==='out'?'−':x.kind==='in'?'+':'')+money(x.amt):'🎉'}</b></div>`).join('')||'<div class="empty">All clear for 45 days.</div>'}</section>
   <section class="card" style="margin-top:14px"><div class="cardtitle"><h3>Regular bills & subscriptions</h3><b>${money(sum(bills,b=>b.amt))} / month</b></div>${bills.map(b=>`<div class="histrow"><span>${esc(b.name)}<br><span class="muted small">${money(b.amt)} a month · ${money(b.amt*12)} a year · next ${addMonths(b.date,1)}</span></span><button class="btn sm danger" data-k="${esc(b.key)}" onclick="stopBill(this.dataset.k)">Stop</button></div>`).join('')||'<div class="empty">No regular bills yet. Tick "Regular bill" when you add one.</div>'}</section>`;
@@ -3504,7 +3487,7 @@ function streak(){
   while(ds.has(d)){n++;d=addDays(d,-1);}return n;
 }
 
-/* ===== v2 BUSINESS + INSIGHTS + SUSU ===== */
+/* ===== v2 BUSINESS + INSIGHTS ===== */
 function salePaid(s){
   const total=Math.max(0,Number(s&&s.total)||0);
   const raw=s&&s.paid;
@@ -3790,28 +3773,6 @@ async function aiReview(){
   const c=coachData(),snap={month:a.slice(0,7),income:Math.round(flow('Income',a,b)),spending:Math.round(flow('Expense',a,b)),last_month_income:Math.round(flow('Income',pa,pb)),last_month_spending:Math.round(flow('Expense',pa,pb)),spending_by_category:cat,health_score:c.score,money_leaks:Math.round(c.leaks.total),owed_to_me:Math.round(netWorth().owed)};
   try{const result=await aiRequest('review',{snapshot:snap});out.textContent=result.output_text||'No review returned.';}
   catch(e){out.textContent='Gemini service unavailable: '+e.message;}
-}
-function susu(v){
-  v.innerHTML=`<div class="pagehead"><div><h2>Susu circles</h2><div class="muted">Rotating savings with friends: whose turn, what's due, who has paid.</div></div><button class="btn primary" onclick="openSusu()">＋ Circle</button></div>
-  ${(db.susu||[]).map(c=>{
-    const n=c.members.length,r=susuCur(c),col=r%n,pot=c.amount*n,paid=c.members.filter((_,i)=>(c.paid||{})[r+'|'+i]).length,due=susuDue(c,r);
-    const unpaid=c.members.filter((_,i)=>!(c.paid||{})[r+'|'+i]);
-    const txt=`Susu reminder (${c.name}): GH₵${c.amount} is due ${due}. Please pay${unpaid.length?' – still waiting on '+unpaid.join(', '):''}. Thank you!`;
-    return `<section class="card" style="margin-bottom:14px"><div class="cardtitle"><h3>${esc(c.name)}</h3><span class="pill">${c.freq}</span></div>
-    <div class="grid two">${stat('Whose turn',esc(c.members[col]),'Round '+(r%n+1)+' of '+n,'🎯')}${stat('Pot',money(pot),paid+' of '+n+' paid, due '+due,'💰')}</div>
-    <div style="margin-top:10px">${c.members.map((m,i)=>`<div class="histrow"><span>${esc(m)}${i===col?' <span class="pill">Collector</span>':''}${i===c.me?' <span class="muted small">(you)</span>':''}</span><button class="btn sm ${(c.paid||{})[r+'|'+i]?'primary':''}" onclick="susuPaid('${c.id}',${r},${i})">${(c.paid||{})[r+'|'+i]?'Paid ✓':'Pending'}</button></div>`).join('')}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"><button class="btn sm ${(c.got||{})[r]?'primary':''}" onclick="susuGot('${c.id}',${r})">${(c.got||{})[r]?'Collector got the pot ✓':'Collector got the pot?'}</button><a class="btn sm" target="_blank" rel="noopener" href="${waLink('',txt)}">WhatsApp reminder</a><button class="btn sm danger" onclick="delSusu('${c.id}')">✕</button></div></section>`;}).join('')||'<div class="empty">No circles yet. Start one with your friends.</div>'}`;
-}
-function susuPaid(i,r,m){const c=db.susu.find(x=>x.id===i);c.paid=c.paid||{};c.paid[r+'|'+m]=!c.paid[r+'|'+m];persist();render();}
-function susuGot(i,r){const c=db.susu.find(x=>x.id===i);c.got=c.got||{};c.got[r]=!c.got[r];persist();render();}
-function delSusu(i){openModal('Delete circle','<p>Remove this circle and its records?</p>',()=>{db.susu=db.susu.filter(x=>x.id!==i);notify('Circle deleted.');});}
-function openSusu(){
-  openModal('New susu circle',`<div class="formgrid">${field('Circle name','suName','text','')}${field('Contribution each round (GH₵)','suAmt','number','')}${field('How often','suFreq','select','','<option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="daily">Daily</option>')}${field('First due date','suStart','date',today)}${field('My position in the turn order','suMe','number',1)}</div><div class="field"><label>Members in turn order, separated by commas (include yourself)</label><textarea id="suMem" rows="3" placeholder="Ama, Kofi, Me, Yaa"></textarea></div>`,()=>{
-    const members=val('suMem').split(',').map(x=>x.trim()).filter(Boolean),amt=num('suAmt');
-    if(!val('suName')||members.length<2||amt<=0){notify('Add a name, an amount and at least 2 members.');return false;}
-    db.susu.push({id:id(),name:val('suName'),amount:amt,freq:val('suFreq'),start:val('suStart')||today,members,me:Math.min(members.length,Math.max(1,num('suMe')||1))-1,paid:{},got:{}});
-    notify('Circle created.');
-  });
 }
 /* ===== v3 SECURITY, ROLES, WORKSPACE, REMINDERS ===== */
 let STAFF_KEY,TILL_KEY,TOTP_KEY,BIO_KEY;
@@ -4319,7 +4280,7 @@ const CATEGORY_KEYWORDS=[
   [/school fees|shs fees|\bwassce\b|\bwaec\b|textbook|tuition|exam fee|university fees|college fees|\bsrc dues\b|admission fee|\bbece\b/i,'Education'],
   [/\btithe\b|\boffering\b|\bchurch\b|harvest (?:seed|donation)|\bmosque\b|\bzakat\b|\bsadaqah\b|\bcharity\b|\bdonation\b/i,'Religious / charity'],
   [/\bhospital\b|\bclinic\b|\bpharmacy\b|\bchemist\b|\bnhis\b|\bmedical\b|\bmedicine\b|\bdoctor\b|\bdental\b|lab test/i,'Health / medical'],
-  [/\bfido\b|\bbranch\b|\bcarbon\b|\bjuli\b|\bsusu\b(?! circle)|loan repayment|loan instal|micro ?finance/i,'Debt repayment','Loan received'],
+  [/\bfido\b|\bbranch\b|\bcarbon\b|\bjuli\b|loan repayment|loan instal|micro ?finance/i,'Debt repayment','Loan received'],
   [/\bssnit\b|\bgra\b|\bdvla\b|tax payment|\blevy\b/i,'Business expenses'],
   [/\bsalary\b|\bwages\b|\bpayroll\b|monthly pay\b/i,'Business expenses','Salary / wages'],
   [/\bsic insurance\b|star ?life|enterprise insurance|insurance premium|insurance policy/i,'Insurance'],
@@ -4418,7 +4379,7 @@ function momoCategory(type,inc,t,merchantName){
   if(/^(cash_out)$/i.test(type))return 'Withdrawal';
   if(/dividend|interest|yield|profit|gain/.test(text))return 'MoMo transfer';
   if(/ic liquidity|ics3|icliquidity|65077476|95526182|56514393|ic securities|databank|mfund|investment contribution|investment withdrawal/i.test(text))return 'MoMo transfer';
-  if(/susu|savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'MoMo transfer';
+  if(/savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'MoMo transfer';
   if(/loan|adepa|bosea|qwik|apsnm|onewallet|47941167|56503421|113969719|72638305|repay(?:ment)?/.test(text)){
     if(inc&&/repay|repaid|repayment|paid back|settlement/.test(text))return 'Loan repayment received';
     if(inc)return 'Loan received';
