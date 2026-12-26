@@ -38,4 +38,7 @@ clearAuthFailures(account,'password');
 assert.equal(readAuthAttempts(account,'password').count,0,'successful sign-in must clear failed-attempt history');
 assert.equal(store.has(authAttemptKey(account,'password')),false);
 assert.equal(authAttemptsBlocked(account,'password',35000).blocked,false);
-console.log('Authentication throttling tests passed: persistent cooldown, exponential backoff, account and recovery isolation, and success reset.');
+
+assert.doesNotMatch(html,/PASTE_YOUR_GOOGLE_CLIENT_ID_HERE|accounts\.google\.com\/gsi\/client/,'unconfigured Google OAuth must not ship a placeholder client ID or load an unused third-party script');
+assert.match(html,/Google sign-in is temporarily unavailable until secure server-side token verification is configured/,'the sign-in screen must explain that Google authentication is unavailable rather than imply it is configured');
+console.log('Authentication throttling and fail-closed Google sign-in tests passed.');
