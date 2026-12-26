@@ -24,6 +24,9 @@ const {createServer}=require('./server');
   fs.symlinkSync(outsideSecret,path.join(publicDir,'icon.svg'));
   const server=createServer({fetchImpl:fakeFetch,publicDir});
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  assert.equal(server.headersTimeout,15000,'HTTP headers must have a bounded timeout');
+  assert.equal(server.requestTimeout,65000,'HTTP requests must have a bounded body timeout');
+  assert.equal(server.keepAliveTimeout,5000,'idle keep-alive connections must be bounded');
   const base='http://127.0.0.1:'+server.address().port;
   async function post(body,token=process.env.AI_GATE_TOKEN,origin='',proto=''){const headers={'Content-Type':'application/json','X-Cedi-AI-Token':token};if(origin)headers.Origin=origin;if(proto)headers['X-Forwarded-Proto']=proto;return fetch(base+'/api/ai',{method:'POST',headers,body:JSON.stringify(body)});}
   try{
