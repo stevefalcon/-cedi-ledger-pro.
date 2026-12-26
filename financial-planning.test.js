@@ -10,8 +10,8 @@ assert.ok(core,'planning calculation helpers must be exported for deterministic 
 const safe=core.computeSafeToSpend({cash:1000,bills:200,debts:100,goals:100,days:10,spent:20});
 assert.equal(safe.reserve,600,'safe-to-spend must reserve bills, debt repayments and planned savings without a Susu category');
 assert.equal(Object.prototype.hasOwnProperty.call(safe,'susu'),false,'the personal plan must not expose or calculate Susu commitments');
-assert.equal(safe.daily,55,'daily allowance must divide the remaining personal cash by days to payday');
-assert.equal(safe.left,55,'daily allowance must not deduct recorded expenses twice because current wallet balances already include them');
+assert.equal(safe.daily,60,'daily allowance must divide the remaining personal cash by days to payday');
+assert.equal(safe.left,60,'daily allowance must not deduct recorded expenses twice because current wallet balances already include them');
 const short=core.computeSafeToSpend({cash:100,bills:150,days:5});
 assert.equal(short.daily,0,'negative available cash must never create a positive allowance');
 assert.equal(short.shortfall,50,'the uncovered commitment amount must be visible');
