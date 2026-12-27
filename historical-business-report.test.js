@@ -53,7 +53,7 @@ const incompleteInventoryDb={business:{palm:{
 const incompleteContext={
  db:incompleteInventoryDb,
  globalThis:{PocketLedgerCore:core},
- businessMetrics:()=>({inventoryValue:1662.5,quality:'No baskets-per-batch usage recorded; raw fruit remains unallocated stock until batch usage is recorded.',historicalDataWarnings:[],reconciliationWarnings:[],stockMovementWarnings:[],stockUnitWarning:false}),
+ businessMetrics:kind=>({inventoryValue:incompleteInventoryDb.business[kind].purchases.length?1662.5:0,quality:'No baskets-per-batch usage recorded; raw fruit remains unallocated stock until batch usage is recorded.',historicalDataWarnings:[],reconciliationWarnings:[],stockMovementWarnings:[],stockUnitWarning:false}),
  addDays:(date,delta)=>{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+delta);return d.toISOString().slice(0,10);},
  sum:(rows,fn)=>rows.reduce((n,x)=>n+Number(fn(x)||0),0),
  r2:x=>Math.round((Number(x)+Number.EPSILON)*100)/100,
