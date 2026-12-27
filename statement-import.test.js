@@ -297,6 +297,9 @@ assert.ok(html.includes('stockMovements=db.business.palm.stockMovements||[]'),'s
 assert.ok(importCode.includes("investmentSection==='IC TradeLive Equities'&&equityTicker"));
 assert.match(importCode,/MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH/,'IC Wealth statement tickers ETI, ADB and IIL must be supported');
 assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
+assert.ok(importCode.includes("const directPaidMatch=line.match(/\\bpaid\\s+(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.\\d{1,2})?)/i)"),'palm costs written as “Paid GH₵30.00 in cash” must capture the paid amount');
+assert.ok(importCode.includes("?'Labour'")&&importCode.includes("?'Food & water'")&&importCode.includes("?'Oil making'"),'palm cost purposes must match the actual review selector values');
+assert.ok(importCode.includes("kind:'palmPurchase',date,supplier:person,quantity:qty,amount:fruitValue,paid:fruitValue")&&importCode.includes("kind:'palmSupplierAdvance',date,supplier:person,amount:advanceValue"),'a single cash purchase split between fruit value and supplier advance must create two correctly valued business records');
 assert.ok(importCode.includes("kind:'palmCost'"));
 assert.ok(importCode.includes('extractPaidNotebookAmount'),'palm production costs must recognise amounts explicitly marked paid before unpaid components');
 assert.ok(importCode.includes('purchaseTotal=explicitPurchaseTotal'));
