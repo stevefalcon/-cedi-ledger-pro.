@@ -236,19 +236,19 @@
   }
   function parsePalmCostBreakdown(source){
     const line=String(source||'');
-    const currency=/(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.\\d{1,2})?)/gi;
-    const cedis=/([\\d,]+(?:\\.\\d{1,2})?)\\s*(?:cedis|ghc)\\b/gi;
+    const currency=/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/gi;
+    const cedis=/([\d,]+(?:\.\d{1,2})?)\s*(?:cedis|ghc)\b/gi;
     // Prefer a bracketed component breakdown: the amount before it is the
     // aggregate paid total, not an additional production-cost component.
-    const bracketed=[...line.matchAll(/\\(([^()]*)\\)/g)].map(match=>match[1].trim());
-    const breakdown=bracketed.find(part=>/\\s+\\+\\s+/.test(part)&&/(?:GH₵|GHS|GH\\s*₵?|\\bcedis\\b|\\bghc\\b)/i.test(part));
+    const bracketed=[...line.matchAll(/\(([^()]*)\)/g)].map(match=>match[1].trim());
+    const breakdown=bracketed.find(part=>/\s+\+\s+/.test(part)&&/(?:GH₵|GHS|GH\s*₵?|\bcedis\b|\bghc\b)/i.test(part));
     let componentText=breakdown||line;
     if(!breakdown){
       componentText=componentText
-        .replace(/(?:GH₵|GHS|GH\\s*₵?)\\s*[\\d,]+(?:\\.\\d{1,2})?\\s*paid\\b/gi,' ')
-        .replace(/\\bpaid\\s*(?:GH₵|GHS|GH\\s*₵?)?\\s*[\\d,]+(?:\\.\\d{1,2})?/gi,' ');
+        .replace(/(?:GH₵|GHS|GH\s*₵?)\s*[\d,]+(?:\.\d{1,2})?\s*paid\b/gi,' ')
+        .replace(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)?\s*[\d,]+(?:\.\d{1,2})?/gi,' ');
     }
-    const parts=componentText.split(/\\s+\\+\\s+/).map(part=>part.trim()).filter(Boolean);
+    const parts=componentText.split(/\s+\+\s+/).map(part=>part.trim()).filter(Boolean);
     if(parts.length<2)return [];
     const parsed=parts.map(part=>{
       const currencyMatches=[...part.matchAll(currency)];
