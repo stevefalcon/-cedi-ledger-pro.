@@ -58,12 +58,12 @@ assert.ok(parseCash('Cash sales recorded; amount missing','2026-12-07').error);
 const notebookStart=html.indexOf('function readBulkText(){');
 const notebookEnd=html.indexOf('function confirmBulkText()',notebookStart);
 const notebookCode=html.slice(notebookStart,notebookEnd);
-assert.ok(notebookCode.includes('const cumulativeDebtMatch=section===\\'coconut\\''),'coconut importer must recognise cumulative debt statements');
+assert.ok(notebookCode.includes("const cumulativeDebtMatch=section==='coconut'"),'coconut importer must recognise cumulative debt statements');
 assert.ok(notebookCode.includes('const delta=r2(statedBalance-savedBalance-stagedCredits+stagedPayments)'),'cumulative coconut debt must be reduced by already-recorded credit and repayments before creating a new incremental sale');
-assert.ok(notebookCode.includes('credit purchases reached|debt\\\\s+stood\\\\s+at'),'cumulative debt phrases must be treated as balance summaries, not new purchases');
+assert.ok(notebookCode.includes('credit purchases reached|debt\\s+stood\\s+at'),'cumulative debt phrases must be treated as balance summaries, not new purchases');
 // Personal money explicitly sent "on credit" is a receivable, not ordinary spending.
 assert.ok(notebookCode.includes("kind:'personalReceivable'"),'personal credit transfers must enter the Loans & Debts receivable ledger');
-assert.ok(notebookCode.includes('on\\\\s+credit'),'personal credit classification must require explicit on-credit wording');
+assert.ok(notebookCode.includes('on\\s+credit'),'personal credit classification must require explicit on-credit wording');
 assert.ok(notebookCode.includes("account:''"),'a personal receivable must not be assigned to a guessed wallet');
 
 // Generic personal imports use the same distinct data/airtime categories as MoMo rows.
