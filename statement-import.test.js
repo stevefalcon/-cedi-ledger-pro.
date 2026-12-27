@@ -290,6 +290,7 @@ assert.ok(html.includes('if(!hasImportedICLFHistory)ICLF_TXS.forEach'));
 assert.ok(html.includes('Load legacy sample history (Sep–Oct 2026)'));
 assert.ok(importCode.includes("kind:'palmProduction'"));
 assert.ok(importCode.includes("kind:'palmStockMovement'"),'borrowed palm oil and returned oil must be staged as stock movements');
+assert.ok(importCode.includes("kind:'palmGift'")&&html.includes("x.kind==='palmGift'"),'zero-cash palm oil gifts must reduce recorded stock without creating revenue or a wallet transaction');
 assert.ok(importCode.includes("direction:returnMovement?'out':'in'"),'borrowed-oil direction must distinguish oil received from oil returned');
 assert.ok(html.includes("x.kind==='palmStockMovement'"),'confirmed borrowed-oil movements must be saved to the palm stock ledger');
 assert.ok(html.includes('stockMovements=db.business.palm.stockMovements||[]'),'stock movements must be retained in a dedicated palm ledger');
