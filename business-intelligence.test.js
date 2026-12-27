@@ -39,3 +39,14 @@ assert.equal(coconut.inputCost,80,'own-farm coconut ledger must not treat coconu
 assert.equal(coconut.taxReserve,null);
 assert.equal(coconut.receivables,200);
 console.log('Cedi Ledger Pro business intelligence tests passed: monthly period bounds, separate ledger summaries, tax reserve validation and own-farm coconut cost treatment.');
+
+
+const unverifiedInventory=core.ledgerSummary('palm',{sales:[],purchases:[],costs:[]},{
+ opening:0,closing:1662.5,cogs:187.5,profit:1912.5,
+ quality:'No baskets-per-batch usage recorded; raw fruit remains unallocated stock until batch usage is recorded.',
+ warnings:['No baskets-per-batch usage recorded; raw fruit remains unallocated stock until batch usage is recorded.'],
+ verified:false
+},bounds,null);
+assert.equal(unverifiedInventory.verified,false,'inventory-based profit must not be presented as verified when raw fruit usage is missing');
+assert.ok(unverifiedInventory.warnings.some(x=>x.message.includes('baskets-per-batch usage')),'inventory warnings must flow into the business intelligence summary');
+console.log('Business intelligence verification tests passed: incomplete inventory usage remains explicitly unverified.');
