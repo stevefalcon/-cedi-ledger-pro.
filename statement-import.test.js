@@ -236,7 +236,7 @@ assert.ok(html.includes("type:'Applied to purchase',purchaseRef:purchaseId"),'ad
 assert.ok(html.includes("supplier.advanceBalance=r2(availableAdvance-advanceUsed)"),'imported fruit purchases must reduce the supplier available-advance balance');
 assert.ok(html.includes('Supplier advance allocation exceeds the recorded available balance'),'advance applications exceeding the known balance must be flagged for reconciliation');
 assert.ok(html.includes('No purchase was saved and no supplier balance was changed'),'over-allocated supplier advances must reject the purchase without changing either ledger');
-assert.ok(html.includes('const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5}'),'dependent supplier advances, sales and customer receipts must be processed in safe order');
+assert.ok(html.includes('const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSupplierPayment:2,palmSale:3,palmCustomerPayment:4,coconutCredit:5,coconutPayment:6}'),'dependent supplier advances, sales and customer receipts must be processed in safe order');
 assert.equal((html.match(/else if\(x\.kind==='palmCustomerPayment'\)/g)||[]).length,1,'palm customer payment must have only one posting branch');
 
 assert.ok(importCode.includes("category==='Unclassified — review'"));
