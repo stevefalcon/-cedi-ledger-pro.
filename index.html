@@ -5088,7 +5088,22 @@ function readBulkText(){
       // Running-balance / roll-up lines restate amounts already captured elsewhere in the
       // same text ("X Cedis total (30 last month + 15 recent minus 10 paid)") — skip these,
       // or every detail line gets double-counted by its own later summary.
-      const isRollup=/total balances|owes a total|grand total|current ledger totals|total raw materi|total production|total sales revenue|stock on hand|empty containers owed/i.test(lower)
+      // A cumulative customer balance is not a new sale. When the same line also
+      // describes an additional credit purchase, post only the increase over the
+      // customer's balance already represented by prior ledger rows.
+      const cumulativeDebtMatch=section==='coconut'&&person&&lower.match(/(?:total\s+debt|debt\s+stood\s+at|credit\s+purchases\s+reached|credit\s+debt\s+stood\s+at)\s*(?:is|at|:|=)?\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+      if(cumulativeDebtMatch&&/\b(?:bought|purchased|additional|extra)\b/i.test(lower)&&/\bcredit\b/i.test(lower)){
+        const statedBalance=Number(cumulativeDebtMatch[1].replace(/,/g,''));
+        const customerKey=canon(person);
+        const savedBalance=sum((db.business.coconut.sales||[]).filter(v=>canon(v.customer)===customerKey),v=>Math.max(0,Number(v.balance??(Number(v.total||0)-Number(v.paid||0)))));
+        const stagedCredits=sum(items.filter(v=>v.kind==='coconutCredit'&&canon(v.person||v.customer)===customerKey),v=>Math.max(0,Number(v.amount||0)-Number(v.paid||0)));
+        const stagedPayments=sum(items.filter(v=>v.kind==='coconutPayment'&&canon(v.person||v.customer)===customerKey),v=>Number(v.amount||0));
+        const delta=r2(statedBalance-savedBalance-stagedCredits+stagedPayments);
+        if(delta>0.009)items.push({kind:'coconutCredit',date,person:customerKey,amount:delta,paid:0,paymentStatus:'Unpaid',notes:line+' | Incremental credit derived from stated cumulative customer balance; cumulative balance GH₵'+statedBalance.toFixed(2),txId:txId?txId+'-DELTA':''});
+        else stagedImportDiagnostics.warnings.push('Cumulative coconut balance for '+customerKey+' is not higher than the balance already recorded; no new credit was added. Source: '+line);
+        return;
+      }
+      const isRollup=/total balances|owes a total|grand total|current ledger totals|total raw materi|total production|total sales revenue|stock on hand|empty containers owed|credit purchases reached|debt stood at|credit debt stood at|total debt\s*(?:is|at|:|=)/i.test(lower)
         ||(/\btotal\b/i.test(lower)&&/\([^)]*\b(?:last month|yesterday|recent|today|ago|minus)\b[^)]*\)/i.test(line))
         ||/\b(?:total credit|total owed|total outstanding|current balance|balance now|currently owes|now owes)\b/i.test(lower)
         ||(/\bbalance\b/i.test(lower)&&! /\b(?:paid|payment|owe|credit|debt|sold|sale|bought|purchase)\b/i.test(lower));
@@ -5252,6 +5267,16 @@ function readBulkText(){
           return;
         }
         if(delivered||returned)items.push({kind:'containerMovement',date,delivered,returned,description:`Containers: ${delivered} delivered, ${returned} returned`,notes:line,txId});
+        return;
+      }
+
+      // Money explicitly sent to somebody "on credit" is a personal receivable,
+      // not consumption spending or ordinary wallet expense. Keep it in Loans & Debts.
+      if((!section||section==='personal')&&!investmentSection&&/\b(?:sent|gave|lent)\b/i.test(lower)&&/\bon\s+credit\b/i.test(lower)){
+        const recipient=(line.match(/\b(?:sent|gave|lent)\s+(?:to\s+)?([^:;,()]+?)(?:\s*\(\s*on\s+credit\s*\)|\s+on\s+credit)\s*[:,-]?/i)||[])[1];
+        const cleanRecipient=String(recipient||'').replace(/^to\s+/i,'').trim();
+        if(cleanRecipient&&amount>0){items.push({kind:'personalReceivable',date,person:cleanRecipient,amount,description:line.replace(dateRx,'').trim(),notes:line,account:''});return;}
+        stagedImportDiagnostics.warnings.push('Personal credit transfer needs the recipient and amount checked; it was not posted as an ordinary expense: '+line);
         return;
       }
 
