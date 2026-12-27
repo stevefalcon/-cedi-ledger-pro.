@@ -4959,7 +4959,11 @@ function readBulkText(){
       // A narrative recap often names a section ("🥥 Coconut Sales & Credit Ledger") once
       // and then never repeats that word on each line below it — remember it instead of
       // requiring every single line to re-state "coconut"/"palm".
-      if(/\bpersonal\s+(?:income|expenses?|finance|ledger)|\bpersonal\s+transactions\b/i.test(line)){section='personal';investmentSection='';currentPerson='';}
+      if(/\bpersonal\s+(?:income|expenses?|finance|ledger)|\bpersonal\s+transactions\b/i.test(line)){section='personal';investmentSection='';currentPerson='';coconutCreditSection=false;}
+      // The user's notebook separates personal spending from coconut entries using
+      // weekday-prefixed date headings. Switch ledgers at that boundary even when
+      // the pasted text has no explicit "Personal expenses" title.
+      else if(section==='coconut'&&/^\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2}\b/i.test(line)){section='personal';investmentSection='';currentPerson='';coconutCreditSection=false;}
       else if(/\bactive\s+credit\s+balances\b/i.test(line)){section='coconut';investmentSection='';currentPerson='';coconutCreditSection=true;}
       else if(/\b(?:cleared|paid[- ]in[- ]full)\s+accounts\b|\boverall\s+totals\b/i.test(line)){coconutCreditSection=false;}
       else if(/\bcoconut\b.*\b(?:credit|owe|debt)\b/i.test(line)){section='coconut';investmentSection='';currentPerson='';coconutCreditSection=true;}
