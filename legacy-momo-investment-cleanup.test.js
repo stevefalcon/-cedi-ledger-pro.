@@ -61,7 +61,11 @@ const db={
   migrations:{}
 };
 assert.equal(run(db),true,'first run records the migration');
-assert.deepEqual(db.investmentTxs.map(x=>x.id).sort(),['bank-mislabelled','icw-entry','independent-entry','manual-entry'],'only genuine MoMo investment copies are removed; bank-linked investments survive');
+assert.deepEqual(db.investmentTxs.map(x=>x.id).sort(),['bank-mislabelled','icw-entry','independent-entry','manual-entry'],'only genuine MoMo investment copies are excluded from active investment totals; bank-linked investments survive');
+assert.equal(db.momoInvestmentArchive.length,1,'the legacy MoMo investment copy must be archived rather than deleted');
+assert.equal(db.momoInvestmentArchive[0].originalId,'legacy-copy');
+assert.equal(db.momoInvestmentArchive[0].record.amount,2000,'the full original investment copy must remain recoverable');
+assert.equal(db.momoInvestmentArchive[0].record.sourceWalletTransactionId,'momo-copy','archive must preserve the original wallet link for audit');
 assert.equal(db.transactions.length,6,'all original wallet and personal transaction rows are preserved');
 const momoCopy=db.transactions.find(x=>x.id==='momo-copy');
 assert.equal(momoCopy.amount,2000);
