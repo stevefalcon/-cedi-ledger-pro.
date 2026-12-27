@@ -72,7 +72,7 @@ assert.ok(notebookCode.includes("section='personal';investmentSection='';current
 
 // User-supplied palm oil notebook boundary and cumulative coconut balances.
 assert.ok(notebookCode.includes("(section==='coconut'||section==='palm')"),'weekday headings after palm or coconut ledgers must switch into the personal ledger');
-assert.ok(notebookCode.includes("!(/\\\\bworked\\\\s+on\\\\b|\\\\bpersonal\\\\b|\\\\bincome\\\\b|\\\\bexpense\\\\b/i.test(line))"),'personal income mentioning palm fruit must not switch the parser back into the palm business ledger');
+assert.ok(notebookCode.includes("!(/\\bworked\\s+on\\b|\\bpersonal\\b|\\bincome\\b|\\bexpense\\b/i.test(line))"),'personal income mentioning palm fruit must not switch the parser back into the palm business ledger');
 assert.ok(notebookCode.includes('total\\s+debt(?:\\s+confirmed)?'),'coconut running balances including confirmed totals must be recognised');
 assert.ok(notebookCode.includes('credit\\s+purchases\\s+reached'),'cumulative coconut purchases reached must create only the incremental balance');
 assert.ok(notebookCode.includes('returned\\s+all\\s+(\\d+)'),'returns stated as all N empty gallons must be counted and reconciled');
