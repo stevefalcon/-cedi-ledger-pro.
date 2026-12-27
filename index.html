@@ -1742,7 +1742,7 @@ function findAccountByHint(text){
 function parseQuickPalmSale(raw){
   const line=String(raw||'').trim(),lower=line.toLowerCase();
   if(!/\bgal(?:lons?)?\b|\bedible\b|\bnon-edible\b/i.test(line)||/\bbaskets?\b/i.test(line))return null;
-  const qtyMatch=line.match(/(\d+(?:\.\d+)?)\s*(?:gal(?:lons?)?\b)/i);
+  const qtyMatch=line.match(/(\d+(?:\.\d+)?)\s*(?:(?:non[- ]?edible|edible)\s+)?(?:gal(?:lons?)?\b)/i);
   if(!qtyMatch)return null;
   const quantity=Number(qtyMatch[1]);
   if(!(quantity>0))return null;
@@ -1765,11 +1765,11 @@ function parseQuickPalmSale(raw){
   const customerMatch=line.match(new RegExp('\\bto\\s+'+titleCase.source));
   const prefixMatch=line.match(new RegExp('^\\s*'+titleCase.source));
   const customer=(customerMatch||prefixMatch||[])[1]||'Customer';
-  const paidMatch=line.match(/\bpaid(?:\s+an?\s+initial)?\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
+  const paidMatch=line.match(/\bpaid(?:\s+an?\s+initial)?\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i)||line.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)\s*paid\b/i);
   let paid=0,paymentStatus='Unspecified';
   if(/awaiting payment|not yet paid|unpaid|payment pending|on credit|credit sale|credit/i.test(lower)){paid=0;paymentStatus='Unpaid';}
   else if(/fully settled|fully paid|paid in full|settled in full|cash sale/i.test(lower)){paid=total;paymentStatus='Paid in full';}
-  else if(paidMatch){paid=Number(paidMatch[1].replace(/,/g,''));paymentStatus=paid>=total?'Paid in full':'Part-paid';}
+  else if(paidMatch){paid=Number(paidMatch[1].replace(/,/g,''));paymentStatus=paid<=0?'Unpaid':paid>=total?'Paid in full':'Part-paid';}
   if(paid>total+0.001)return {error:'The amount paid exceeds the sale total. Check the entry.'};
   const containerMatch=line.match(/(\d+)\s*(?:empty\s*)?(?:containers?|empty\s+gallons?)/i);
   return {customer,quantity,unitPrice:unitPrice||total/quantity,total,paid,balance:Math.max(0,total-paid),paymentStatus,product:/non-edible/i.test(lower)?'Non-edible oil':'Edible oil',containersDelivered:containerMatch?Number(containerMatch[1]):0,containersReturned:0};
@@ -4956,7 +4956,7 @@ function readBulkText(){
         items.push({kind:'investment',date,platform,invKind,amount,accountId:defaultAccId,accountName:defaultAccName,description:line,reference:sourceRowRef,txId,notes:line});
         return;
       }
-      let qmatch=line.match(/(\d+(?:\.\d+)?)\s*(?:buckets?(?:\s*\/\s*baskets?)?|baskets?|coconuts?|gallons?)/i);
+      let qmatch=line.match(/(\d+(?:\.\d+)?)\s*(?:(?:non[- ]?edible|edible)\s+)?(?:buckets?(?:\s*\/\s*baskets?)?|baskets?|coconuts?|gallons?)/i);
       let qty=qmatch?Number(qmatch[1]):0;
       const namedPerson=(line.match(/(?:Maa|Maame|Sis|Mr\.?|Mrs\.?|Madam|Kansa|Sofo|Bra|Uncle|Auntie)\s+[A-Z][\w'-]+(?:\s+[A-Z][\w'-]+)?|\b(?:Efo|Yaw)\b(?:\s+[A-Z][\w'-]+)?/)||[0])[0];
       const importedPerson=window.PocketFinanceStatementEngine?.extractNamedCounterparty?.(line,section)||'';
@@ -5025,24 +5025,20 @@ function readBulkText(){
         return;
       }
       if(section==='palm'&&amount&&/(milling|processing|labou?r|food|water|transport|freight|oil[- ]making|fuel|production cost)/i.test(lower)){
-        const parts=line.split(/\s+\+\s+/).map(v=>v.trim()).filter(Boolean);
-        if(parts.length>1){
-          const parsedParts=parts.map(part=>{const m=part.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:cedis|ghc)\b/i);return m?{part,amount:Number((m[1]||m[2]).replace(/,/g,''))}:null;}).filter(Boolean);
-          if(parsedParts.length===parts.length){
-            const paidMatch=line.match(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i);
-            const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
-            const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
-            const saysPaid=/\bpaid\b/i.test(lower)&&! /\bunpaid\b/i.test(lower);
-            let paidRemaining=detectedPaid>0?detectedPaid:saysPaid?sum(parsedParts,p=>p.amount):0;
-            const allocations=window.PocketFinanceStatementEngine?.allocatePalmCostPayments?.(parsedParts,detectedPaid,saysPaid)||[];
-            parsedParts.forEach((p,i)=>{const cat=/transport|freight|fuel/i.test(p.part)?'Transport':/food|water/i.test(p.part)?'Food & Water':/labou?r/i.test(p.part)?'Labor':'Processing';const allocation=allocations[i]||{paid:0,paymentStatus:'Unspecified',needsReview:true};items.push({kind:'palmCost',date,description:p.part.replace(dateRx,'').trim(),amount:p.amount,paid:allocation.paid,paymentStatus:allocation.paymentStatus,costCategory:cat,needsReview:allocation.needsReview,notes:line,txId:txId?txId+'-COST-'+i:''});});return;
-          }
+        const parsedParts=window.PocketFinanceStatementEngine?.parsePalmCostBreakdown?.(line)||[];
+        if(parsedParts.length>1){
+          const paidMatch=line.match(/\\bpaid\\s*(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.[\\d]{1,2})?)/i)||line.match(/(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.[\\d]{1,2})?)\\s*paid\\b/i);
+          const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
+          const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
+          const saysPaid=/\\bpaid\\b/i.test(lower)&&! /\\bunpaid\\b/i.test(lower);
+          const allocations=window.PocketFinanceStatementEngine?.allocatePalmCostPayments?.(parsedParts,detectedPaid,saysPaid)||[];
+          parsedParts.forEach((p,i)=>{const cat=/transport|freight|fuel/i.test(p.part)?'Transport':/food|water/i.test(p.part)?'Food & Water':/labou?r/i.test(p.part)?'Labor':'Processing';const allocation=allocations[i]||{paid:0,paymentStatus:'Unspecified',needsReview:true};items.push({kind:'palmCost',date,description:p.part.replace(dateRx,'').trim(),amount:p.amount,paid:allocation.paid,paymentStatus:allocation.paymentStatus,costCategory:cat,needsReview:allocation.needsReview,notes:line,txId:txId?txId+'-COST-'+i:''});});return;
         }
-        const paidMatch=line.match(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i);
+        const paidMatch=line.match(/\\bpaid\\s*(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.[\\d]{1,2})?)/i);
         const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
         const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
         const paid=/paid in full|fully paid|settled in full/i.test(lower)?amount:detectedPaid;
-        items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid':/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified',costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
+        items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid':/\\bunpaid\\b/i.test(lower)?'Unpaid':'Unspecified',costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
         return;
       }
       if((section==='palm'||/palm fruit|baskets?/.test(lower))&&qty&&amount){
@@ -5075,12 +5071,12 @@ function readBulkText(){
         const unitPrice=unitMatch?Number(unitMatch[1].replace(/,/g,'')):0;
         const total=explicitTotalMatch?Number(explicitTotalMatch[1].replace(/,/g,'')):(unitPrice>0?quantity*unitPrice:amount);
         let paid=0,paymentStatus='Unspecified';
-        const paidMatch=lower.match(/\bpaid\s*(?:an?\s+initial\s+)?(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i);
+        const paidMatch=lower.match(/\\bpaid\\s*(?:an?\\s+initial\\s+)?(?:GH₵|GHS|GH\\s*₵?)?\\s*([\\d,]+(?:\\.\\d{1,2})?)/i)||lower.match(/(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*paid\\b/i);
         const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
         const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
         if(/fully settled|fully paid|paid in full|settled in full|cash sale|balance paid|remaining balance paid/i.test(lower)){paid=total;paymentStatus='Paid in full';}
         else if(detectedPaid>0){paid=detectedPaid;paymentStatus=paid>total?'Overpayment — review':paid>=total?'Paid in full':'Part-paid';}
-        else if(/awaiting payment|not yet paid|unpaid|payment pending/i.test(lower)){paid=0;paymentStatus='Unpaid';}
+        else if(paidMatch||/awaiting payment|not yet paid|unpaid|payment pending/i.test(lower)){paid=0;paymentStatus='Unpaid';}
         const overpaid=paid>total;const rec={kind:'palmSale',date,customer:custName,person:custName,amount:total,quantity,unitPrice:unitPrice||total/quantity,product,total,paid,paymentStatus,needsReview:overpaid,error:overpaid?'Recorded payment exceeds sale total; verify the amount or record the excess separately.':'',containersDelivered:0,containersReturned:0,notes:line,txId};
         items.push(rec);lastPalmSaleItem=rec;
         return;
