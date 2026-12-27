@@ -1105,6 +1105,8 @@ function migrateLegacyMomoInvestmentLinks(){
   if(db.migrations.momoInvestmentLinksV1)return false;
   db.transactions=Array.isArray(db.transactions)?db.transactions:[];
   db.investmentTxs=Array.isArray(db.investmentTxs)?db.investmentTxs:[];
+  db.momoInvestmentArchive=Array.isArray(db.momoInvestmentArchive)?db.momoInvestmentArchive:[];
+  const archivedMomoInvestmentIds=new Set(db.momoInvestmentArchive.map(row=>String(row&&row.originalId||'').trim()).filter(Boolean));
   const transactionById=new Map(db.transactions.map(tx=>[String(tx.id||''),tx]).filter(([id])=>id));
   const momoTransactionIds=new Set(db.transactions.filter(isMomoLedgerTransaction).map(t=>String(t.id||'')).filter(Boolean));
   const removedInvestmentIds=new Set();
@@ -1126,6 +1128,18 @@ function migrateLegacyMomoInvestmentLinks(){
           if(momoTransactionIds.has(String(inv[key]||'').trim()))delete inv[key];
         });
         return true;
+      }
+      const originalId=String(inv.id||'').trim();
+      if(!originalId||!archivedMomoInvestmentIds.has(originalId)){
+        const archiveId='momo-investment-archive-'+(originalId||String(db.momoInvestmentArchive.length+1));
+        db.momoInvestmentArchive.push({
+          id:archiveId,
+          originalId,
+          archivedAt:new Date().toISOString(),
+          reason:'MTN MoMo activity belongs only in the MoMo register; this legacy investment copy is excluded from investment totals but preserved for audit.',
+          record:JSON.parse(JSON.stringify(inv))
+        });
+        if(originalId)archivedMomoInvestmentIds.add(originalId);
       }
       if(inv.id)removedInvestmentIds.add(String(inv.id));
       return false;
