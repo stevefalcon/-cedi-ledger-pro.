@@ -387,3 +387,75 @@ console.log('Cross-ledger source transaction ID duplicate tests passed.');
 assert.match(html,/parsePalmCostBreakdown\?\.\(line\)/,'bulk palm cost import must use the shared component parser and avoid counting aggregate totals twice');
 assert.match(html,/else if\(paidMatch\|\|\/awaiting payment\|not yet paid\|unpaid\|payment pending\/i\.test\(lower\)\)\{paid=0;paymentStatus='Unpaid';\}/,'an explicit GH₵0 paid palm sale must be recorded as unpaid, not unspecified');
 console.log('Palm notebook regression tests passed: edible/non-edible gallon sales, explicit zero payments and bracketed production costs.');
+
+
+// End-to-end pasted notebook import: production rows can carry cost breakdowns,
+// and customer sales must not be mistaken for palm-fruit purchases.
+const notebookEngine=require('./statement-import-engine.js');
+const bulkStart=html.indexOf('function readBulkText(){');
+const bulkEnd=html.indexOf('\nfunction resolveBusinessWalletHint(',bulkStart);
+assert.ok(bulkStart>=0&&bulkEnd>bulkStart,'bulk notebook importer must exist');
+const bulkSource=html.slice(bulkStart,bulkEnd);
+const notebookText=[
+  'Palm Oil Business Ledger',
+  '10 Oct 2026 Sofo Example bought 76 buckets/baskets; GH₵1,600 paid.',
+  '12 Oct 2026 Production Batch 1 produced 4 gallons (2 edible, 2 non-edible); GH₵60 paid (GH₵30 milling + GH₵30 labour).',
+  '14 Oct 2026 Production Batch 2 produced 4 edible gallons; GH₵190 paid (GH₵70 oil making + GH₵120 food & water).',
+  '15 Oct 2026 Sis Example sold 4 edible gallons @ GH₵350 = GH₵1,400; GH₵0 paid; 4 empty gallons delivered.',
+  '16 Oct 2026 Sis Example sold 2 edible gallons @ GH₵350 = GH₵700.'
+].join('\n');
+const notebookDateParser={
+  parse(value){const m=String(value).match(/(\d{1,2})\s+Oct(?:ober)?\s+(20\d{2})/i);return m?m[2]+'-10-'+m[1].padStart(2,'0'):'';},
+  parsePartial(){return '';}
+};
+const notebookScope={
+  val:key=>key==='bulkText'?notebookText:'',
+  notify:()=>{},
+  importFingerprint:()=>'notebook-regression',
+  stagedImportSource:null,
+  stagedExcludedRecords:[],
+  stagedImportDiagnostics:{},
+  window:{PocketFinanceStatementEngine:notebookEngine,PocketFinanceImportDate:notebookDateParser},
+  db:{accounts:[],transactions:[],business:{palm:{sales:[],purchases:[],costs:[],production:[],supplierAdvances:[],stockMovements:[]},coconut:{sales:[],costs:[],harvests:[],purchases:[],supplierAdvances:[]}},customers:[],suppliers:[]},
+  today:'2026-12-27',
+  r2:n=>Math.round((Number(n)||0)*100)/100,
+  sum:(rows,fn)=>rows.reduce((n,row)=>n+Number(fn(row)||0),0),
+  canon:value=>String(value||'').trim(),
+  momoCategory:(type,incoming,description,counterparty)=>notebookEngine.classifyMomo(type,incoming?'in':'out',description,counterparty),
+  extractMomoFid:value=>notebookEngine.extractMomoFid(value),
+  isDuplicateTxId:()=>false,
+  defaultImportAccountId:()=>'momo',
+  reviewStagedImportDuplicates:rows=>rows,
+  renderStagedPreview:()=>{},
+  document:{getElementById:()=>null},
+  stagedTextRecords:[]
+};
+const notebookEnv=new Proxy(notebookScope,{
+  has:()=>true,
+  get(target,key){if(key in target)return target[key];if(key in globalThis)return globalThis[key];return ()=>undefined;}
+});
+const runBulkNotebookImport=new Function('scope','with(scope){'+bulkSource+';return readBulkText;}')(notebookEnv);
+runBulkNotebookImport();
+const importedNotebookRows=notebookScope.stagedTextRecords;
+const purchases=importedNotebookRows.filter(x=>x.kind==='palmPurchase');
+const production=importedNotebookRows.filter(x=>x.kind==='palmProduction');
+const costs=importedNotebookRows.filter(x=>x.kind==='palmCost');
+const sales=importedNotebookRows.filter(x=>x.kind==='palmSale');
+assert.equal(purchases.length,1,'palm fruit purchase must be retained as a purchase');
+assert.equal(purchases[0].quantity,76);
+assert.equal(purchases[0].amount,1600);
+assert.equal(purchases[0].paid,1600);
+assert.equal(production.length,2,'both production batches must be retained');
+assert.deepEqual([production[0].edible,production[0].nonEdible],[2,2]);
+assert.deepEqual([production[1].edible,production[1].nonEdible],[4,0]);
+assert.equal(costs.length,4,'production cost breakdowns must be imported alongside the output batches');
+assert.equal(costs.reduce((n,x)=>n+x.amount,0),250,'production costs must total GH₵250, not include aggregate totals twice');
+assert.equal(costs.reduce((n,x)=>n+x.paid,0),250,'the recorded GH₵250 paid must be allocated to the actual cost components');
+assert.equal(sales.length,2,'palm oil customer sales must not be classified as palm-fruit purchases');
+assert.deepEqual(sales.map(x=>x.total),[1400,700]);
+assert.equal(sales[0].paid,0);
+assert.equal(sales[0].paymentStatus,'Unpaid','an explicit GH₵0 paid must be treated as unpaid');
+assert.equal(sales[0].containersDelivered,4,'empty gallons delivered must be retained on the sale');
+assert.equal(sales[1].paymentStatus,'Unspecified','no payment status must not be invented when the note does not state one');
+assert.equal(notebookScope.stagedImportDiagnostics.unmatchedLines.length,0,'section headings must not be reported as missing financial records');
+console.log('Cedi Ledger Pro pasted palm notebook end-to-end tests passed: purchases, production, cost breakdowns, customer sales, zero payments and empty-container counts.');
