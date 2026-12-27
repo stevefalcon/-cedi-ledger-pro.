@@ -245,8 +245,8 @@
     let componentText=breakdown||line;
     if(!breakdown){
       componentText=componentText
-        .replace(/(?:GH₵|GHS|GH\s*₵?)\s*[\d,]+(?:\.\d{1,2})?\s*paid\b/gi,' ')
-        .replace(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)?\s*[\d,]+(?:\.\d{1,2})?/gi,' ');
+        .replace(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)?\s*[\d,]+(?:\.\d{1,2})?/gi,' ')
+        .replace(/(?:GH₵|GHS|GH\s*₵?)\s*[\d,]+(?:\.\d{1,2})?\s*paid\b/gi,' ');
     }
     const parts=componentText.split(/\s+\+\s+/).map(part=>part.trim()).filter(Boolean);
     if(parts.length<2)return [];
