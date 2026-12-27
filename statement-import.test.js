@@ -306,10 +306,10 @@ assert.ok(importCode.includes('paidExtractor?paidExtractor(line):0'),'palm purch
 assert.ok(importCode.includes('paid:Math.min(purchaseTotal,paid)'),'palm purchase payments must be capped at the purchase total while preserving excess as a review concern');
 assert.ok(importCode.includes('needsReview:purchaseOverpaid'),'palm supplier purchase overpayments must be flagged rather than silently capped');
 assert.ok(importCode.includes("paymentStatus:paid+advanceUsed>=purchaseTotal?'Paid':paid+advanceUsed>0?'Partially Paid':/\\bunpaid\\b/i.test(lower)?'Unpaid':'Unspecified'"),'palm purchase status must reflect actual paid and advance amounts before considering unpaid wording');
-assert.ok(importCode.includes("paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid':/\\bunpaid\\b/i.test(lower)?'Unpaid':'Unspecified'"),'single palm cost status must reflect its recorded payment before considering unpaid wording');
-assert.ok(importCode.indexOf("else if(detectedPaid>0){paid=detectedPaid")<importCode.indexOf("else if(/awaiting payment|not yet paid|unpaid|payment pending/i.test(lower)){paid=0"),'palm sales with an explicit partial payment must not be zeroed by an unpaid component in the same line');
+assert.ok(importCode.includes("const paymentStatus=paid>=amount?'Paid':paid>0?'Partially Paid':explicitZeroPaid||/\\bunpaid\\b/i.test(lower)?'Unpaid':'Unspecified'"),'single palm cost status must reflect its recorded payment and explicit zero payments');
+assert.ok(importCode.indexOf("else if(detectedPaid>0){paid=detectedPaid")<importCode.indexOf("else if(paidMatch||/awaiting payment|not yet paid|unpaid|payment pending/i.test(lower)){paid=0"),'palm sales with an explicit partial payment must not be zeroed by an unpaid component in the same line');
 assert.ok(importCode.includes('purchaseUnit? r2(qty*Number(purchaseUnit[1]'));
-assert.ok(importCode.includes("paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid'"),'palm cost payment status must be derived from the recorded paid amount first');
+assert.ok(importCode.includes("const paymentStatus=paid>=amount?'Paid':paid>0?'Partially Paid'"),'palm cost payment status must be derived from the recorded paid amount first');
 assert.ok(html.includes("paymentStatus:x.paymentStatus||"));
 assert.ok(html.includes("const accountWorkspace=selectedAccount?wsOf(selectedAccount):''"),'imported wallet rows must derive workspace from the selected account instead of defaulting business-wallet rows to personal');
 assert.ok(html.includes('ws:recordWorkspace'),'saved wallet transactions must retain the resolved account workspace');
