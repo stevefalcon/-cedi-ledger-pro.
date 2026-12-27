@@ -236,7 +236,7 @@ assert.ok(html.includes("type:'Applied to purchase',purchaseRef:purchaseId"),'ad
 assert.ok(html.includes("supplier.advanceBalance=r2(availableAdvance-advanceUsed)"),'imported fruit purchases must reduce the supplier available-advance balance');
 assert.ok(html.includes('Supplier advance allocation exceeds the recorded available balance'),'advance applications exceeding the known balance must be flagged for reconciliation');
 assert.ok(html.includes('No purchase was saved and no supplier balance was changed'),'over-allocated supplier advances must reject the purchase without changing either ledger');
-assert.ok(html.includes('const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5}'),'dependent supplier advances, sales and customer receipts must be processed in safe order');
+assert.ok(html.includes('const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSupplierPayment:2,palmSale:3,palmCustomerPayment:4,coconutCredit:5,coconutPayment:6}'),'dependent supplier advances, sales and customer receipts must be processed in safe order');
 assert.equal((html.match(/else if\(x\.kind==='palmCustomerPayment'\)/g)||[]).length,1,'palm customer payment must have only one posting branch');
 
 assert.ok(importCode.includes("category==='Unclassified — review'"));
@@ -297,6 +297,13 @@ assert.ok(html.includes('stockMovements=db.business.palm.stockMovements||[]'),'s
 assert.ok(importCode.includes("investmentSection==='IC TradeLive Equities'&&equityTicker"));
 assert.match(importCode,/MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH/,'IC Wealth statement tickers ETI, ADB and IIL must be supported');
 assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
+assert.ok(importCode.includes("const directPaidMatch=line.match(/\\bpaid\\s+(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.\\d{1,2})?)/i)"),'palm costs written as “Paid GH₵30.00 in cash” must capture the paid amount');
+assert.ok(importCode.includes("?'Labour'")&&importCode.includes("?'Food & water'")&&importCode.includes("?'Oil making'"),'palm cost purposes must match the actual review selector values');
+assert.ok(importCode.includes("kind:'palmPurchase',date,supplier:person,quantity:qty,amount:fruitValue,paid:fruitValue")&&importCode.includes("kind:'palmSupplierAdvance',date,supplier:person,amount:advanceValue"),'a single cash purchase split between fruit value and supplier advance must create two correctly valued business records');
+assert.ok(importCode.includes("let lastPalmPurchaseItem=null;")&&importCode.includes("kind:'palmSupplierPayment'"),'same-date supplier advance applications and cash settlements must be kept in the palm supplier ledger, not posted as wallet transactions');
+assert.ok(importCode.includes("advanceUsed=/from prepaid advance|fully covered by advance|deducted from")&&importCode.includes("used up (?:the )?remaining prepaid credit"),'prepaid supplier credit applied to later deliveries must reduce the correct purchase balance');
+assert.ok(html.includes("type:'Purchase payment allocated'")&&html.includes("Cash — imported supplier settlement"),'supplier cash settlements must be allocated FIFO to outstanding fruit deliveries and retained in payment history');
+assert.ok(html.includes("Supplier payment of '+money(paymentAmount)")&&html.includes('No supplier purchase balance was changed.'),'supplier payments above recorded payables must be rejected without partially changing supplier balances');
 assert.ok(importCode.includes("kind:'palmCost'"));
 assert.ok(importCode.includes('extractPaidNotebookAmount'),'palm production costs must recognise amounts explicitly marked paid before unpaid components');
 assert.ok(importCode.includes('purchaseTotal=explicitPurchaseTotal'));
