@@ -459,3 +459,51 @@ assert.equal(sales[0].containersDelivered,4,'empty gallons delivered must be ret
 assert.equal(sales[1].paymentStatus,'Unspecified','no payment status must not be invented when the note does not state one');
 assert.equal(notebookScope.stagedImportDiagnostics.unmatchedLines.length,0,'section headings must not be reported as missing financial records');
 console.log('Cedi Ledger Pro pasted palm notebook end-to-end tests passed: purchases, production, cost breakdowns, customer sales, zero payments and empty-container counts.');
+
+
+// Coconut credit and repayment rows under a combined "Sales & Credit" heading
+// must remain business-ledger entries and preserve the customer's running balance.
+const inferStart=html.indexOf('function inferCoconutCreditPayment(');
+const inferEnd=html.indexOf('\nfunction ',inferStart+10);
+assert.ok(inferStart>=0&&inferEnd>inferStart,'coconut credit payment parser must exist');
+const inferSource=html.slice(inferStart,inferEnd);
+const inferCoconutPayment=new Function('r2',inferSource+';return inferCoconutCreditPayment;')(n=>Math.round((Number(n)||0)*100)/100);
+const coconutNotes=[
+  'Coconut Sales & Credit Ledger',
+  '10 Oct 2026 Maa Example credit GH₵30.',
+  '13 Nov 2026 Maa Example credit GH₵15.',
+  '16 Nov 2026 Maa Example paid GH₵10.',
+  '25 Nov 2026 Maa Example credit GH₵20.',
+  '26 Nov 2026 Maa Example bought 2 coconuts; GH₵30 paid.'
+].join('\n');
+const coconutDateParser={
+  parse(value){const m=String(value).match(/(\d{1,2})\s+(Oct|Nov|October|November)\s+(20\d{2})/i);return m?m[3]+'-'+(/Oct/i.test(m[2])?'10':'11')+'-'+m[1].padStart(2,'0'):'';},
+  parsePartial(){return '';}
+};
+const coconutScope={
+  ...notebookScope,
+  val:key=>key==='bulkText'?coconutNotes:'',
+  importFingerprint:()=>'coconut-credit-regression',
+  inferCoconutCreditPayment:inferCoconutPayment,
+  window:{PocketFinanceStatementEngine:notebookEngine,PocketFinanceImportDate:coconutDateParser},
+  db:{accounts:[],transactions:[],business:{palm:{sales:[],purchases:[],costs:[],production:[],supplierAdvances:[],stockMovements:[]},coconut:{sales:[],costs:[],harvests:[],purchases:[],supplierAdvances:[]}},customers:[],suppliers:[]},
+  stagedTextRecords:[],
+  stagedImportDiagnostics:{}
+};
+const coconutEnv=new Proxy(coconutScope,{
+  has:()=>true,
+  get(target,key){if(key in target)return target[key];if(key in globalThis)return globalThis[key];return ()=>undefined;}
+});
+const runCoconutNotebookImport=new Function('scope','with(scope){'+bulkSource+';return readBulkText;}')(coconutEnv);
+runCoconutNotebookImport();
+const coconutRows=coconutScope.stagedTextRecords;
+const coconutCredits=coconutRows.filter(x=>x.kind==='coconutCredit');
+const coconutPayments=coconutRows.filter(x=>x.kind==='coconutPayment');
+assert.equal(coconutCredits.length,4,'all new coconut credit/purchase entries must remain in the coconut ledger');
+assert.equal(coconutPayments.length,1,'a simple named payment under the credit heading must be recorded as a debt repayment');
+assert.equal(coconutCredits.reduce((n,x)=>n+x.amount,0),95);
+assert.equal(coconutCredits.reduce((n,x)=>n+x.paid,0),30,'a fully paid new purchase must not inflate outstanding credit');
+assert.equal(coconutPayments.reduce((n,x)=>n+x.amount,0),10);
+assert.equal(coconutCredits.reduce((n,x)=>n+x.amount-x.paid,0)-coconutPayments.reduce((n,x)=>n+x.amount,0),55,'Maa Example outstanding balance must reconcile to GH₵55');
+assert.equal(coconutScope.stagedImportDiagnostics.unmatchedLines.length,0,'coconut ledger headings and credit/payment rows must not be reported as unmatched');
+console.log('Coconut credit regression tests passed: new purchases, paid purchases and repayments remain distinct and the balance reconciles.');
