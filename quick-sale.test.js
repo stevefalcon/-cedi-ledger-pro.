@@ -13,6 +13,8 @@ const cases=[
   ['Sis Yaa 4 gal edible 1400 paid 1000',{customer:'Sis Yaa',quantity:4,unitPrice:350,total:1400,paid:1000,balance:400,paymentStatus:'Part-paid'}],
   ['Sis Olivia 2 gal edible 700 credit 2 empty gallons',{customer:'Sis Olivia',quantity:2,unitPrice:350,total:700,paid:0,balance:700,paymentStatus:'Unpaid',containersDelivered:2}],
   ['Sold 3 gallons at GH₵350 per gallon, fully paid',{quantity:3,unitPrice:350,total:1050,paid:1050,balance:0,paymentStatus:'Paid in full'}],
+  ['Sis Example sold 4 edible gallons @ GH₵350 = GH₵1,400; GH₵0 paid; 4 empty gallons delivered.',{customer:'Sis Example',quantity:4,unitPrice:350,total:1400,paid:0,balance:1400,paymentStatus:'Unpaid',product:'Edible oil',containersDelivered:4}],
+  ['Sis Example sold 2 non-edible gallons @ GH₵50 = GH₵100; GH₵25 paid',{customer:'Sis Example',quantity:2,unitPrice:50,total:100,paid:25,balance:75,paymentStatus:'Part-paid',product:'Non-edible oil'}],
   ['Maa Zalia 2 gallons at GH₵350 paid GH₵800',{error:true}],
   ['Fuel 120 momo',null]
 ];
@@ -381,3 +383,7 @@ const crossSourceDuplicate=makeTxIdChecker(crossSourceDb);
 for(const ref of ['icw-100','TRADE-200','adv-300','pay-400','COCO-500'])assert.equal(crossSourceDuplicate(ref),true,'source ID must be found across persisted ledger: '+ref);
 assert.equal(crossSourceDuplicate('NEW-600'),false,'a new source ID must remain importable');
 console.log('Cross-ledger source transaction ID duplicate tests passed.');
+
+assert.match(html,/parsePalmCostBreakdown\?\.\(line\)/,'bulk palm cost import must use the shared component parser and avoid counting aggregate totals twice');
+assert.match(html,/else if\(paidMatch\|\|\/awaiting payment\|not yet paid\|unpaid\|payment pending\/i\.test\(lower\)\)\{paid=0;paymentStatus='Unpaid';\}/,'an explicit GH₵0 paid palm sale must be recorded as unpaid, not unspecified');
+console.log('Palm notebook regression tests passed: edible/non-edible gallon sales, explicit zero payments and bracketed production costs.');
