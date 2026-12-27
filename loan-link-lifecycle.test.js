@@ -41,6 +41,8 @@ assert.equal(db.debts[0].history.length,0);
 // Ensure all lifecycle entry points use the shared reversal/rebuild path.
 const edit=html.slice(html.indexOf('function openTxEdit(idv){'),html.indexOf('function openTransfer(){'));
 assert.ok(edit.indexOf('reverseLoanTransactionLink(t)')<edit.indexOf('Object.assign(t,'),'edit must reverse the prior link before mutating the transaction');
+assert.match(edit,/if\(t\.xfer\)\{notify\(/,'a linked transfer leg must be blocked from independent editing');
+assert.ok(edit.indexOf('if(t.xfer)')<edit.indexOf('reverseLoanTransactionLink(t)'),'transfer protection must run before any linked transaction mutation');
 assert.ok(edit.includes('afterTxSaved(t);'),'edit must rebuild the correct loan link');
 const deletion=html.slice(html.indexOf('function deleteItem(col,idv){'),html.indexOf('function purgeOldTrash(){'));
 assert.ok(deletion.includes('reverseLoanTransactionLink(item)'),'deleting a linked transaction must reverse its debt history');

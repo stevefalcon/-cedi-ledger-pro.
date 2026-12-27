@@ -6012,6 +6012,7 @@ function openTx(defaultType='Expense'){
 
 function openTxEdit(idv){
   let t=db.transactions.find(x=>x.id===idv);if(!t)return;
+  if(t.xfer){notify('This entry is part of a linked wallet transfer. Edit or delete the complete transfer so both sides remain balanced.');return;}
   if(resolveTransactionWorkspace(t)==='business'){notify('Edit business records in their Palm oil or Coconut ledger.');return;}
   openModal('Edit personal transaction',`<div class="formgrid">
     ${field('Type','tType','select','','<option'+(t.type==='Expense'?' selected':'')+'>Expense</option><option'+(t.type==='Income'?' selected':'')+'>Income</option>')}
