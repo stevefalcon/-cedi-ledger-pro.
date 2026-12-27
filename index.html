@@ -5176,6 +5176,7 @@ function readBulkText(){
     const hasDate=/(?:20\d{2}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}[-\s]+[A-Za-z]+[-\s]+20\d{2}|[A-Za-z]+\s+\d{1,2},?\s+20\d{2})/i;
     let missingAmountRows=0,missingDateRows=0;
     stagedImportDiagnostics.unmatchedLines=sourceLines.filter(line=>{
+      if(/^(?:[🥥🌴]\s*)?(?:palm(?:\s+oil)?|coconut)(?:\s+(?:business|sales|credit|ledger|records|notes|&))*\s*$/i.test(line))return false;
       const key=normaliseSource(line);
       if(key.length<=8||stagedSources.some(saved=>saved===key||saved.includes(key)||key.includes(saved)))return false;
       return candidate.test(line)||hasMoney.test(line)||/\b\d[\d,.]*\s*(?:baskets?|coconuts?|gallons?|litres?|liters?|shares?|units?)\b/i.test(line);
