@@ -4928,6 +4928,7 @@ function readBulkText(){
     let investmentSection='';
     let coconutCreditSection=false;
     let lastPalmSaleItem=null;
+    let lastPalmPurchaseItem=null;
     const stagePalmCostRows=(line,date,txId,amount,lower)=>{
       if(!(amount>0)||!/(milling|processing|labou?r|food|water|transport|freight|oil[- ]making|fuel|production cost)/i.test(lower))return false;
       const engine=window.PocketFinanceStatementEngine;
@@ -5133,6 +5134,16 @@ function readBulkText(){
         }
         stagedImportDiagnostics.warnings.push('Palm purchase includes an advance-credit split that could not be reconciled safely: '+line);
       }
+      if(section==='palm'&&amount&&person&&/\badvance\s+applied\b/i.test(lower)){
+        if(lastPalmPurchaseItem&&canon(lastPalmPurchaseItem.supplier)===canon(person)&&lastPalmPurchaseItem.date===date){
+          const remaining=Math.max(0,Number(lastPalmPurchaseItem.amount||0)-Number(lastPalmPurchaseItem.paid||0)-Number(lastPalmPurchaseItem.advanceUsed||0));
+          if(amount<=remaining+0.01){lastPalmPurchaseItem.advanceUsed=r2(Number(lastPalmPurchaseItem.advanceUsed||0)+amount);lastPalmPurchaseItem.paymentStatus=Number(lastPalmPurchaseItem.paid||0)+Number(lastPalmPurchaseItem.advanceUsed||0)>=Number(lastPalmPurchaseItem.amount||0)?'Paid':'Partially Paid';lastPalmPurchaseItem.notes+=' | '+line;return;}
+        }
+        stagedImportDiagnostics.warnings.push('Supplier advance application could not be linked to a matching same-date delivery: '+line);return;
+      }
+      if(section==='palm'&&amount&&person&&/\b(?:cash\s+payment|debt\s+settlement|supplier\s+payment|payment\s+to\s+supplier)\b/i.test(lower)&&/\bpaid\b/i.test(lower)){
+        items.push({kind:'palmSupplierPayment',date,supplier:person,amount,notes:line,txId});return;
+      }
       if(section==='palm'&&amount&&person&&/\b(?:supplier\s+)?(?:advance|prepayment|deposit)\b/i.test(lower)&&!/applied|used|settled against/i.test(lower)){
         items.push({kind:'palmSupplierAdvance',date,supplier:canon(person),amount,notes:line,txId});return;
       }
@@ -5170,9 +5181,11 @@ function readBulkText(){
         const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
         const paid=/paid in full|fully paid|settled in full/i.test(lower)?purchaseTotal:detectedPaid;
         const advanceMatch=line.match(/(?:advance(?:\s+(?:applied|used))?|prepaid advance|deposit applied|prepayment applied)[^\d]{0,15}(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i)||line.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:advance|deposit|prepayment)\s*(?:applied|used)/i);
-        const advanceUsed=/from prepaid advance|fully covered by advance/i.test(lower)?purchaseTotal:(advanceMatch?Number(advanceMatch[1].replace(/,/g,'')):0);
+        const explicitCreditUse=line.match(/(?:used\s+up|deducted\s+from|applied\s+from)[^\n]{0,70}?(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)[^\n]{0,35}(?:advance|prepaid\s+credit)/i);
+        const advanceUsed=/from prepaid advance|fully covered by advance|deducted from (?:the )?(?:prior |remaining )?(?:prepaid )?credit|used up (?:the )?remaining prepaid credit/i.test(lower)?purchaseTotal:(explicitCreditUse?Number(explicitCreditUse[1].replace(/,/g,'')):(advanceMatch?Number(advanceMatch[1].replace(/,/g,'')):0));
         const purchaseOverpaid=paid+advanceUsed>purchaseTotal+0.01;
-        items.push({kind:'palmPurchase',date,supplier:person||'Supplier',quantity:qty,amount:purchaseTotal,paid:Math.min(purchaseTotal,paid),advanceUsed:Math.min(purchaseTotal-Math.min(purchaseTotal,paid),advanceUsed),paymentStatus:paid+advanceUsed>=purchaseTotal?'Paid':paid+advanceUsed>0?'Partially Paid':/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified',needsReview:purchaseOverpaid,error:purchaseOverpaid?'Recorded payment and advance exceed the purchase total; verify the source record.':'',notes:line,txId});
+        const purchaseRecord={kind:'palmPurchase',date,supplier:person||'Supplier',quantity:qty,amount:purchaseTotal,paid:Math.min(purchaseTotal,paid),advanceUsed:Math.min(purchaseTotal-Math.min(purchaseTotal,paid),advanceUsed),paymentStatus:paid+advanceUsed>=purchaseTotal?'Paid':paid+advanceUsed>0?'Partially Paid':/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified',needsReview:purchaseOverpaid,error:purchaseOverpaid?'Recorded payment and advance exceed the purchase total; verify the source record.':'',notes:line,txId};
+        items.push(purchaseRecord);lastPalmPurchaseItem=purchaseRecord;
         return;
       }
 
@@ -5425,7 +5438,7 @@ async function confirmBulkText(){
   if(stagedImportDiagnostics.blocking){notify('Import blocked: correct the unresolved business or investment errors before saving.');return;}
   if(stagedImportDiagnostics.partialExtraction&&!confirm('This is a PARTIAL import. Save the '+stagedImportDiagnostics.momoParsedRows+' recognised MoMo rows now? '+stagedImportDiagnostics.missingRows+' source row(s) were not extracted and will NOT be saved. You can re-upload the complete statement later.'))return;
   const validDate=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(d||'')))return false;const x=new Date(String(d)+'T00:00:00');return !Number.isNaN(x.getTime())&&x.toISOString().slice(0,10)===String(d);};
-  const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSale:2,palmCustomerPayment:3,coconutCredit:4,coconutPayment:5};
+  const importPriority={palmSupplierAdvance:0,palmPurchase:1,palmSupplierPayment:2,palmSale:3,palmCustomerPayment:4,coconutCredit:5,coconutPayment:6};
   const eligibleRecords=stagedTextRecords.filter((x,index)=>{
     const errors=rowValidationErrors.get(index)||[];
     const needsReview=!!(x.needsReview&&!(x.kind==='transaction'&&x.category==='Unclassified — review'&&!x.duplicateWarning&&!x.error&&!!x.date&&Number(x.amount)>0))||(x.category==='Unclassified — review'&&x.kind!=='transaction');
@@ -5478,6 +5491,7 @@ async function confirmBulkText(){
     if(x.kind==='palmStockMovement')return qty>0&&['in','out'].includes(String(x.direction||'').toLowerCase())&&!!String(x.person||x.counterparty||'').trim();
     if(x.kind==='palmPurchase')return !!String(x.supplier||'').trim()&&qty>0&&amount>0&&Number(x.paid||0)>=0&&Number(x.advanceUsed||0)>=0&&(Number(x.paid||0)+Number(x.advanceUsed||0))<=amount;
     if(x.kind==='palmSupplierAdvance')return !!String(x.supplier||'').trim()&&amount>0;
+    if(x.kind==='palmSupplierPayment')return !!String(x.supplier||'').trim()&&amount>0;
     if(x.kind==='palmCost')return amount>0&&!!String(x.costCategory||x.category||'').trim()&&Number(x.paid||0)>=0&&Number(x.paid||0)<=amount;
     if(x.kind==='coconutCost')return amount>0&&!!String(x.costCategory||x.category||x.description||'').trim()&&Number(x.paid||0)>=0&&Number(x.paid||0)<=amount;
     if(x.kind==='palmProduction'){const baskets=Number(x.baskets||0),litres=Number(x.litres||0),edible=Number(x.edible||0),nonEdible=Number(x.nonEdible||0);return [baskets,litres,edible,nonEdible].every(v=>Number.isFinite(v)&&v>=0)&&[baskets,litres,edible,nonEdible].some(v=>v>0)&&(!litres||edible+nonEdible<=litres+0.001);}
@@ -5696,6 +5710,16 @@ async function confirmBulkText(){
       if(!supplier){supplier={id:id(),name:supplierName,advanceBalance:0,phone:''};db.suppliers.push(supplier);}
       supplier.advanceBalance=r2(Number(supplier.advanceBalance||0)+Number(x.amount||0));
       db.business.palm.supplierAdvances.push({id:id(),date:x.date,supplier:supplierName,amount:r2(x.amount),type:'Advance deposited',notes:x.notes||x.description||'Imported supplier advance',sourceTxId:x.txId||''});n++;
+    }else if(x.kind==='palmSupplierPayment'){
+      const supplierName=String(x.supplier||'').trim(),paymentAmount=r2(x.amount);
+      const purchases=(db.business.palm.purchases||[]).filter(p=>canon(p.supplier)===canon(supplierName)&&String(p.date||'')<=String(x.date||'')&&Number(p.balance??(Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0)))>0.001).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+      const available=r2(sum(purchases,p=>Math.max(0,Number(p.balance??(Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0))))));
+      if(paymentAmount>available+0.01){rejected++;stagedImportDiagnostics.warnings.push('Supplier payment of '+money(paymentAmount)+' to '+supplierName+' exceeds the recorded outstanding purchases of '+money(available)+'. No supplier purchase balance was changed.');}
+      else{
+        let remaining=paymentAmount;
+        for(const purchase of purchases){if(remaining<=0.001)break;const due=Math.max(0,Number(purchase.balance??(Number(purchase.total||0)-Number(purchase.paid||0)-Number(purchase.advanceUsed||0))));const part=Math.min(due,remaining);purchase.paid=r2(Number(purchase.paid||0)+part);purchase.balance=r2(Math.max(0,due-part));purchase.paymentStatus=purchase.balance<=0.001?'Paid':'Partially Paid';purchase.paymentHistory=purchase.paymentHistory||[];purchase.paymentHistory.push({id:id(),date:x.date,amount:part,method:'Cash — imported supplier settlement',notes:x.notes||''});remaining=r2(remaining-part);}
+        db.business.palm.supplierAdvances.push({id:id(),date:x.date,supplier:supplierName,amount:paymentAmount,type:'Purchase payment allocated',notes:x.notes||'Imported supplier payment allocated to oldest outstanding deliveries',sourceTxId:x.txId||''});n++;
+      }
     }else if(x.kind==='palmCost'){
       db.business.palm.costs.push({id:id(),date:x.date,description:x.description||x.costCategory||'Palm operating cost',category:x.costCategory||x.category||'Unclassified — review',amount:r2(x.amount),paid:r2(x.paid||0),balance:r2(x.amount-(x.paid||0)),status:x.paymentStatus|| (Number(x.paid||0)>=Number(x.amount||0)?'Paid':Number(x.paid||0)>0?'Partially Paid':'Unspecified'),paymentStatus:x.paymentStatus|| (Number(x.paid||0)>=Number(x.amount||0)?'Paid':Number(x.paid||0)>0?'Partially Paid':'Unspecified'),notes:x.notes||''});n++;
     }else if(x.kind==='coconutCost'){
