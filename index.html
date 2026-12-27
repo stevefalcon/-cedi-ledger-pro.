@@ -1009,20 +1009,64 @@ function openRegenRecovery(){
   });
 }
 function openDeleteAccount(){
-  openModal('Delete this account',`<div class="notice">This permanently deletes <b>${esc(activeAccount.name)}</b>'s ledger from this device. Download a backup first (Settings → Backup & Restore) if you are not sure.</div><div class="field"><label>Enter your password to confirm</label><input id="daPass" type="password"></div>`,()=>{
+  openModal('Delete this account',`<div class="notice">This permanently deletes <b>${esc(activeAccount.name)}</b>'s ledger and its on-device recovery copy. Download a backup first (Settings → Backup & Restore) if you are not sure. This cannot delete copies previously downloaded or stored on another device.</div><div class="field"><label>Enter your password to confirm</label><input id="daPass" type="password"></div>`,()=>{
     const pw=val('daPass');
-    hashSecret(pw,activeAccount.salt).then(chk=>{
-      if(chk.hash!==activeAccount.hash){notify('Wrong password. Account not deleted.');return;}
-      saveAccountsList(getAccountsList().filter(a=>a.id!==activeAccount.id));
-      [KEY,LOCK_KEY,STAFF_KEY,TILL_KEY,TOTP_KEY,BIO_KEY].forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
-      try{localStorage.removeItem('cedi-ws:'+activeAccount.id);}catch(e){}
-      localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
-      location.reload();
+    const accountToDelete=activeAccount&&{...activeAccount};
+    const storageKey=KEY;
+    if(!accountToDelete||!storageKey){notify('Account details are unavailable. Nothing was deleted.');return false;}
+    const confirmButton=document.getElementById('saveModal');
+    if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Verifying…';}
+    hashSecret(pw,accountToDelete.salt).then(async chk=>{
+      if(chk.hash!==accountToDelete.hash){
+        notify('Wrong password. Account not deleted.');
+        if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Delete account';}
+        return;
+      }
+      const accountKeys=[storageKey,LOCK_KEY,STAFF_KEY,TILL_KEY,TOTP_KEY,BIO_KEY,'cedi-ws:'+accountToDelete.id];
+      let localSnapshot=null,accountsSnapshot=null,recoverySnapshot;
+      let destructiveChangesStarted=false;
+      try{
+        await vaultWriteQueue;
+        // Snapshot every affected local value and the recovery mirror first so a
+        // partial storage failure can be rolled back without losing the ledger.
+        localSnapshot=accountKeys.map(key=>[key,localStorage.getItem(key)]);
+        accountsSnapshot=getAccountsList();
+        recoverySnapshot=await readLedgerMirror();
+        await deleteLedgerMirror(storageKey);
+        destructiveChangesStarted=true;
+        accountKeys.forEach(key=>localStorage.removeItem(key));
+        saveAccountsList(accountsSnapshot.filter(a=>a.id!==accountToDelete.id));
+        if(localStorage.getItem(storageKey)!==null)throw new Error('The primary ledger copy remains on this device.');
+        if(getAccountsList().some(a=>a.id===accountToDelete.id))throw new Error('The account profile remains after deletion.');
+        localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+        if(localStorage.getItem(ACTIVE_ACCOUNT_KEY)!==null)throw new Error('The active-account selection remains after deletion.');
+        location.reload();
+      }catch(error){
+        let rollbackError=null;
+        if(destructiveChangesStarted){
+          try{
+            for(const [key,value] of localSnapshot||[]){
+              if(value===null)localStorage.removeItem(key);
+              else localStorage.setItem(key,value);
+            }
+            if(accountsSnapshot)saveAccountsList(accountsSnapshot);
+            if(typeof recoverySnapshot==='string'&&recoverySnapshot)await mirrorToIndexedDB(recoverySnapshot);
+            const restoredMirror=await readLedgerMirror();
+            if(typeof recoverySnapshot==='string'&&restoredMirror!==recoverySnapshot)throw new Error('The recovery copy could not be restored exactly.');
+          }catch(restoreError){rollbackError=restoreError;}
+        }
+        console.error('Account deletion could not be fully verified',error,rollbackError);
+        notify('Account deletion was not completed safely: '+String(error&&error.message||error)+(rollbackError?' Rollback also needs attention: '+String(rollbackError.message||rollbackError):' Original account data was preserved or restored where storage remained available.')+'.');
+        if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Delete account';}
+      }
+    }).catch(error=>{
+      console.error('Account deletion authentication failed',error);
+      notify('Account deletion could not be verified. Nothing further was removed.');
+      if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Delete account';}
     });
     return false;
   });
 }
-
 // Sanitize & ensure schema integrity (and strip any legacy crypto items if restored)
 function migrateLegacyPersonalReceivables(){
   db.migrations=db.migrations||{};
@@ -1328,6 +1372,34 @@ async function mirrorToIndexedDB(serialized){
       tx.onerror=()=>reject(tx.error||new Error('Vault write failed'));
       tx.onabort=()=>reject(tx.error||new Error('Vault write aborted'));
     });
+  }finally{vault.close();}
+}
+async function deleteLedgerMirror(storageKey){
+  if(!storageKey)throw new Error('Missing account storage key; recovery copy was not changed.');
+  const vault=await openLedgerVault();
+  try{
+    await new Promise((resolve,reject)=>{
+      let tx;
+      try{
+        tx=vault.transaction(IDB_STORE,'readwrite');
+        tx.objectStore(IDB_STORE).delete(storageKey);
+      }catch(error){reject(error);return;}
+      tx.oncomplete=resolve;
+      tx.onerror=()=>reject(tx.error||new Error('Recovery-copy deletion failed'));
+      tx.onabort=()=>reject(tx.error||new Error('Recovery-copy deletion was aborted'));
+    });
+    const remaining=await new Promise((resolve,reject)=>{
+      let tx;
+      try{
+        tx=vault.transaction(IDB_STORE,'readonly');
+        const request=tx.objectStore(IDB_STORE).get(storageKey);
+        request.onsuccess=()=>resolve(request.result);
+        request.onerror=()=>reject(request.error||new Error('Recovery-copy deletion verification failed'));
+        tx.onabort=()=>reject(tx.error||new Error('Recovery-copy verification was aborted'));
+      }catch(error){reject(error);}
+    });
+    if(remaining!==undefined)throw new Error('The account recovery copy still exists after deletion.');
+    return true;
   }finally{vault.close();}
 }
 async function readLedgerMirror(){
