@@ -67,7 +67,7 @@ assert.ok(notebookCode.includes('on\\s+credit'),'personal credit classification 
 assert.ok(notebookCode.includes("account:''"),'a personal receivable must not be assigned to a guessed wallet');
 
 // Weekday-prefixed dates mark the user's personal ledger after coconut notes, even without a section title.
-assert.ok(notebookCode.includes("section==='coconut'&&/^\\\\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"),'weekday date headings must switch from the coconut business ledger to personal finance');
+assert.ok(notebookCode.includes("section==='coconut'&&/^\\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"),'weekday date headings must switch from the coconut business ledger to personal finance');
 assert.ok(notebookCode.includes("section='personal';investmentSection='';currentPerson='';coconutCreditSection=false;"),'personal section switch must clear coconut context and prevent personal entries becoming business sales');
 
 // Generic personal imports use the same distinct data/airtime categories as MoMo rows.
