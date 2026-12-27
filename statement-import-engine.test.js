@@ -849,3 +849,10 @@ assert.deepEqual(engine.allocatePalmCostPayments(batchTwoCosts,190,true),[
 const unbracketedCosts=engine.parsePalmCostBreakdown('Milling GH₵30 + labour GH₵30 paid GH₵60');
 assert.deepEqual(unbracketedCosts,[{part:'Milling GH₵30',amount:30},{part:'labour GH₵30',amount:30}]);
 console.log('Palm production cost breakdown tests passed: aggregate totals are excluded from component costs and payment allocation reconciles.');
+
+
+assert.equal(engine.isCoconutRepayment('Maa Example paid GH₵10',true),true,'a simple named payment in the coconut credit section must reduce customer debt');
+assert.equal(engine.isCoconutRepayment('Maa Example bought 2 coconuts; GH₵30 paid',true),false,'payment for a new purchase must not reduce an earlier debt');
+assert.equal(engine.isCoconutRepayment('Cash sale of coconuts; GH₵30 paid',true),false,'cash-sale receipts must not be classified as customer-debt repayments');
+assert.equal(engine.isCoconutRepayment('Maa Example paid GH₵10 towards balance',false),true,'explicit debt repayment wording must work even outside a credit-section heading');
+console.log('Coconut repayment classification tests passed: customer repayments, new purchases and cash sales remain distinct.');
