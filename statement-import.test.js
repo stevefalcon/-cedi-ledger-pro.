@@ -66,13 +66,15 @@ assert.ok(notebookCode.includes("kind:'personalReceivable'"),'personal credit tr
 assert.ok(notebookCode.includes('on\\s+credit'),'personal credit classification must require explicit on-credit wording');
 assert.ok(notebookCode.includes("account:''"),'a personal receivable must not be assigned to a guessed wallet');
 
-// Weekday-prefixed dates mark the user's personal ledger after coconut notes, even without a section title.
-assert.ok(notebookCode.includes("(section==='coconut'||section==='palm')&&/^\\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"),'weekday date headings must switch from palm or coconut business ledgers to personal finance');
-assert.ok(notebookCode.includes("section='personal';investmentSection='';currentPerson='';coconutCreditSection=false;"),'personal section switch must clear coconut context and prevent personal entries becoming business sales');
+// Weekday-prefixed dates do not prove a switch from business to personal finance.
+assert.ok(notebookCode.includes("(section==='coconut'||section==='palm')&&/^\\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"),'weekday date boundary must be detected after a business ledger');
+assert.ok(notebookCode.includes("section='unclassified';investmentSection='';currentPerson='';coconutCreditSection=false;"),'weekday headings after business records must enter an unclassified review state, not Personal Income/Expenses');
+assert.ok(notebookCode.includes("if(section==='unclassified')"),'ambiguous rows after business sections must be held for review and never posted as generic personal transactions');
+assert.ok(notebookCode.includes("section='personal';investmentSection='';currentPerson='';coconutCreditSection=false;"),'an explicit personal heading must establish the personal ledger');
 
-// User-supplied palm oil notebook boundary and cumulative coconut balances.
-assert.ok(notebookCode.includes("(section==='coconut'||section==='palm')"),'weekday headings after palm or coconut ledgers must switch into the personal ledger');
-assert.ok(notebookCode.includes("!(/\\bworked\\s+on\\b|\\bpersonal\\b|\\bincome\\b|\\bexpense\\b/i.test(line))"),'personal income mentioning palm fruit must not switch the parser back into the palm business ledger');
+// Palm-fruit and palm-oil activity always belongs to the business ledger, even when
+// the source wording says "worked on palm fruit".
+assert.ok(notebookCode.includes("/\\bpalm\\s+(?:fruit|oil)\\b/i.test(line)"),'palm fruit/oil wording must activate the Palm Business ledger without excluding "worked on" lines');
 assert.ok(notebookCode.includes('total\\s+debt(?:\\s+confirmed)?'),'coconut running balances including confirmed totals must be recognised');
 assert.ok(notebookCode.includes('credit\\s+purchases\\s+reached'),'cumulative coconut purchases reached must create only the incremental balance');
 assert.ok(notebookCode.includes('returned\\s+all\\s+(\\d+)'),'returns stated as all N empty gallons must be counted and reconciled');
