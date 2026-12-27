@@ -50,8 +50,8 @@
       // Provider statement entries are independently imported investment records,
       // not wallet transfers. MTN MoMo remains its own register and must never be
       // counted as a second investment-ledger movement.
-      if(/\\b(?:ic wealth|ic securities|databank|tradelive)\\b.*\\bstatement\\b/i.test(sourceEngine))continue;
-      if(/^mtn\\s*momo$/i.test(sourceEngine)){
+      if(/\b(?:ic wealth|ic securities|databank|tradelive)\b.*\bstatement\b/i.test(sourceEngine))continue;
+      if(/^mtn\s*momo$/i.test(sourceEngine)){
         add('warning','MoMo isolation',it.id||it.notes||it.kind,'MTN MoMo-sourced movement is duplicated in Investments; keep the original only in the MoMo register and preserve the copy in the audit archive.','No MTN MoMo copies in Investments',sourceEngine);
         continue;
       }
