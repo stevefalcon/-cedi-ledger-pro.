@@ -19,5 +19,9 @@ assert.ok(account.indexOf('await deleteLedgerMirror(storageKey)')<account.indexO
 assert.ok(account.includes("if(localStorage.getItem(storageKey)!==null)throw"),'primary ledger deletion must be verified');
 assert.ok(account.includes("getAccountsList().some(a=>a.id===accountToDelete.id)"),'account profile deletion must be verified');
 assert.ok(account.includes('catch(error)'),'storage/authentication failures must be surfaced without claiming success');
+assert.ok(account.includes('localSnapshot=accountKeys.map'),'all affected local keys must be snapshotted before destructive changes');
+assert.ok(account.includes('recoverySnapshot=await readLedgerMirror()'),'the recovery copy must be snapshotted before deletion');
+assert.ok(account.includes('await mirrorToIndexedDB(recoverySnapshot)'),'a partial deletion failure must restore the recovery copy');
+assert.ok(account.includes('saveAccountsList(accountsSnapshot)'),'a partial deletion failure must restore the account profile list');
 assert.ok(account.includes('copies previously downloaded or stored on another device'),'deletion scope must disclose that external copies cannot be deleted');
 console.log('Account deletion safety tests passed: queued writes, exact IndexedDB removal, secondary verification, ordered primary deletion, profile verification and failure reporting.');
