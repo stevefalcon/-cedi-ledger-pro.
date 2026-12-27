@@ -4848,6 +4848,30 @@ function readBulkText(){
     let investmentSection='';
     let coconutCreditSection=false;
     let lastPalmSaleItem=null;
+    const stagePalmCostRows=(line,date,txId,amount,lower)=>{
+      if(!(amount>0)||!/(milling|processing|labou?r|food|water|transport|freight|oil[- ]making|fuel|production cost)/i.test(lower))return false;
+      const engine=window.PocketFinanceStatementEngine;
+      const parsedParts=engine?.parsePalmCostBreakdown?.(line)||[];
+      const paidExtractor=engine?.extractPaidNotebookAmount;
+      const detectedPaid=paidExtractor?paidExtractor(line):0;
+      const explicitZeroPaid=/(?:GH₵|GHS|GH\s*₵?)\s*0(?:\.0{1,2})?\s*paid\b|\bpaid\s*(?:GH₵|GHS|GH\s*₵?)?\s*0(?:\.0{1,2})?\b/i.test(line);
+      const saysPaid=/\bpaid\b/i.test(lower)&&!/\bunpaid\b/i.test(lower)&&!explicitZeroPaid;
+      if(parsedParts.length>1){
+        const allocations=explicitZeroPaid
+          ?parsedParts.map(()=>({paid:0,paymentStatus:'Unpaid',needsReview:false}))
+          :(engine?.allocatePalmCostPayments?.(parsedParts,detectedPaid,saysPaid)||[]);
+        parsedParts.forEach((part,index)=>{
+          const category=/transport|freight|fuel/i.test(part.part)?'Transport':/food|water/i.test(part.part)?'Food & Water':/labou?r/i.test(part.part)?'Labor':'Processing';
+          const allocation=allocations[index]||{paid:0,paymentStatus:'Unspecified',needsReview:true};
+          items.push({kind:'palmCost',date,description:part.part.replace(dateRx,'').trim(),amount:part.amount,paid:allocation.paid,paymentStatus:allocation.paymentStatus,costCategory:category,needsReview:allocation.needsReview,notes:line,txId:txId?txId+'-COST-'+index:''});
+        });
+        return true;
+      }
+      const paid=/paid in full|fully paid|settled in full/i.test(lower)?amount:detectedPaid;
+      const paymentStatus=paid>=amount?'Paid':paid>0?'Partially Paid':explicitZeroPaid||/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified';
+      items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus,costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
+      return true;
+    };
     lines.forEach(line=>{
       const lower=line.toLowerCase();
       // A narrative recap often names a section ("🥥 Coconut Sales & Credit Ledger") once
@@ -5036,23 +5060,11 @@ function readBulkText(){
         const nonEdible=Number((line.match(/(\d+(?:\.\d+)?)\s*non[- ]?edible/i)||[])[1]||0);
         const totalProduced=Number((line.match(/(?:produced|output(?:\s+of)?)\s*(\d+(?:\.\d+)?)/i)||[])[1]||qty||0);
         items.push({kind:'palmProduction',date,batchName:(line.match(/batch\s*\d+/i)||[])[0]||'Palm production',baskets:Number((line.match(/(\d+(?:\.\d+)?)\s*baskets?/i)||[])[1]||0),edible,nonEdible:nonEdible||(totalProduced>edible?totalProduced-edible:0),notes:line,txId});
+        stagePalmCostRows(line,date,txId,amount,lower);
         return;
       }
       if(section==='palm'&&amount&&/(milling|processing|labou?r|food|water|transport|freight|oil[- ]making|fuel|production cost)/i.test(lower)){
-        const parsedParts=window.PocketFinanceStatementEngine?.parsePalmCostBreakdown?.(line)||[];
-        if(parsedParts.length>1){
-          const paidMatch=line.match(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.[\d]{1,2})?)/i)||line.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.[\d]{1,2})?)\s*paid\b/i);
-          const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
-          const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
-          const saysPaid=/\bpaid\b/i.test(lower)&&! /\bunpaid\b/i.test(lower);
-          const allocations=window.PocketFinanceStatementEngine?.allocatePalmCostPayments?.(parsedParts,detectedPaid,saysPaid)||[];
-          parsedParts.forEach((p,i)=>{const cat=/transport|freight|fuel/i.test(p.part)?'Transport':/food|water/i.test(p.part)?'Food & Water':/labou?r/i.test(p.part)?'Labor':'Processing';const allocation=allocations[i]||{paid:0,paymentStatus:'Unspecified',needsReview:true};items.push({kind:'palmCost',date,description:p.part.replace(dateRx,'').trim(),amount:p.amount,paid:allocation.paid,paymentStatus:allocation.paymentStatus,costCategory:cat,needsReview:allocation.needsReview,notes:line,txId:txId?txId+'-COST-'+i:''});});return;
-        }
-        const paidMatch=line.match(/\bpaid\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.[\d]{1,2})?)/i);
-        const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
-        const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
-        const paid=/paid in full|fully paid|settled in full/i.test(lower)?amount:detectedPaid;
-        items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus:paid>=amount?'Paid':paid>0?'Partially Paid':/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified',costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
+        stagePalmCostRows(line,date,txId,amount,lower);
         return;
       }
       if((section==='palm'||/palm fruit|baskets?/.test(lower))&&qty&&amount){
