@@ -70,6 +70,17 @@ assert.ok(notebookCode.includes("account:''"),'a personal receivable must not be
 assert.ok(notebookCode.includes("section==='coconut'&&/^\\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"),'weekday date headings must switch from the coconut business ledger to personal finance');
 assert.ok(notebookCode.includes("section='personal';investmentSection='';currentPerson='';coconutCreditSection=false;"),'personal section switch must clear coconut context and prevent personal entries becoming business sales');
 
+// User-supplied palm oil notebook boundary and cumulative coconut balances.
+assert.ok(notebookCode.includes("(section==='coconut'||section==='palm')"),'weekday headings after palm or coconut ledgers must switch into the personal ledger');
+assert.ok(notebookCode.includes('total\\\\s+debt(?:\\\\s+confirmed)?'),'coconut running balances including confirmed totals must be recognised');
+assert.ok(notebookCode.includes('credit\\\\s+purchases\\\\s+reached'),'cumulative coconut purchases reached must create only the incremental balance');
+assert.ok(notebookCode.includes('returned\\\\s+all\\\\s+(\\\\d+)'),'returns stated as all N empty gallons must be counted and reconciled');
+assert.ok(notebookCode.includes("kind:'palmSupplierPayment'"),'supplier cash settlements must remain supplier payables settlements, not ordinary expenses');
+assert.ok(notebookCode.includes("kind:'palmSupplierAdvance'"),'supplier prepayments must remain supplier advance balances, not purchases or income');
+assert.ok(notebookCode.includes("kind:'palmStockMovement'"),'borrowed oil and oil replacements must be stock movements, not cash sales or expenses');
+assert.ok(notebookCode.includes("kind:'palmProduction'"),'production yields must be stored as production batches, not cash transactions');
+assert.ok(notebookCode.includes("kind:'palmGift'"),'oil gifts must be stock movements without sales revenue');
+
 // Generic personal imports use the same distinct data/airtime categories as MoMo rows.
 const smartStart=html.indexOf('function smartCategory(');
 const smartEnd=html.indexOf('function guessCategoryOffline',smartStart);
