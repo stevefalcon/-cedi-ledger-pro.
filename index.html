@@ -5085,7 +5085,7 @@ function readBulkText(){
         const unitPrice=unitMatch?Number(unitMatch[1].replace(/,/g,'')):0;
         const total=explicitTotalMatch?Number(explicitTotalMatch[1].replace(/,/g,'')):(unitPrice>0?quantity*unitPrice:amount);
         let paid=0,paymentStatus='Unspecified';
-        const paidMatch=lower.match(/\\bpaid\\s*(?:an?\\s+initial\\s+)?(?:GH₵|GHS|GH\\s*₵?)?\\s*([\\d,]+(?:\\.\\d{1,2})?)/i)||lower.match(/(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.\\d{1,2})?)\\s*paid\\b/i);
+        const paidMatch=lower.match(/\bpaid\s*(?:an?\s+initial\s+)?(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i)||lower.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)\s*paid\b/i);
         const paidExtractor=window.PocketFinanceStatementEngine?.extractPaidNotebookAmount;
         const detectedPaid=paidMatch?Number(paidMatch[1].replace(/,/g,'')):(paidExtractor?paidExtractor(line):0);
         if(/fully settled|fully paid|paid in full|settled in full|cash sale|balance paid|remaining balance paid/i.test(lower)){paid=total;paymentStatus='Paid in full';}
