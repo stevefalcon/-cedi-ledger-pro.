@@ -72,9 +72,9 @@ assert.ok(notebookCode.includes("section='personal';investmentSection='';current
 
 // User-supplied palm oil notebook boundary and cumulative coconut balances.
 assert.ok(notebookCode.includes("(section==='coconut'||section==='palm')"),'weekday headings after palm or coconut ledgers must switch into the personal ledger');
-assert.ok(notebookCode.includes('total\\\\s+debt(?:\\\\s+confirmed)?'),'coconut running balances including confirmed totals must be recognised');
-assert.ok(notebookCode.includes('credit\\\\s+purchases\\\\s+reached'),'cumulative coconut purchases reached must create only the incremental balance');
-assert.ok(notebookCode.includes('returned\\\\s+all\\\\s+(\\\\d+)'),'returns stated as all N empty gallons must be counted and reconciled');
+assert.ok(notebookCode.includes('total\\s+debt(?:\\s+confirmed)?'),'coconut running balances including confirmed totals must be recognised');
+assert.ok(notebookCode.includes('credit\\s+purchases\\s+reached'),'cumulative coconut purchases reached must create only the incremental balance');
+assert.ok(notebookCode.includes('returned\\s+all\\s+(\\d+)'),'returns stated as all N empty gallons must be counted and reconciled');
 assert.ok(notebookCode.includes("kind:'palmSupplierPayment'"),'supplier cash settlements must remain supplier payables settlements, not ordinary expenses');
 assert.ok(notebookCode.includes("kind:'palmSupplierAdvance'"),'supplier prepayments must remain supplier advance balances, not purchases or income');
 assert.ok(notebookCode.includes("kind:'palmStockMovement'"),'borrowed oil and oil replacements must be stock movements, not cash sales or expenses');
