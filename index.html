@@ -1022,21 +1022,41 @@ function openDeleteAccount(){
         if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Delete account';}
         return;
       }
+      const accountKeys=[storageKey,LOCK_KEY,STAFF_KEY,TILL_KEY,TOTP_KEY,BIO_KEY,'cedi-ws:'+accountToDelete.id];
+      let localSnapshot=null,accountsSnapshot=null,recoverySnapshot;
+      let destructiveChangesStarted=false;
       try{
         await vaultWriteQueue;
+        // Snapshot every affected local value and the recovery mirror first so a
+        // partial storage failure can be rolled back without losing the ledger.
+        localSnapshot=accountKeys.map(key=>[key,localStorage.getItem(key)]);
+        accountsSnapshot=getAccountsList();
+        recoverySnapshot=await readLedgerMirror();
         await deleteLedgerMirror(storageKey);
-        // Only remove the account profile and local data after the secondary
-        // recovery copy has been deleted and independently verified.
-        [storageKey,LOCK_KEY,STAFF_KEY,TILL_KEY,TOTP_KEY,BIO_KEY,'cedi-ws:'+accountToDelete.id].forEach(key=>localStorage.removeItem(key));
-        const remainingAccounts=getAccountsList().filter(a=>a.id!==accountToDelete.id);
-        saveAccountsList(remainingAccounts);
+        destructiveChangesStarted=true;
+        accountKeys.forEach(key=>localStorage.removeItem(key));
+        saveAccountsList(accountsSnapshot.filter(a=>a.id!==accountToDelete.id));
         if(localStorage.getItem(storageKey)!==null)throw new Error('The primary ledger copy remains on this device.');
         if(getAccountsList().some(a=>a.id===accountToDelete.id))throw new Error('The account profile remains after deletion.');
         localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+        if(localStorage.getItem(ACTIVE_ACCOUNT_KEY)!==null)throw new Error('The active-account selection remains after deletion.');
         location.reload();
       }catch(error){
-        console.error('Account deletion could not be fully verified',error);
-        notify('Account deletion was not completed safely: '+String(error&&error.message||error)+'. Check storage before trying again.');
+        let rollbackError=null;
+        if(destructiveChangesStarted){
+          try{
+            for(const [key,value] of localSnapshot||[]){
+              if(value===null)localStorage.removeItem(key);
+              else localStorage.setItem(key,value);
+            }
+            if(accountsSnapshot)saveAccountsList(accountsSnapshot);
+            if(typeof recoverySnapshot==='string'&&recoverySnapshot)await mirrorToIndexedDB(recoverySnapshot);
+            const restoredMirror=await readLedgerMirror();
+            if(typeof recoverySnapshot==='string'&&restoredMirror!==recoverySnapshot)throw new Error('The recovery copy could not be restored exactly.');
+          }catch(restoreError){rollbackError=restoreError;}
+        }
+        console.error('Account deletion could not be fully verified',error,rollbackError);
+        notify('Account deletion was not completed safely: '+String(error&&error.message||error)+(rollbackError?' Rollback also needs attention: '+String(rollbackError.message||rollbackError):' Original account data was preserved or restored where storage remained available.')+'.');
         if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Delete account';}
       }
     }).catch(error=>{
@@ -1047,7 +1067,6 @@ function openDeleteAccount(){
     return false;
   });
 }
-
 // Sanitize & ensure schema integrity (and strip any legacy crypto items if restored)
 function migrateLegacyPersonalReceivables(){
   db.migrations=db.migrations||{};
