@@ -323,10 +323,10 @@
   }
   function isCoconutRepayment(source, inCreditSection=false){
     const text=String(source||'').toLowerCase();
-    // A generic "payment" or "paid" can describe a new purchase. Only treat it
-    // as money received against customer credit when the wording or section proves it.
-    if(/\b(?:payment pending|awaiting payment|not yet paid|unpaid|payment for|paid for|purchase payment|deposit for)\b/i.test(text))return false;
-    if(/\b(?:repaid|repayment|payment received|received payment|paid towards? (?:the )?(?:debt|balance|credit|outstanding|amount owed)|settled (?:the )?(?:debt|balance|account))\b/i.test(text)||/\bpaid\b[^.]{0,50}\b(?:debt|balance|outstanding|owing|owed)\b/i.test(text))return true;
+    const explicitRepayment=/\b(?:repaid|repayment|payment received|received payment|paid towards? (?:the )?(?:debt|balance|credit|outstanding|amount owed)|settled (?:the )?(?:debt|balance|account))\b/i.test(text)||/\bpaid\b[^.]{0,50}\b(?:debt|balance|outstanding|owing|owed)\b/i.test(text);
+    if(explicitRepayment)return true;
+    // "Paid" on a purchase or cash sale is not a customer-debt repayment.
+    if(/\b(?:payment pending|awaiting payment|not yet paid|unpaid|payment for|paid for|purchase payment|deposit for|bought|buys|purchased|purchase|sold|sale|cash sales?|direct cash)\b/i.test(text))return false;
     return !!inCreditSection&&/\b(?:paid|payment)\b/i.test(text);
   }
   // Extract customer/supplier names from common notebook wording, including
