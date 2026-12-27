@@ -4882,6 +4882,7 @@ function readBulkText(){
       else if(/\b(?:cleared|paid[- ]in[- ]full)\s+accounts\b|\boverall\s+totals\b/i.test(line)){coconutCreditSection=false;}
       else if(/\bcoconut/i.test(line)){section='coconut';investmentSection='';currentPerson='';}
       else if((/\bpalm\b/i.test(line)&&/business|ledger|\boil\b|fruit/i.test(line))||/\b(?:oil ledger|oil business|oil records|raw material purchases|production batches|borrowed oil|customer sales.*empty containers)\b/i.test(line)){section='palm';investmentSection='';currentPerson='';coconutCreditSection=false;}
+      if(/^(?:[🥥🌴]\s*)?(?:palm(?:\s+oil)?|coconut)(?:\s+(?:business|sales|credit|ledger|records|notes|&))*\s*$/i.test(line))return;
       if(/ic wealth|ic securities/i.test(line))investmentSection='IC Wealth';
       if(/ic liquidity|\biclf\b|liquidity fund/i.test(line))investmentSection='IC Wealth Liquidity Fund';
       if(/tradelive\s*(?:equities|shares|portfolio)?/i.test(line)||/equities holdings|equity holdings|equities portfolio/i.test(line))investmentSection='IC TradeLive Equities';
@@ -5067,7 +5068,7 @@ function readBulkText(){
         stagePalmCostRows(line,date,txId,amount,lower);
         return;
       }
-      if((section==='palm'||/palm fruit|baskets?/.test(lower))&&qty&&amount){
+      if((section==='palm'||/palm fruit|baskets?/.test(lower))&&qty&&amount&&!/\b(?:sold|sale|sales)\b/i.test(lower)){
         const explicitPurchaseTotal=line.match(/(?:total|amount due|invoice value)\s*(?:of|is|:|=)?\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i)||line.match(/=\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
         const purchaseUnit=line.match(/(?:@|\bat\b|per basket)\s*(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)/i)||line.match(/(?:GH₵|GHS|GH\s*₵?)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:each|per basket)/i);
         const purchaseTotal=explicitPurchaseTotal?Number(explicitPurchaseTotal[1].replace(/,/g,'')):purchaseUnit? r2(qty*Number(purchaseUnit[1].replace(/,/g,''))):amount;
@@ -5103,7 +5104,8 @@ function readBulkText(){
         if(/fully settled|fully paid|paid in full|settled in full|cash sale|balance paid|remaining balance paid/i.test(lower)){paid=total;paymentStatus='Paid in full';}
         else if(detectedPaid>0){paid=detectedPaid;paymentStatus=paid>total?'Overpayment — review':paid>=total?'Paid in full':'Part-paid';}
         else if(paidMatch||/awaiting payment|not yet paid|unpaid|payment pending/i.test(lower)){paid=0;paymentStatus='Unpaid';}
-        const overpaid=paid>total;const rec={kind:'palmSale',date,customer:custName,person:custName,amount:total,quantity,unitPrice:unitPrice||total/quantity,product,total,paid,paymentStatus,needsReview:overpaid,error:overpaid?'Recorded payment exceeds sale total; verify the amount or record the excess separately.':'',containersDelivered:0,containersReturned:0,notes:line,txId};
+        const containersDelivered=Number((line.match(/(\d+)\s*(?:empty\s*)?(?:containers?|empty\s+gallons?)/i)||[])[1]||0);
+        const overpaid=paid>total;const rec={kind:'palmSale',date,customer:custName,person:custName,amount:total,quantity,unitPrice:unitPrice||total/quantity,product,total,paid,paymentStatus,needsReview:overpaid,error:overpaid?'Recorded payment exceeds sale total; verify the amount or record the excess separately.':'',containersDelivered,containersReturned:0,notes:line,txId};
         items.push(rec);lastPalmSaleItem=rec;
         return;
       }
