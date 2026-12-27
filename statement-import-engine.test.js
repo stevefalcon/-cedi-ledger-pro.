@@ -830,3 +830,29 @@ assert.equal(resolveICPlatform('ic tradelive cash withdrawal - transfer of funds
 assert.equal(resolveICPlatform('ic tradelive cash withdrawal - funding for ic liquidity fund - memopost','IC TradeLive Cash'),'IC TradeLive Cash');
 assert.equal(resolveICPlatform('ic wealth liquidity fund withdrawal','IC Wealth Liquidity Fund'),'IC Wealth Liquidity Fund');
 assert.equal(resolveICPlatform('ic wealth liquidity fund contribution (tradelive)','IC Wealth Liquidity Fund'),'IC Wealth Liquidity Fund');
+
+
+// Palm production cost totals must not be counted again as a component when a
+// parenthesized breakdown is supplied in the notebook.
+const batchOneCosts=engine.parsePalmCostBreakdown('Production Batch 1: GH₵60 paid (GH₵30 milling + GH₵30 labour)');
+assert.deepEqual(batchOneCosts,[{part:'GH₵30 milling',amount:30},{part:'GH₵30 labour',amount:30}]);
+assert.deepEqual(engine.allocatePalmCostPayments(batchOneCosts,60,true),[
+  {paid:30,paymentStatus:'Paid',needsReview:false},
+  {paid:30,paymentStatus:'Paid',needsReview:false}
+]);
+const batchTwoCosts=engine.parsePalmCostBreakdown('Production Batch 2: GH₵190 paid (GH₵70 oil making + GH₵120 food & water)');
+assert.deepEqual(batchTwoCosts,[{part:'GH₵70 oil making',amount:70},{part:'GH₵120 food & water',amount:120}]);
+assert.deepEqual(engine.allocatePalmCostPayments(batchTwoCosts,190,true),[
+  {paid:70,paymentStatus:'Paid',needsReview:false},
+  {paid:120,paymentStatus:'Paid',needsReview:false}
+]);
+const unbracketedCosts=engine.parsePalmCostBreakdown('Milling GH₵30 + labour GH₵30 paid GH₵60');
+assert.deepEqual(unbracketedCosts,[{part:'Milling GH₵30',amount:30},{part:'labour GH₵30',amount:30}]);
+console.log('Palm production cost breakdown tests passed: aggregate totals are excluded from component costs and payment allocation reconciles.');
+
+
+assert.equal(engine.isCoconutRepayment('Maa Example paid GH₵10',true),true,'a simple named payment in the coconut credit section must reduce customer debt');
+assert.equal(engine.isCoconutRepayment('Maa Example bought 2 coconuts; GH₵30 paid',true),false,'payment for a new purchase must not reduce an earlier debt');
+assert.equal(engine.isCoconutRepayment('Cash sale of coconuts; GH₵30 paid',true),false,'cash-sale receipts must not be classified as customer-debt repayments');
+assert.equal(engine.isCoconutRepayment('Maa Example paid GH₵10 towards balance',false),true,'explicit debt repayment wording must work even outside a credit-section heading');
+console.log('Coconut repayment classification tests passed: customer repayments, new purchases and cash sales remain distinct.');

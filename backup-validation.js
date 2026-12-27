@@ -66,7 +66,7 @@
         });
       }
     });
-    ['debts','budgets','savings','investmentTxs','investmentTrades','importHistory','auditTrail','transfers','collections','susu','stock','cashups','trash','excludedRecords'].forEach(key=>{
+    ['debts','budgets','savings','investmentTxs','investmentTrades','importHistory','auditTrail','transfers','collections','susu','stock','cashups','trash','excludedRecords','momoInvestmentArchive'].forEach(key=>{
       if(data[key]!==undefined&&!Array.isArray(data[key]))fail(key+' must be an array when present.');
     });
     ['suppliers','personalReceivables','businessMonthlyReviews','recurringPlans'].forEach(key=>{
@@ -160,6 +160,22 @@
       const matches=tx=>Math.abs(Number(tx.amount||0)-amount)<0.005&&String(tx.date||'')===String(transfer.date||'')&&tx.category==='Internal Transfer';
       if(linked.length!==2||debit.length!==1||credit.length!==1||!debit.every(matches)||!credit.every(matches))warnings.push(label+' does not reconcile to exactly one matching source debit and destination credit. Restore preserves the records unchanged; reconcile this transfer before relying on wallet totals.');
     });
+    const palmLedger=data.business.palm||{},coconutLedger=data.business.coconut||{};
+    const businessCollections=['purchases','sales','costs','production','harvests','supplierAdvances','stockMovements'];
+    const businessRecordCount=['palm','coconut'].reduce((count,kind)=>{
+      const ledger=kind==='palm'?palmLedger:coconutLedger;
+      return count+businessCollections.reduce((n,key)=>n+(Array.isArray(ledger[key])?ledger[key].length:0),0);
+    },0);
+    if(businessRecordCount===0)warnings.push('This backup contains no Palm Oil or Coconut business records. If you expect historical business entries, check another backup before restoring; restore cannot recreate records missing from this file.');
+    const momoInvestmentCopies=(Array.isArray(data.investmentTxs)?data.investmentTxs:[]).filter(tx=>String(tx&&tx.sourceEngine||'').trim().toLowerCase()==='mtn momo');
+    if(momoInvestmentCopies.length)warnings.push(momoInvestmentCopies.length+' MTN MoMo-sourced record(s) are also present in Investments. Keep MoMo activity in its own register and review these copies before relying on investment totals.');
+    const momoArchive=Array.isArray(data.momoInvestmentArchive)?data.momoInvestmentArchive:[];
+    momoArchive.forEach((entry,index)=>{
+      const label='Archived MoMo investment record '+(index+1);
+      if(!entry||typeof entry!=='object'||Array.isArray(entry)){fail(label+' is not an object.');return;}
+      if(!entry.record||typeof entry.record!=='object'||Array.isArray(entry.record))fail(label+' does not contain the preserved original record.');
+    });
+    if(momoArchive.length)warnings.push(momoArchive.length+' legacy MoMo investment copy/copies are preserved in the audit archive and excluded from investment totals.');
     if(data.transactions.length===0)warnings.push('This backup contains no wallet transactions.');
     return {valid:errors.length===0,errors,warnings,counts:{accounts:data.accounts.length,transactions:data.transactions.length,palmSales:Array.isArray(data.business.palm?.sales)?data.business.palm.sales.length:0,coconutSales:Array.isArray(data.business.coconut?.sales)?data.business.coconut.sales.length:0}};
   }

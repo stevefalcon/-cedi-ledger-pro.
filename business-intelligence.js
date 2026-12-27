@@ -20,7 +20,7 @@
   }
   function ledgerSummary(kind,ledger,statement,bounds,rate){
     const rows=arr(ledger&&ledger.sales).filter(x=>String(x.date||'')>=bounds.start&&String(x.date||'')<=bounds.end);
-    const warnings=[];
+    const warnings=arr(statement&&statement.warnings).map(message=>({kind:'inventory',message:String(message)}));
     let revenueMinor=0,paidMinor=0,receivablesMinor=0;
     rows.forEach((row,index)=>{
       const total=Number(row&&row.total),paid=row&&row.paid!==undefined&&row.paid!==null&&row.paid!==''?Number(row.paid):0;
@@ -53,7 +53,7 @@
     costRows.forEach(x=>{const category=String(x.category||x.costType||'Unclassified — review');costByCategory[category]=round((costByCategory[category]||0)+num(x.amount));});
     const inputCost=kind==='palm'?round(sum(arr(ledger&&ledger.purchases).filter(x=>String(x.date||'')>=bounds.start&&String(x.date||'')<=bounds.end),x=>x.total)+sum(costRows,x=>x.amount)):round(sum(costRows,x=>x.amount));
     const profit=round(statement&&statement.profit);
-    return {kind,month:bounds.month,revenue,paidAgainstSales,receivables,inputCost,openingInventory:round(statement&&statement.opening),closingInventory:round(statement&&statement.closing),costOfGoodsSold:round(statement&&statement.cogs),estimatedProfit:profit,quality:String(statement&&statement.quality||'Not available'),taxReserveRate:rate===null||rate===undefined||rate===''?null:Number(rate),taxReserve:reserveEstimate(profit,rate),costByCategory,warnings};
+    return {kind,month:bounds.month,revenue,paidAgainstSales,receivables,inputCost,openingInventory:round(statement&&statement.opening),closingInventory:round(statement&&statement.closing),costOfGoodsSold:round(statement&&statement.cogs),estimatedProfit:profit,quality:String(statement&&statement.quality||'Not available'),verified:!!(statement&&statement.verified===true&&warnings.length===0),taxReserveRate:rate===null||rate===undefined||rate===''?null:Number(rate),taxReserve:reserveEstimate(profit,rate),costByCategory,warnings};
   }
   root.CediBusinessIntelligenceCore={monthBounds,reserveEstimate,ledgerSummary};
   function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}

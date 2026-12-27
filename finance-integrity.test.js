@@ -130,3 +130,15 @@ assert.equal(unconfirmedCustomerAudit.palmCustomerBalances[0].confirmed,false,'p
 assert.equal(unconfirmedCustomerAudit.palmCustomerBalances[0].balance,null,'unreconciled palm balance is not presented as a confirmed amount');
 assert.equal(unconfirmedCustomerAudit.coconutCustomerBalances[0].confirmed,false,'coconut customer totals are withheld when any sale does not reconcile');
 assert.equal(unconfirmedCustomerAudit.coconutCustomerBalances[0].balance,null,'unreconciled coconut balance is not presented as a confirmed amount');
+
+
+const providerStatementRows=calculate({investmentTxs:[
+ {id:'icw-statement-row',portfolioId:'icw',kind:'Deposit',date:'2026-11-01',amount:200,sourceEngine:'IC Wealth statement',statementReference:'ICW-001'},
+ {id:'databank-statement-row',portfolioId:'db',kind:'Withdrawal',date:'2026-11-02',amount:50,sourceEngine:'Databank statement',statementReference:'DB-001'}
+]});
+assert.equal(providerStatementRows.findings.filter(x=>x.area==='Investment reconciliation').length,0,'IC Wealth and Databank statement movements are independent investment records, not missing MoMo wallet transfers');
+const duplicatedMomoInvestment=calculate({investmentTxs:[
+ {id:'momo-copy',portfolioId:'p',kind:'Deposit',date:'2026-11-01',amount:200,sourceEngine:'MTN MoMo'}
+]});
+assert.ok(duplicatedMomoInvestment.findings.some(x=>x.area==='MoMo isolation'&&x.message.includes('duplicated in Investments')),'MoMo investment copies must be flagged as a ledger-isolation violation');
+console.log('Independent IC Wealth/Databank statement movements are excluded from MoMo matching; active MoMo copies are flagged.');

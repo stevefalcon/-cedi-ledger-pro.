@@ -5,6 +5,15 @@ concurrency:
   cancel-in-progress: false
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - '*.js'
+      - '*.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android-apk.yml'
   push:
     branches: [main]
     paths:

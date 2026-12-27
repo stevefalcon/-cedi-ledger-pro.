@@ -103,3 +103,14 @@ assert.ok(precisionMoney.errors.some(x=>x.includes('two decimal places')));
 assert.equal(validate({...good(),accounts:[{id:'wallet-1',name:'Personal',opening:10.001}]}).valid,false,'opening balances must use exact pesewa precision');
 assert.equal(validate({...good(),investmentTxs:[{id:'it-precision',kind:'Deposit',date:'2026-11-01',amount:10.005}]}).valid,false,'investment cash movements must use exact pesewa precision');
 assert.equal(validate({...good(),investmentTrades:[{id:'trade-precision',tradeDate:'2026-11-01',side:'Buy',quantity:1,unitPrice:1.005,fees:0}]}).valid,false,'broker monetary values must use exact pesewa precision');
+
+
+const emptyBusinessBackup=validate(good());
+assert.ok(emptyBusinessBackup.warnings.some(x=>x.includes('no Palm Oil or Coconut business records')),'a structurally valid backup with empty business ledgers must warn before restore');
+const duplicateMomoInvestment=validate({...good(),investmentTxs:[{id:'momo-copy',kind:'Deposit',date:'2026-11-01',amount:10,sourceEngine:'MTN MoMo'}]});
+assert.ok(duplicateMomoInvestment.warnings.some(x=>x.includes('MTN MoMo-sourced record')),'MoMo copies inside Investments must be surfaced before restore');
+const archivedMomoInvestment=validate({...good(),momoInvestmentArchive:[{id:'archive-1',originalId:'momo-copy',record:{id:'momo-copy',amount:10,sourceEngine:'MTN MoMo'}}]});
+assert.equal(archivedMomoInvestment.valid,true,'a preserved MoMo audit archive is a valid backup field');
+assert.ok(archivedMomoInvestment.warnings.some(x=>x.includes('preserved in the audit archive')),'restores must disclose archived MoMo investment copies');
+assert.equal(validate({...good(),momoInvestmentArchive:[{id:'archive-1'}]}).valid,false,'an incomplete MoMo archive row must not pass restore validation');
+console.log('Backup restore warning tests passed: missing business ledgers and MoMo cross-ledger copies are disclosed, and archived source records are validated.');
