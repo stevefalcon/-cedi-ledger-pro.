@@ -4951,7 +4951,7 @@ function readBulkText(){
       }
       const paid=/paid in full|fully paid|settled in full|paid\s+(?:in\s+)?cash\b/i.test(lower)?amount:Math.min(amount,detectedPaid);
       const paymentStatus=paid>=amount?'Paid':paid>0?'Partially Paid':explicitZeroPaid||/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified';
-      items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus,costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
+      items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus,costCategory:/milling/i.test(lower)?'Milling':/oil[- ]making/i.test(lower)?'Oil making':/transport|freight/i.test(lower)?'Transport':/fuel|firewood/i.test(lower)?'Fuel / firewood':/food|water/i.test(lower)?'Food & water':/labou?r/i.test(lower)?'Labour':'Processing',notes:line,txId});
       return true;
     };
     lines.forEach(line=>{
