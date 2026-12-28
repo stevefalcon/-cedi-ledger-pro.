@@ -141,7 +141,7 @@
       else if(ws==='business')html+=businessPanel(month);
       else html+='<h3 class="clp-chart-subhead">Personal finances</h3>'+personalPanel(month)+'<h3 class="clp-chart-subhead">Business records</h3>'+businessPanel(month);
       html+='</section>';view.insertAdjacentHTML('beforeend',html);
-    }else if(/MoMo ledgers/i.test(title)&&!document.getElementById('clpMomoChart')){
+    }else if(/MoMo ledgers/i.test(title)&&!document.getElementById('clpMomoChartSection')){
       view.insertAdjacentHTML('beforeend','<section id="clpMomoChartSection" class="clp-chart-section">'+momoPanel(selectedMonth())+'</section>');
     }
   }
