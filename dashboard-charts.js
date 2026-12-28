@@ -55,7 +55,15 @@
       return {month:key,incoming:sumRows(rows.filter(t=>t.type==='Income')),outgoing:sumRows(rows.filter(t=>t.type==='Expense'))};
     });
   }
-  root.CediDashboardChartsCore={monthKeys,personalMonthly,personalCategories,businessMonthly,momoMonthly};
+  function portfolioMix(portfolios){
+    return arr(portfolios).map(x=>{
+      const label=[x&&x.name,x&&x.provider,x&&x.platform,x&&x.type,x&&x.category].filter(Boolean).join(' ').toLowerCase();
+      const investment=/ic wealth|ic securities|ics3|tradelive|liquidity fund|databank|mfund|equities|shares|stock|investment portfolio|investment account/.test(label)||(Array.isArray(x&&x.holdings)&&x.holdings.length>0)||!!(x&&x.holdingsAsOf)||!!(x&&x.snapshotDate);
+      const value=typeof root.portfolioBalance==='function'?num(root.portfolioBalance(x)):num(x&& (x.balance??x.currentValue??x.value));
+      return {category:(investment?'Investment · ':'Savings · ')+String(x&& (x.name||x.provider)||'Portfolio'),total:round(value),investment};
+    }).filter(x=>x.total>0);
+  }
+  root.CediDashboardChartsCore={monthKeys,personalMonthly,personalCategories,businessMonthly,momoMonthly,portfolioMix};
   function money(n){return typeof root.money==='function'?root.money(n):'GH₵ '+num(n).toFixed(2);}
   function selectedMonth(){
     const p=root.PocketLedgerCore&&root.PocketLedgerCore.periodState?root.PocketLedgerCore.periodState():null;
@@ -96,10 +104,12 @@
   }
   function personalPanel(month){
     const tx=personalRows(),categories=personalCategories(tx,month),trend=personalMonthly(tx,month,6);
+    const portfolios=portfolioMix(root.db&&root.db.savings);
     return '<div class="clp-chart-grid">'+
       card('Personal expense mix','Selected month · personal expenses only',categoryDonut(categories),'clpPersonalCategoryChart')+
       card('Personal cash-flow comparison','Six months · ordinary personal income and expenses',bars(trend,[{key:'income',label:'Income',color:COLORS[0]},{key:'expenses',label:'Expenses',color:COLORS[1]}]),'clpPersonalFlowChart')+
-      '</div><p class="clp-chart-foot">MTN MoMo wallet movements, transfers, loan principal, savings and investments are excluded from these personal income and expense charts.</p>';
+      '</div>'+(portfolios.length?card('Current savings and investment positions','Current recorded portfolio values · not investment returns',categoryDonut(portfolios),'clpPortfolioMixChart'):'')+
+      '<p class="clp-chart-foot">MTN MoMo wallet movements, transfers and loan principal are excluded from personal income and expense charts. Savings and investment balances are displayed separately from cash flow.</p>';
   }
   function businessPanel(month){
     const rows=businessMonthly(root.db&&root.db.business,month,6);
