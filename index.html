@@ -1318,7 +1318,7 @@ function migrateLegacyMomoUserClassificationsV4(){
   if(db.migrations.momoUserClassificationsV4)return false;
   const engine=window.PocketFinanceStatementEngine;
   const repairable=new Set(['Unclassified — review','Unclassified','Other','MoMo transfer','MoMo transfer received','MoMo transfer sent','Other MoMo debit','Merchant / service payment','Internal Transfer','Airtime','Data bundles','Savings / investments','Forex trading','Trading / investment income','Dividend income','Interest / Gain','Withdrawal','Cash withdrawal','Cash Withdrawal','Savings & Investment — review']);
-  const approved=new Set(['Forex','Savings & Investment','Dividend Income','Family','Data bundles','Cash Withdrawal']);
+  const approved=new Set(['Forex','Savings and investment','Income from (Dividend payment) from savings and investment','Family','Data bundles','Withdrawal cash']);
   let changed=0,counterparties=0;
   (db.transactions||[]).forEach(tx=>{
     if(!isMomoLedgerTransaction(tx)||!repairable.has(String(tx.category||'')))return;
@@ -4561,15 +4561,15 @@ function momoCategory(type,inc,t,merchantName){
   if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
   // Named counterparty labels are displayed in the MoMo register only.
   if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(text))return 'Forex';
-  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings & Investment';
-  if(/\btradelive\b/.test(text))return 'Savings & Investment';
-  if(/\bdatabank\b|\bmfund\b/.test(text))return 'Savings & Investment';
+  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings and investment';
+  if(/\btradelive\b/.test(text))return 'Savings and investment';
+  if(/\bdatabank\b|\bmfund\b/.test(text))return 'Savings and investment';
   if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'Forex';
   if(/\bcompany limited mobile money\b/.test(text))return 'Forex';
   if(/\bcustomer mobile money\b/.test(text))return 'Forex';
   if(/\btransflow\b|\bmobile money transfers?\b|\btransaction due mobile money transfers?\b/.test(text))return 'Forex';
   if(/\bvpos\b/.test(text))return 'Forex';
-  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Dividend Income':'Savings & Investment — review';
+  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Income from (Dividend payment) from savings and investment':'Savings & Investment — review';
   if(/\bnancy nyanewah\b|\bnancy nyamewah\b|\bpriscilla asase\b|\bpriscilla asare\b/.test(text))return 'Family';
   if(/\bmojo\s*pay\b|\bmojopay\b/.test(text))return 'Data bundles';
     // Apply the same user-confirmed provider/person rules as the statement engine.
@@ -4578,10 +4578,10 @@ function momoCategory(type,inc,t,merchantName){
   const namedParty=statementEngine?.classifyMomo?.(type,inc?'in':'out',t,merchantName);
   if(namedParty&&namedParty!=='Unclassified — review')return namedParty;
   // MojoPay is a payment provider, not proof that the transaction bought data.
-  if(/\bcash\s*out\b/.test(text))return 'Cash Withdrawal';
+  if(/\bcash\s*out\b/.test(text))return 'Withdrawal cash';
   if(/^debt_repayment$/i.test(type))return inc?'Loan repayment received':'Debt repayment';
   if(/^(cash_in)$/i.test(type))return 'Cash deposit';
-  if(/^(cash_out)$/i.test(type))return 'Cash Withdrawal';
+  if(/^(cash_out)$/i.test(type))return 'Withdrawal cash';
   if(/dividend|interest|yield|profit|gain/.test(text))return 'MoMo transfer';
   if(/ic liquidity|ics3|icliquidity|65077476|95526182|56514393|ic securities|databank|mfund|investment contribution|investment withdrawal/i.test(text))return 'MoMo transfer';
   if(/savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'MoMo transfer';
