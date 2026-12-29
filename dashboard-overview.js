@@ -9,7 +9,14 @@ const sumRows=(a,f)=>Array.isArray(a)?a.reduce((n,x)=>n+Number(f(x)||0),0):0;
 const card=(label,value,note,icon,click)=>'<button class="card report-stat-link" type="button" '+(click?'onclick="'+click+'"':'disabled')+'><span class="stathead"><span>'+eh(label)+'</span><span class="staticon">'+(icon||'•')+'</span></span><span class="statvalue">'+value+'</span><span class="statnote">'+eh(note||'')+'</span></button>';
 const section=(title,sub,body)=>'<section class="card ux-dash-section"><div class="cardtitle"><div><h3>'+eh(title)+'</h3><div class="ux-subtitle">'+eh(sub||'')+'</div></div></div>'+body+'</section>';
 const action=(label,target,cls)=>'<button class="'+(cls||'btn')+'" type="button" onclick="go(\''+target+'\')">'+eh(label)+'</button>';
+function ensureStyles(){
+ if(document.getElementById('cedi-dashboard-overview-style'))return;
+ const style=document.createElement('style');style.id='cedi-dashboard-overview-style';
+ style.textContent='.ux-dash-section{margin-top:16px}.ux-dash-section>.cardtitle{margin:0 0 12px}.ux-dash-section .report-stat-link{display:block;width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit;touch-action:manipulation}.ux-dash-section .report-stat-link:focus-visible{outline:3px solid #d6a72c;outline-offset:2px}.ux-dash-section .report-stat-link:disabled{opacity:1;cursor:default}';
+ document.head.appendChild(style);
+}
 function dash(v){
+ ensureStyles();
  if(!v||typeof db!=='object'){if(v)v.innerHTML='<section class="card notice">Dashboard data is unavailable. Refresh the app.</section>';return;}
  const scope=typeof WS==='string'?WS:'all',showP=scope!=='business',showB=scope!=='personal';
  const month=typeof monthKey==='function'?monthKey():'';
