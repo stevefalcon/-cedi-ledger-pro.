@@ -13,7 +13,7 @@ function dash(v){
  if(!v||typeof db!=='object'){if(v)v.innerHTML='<section class="card notice">Dashboard data is unavailable. Refresh the app.</section>';return;}
  const scope=typeof WS==='string'?WS:'all',showP=scope!=='business',showB=scope!=='personal';
  const month=typeof monthKey==='function'?monthKey():'';
- const ptx=(db.transactions||[]).filter(t=>typeof resolveTransactionWorkspace==='function'&&resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t));
+ const isBusinessRecord=t=>/palm fruit|palm oil|coconuts?|production batch|edible oil|non[- ]edible oil|supplier advance|milling|oil making/i.test([t.description,t.category,t.notes,t.sourceCounterparty].filter(Boolean).join(' '));\n const ptx=(db.transactions||[]).filter(t=>typeof resolveTransactionWorkspace==='function'&&resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t)&&!isBusinessRecord(t));
  const eligible=t=>!String(t.economicEventType||'').includes('transfer')&&!t.isInternalTransfer&&!excluded.includes(String(t.category||''))&&!['Transfer','Investment transfer','Internal transfer'].includes(String(t.type||''));
  const pMonth=ptx.filter(t=>String(t.date||'').startsWith(month)&&eligible(t));
  const income=sumRows(pMonth.filter(t=>t.type==='Income'),t=>t.amount),expense=sumRows(pMonth.filter(t=>t.type==='Expense'),t=>t.amount),net=income-expense;
@@ -45,7 +45,7 @@ function dash(v){
    card('Personal expenses',cash(expense),'Expense records this month','↘',"openTxTypeFilter('Expense','')")+
    card('Net personal cash flow',cash(net),net>=0?'Income less expenses':'Expenses exceed income','∑',"go('reports')")+
    card('Personal wallet balances',cash(pBalance),unknown?unknown+' wallet balance(s) need review':'Known non-MoMo personal accounts','▣',"go('accounts')")+
-   '</div><div class="grid two" style="margin-top:12px">'+section('Spending by category','Personal expenses this month',topHtml)+section('Personal loans & debts','Separate from ordinary income and expenses',loanHtml)+'</div><div class="actions" style="margin-top:12px">'+action('Add personal record','transactions','btn primary')+action('Open budgets','budgets')+action('Savings & investments','savings')+'</div></section>';
+   '</div><div class="grid two" style="margin-top:12px">'+section('Spending by category','Personal expenses this month',topHtml)+section('Personal loans & debts','Separate from ordinary income and expenses',loanHtml)+'</div><div class="actions" style="margin-top:12px">'+action('View personal records','transactions','btn primary')+action('Open budgets','budgets')+action('Savings & investments','savings')+'</div></section>';
   html+='<section class="ux-dash-section">'+section('Savings & investments','IC Wealth and Databank · portfolio values, not wallet cash','<div class="grid three">'+card('Portfolio value',cash(invValue),'Latest saved market values','◈',"go('savings')")+card('Net principal',cash(invBasis),'Contributions less withdrawals','↗',"go('savings')")+card('Gain / loss',cash(invGain),invGain>=0?'Above recorded principal':'Below recorded principal',invGain>=0?'＋':'−',"go('savings')")+'</div><div class="ux-subtitle">These are investment records, not MTN MoMo transfers or personal spending. No Susu account is assumed.</div><button class="btn" onclick="go(\'savings\')">View IC Wealth & Databank ›</button>')+'</section>';
  }
  if(showB){
@@ -56,7 +56,7 @@ function dash(v){
    '</div><div class="grid two" style="margin-top:12px">'+section('Palm oil business','Fruit purchases, production, oil sales and stock',palmBody)+section('Coconut business','Harvests, purchases, sales and customer credits',coconutBody)+'</div><div class="actions" style="margin-top:12px">'+action('Palm oil records','palm','btn primary')+action('Coconut records','coconut')+action('Customer balances','customers')+action('Business reports','reports')+'</div><div class="notice small" style="margin-top:12px">Business sales and costs stay in Business Records. They are not added to Personal Income or Personal Expenses. Supplier advances are not treated as purchase costs until allocated.</div></section>';
  }
  if(alerts.length)html+=section('Needs attention','Outstanding balances worth reviewing',alerts.map(x=>'<button class="histrow" type="button" style="width:100%;border:0;background:transparent;text-align:left" onclick="go(\''+x[2]+'\')"><span>'+eh(x[0])+'</span><b>'+x[1]+' ›</b></button>').join(''));
- html+='<section class="card"><div class="cardtitle"><h3>Quick actions</h3><span class="ux-subtitle">Go straight to the task you need</span></div><div class="actions">'+action('Add transaction','transactions','btn primary')+action('Import statement','import')+action('MTN MoMo activity','momo')+action('Reports & summaries','reports')+action('Settings & backup','settings')+'</div></section>';
+ html+='<section class="card"><div class="cardtitle"><h3>Quick actions</h3><span class="ux-subtitle">Go straight to the task you need</span></div><div class="actions">'+action('Open transactions','transactions','btn primary')+action('Import statement','import')+action('MTN MoMo activity','momo')+action('Reports & summaries','reports')+action('Settings & backup','settings')+'</div></section>';
  v.innerHTML=html;
 }
 window.dash=dash;
