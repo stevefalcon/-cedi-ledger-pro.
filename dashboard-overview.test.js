@@ -1,0 +1,13 @@
+const fs=require('fs'),assert=require('assert');
+const html=fs.readFileSync('index.html','utf8');
+const dash=fs.readFileSync('dashboard-overview.js','utf8');
+assert(html.includes('dashboard-overview.js'),'Dashboard module must be loaded by web and Android assets');
+for(const phrase of ['Financial overview','Personal finance','Business performance','Savings & investments','MTN MoMo stays in its own register','Palm oil business','Coconut business','Needs attention'])assert(dash.includes(phrase),'Missing dashboard section: '+phrase);
+assert(dash.includes("resolveTransactionWorkspace(t)==='personal'"),'Personal dashboard must use personal ledger routing');
+assert(dash.includes('!isMomoLedgerTransaction(t)'),'MoMo movements must be excluded from personal cash flow');
+assert(dash.includes('!isBusinessRecord(t)'),'Palm and coconut business activity must be excluded from personal totals');
+assert(dash.includes("action('MTN MoMo activity','momo')"),'Dashboard must link to the dedicated MoMo register');
+assert(dash.includes('How to read these reports')&&dash.includes('One wallet and one register'),'Reports must explain the classification boundaries');
+for(const phrase of ['Business customer balances','Personal budgets only','Protect your financial records','IC Wealth and Databank','Business stock and inventory'])assert(dash.includes(phrase),'Missing screen guidance: '+phrase);
+assert(!/localStorage\.clear|indexedDB\.deleteDatabase|db\.transactions\s*=/.test(dash),'Dashboard must not mutate or clear saved financial records');
+console.log('Dashboard overview source checks passed.');
