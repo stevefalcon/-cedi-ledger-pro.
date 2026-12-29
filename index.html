@@ -4567,7 +4567,7 @@ function momoCategory(type,inc,t,merchantName){
   if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'Forex';
   if(/\bcompany limited mobile money\b/.test(text))return 'Forex';
   if(/\bcustomer mobile money\b/.test(text))return 'Forex';
-  if(/\btransflow\b|\btransaction due mobile money\b/.test(text))return 'Forex';
+  if(/\btransflow\b|\bmobile money transfers?\b|\btransaction due mobile money transfers?\b/.test(text))return 'Forex';
   if(/\bvpos\b/.test(text))return 'Forex';
   if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Dividend Income':'Savings & Investment — review';
   if(/\bnancy nyanewah\b|\bnancy nyamewah\b|\bpriscilla asase\b|\bpriscilla asare\b/.test(text))return 'Family';
