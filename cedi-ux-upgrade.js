@@ -42,7 +42,7 @@
     const bar=document.getElementById('tabbar');if(!bar||bar.dataset.uxReady==='1')return;
     bar.dataset.uxReady='1';
     bar.innerHTML='<button data-go="dashboard" onclick="go(\'dashboard\')"><i>⌂</i>Home</button>'+
-      '<button data-go="transactions" onclick="openTxQuickFilter(\'personal\')"><i>⇄</i>Records</button>'+
+      '<button data-go="transactions" onclick="go(\'transactions\')"><i>⇄</i>Records</button>'+
       '<button class="fab" onclick="openQuickAdd()" aria-label="Add a record">+</button>'+
       '<button data-go="momo" onclick="go(\'momo\')"><i>↔</i>MoMo</button>'+
       '<button data-go="more" onclick="go(\'more\')"><i>▦</i>More</button>';
