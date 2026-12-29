@@ -7,7 +7,7 @@ const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const start=html.indexOf('function migrateLegacyMomoSourceAccountsV1()');
 const end=html.indexOf('\nfunction normalize()',start);
 assert.ok(start>=0&&end>start,'the legacy MoMo source-wallet migration must be present');
-assert.match(html,/return legacyMomoSourceAccountsChanged\\|\\|legacyMomoInvestmentLinksChanged/,'normalize must persist the source-wallet migration when it repairs saved rows');
+assert.match(html,/return legacyMomoSourceAccountsChanged\|\|legacyMomoInvestmentLinksChanged/,'normalize must persist the source-wallet migration when it repairs saved rows');
 const db={migrations:{},transactions:[
   {id:'out-1',sourceEngine:'MTN MoMo',sourceTransactionType:'DEBIT',sourceDirection:'out',type:'Expense',txId:'93072214909',amount:30,statementRaw:'04-Nov-2026 02:13:21PM | 60188049 | 233547003347 | DEBIT | 30 | 0 | 0 | 355.00 | 324.53 | 233597201824 | JOSHUA BADABO | 67912231 | 93072214909 | NationalId--'},
   {id:'in-1',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'in',type:'Income',txId:'93066068099',amount:355,statementRaw:'04-Nov-2026 12:45:29PM | 65077476 | STEPHEN KWABENA SAAH 233547003347 | TRANSFER | 355 | 0 | 0 | 0.00 | 355.00 | 233547003347 | STEPHEN KWABENA SAAH | 60188049 | 93066068099 Tradelive | Internal'},
