@@ -19,10 +19,10 @@
     // from the source description or counterparty, without changing wallet direction.
     const party=String([description,counterparty].filter(Boolean).join(' ')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
     // User-confirmed named counterparties; labels remain inside the MoMo register.
-    if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'Savings & Investment';
-    if(/\btradelive\b/.test(party))return 'Savings & Investment';
-    if(/\bdatabank\b|\bmfund\b/.test(party))return 'Savings & Investment';
-    if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return direction==='in'?'Dividend Income':'Savings & Investment — review';
+    if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'Savings and investment';
+    if(/\btradelive\b/.test(party))return 'Savings and investment';
+    if(/\bdatabank\b|\bmfund\b/.test(party))return 'Savings and investment';
+    if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return direction==='in'?'Income from (Dividend payment) from savings and investment':'Savings & Investment — review';
     if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(party))return 'Forex';
     if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'Forex';
     if(/\bcompany limited mobile money\b/.test(party))return 'Forex';
@@ -31,10 +31,10 @@
     if(/\bvpos\b/.test(party))return 'Forex';
     if(/\bnancy nyanewah\b|\bnancy nyamewah\b|\bpriscilla asase\b|\bpriscilla asare\b/.test(party))return 'Family';
     if(/\bmojo\s*pay\b|\bmojopay\b/.test(party))return 'Data bundles';
-    if(/\bcash\s*out\b/.test(party))return 'Cash Withdrawal';
+    if(/\bcash\s*out\b/.test(party))return 'Withdrawal cash';
         if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
-    if(/cash_out/i.test(sourceType))return 'Cash Withdrawal';
+    if(/cash_out/i.test(sourceType))return 'Withdrawal cash';
     // MTN MoMo is a standalone wallet register. Savings and investment
     // activity must be entered in their own modules, not inferred from a
     // wallet counterparty or memo. Only genuine loans/repayments are linked.
