@@ -1317,7 +1317,7 @@ function migrateLegacyMomoUserClassificationsV4(){
   db.migrations=db.migrations||{};
   if(db.migrations.momoUserClassificationsV4)return false;
   const engine=window.PocketFinanceStatementEngine;
-  const repairable=new Set(['Unclassified — review','Unclassified','Other','MoMo transfer','MoMo transfer received','MoMo transfer sent','Other MoMo debit','Merchant / service payment','Internal Transfer','Airtime','Data bundles','Savings / investments','Forex trading','Trading / investment income','Dividend income','Interest / Gain','Withdrawal','Cash withdrawal','Cash Withdrawal','Savings & Investment — review']);
+  const repairable=new Set(['Unclassified — review','Unclassified','Other','MoMo transfer','MoMo transfer received','MoMo transfer sent','Other MoMo debit','Merchant / service payment','Internal Transfer','Airtime','Data bundles','Savings / investments','Forex trading','Trading / investment income','Dividend income','Interest / Gain','Withdrawal','Cash withdrawal','Cash Withdrawal','Savings & Investment','Dividend Income','Savings & Investment — review']);
   const approved=new Set(['Forex','Savings and investment','Income from (Dividend payment) from savings and investment','Family','Data bundles','Withdrawal cash']);
   let changed=0,counterparties=0;
   (db.transactions||[]).forEach(tx=>{
