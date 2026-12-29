@@ -1313,6 +1313,53 @@ function migrateLegacyMomoCategoriesV3(){
   db.migrations.momoCategoryUserRulesV3Changed=changed;
   return true;
 }
+function migrateLegacyMomoSourceAccountsV1(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoSourceAccountsV1)return false;
+  const rows=(db.transactions||[]).filter(tx=>isMomoLedgerTransaction(tx));
+  const accountByTransactionId=new Map();
+  let changed=0;
+  rows.forEach(tx=>{
+    const id=String(tx.txId||'').trim();
+    if(!id)return;
+    if(tx.sourceAccountNumber){
+      if(!/-FEE$|-ELEVY$/i.test(id))accountByTransactionId.set(id,String(tx.sourceAccountNumber).trim());
+      return;
+    }
+    if(/-FEE$|-ELEVY$/i.test(id))return;
+    const raw=String(tx.statementRaw||'').split(/\r?\n/)[0].trim();
+    if(!raw)return;
+    const cells=raw.split('|').map(value=>String(value||'').trim());
+    // The normalized MTN statement row stores FROM-ACCT at column 2 and
+    // TO-ACCT at column 11 (zero-based indexes 1 and 10). Only accept a
+    // row whose date, source type and F_ID agree with the ledger transaction.
+    if(cells.length<12||!/^\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}/i.test(cells[0]))return;
+    const sourceType=String(tx.sourceTransactionType||'').trim().toUpperCase();
+    if(!/^(?:DEBT_REPAYMENT|CUSTOM_PAYMENT|CASH_OUT|CASH_IN|TRANSFER|PAYMENT|DEBIT)$/.test(sourceType)||String(cells[3]||'').toUpperCase()!==sourceType)return;
+    if(String(cells[11]||'').trim()!==id)return;
+    const direction=String(tx.sourceDirection||(tx.type==='Income'?'in':'out')).toLowerCase();
+    const candidate=direction==='in'?cells[10]:cells[1];
+    if(!/^\d{8,9}$/.test(candidate))return;
+    tx.sourceAccountNumber=candidate;
+    accountByTransactionId.set(id,candidate);
+    changed++;
+  });
+  // Fee and E-Levy rows are separate ledger entries. They inherit the source
+  // wallet only from their exact parent F_ID; no account is guessed.
+  rows.forEach(tx=>{
+    if(tx.sourceAccountNumber)return;
+    const id=String(tx.txId||'').trim();
+    const match=id.match(/^(.*)-(FEE|ELEVY)$/i);
+    if(!match)return;
+    const account=accountByTransactionId.get(match[1]);
+    if(!account)return;
+    tx.sourceAccountNumber=account;
+    changed++;
+  });
+  db.migrations.momoSourceAccountsV1=true;
+  db.migrations.momoSourceAccountsV1Changed=changed;
+  return changed>0;
+}
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1321,6 +1368,7 @@ db.budgets=db.budgets||[];
 db.debts=db.debts||[];db.ledgerRules=db.ledgerRules||{};db.recon=db.recon||{};migrateSingleMomoWallet();db.debts.forEach(d=>{d.principal=Number(d.principal||0);d.balance=Number(d.balance??d.principal);d.payments=Array.isArray(d.payments)?d.payments:[];d.history=Array.isArray(d.history)?d.history:[];});migrateLegacyPersonalReceivables();
 db.savings=Array.isArray(db.savings)?db.savings:[]; // Preserve every user portfolio; exclusions must be source-specific, never keyword-wide.
 db.investmentTxs=db.investmentTxs||[];
+const legacyMomoSourceAccountsChanged=migrateLegacyMomoSourceAccountsV1();
 const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();
 const legacyMomoCategoriesChanged=migrateLegacyMomoCategoriesV1();
 const legacyMomoCategoriesV2Changed=migrateLegacyMomoCategoriesV2();
