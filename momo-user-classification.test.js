@@ -21,6 +21,7 @@ const v4db={migrations:{momoCategoryUserRulesV3:true},transactions:[
  {id:'nancy',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'out',type:'Expense',category:'MoMo transfer sent',description:'MoMo transfer: Internal SAAH',sourceCounterparty:'Internal SAAH',amount:10,txId:'N-1',statementRaw:'01-Nov-2026 07:49:11PM | 60188049 | 233547003347 | TRANSFER | 10 | 0 | 0 | 121.26 | 111.26 | 233554446773 | 51240438 | 88888888888 | Internal'},
  {id:'blue',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'in',type:'Income',category:'Unclassified — review',description:'MoMo transfer: TransferPayment',sourceCounterparty:'TransferPayment',amount:405,txId:'B-1',statementRaw:'04-Nov-2026 08:53:02PM | 91326085 | 233256112318 | TRANSFER | 405 | 0 | 0 | 52.53 | 457.53 | 233547003347 | 60188049 | 88888888889 TransferPayment | Internal CompanyLimited'},
  {id:'unknown',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'out',type:'Expense',category:'MoMo transfer sent',description:'MoMo transfer: giftfromdk',sourceCounterparty:'giftfromdk',amount:100,txId:'U-1'},
+ {id:'cashout',sourceEngine:'MTN MoMo',sourceTransactionType:'CASH_OUT',sourceDirection:'out',type:'Expense',category:'Cash withdrawal',description:'MoMo cash out',sourceCounterparty:'Joshua Badabo',amount:30,txId:'CO-1'},
  {id:'bank',sourceEngine:'Bank',sourceTransactionType:'TRANSFER',sourceDirection:'out',type:'Expense',category:'Unclassified — review',description:'NSMOMO',amount:9,txId:'BANK-1'}
 ]};
 const v4run=new Function('db','window',identity+loan+norm+resolve+v4+';return migrateLegacyMomoUserClassificationsV4;')(v4db,{PocketFinanceStatementEngine:engine});
@@ -31,7 +32,8 @@ assert.equal(v4db.transactions.find(x=>x.id==='nancy').category,'Family');
 assert.equal(v4db.transactions.find(x=>x.id==='blue').category,'Forex');
 assert.equal(v4db.transactions.find(x=>x.id==='unknown').category,'MoMo transfer sent','unmapped person remains in a neutral MoMo category');
 assert.equal(v4db.transactions.find(x=>x.id==='bank').category,'Unclassified — review','non-MoMo rows are not changed');
-assert.equal(v4db.transactions.length,6);
+assert.equal(v4db.transactions.find(x=>x.id==='cashout').category,'Cash Withdrawal','legacy cash-out wording is normalized to the approved label');
+assert.equal(v4db.transactions.length,7);
 const v4snapshot=JSON.stringify(v4db);
 assert.equal(v4run(),false);
 assert.equal(JSON.stringify(v4db),v4snapshot);
