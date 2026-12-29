@@ -1250,7 +1250,7 @@ function resolveMomoMigrationCounterparty(tx){
   const toAccount=toMatch?toMatch[1]:'';
   const mapped=engine?.extractMomoCounterparty?.('',raw,txId,direction,'',fromAccount,toAccount)||'';
   const current=String(tx.sourceCounterparty||tx.merchant||tx.counterparty||'').trim();
-  const generic=/^(?:internal(?:\s+.*)?|unknown|sj|yourrequested|saah|mobile money(?: payment)?)$/i.test(current);
+  const generic=/^(?:internal(?:\s+.*)?|unknown|sj|yourrequested|saah|transferpayment|mobile money(?: payment)?)$/i.test(current);
   return mapped&&mapped!=='Unknown sender'&&mapped!=='Unknown recipient'&&(generic||!current)?mapped:current||mapped;
 }
 function migrateLegacyMomoCategoriesV2(){
@@ -4552,10 +4552,10 @@ function momoCategory(type,inc,t,merchantName){
   const namedParty=statementEngine?.classifyMomo?.(type,inc?'in':'out',t,merchantName);
   if(namedParty&&namedParty!=='Unclassified — review')return namedParty;
   // MojoPay is a payment provider, not proof that the transaction bought data.
-  if(/\bcash\s*out\b/.test(text))return 'Withdrawal';
+  if(/\bcash\s*out\b/.test(text))return 'Cash Withdrawal';
   if(/^debt_repayment$/i.test(type))return inc?'Loan repayment received':'Debt repayment';
   if(/^(cash_in)$/i.test(type))return 'Cash deposit';
-  if(/^(cash_out)$/i.test(type))return 'Withdrawal';
+  if(/^(cash_out)$/i.test(type))return 'Cash Withdrawal';
   if(/dividend|interest|yield|profit|gain/.test(text))return 'MoMo transfer';
   if(/ic liquidity|ics3|icliquidity|65077476|95526182|56514393|ic securities|databank|mfund|investment contribution|investment withdrawal/i.test(text))return 'MoMo transfer';
   if(/savings? (?:deposit|contribution|withdrawal)|deposit to savings|withdraw(?:al)? from savings/i.test(text))return 'MoMo transfer';
