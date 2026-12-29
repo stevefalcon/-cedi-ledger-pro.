@@ -1330,15 +1330,17 @@ function migrateLegacyMomoSourceAccountsV1(){
     const raw=String(tx.statementRaw||'').split(/\r?\n/)[0].trim();
     if(!raw)return;
     const cells=raw.split('|').map(value=>String(value||'').trim());
-    // The normalized MTN statement row stores FROM-ACCT at column 2 and
-    // TO-ACCT at column 11 (zero-based indexes 1 and 10). Only accept a
-    // row whose date, source type and F_ID agree with the ledger transaction.
-    if(cells.length<12||!/^\d{1,2}-[A-Za-z]{3}-20\d{2}\s+\d{1,2}:\d{2}:\d{2}/i.test(cells[0]))return;
+    if(cells.length<12||!/^[0-9]{1,2}-[A-Za-z]{3}-20[0-9]{2}\s*[0-9]{1,2}:[0-9]{2}:[0-9]{2}/i.test(cells[0]))return;
     const sourceType=String(tx.sourceTransactionType||'').trim().toUpperCase();
-    if(!/^(?:DEBT_REPAYMENT|CUSTOM_PAYMENT|CASH_OUT|CASH_IN|TRANSFER|PAYMENT|DEBIT)$/.test(sourceType)||String(cells[3]||'').toUpperCase()!==sourceType)return;
-    if(String(cells[11]||'').trim()!==id)return;
+    if(!/^(?:DEBT_REPAYMENT|CUSTOM_PAYMENT|CASH_OUT|CASH_IN|TRANSFER|PAYMENT|DEBIT)$/.test(sourceType)||!cells.some(cell=>cell.toUpperCase()===sourceType))return;
+    // MTN PDF rows can contain optional FROM NAME and TO NAME columns, so
+    // fixed F_ID indexes are unsafe. Find the exact F_ID token, then use the
+    // preceding cell as TO-ACCT for incoming movements. FROM-ACCT is stable
+    // in the second cell for outgoing movements.
+    const fidIndex=cells.findIndex(cell=>String(cell).split(/\s+/)[0]===id);
+    if(fidIndex<1)return;
     const direction=String(tx.sourceDirection||(tx.type==='Income'?'in':'out')).toLowerCase();
-    const candidate=direction==='in'?cells[10]:cells[1];
+    const candidate=direction==='in'?cells[fidIndex-1]:cells[1];
     if(!/^\d{8,9}$/.test(candidate))return;
     tx.sourceAccountNumber=candidate;
     accountByTransactionId.set(id,candidate);
