@@ -36,7 +36,7 @@ assert.notEqual(engine.momoMovementIdentity('60188049','93066068099'),engine.mom
 assert.equal(engine.classifyMomo('PAYMENT','out','MTNONLINEAIRTIMEVENDOR','MTN Airtime'),'Airtime');
 assert.equal(engine.classifyMomo('PAYMENT','out','MTN data bundle purchase','MTN'),'Data bundles');
 assert.equal(engine.classifyMomo('CASH_IN','in','cash in from customer','Customer'),'Cash deposit');
-assert.equal(engine.classifyMomo('CASH_OUT','out','cash out','Agent'),'Withdrawal');
+assert.equal(engine.classifyMomo('CASH_OUT','out','cash out','Agent'),'Cash Withdrawal');
 assert.equal(engine.classifyMomo('TRANSFER','out','transfer to Tradelive','Tradelive'),'Savings & Investment');
 assert.equal(engine.classifyMomo('DEBT_REPAYMENT','out','loan repayment','QWIKLOAN'),'Debt repayment');
 assert.equal(engine.classifyMomo('DEBIT','out','unrecognised merchant','Unknown'),'Other MoMo debit','unknown-purpose debits must still import as wallet movements');
@@ -47,7 +47,7 @@ assert.equal(engine.classifyMomo('TRANSFER','in','Blue Penguin Company Limited',
 assert.equal(engine.classifyMomo('TRANSFER','in','Tradelive Internal MTNONLINEAIRTIMEVENDOR','Tradelive'),'Savings & Investment','TradeLive is labelled Savings & Investment inside the MoMo register');
 assert.equal(engine.classifyMomo('TRANSFER','out','IC Liquidity Fund','IC Liquidity Fund'),'Savings & Investment');
 assert.equal(engine.classifyMomo('TRANSFER','out','NS Momo','NS MOMO'),'Forex');
-assert.equal(engine.classifyMomo('CASH_OUT','out','Cash out','Agent'),'Withdrawal');
+assert.equal(engine.classifyMomo('CASH_OUT','out','Cash out','Agent'),'Cash Withdrawal');
 assert.equal(engine.classifyMomo('TRANSFER','out','Blue Penguin Company Limited','Blue Penguin'),'Forex');
 assert.equal(engine.classifyMomo('TRANSFER','out','Company Limited Mobile Money','Company Limited Mobile Money'),'Forex');
 assert.equal(engine.classifyMomo('TRANSFER','out','Acces Pay','Acces Pay'),'Savings & Investment — review');
