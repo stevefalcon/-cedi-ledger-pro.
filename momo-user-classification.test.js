@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),engine=require('./statement-import-engine'),html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const slice=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i);assert.ok(i>=0&&j>i,a);return html.slice(i,j);};
 const ui=slice('function momoCategory(type,inc,t,merchantName){','function resortTransactions'),classify=new Function('window','smartCategory',ui+';return momoCategory;')({PocketFinanceStatementEngine:engine},()=> 'Other');
-const cases=[['TRANSFER','out','IC Liquidity Fund','Savings & Investment'],['TRANSFER','out','TradeLive','Savings & Investment'],['TRANSFER','out','Databank','Savings & Investment'],['TRANSFER','in','Acces Pay','Dividend Income'],['TRANSFER','out','Acces Pay','Savings & Investment — review'],['TRANSFER','out','NS Momo','Forex'],['TRANSFER','out','Blue Penguin Company Limited','Forex'],['TRANSFER','out','Company Limited Mobile Money','Forex'],['TRANSFER','in','Customer Mobile Money','Forex'],['TRANSFER','out','Vpos','Forex'],['TRANSFER','out','Cash out','Cash Withdrawal'],['DEBIT','out','TransFlow','Forex'],['TRANSFER','out','Mobile Money transfers','Forex'],['TRANSFER','out','Transaction Due Mobile Money transfers','Forex'],['PAYMENT','out','Mojopay','Data bundles'],['TRANSFER','out','Nancy Nyanewah','Family'],['TRANSFER','out','Priscilla Asase','Family']];
+const cases=[['TRANSFER','out','IC Liquidity Fund','Savings and investment'],['TRANSFER','out','TradeLive','Savings and investment'],['TRANSFER','out','Databank','Savings and investment'],['TRANSFER','in','Acces Pay','Income from (Dividend payment) from savings and investment'],['TRANSFER','out','Acces Pay','Savings & Investment — review'],['TRANSFER','out','NS Momo','Forex'],['TRANSFER','out','Blue Penguin Company Limited','Forex'],['TRANSFER','out','Company Limited Mobile Money','Forex'],['TRANSFER','in','Customer Mobile Money','Forex'],['TRANSFER','out','Vpos','Forex'],['TRANSFER','out','Cash out','Withdrawal cash'],['DEBIT','out','TransFlow','Forex'],['TRANSFER','out','Mobile Money transfers','Forex'],['TRANSFER','out','Transaction Due Mobile Money transfers','Forex'],['PAYMENT','out','Mojopay','Data bundles'],['TRANSFER','out','Nancy Nyanewah','Family'],['TRANSFER','out','Priscilla Asase','Family']];
 for(const [t,d,n,want] of cases){assert.equal(classify(t,d==='in',n,n),want,n+' UI');assert.equal(engine.classifyMomo(t,d,n,n),want,n+' importer');}
 // Unmapped people must become the category; generic parser labels must not.
 assert.equal(engine.classifyMomo('TRANSFER','in','', 'Derrick Saah'),'Derrick Saah','incoming sender name');
@@ -32,7 +32,7 @@ assert.equal(v4db.transactions.find(x=>x.id==='nancy').category,'Family');
 assert.equal(v4db.transactions.find(x=>x.id==='blue').category,'Forex');
 assert.equal(v4db.transactions.find(x=>x.id==='unknown').category,'MoMo transfer sent','unmapped person remains in a neutral MoMo category');
 assert.equal(v4db.transactions.find(x=>x.id==='bank').category,'Unclassified — review','non-MoMo rows are not changed');
-assert.equal(v4db.transactions.find(x=>x.id==='cashout').category,'Cash Withdrawal','legacy cash-out wording is normalized to the approved label');
+assert.equal(v4db.transactions.find(x=>x.id==='cashout').category,'Withdrawal cash','legacy cash-out wording is normalized to the approved label');
 assert.equal(v4db.transactions.length,7);
 const v4snapshot=JSON.stringify(v4db);
 assert.equal(v4run(),false);
