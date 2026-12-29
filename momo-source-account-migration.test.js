@@ -8,8 +8,8 @@ const start=html.indexOf('function migrateLegacyMomoSourceAccountsV1()');
 const end=html.indexOf('\nfunction normalize()',start);
 assert.ok(start>=0&&end>start,'the legacy MoMo source-wallet migration must be present');
 const db={migrations:{},transactions:[
-  {id:'out-1',sourceEngine:'MTN MoMo',sourceTransactionType:'DEBIT',sourceDirection:'out',type:'Expense',txId:'93072214909',amount:30,statementRaw:'04-Nov-2026 02:13:21 PM | 60188049 | 233547003347 | DEBIT | 30 | 0 | 0 | 355.00 | 324.53 | 233597201824 | 67912231 | 93072214909 | NationalId--'},
-  {id:'in-1',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'in',type:'Income',txId:'93066068099',amount:355,statementRaw:'04-Nov-2026 12:45:29 PM | 65077476 | 0 | TRANSFER | 355 | 0 | 0 | 0.00 | 355.00 | 233547003347 | 60188049 | 93066068099 | Tradelive Internal'},
+  {id:'out-1',sourceEngine:'MTN MoMo',sourceTransactionType:'DEBIT',sourceDirection:'out',type:'Expense',txId:'93072214909',amount:30,statementRaw:'04-Nov-2026 02:13:21PM | 60188049 | 233547003347 | DEBIT | 30 | 0 | 0 | 355.00 | 324.53 | 233597201824 | JOSHUA BADABO | 67912231 | 93072214909 | NationalId--'},
+  {id:'in-1',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'in',type:'Income',txId:'93066068099',amount:355,statementRaw:'04-Nov-2026 12:45:29PM | 65077476 | STEPHEN KWABENA SAAH 233547003347 | TRANSFER | 355 | 0 | 0 | 0.00 | 355.00 | 233547003347 | STEPHEN KWABENA SAAH | 60188049 | 93066068099 Tradelive | Internal'},
   {id:'fee-1',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSACTION_FEE',sourceDirection:'out',type:'Expense',txId:'93072214909-FEE',amount:1.5,statementRaw:''},
   {id:'uncertain',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'out',type:'Expense',txId:'unknown-1',amount:12,statementRaw:'unparseable source row'},
   {id:'existing',sourceEngine:'MTN MoMo',sourceTransactionType:'CASH_IN',sourceDirection:'in',type:'Income',txId:'existing-1',amount:5,sourceAccountNumber:'60188049',statementRaw:''}
