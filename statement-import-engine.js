@@ -27,7 +27,7 @@
     if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'Forex';
     if(/\bcompany limited mobile money\b/.test(party))return 'Forex';
     if(/\bcustomer mobile money\b/.test(party))return 'Forex';
-    if(/\btransflow\b/.test(party)||/\btransaction due mobile money\b/.test(party))return 'Forex';
+    if(/\btransflow\b|\bmobile money transfers?\b|\btransaction due mobile money transfers?\b/.test(party))return 'Forex';
     if(/\bvpos\b/.test(party))return 'Forex';
     if(/\bnancy nyanewah\b|\bnancy nyamewah\b|\bpriscilla asase\b|\bpriscilla asare\b/.test(party))return 'Family';
     if(/\bmojo\s*pay\b|\bmojopay\b/.test(party))return 'Data bundles';
