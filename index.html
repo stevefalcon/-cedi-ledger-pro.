@@ -1379,7 +1379,7 @@ function migrateLegacyInvestmentTradeSettlementV1(){
     const expectedCash=side==='sell'?Math.max(0,Number((gross-fees).toFixed(2))):Number((gross+fees).toFixed(2));
     const sourceText=[trade.notes,trade.description,trade.sourceText].filter(Boolean).join(' ');
     const evidence=engine?.reconcileInvestmentTradeSettlement?.(quantity,expectedCash,sourceText,settledCash);
-    if(!evidence||evidence.status==='Fully Settled'||(!evidence.cashConfirmed&&!evidence.sharesConfirmed))return;
+    if(!evidence||evidence.status==='Fully Settled'||!sourceText.trim())return;
     trade.settlementEvidenceReview=trade.settlementEvidenceReview||{
       previousStatus:String(trade.status||''),
       previousSettledQty:settledQty,
