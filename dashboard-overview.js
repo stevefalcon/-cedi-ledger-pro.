@@ -12,7 +12,7 @@ const action=(label,target,cls)=>'<button class="'+(cls||'btn')+'" type="button"
 function ensureStyles(){
  if(document.getElementById('cedi-dashboard-overview-style'))return;
  const style=document.createElement('style');style.id='cedi-dashboard-overview-style';
- style.textContent='.ux-dash-section{margin-top:16px}.ux-dash-section>.cardtitle{margin:0 0 12px}.ux-dash-section .report-stat-link{display:block;width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit;touch-action:manipulation}.ux-dash-section .report-stat-link:focus-visible{outline:3px solid #d6a72c;outline-offset:2px}.ux-dash-section .report-stat-link:disabled{opacity:1;cursor:default}';
+ style.textContent='.ux-page-guide{margin:10px 0 14px;border-left:4px solid var(--gold)}.ux-page-guide .cardtitle{margin:0 0 8px}.ux-page-guide .ux-subtitle{line-height:1.55;margin-bottom:8px}.ux-dash-section{margin-top:16px}.ux-dash-section>.cardtitle{margin:0 0 12px}.ux-dash-section .report-stat-link{display:block;width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit;touch-action:manipulation}.ux-dash-section .report-stat-link:focus-visible{outline:3px solid #d6a72c;outline-offset:2px}.ux-dash-section .report-stat-link:disabled{opacity:1;cursor:default}';
  document.head.appendChild(style);
 }
 function dash(v){
@@ -77,7 +77,7 @@ window.dash=dash;
     customers:{title:'Business customer balances',text:'Customer credit from palm oil and coconut sales is business receivables. A repayment reduces the customer balance; it is not a new sale or personal income.',links:[['Palm oil records','palm'],['Coconut records','coconut']]},
     stock:{title:'Business stock and inventory',text:'Keep quantities, purchases, production and stock adjustments consistent with the Palm Oil or Coconut business records. Do not treat stock value as cash in your MTN MoMo wallet.',links:[['Palm oil records','palm'],['Coconut records','coconut']]},
     workspaces:{title:'Two financial workspaces, one wallet',text:'Personal records and Business Records stay separate. The only wallet is MTN MoMo. Palm oil and coconut activity is recorded in business ledgers, not a business wallet.',links:[['Personal records','transactions'],['Business records','palm'],['MTN MoMo','momo']]},
-    settings:{title:'Protect your financial records',text:'Back up your records before changing devices or clearing data. Clear only the intended category or workspace. Clearing records is permanent and should not be used to fix a classification or import warning.',links:[['Backup & export','settings'],['Import statements','import']]}
+    settings:{title:'Protect your financial records',text:'Back up your records before changing devices or clearing data. Clear only the intended category or workspace. Clearing records is permanent and should not be used to fix a classification or import warning.',links:[['Import statements','import']]}
   };
   function addPageGuide(v,key){
     const guide=PAGE_GUIDES[key];if(!guide||!v||v.querySelector('[data-ux-guide="'+key+'"]'))return;
