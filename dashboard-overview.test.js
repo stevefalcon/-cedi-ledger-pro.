@@ -7,6 +7,6 @@ assert(dash.includes("resolveTransactionWorkspace(t)==='personal'"),'Personal da
 assert(dash.includes('!isMomoLedgerTransaction(t)'),'MoMo movements must be excluded from personal cash flow');
 assert(dash.includes('!isBusinessRecord(t)'),'Palm and coconut business activity must be excluded from personal totals');
 assert(dash.includes("action('MTN MoMo activity','momo')"),'Dashboard must link to the dedicated MoMo register');
-assert(dash.includes('How to read these reports')&&dash.includes('One wallet and one register'),'Reports must explain the user's classification boundaries');
+assert(dash.includes('How to read these reports')&&dash.includes('One wallet and one register'),'Reports must explain the classification boundaries');
 assert(!/localStorage\.clear|indexedDB\.deleteDatabase|db\.transactions\s*=/.test(dash),'Dashboard must not mutate or clear saved financial records');
 console.log('Dashboard overview source checks passed.');
