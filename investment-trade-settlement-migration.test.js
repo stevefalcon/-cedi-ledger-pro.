@@ -14,6 +14,7 @@ const db={migrations:{},investmentTrades:[
   {id:'sell-cash-only',side:'Sell',quantity:38,unitPrice:6.51,fees:6.18,status:'Fully Settled',settledQty:38,settledCash:241.20,notes:'Sold 38 MTNGH at 6.51; cash credited GH₵241.20'},
   {id:'share-only',side:'Buy',quantity:3,unitPrice:1.67,fees:0.13,status:'Fully Settled',settledQty:3,settledCash:0,notes:'3 KASA shares credited'},
   {id:'both-confirmed',side:'Buy',quantity:1,unitPrice:5,fees:0.14,status:'Fully Settled',settledQty:1,settledCash:5.14,notes:'1 share credited; cash debited GH₵5.14'},
+  {id:'generic-settled',side:'Buy',quantity:1,unitPrice:5,fees:0.14,status:'Fully Settled',settledQty:1,settledCash:5.14,notes:'Bought 1 share at 5.00; execution completed'},
   {id:'already-unsettled',side:'Buy',quantity:1,unitPrice:5,fees:0.14,status:'Executed - Unsettled',settledQty:0,settledCash:0,notes:'Bought 1 share at 5.00'}
 ]};
 const context={db,window:{PocketFinanceStatementEngine:engine}};
@@ -33,9 +34,12 @@ assert.equal(byId['share-only'].status,'Partially Settled');
 assert.equal(byId['share-only'].settledQty,3);
 assert.equal(byId['share-only'].settledCash,0);
 assert.equal(byId['both-confirmed'].status,'Fully Settled','explicit confirmation of both shares and matching cash must remain fully settled');
+assert.equal(byId['generic-settled'].status,'Executed - Unsettled','generic completed/settled wording without both settlement confirmations must not be treated as settled');
+assert.equal(byId['generic-settled'].settledQty,0);
+assert.equal(byId['generic-settled'].settledCash,0);
 assert.equal(byId['already-unsettled'].status,'Executed - Unsettled');
 assert.ok(byId['buy-cash-only'].settlementEvidenceReview,'previous settlement fields must be preserved in a review audit note');
 assert.deepEqual(db.investmentTrades.map(t=>t.settledCash),beforeCash,'cash amounts must not be changed');
-assert.equal(db.migrations.tradeSettlementEvidenceV1Changed,3);
+assert.equal(db.migrations.tradeSettlementEvidenceV1Changed,4);
 assert.equal(context.runMigration(),false,'migration must be idempotent');
 console.log('Legacy trade settlement migration tests passed.');
