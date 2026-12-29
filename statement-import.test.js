@@ -43,6 +43,9 @@ assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),
 assert.equal(momoCategory('PAYMENT',true,'unknown sender'),'Unclassified — review');
 
 assert.equal(momoCategory('PAYMENT',true,'Blue Penguin'),'Forex','Blue Penguin Forex-context movements remain MoMo-only');
+assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Nancy Nyanewah'),'Nancy Nyanewah','named individual counterparties must not be grouped under Family');
+assert.equal(momoCategory('TRANSFER',false,'MoMo transfer: Priscilla Asase'),'Priscilla Asase','outgoing transfers must retain the named individual counterparty');
+assert.ok(!html.includes("return 'Family';"),'MoMo counterparties must not be grouped under a Family category');
 
 // Coconut cash-sale summaries commonly use plain "40 Cedis" rather than a currency prefix.
 const coconutDependencyStart=html.indexOf('function parseQuickCoconutSale(');
