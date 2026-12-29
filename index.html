@@ -1362,6 +1362,38 @@ function migrateLegacyMomoSourceAccountsV1(){
   db.migrations.momoSourceAccountsV1Changed=changed;
   return true;
 }
+function migrateLegacyInvestmentTradeSettlementV1(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.tradeSettlementEvidenceV1)return false;
+  const engine=window.PocketFinanceStatementEngine;
+  const trades=Array.isArray(db.investmentTrades)?db.investmentTrades:[];
+  let changed=0;
+  trades.forEach(trade=>{
+    if(!trade||typeof trade!=='object')return;
+    const quantity=Number(trade.quantity||0),settledQty=Number(trade.settledQty||0),settledCash=Number(trade.settledCash||0);
+    if(!(quantity>0&&settledQty>=quantity-0.000001&&settledCash>0))return;
+    const side=String(trade.side||'').toLowerCase();
+    const gross=Number((quantity*Number(trade.unitPrice||0)).toFixed(2));
+    const fees=Number(trade.fees||0);
+    const expectedCash=side==='sell'?Math.max(0,Number((gross-fees).toFixed(2))):Number((gross+fees).toFixed(2));
+    const sourceText=[trade.notes,trade.description,trade.sourceText].filter(Boolean).join(' ');
+    const evidence=engine?.reconcileInvestmentTradeSettlement?.(quantity,expectedCash,sourceText,settledCash);
+    if(!evidence||evidence.sharesConfirmed||!evidence.cashConfirmed)return;
+    trade.settlementEvidenceReview=trade.settlementEvidenceReview||{
+      previousStatus:String(trade.status||''),
+      previousSettledQty:settledQty,
+      previousSettledCash:settledCash,
+      reason:'The source confirms the cash movement but does not explicitly confirm delivery or settlement of the shares.'
+    };
+    trade.settledQty=0;
+    trade.status='Partially Settled';
+    changed++;
+  });
+  db.migrations.tradeSettlementEvidenceV1=true;
+  db.migrations.tradeSettlementEvidenceV1Changed=changed;
+  return true;
+}
+
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1382,6 +1414,7 @@ db.savings=(db.savings||[]).filter(p=>!isBluePenguinRecord(p));
 db.investmentTxs=(db.investmentTxs||[]).filter(t=>!bluePenguinPortfolioIds.has(t.portfolioId)&&!isBluePenguinRecord(t));
 db.investmentTrades=Array.isArray(db.investmentTrades)?db.investmentTrades:[];
 db.investmentTrades=db.investmentTrades.filter(t=>!bluePenguinPortfolioIds.has(t.portfolioId)&&!isBluePenguinRecord(t));
+const legacyTradeSettlementChanged=migrateLegacyInvestmentTradeSettlementV1();
 db.savings.forEach(p=>{p.holdings=Array.isArray(p.holdings)?p.holdings:[];});
 db.rules=db.rules||{};
 db.collections=db.collections||[];
@@ -1401,7 +1434,7 @@ db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?d
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
 (db.business.coconut.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));});
 (db.business.palm.purchases||[]).forEach(x=>{x.paid=Number(x.paid||0);x.advanceUsed=Number(x.advanceUsed||0);x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-x.paid-x.advanceUsed));x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&x.paid>0)x.paymentHistory.push({id:id(),date:x.date,amount:x.paid,method:'Previously recorded; method unspecified',legacy:true});});
-return legacyMomoSourceAccountsChanged||legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed;
+return legacyTradeSettlementChanged||legacyMomoSourceAccountsChanged||legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed;
 }
 
 function openLedgerVault(){
