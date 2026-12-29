@@ -1360,7 +1360,7 @@ function migrateLegacyMomoSourceAccountsV1(){
   });
   db.migrations.momoSourceAccountsV1=true;
   db.migrations.momoSourceAccountsV1Changed=changed;
-  return changed>0;
+  return true;
 }
 function normalize(){
 db.profile=db.profile||{name:''};
