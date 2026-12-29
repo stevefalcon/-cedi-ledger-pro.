@@ -30,8 +30,8 @@ assert.equal(engine.classifyMomo('TRANSFER','out','Blue Penguin Company Limited'
 assert.equal(engine.classifyMomo('TRANSFER','out','Company Limited Mobile Money','Company Limited Mobile Money'),'Forex');
 assert.equal(engine.classifyMomo('TRANSFER','out','Acces Pay','Acces Pay'),'Savings & Investment — review');
 assert.equal(engine.classifyMomo('TRANSFER','in','Acces Pay dividend payment','Acces Pay'),'Dividend Income');
-assert.equal(engine.classifyMomo('TRANSFER','out','Nancy Nyanewah','Nancy Nyanewah'),'Family');
-assert.equal(engine.classifyMomo('TRANSFER','out','Priscilla Asase','Priscilla Asase'),'Family');
+assert.equal(engine.classifyMomo('TRANSFER','out','Nancy Nyanewah','Nancy Nyanewah'),'Nancy Nyanewah');
+assert.equal(engine.classifyMomo('TRANSFER','out','Priscilla Asase','Priscilla Asase'),'Priscilla Asase');
 assert.equal(engine.classifyMomo('TRANSFER','out','Customer Mobile Money','Customer Mobile Money'),'Forex');
 assert.equal(engine.classifyMomo('PAYMENT','out','Mojopay data bundle','Mojopay'),'Data bundles');
 assert.equal(engine.classifyMomo('TRANSFER','out','Mobile Money (TransFlow transfer)','TransFlow'),'Forex');

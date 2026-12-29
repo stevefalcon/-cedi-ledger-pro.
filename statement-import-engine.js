@@ -29,7 +29,8 @@
     if(/\bcustomer mobile money\b/.test(party))return 'Forex';
     if(/\btransflow\b/.test(party)||/\btransaction due mobile money\b/.test(party))return 'Forex';
     if(/\bvpos\b/.test(party))return 'Forex';
-    if(/\bnancy nyanewah\b|\bnancy nyamewah\b|\bpriscilla asase\b|\bpriscilla asare\b/.test(party))return 'Family';
+    if(/\bnancy nyanewah\b|\bnancy nyamewah\b/.test(party))return 'Nancy Nyanewah';
+    if(/\bpriscilla asase\b|\bpriscilla asare\b/.test(party))return 'Priscilla Asase';
     if(/\bmojo\s*pay\b|\bmojopay\b/.test(party))return 'Data bundles';
     if(/\bcash\s*out\b/.test(party))return 'Withdrawal';
         if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
