@@ -294,6 +294,9 @@ assert.ok(html.includes('function savings(v){\n  syncAllPersonalTransactionLedge
 // IC Wealth share-sale records use the existing execution/settlement model.
 // No wallet credit is posted merely because a trade was executed.
 assert.ok(importCode.includes("kind:'investmentTrade'"));
+assert.ok(importCode.includes('reconcileInvestmentTradeSettlement'),'IC Wealth trade import must use explicit cash/share settlement evidence');
+assert.ok(!importCode.includes('const explicitlySettled='),'cash settlement alone must not be treated as full share settlement');
+assert.ok(html.includes('function migrateLegacyInvestmentTradeSettlementV1()'),'existing incorrectly fully-settled trades must be corrected conservatively on load');
 assert.ok(importCode.includes("settledCash:explicitlySettled?net:0"));
 assert.ok(importCode.includes("status:explicitlySettled")&&importCode.includes("'Executed - Unsettled'"));
 assert.ok(html.includes("if(x.kind==='investmentTrade')"));
