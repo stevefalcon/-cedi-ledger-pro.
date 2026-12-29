@@ -61,4 +61,26 @@ function dash(v){
  v.innerHTML=html;
 }
 window.dash=dash;
+  const baseReports=window.reports;
+  if(typeof baseReports==='function'){
+    window.reports=function(v){
+      baseReports(v);
+      if(!v||v.querySelector('#classification-guide'))return;
+      const head=v.querySelector('.pagehead');
+      if(!head)return;
+      const guide=document.createElement('section');
+      guide.id='classification-guide';
+      guide.className='card';
+      guide.innerHTML='<div class="cardtitle"><div><h3>How to read these reports</h3><div class="ux-subtitle">Each figure belongs to its correct financial register.</div></div></div>'+
+        '<div class="ux-category-list">'+
+        '<article class="ux-category"><b>Personal finance</b><small>Genuine personal income and spending only. Business sales and costs are excluded.</small></article>'+
+        '<article class="ux-category"><b>Business records</b><small>Palm oil and coconut sales, purchases, production, stock, customer balances and operating costs.</small></article>'+
+        '<article class="ux-category"><b>Savings & investments</b><small>IC Wealth and Databank contributions, holdings and valuations. Not ordinary cash income.</small></article>'+
+        '<article class="ux-category"><b>MTN MoMo</b><small>One wallet and one register. Counterparty and category summaries are analysis only.</small></article>'+
+        '<article class="ux-category"><b>Loans & debts</b><small>Outstanding amounts and repayments are tracked separately from ordinary income and expenses.</small></article>'+
+        '<article class="ux-category"><b>Forex</b><small>A transaction context or counterparty label, not a separate wallet or business ledger.</small></article>'+
+        '</div><p class="ux-net-note">Reconciliation warnings identify differences in source statements or saved records. The app must preserve original amounts and never invent balancing transactions.</p>';
+      head.insertAdjacentElement('afterend',guide);
+    };
+  }
 })();
