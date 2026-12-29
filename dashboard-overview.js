@@ -13,7 +13,8 @@ function dash(v){
  if(!v||typeof db!=='object'){if(v)v.innerHTML='<section class="card notice">Dashboard data is unavailable. Refresh the app.</section>';return;}
  const scope=typeof WS==='string'?WS:'all',showP=scope!=='business',showB=scope!=='personal';
  const month=typeof monthKey==='function'?monthKey():'';
- const isBusinessRecord=t=>/palm fruit|palm oil|coconuts?|production batch|edible oil|non[- ]edible oil|supplier advance|milling|oil making/i.test([t.description,t.category,t.notes,t.sourceCounterparty].filter(Boolean).join(' '));\n const ptx=(db.transactions||[]).filter(t=>typeof resolveTransactionWorkspace==='function'&&resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t)&&!isBusinessRecord(t));
+ const isBusinessRecord=t=>/palm fruit|palm oil|coconuts?|production batch|edible oil|non[- ]edible oil|supplier advance|milling|oil making/i.test([t.description,t.category,t.notes,t.sourceCounterparty].filter(Boolean).join(' '));
+ const ptx=(db.transactions||[]).filter(t=>typeof resolveTransactionWorkspace==='function'&&resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t)&&!isBusinessRecord(t));
  const eligible=t=>!String(t.economicEventType||'').includes('transfer')&&!t.isInternalTransfer&&!excluded.includes(String(t.category||''))&&!['Transfer','Investment transfer','Internal transfer'].includes(String(t.type||''));
  const pMonth=ptx.filter(t=>String(t.date||'').startsWith(month)&&eligible(t));
  const income=sumRows(pMonth.filter(t=>t.type==='Income'),t=>t.amount),expense=sumRows(pMonth.filter(t=>t.type==='Expense'),t=>t.amount),net=income-expense;
