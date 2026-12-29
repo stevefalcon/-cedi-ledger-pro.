@@ -74,7 +74,7 @@
   function enhanceMomo(v){
     if(!v)return;
     const all=typeof momoActivityTransactions==='function'?momoActivityTransactions():[];
-    const range=window.momoActivityRange||{from:'',to:''},from=range.from||'',to=range.to||'';
+    const range=typeof momoActivityRange!=='undefined'?momoActivityRange:{from:'',to:''},from=range.from||'',to=range.to||'';
     const rows=all.filter(t=>/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))&&(!from||t.date>=from)&&(!to||t.date<=to));
     const main=rows.filter(t=>!/(?:-FEE|-ELEVY)$/i.test(String(t.txId||''))&&!/transaction fee|e-levy/i.test(String(t.sourceTransactionType||t.description||'')));
     const received=main.filter(t=>t.type==='Income').reduce((n,t)=>n+Number(t.amount||0),0);
