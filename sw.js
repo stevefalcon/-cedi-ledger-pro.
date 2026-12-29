@@ -7,7 +7,7 @@ const FILES=[
   './finance-integrity.js','./backup-validation.js','./import-date.js',
   './business-dashboard.js','./personal-dashboard.js','./financial-planning.js',
   './business-intelligence.js','./ledger-core.js','./global-navigation.js',
-  './global-interactions.js','./money-learning.js','./cedi-ux-upgrade.js','./dashboard-charts.js','./node_modules/xlsx/dist/xlsx.full.min.js',
+  './global-interactions.js','./money-learning.js','./cedi-ux-upgrade.js','./dashboard-overview.js','./dashboard-charts.js','./node_modules/xlsx/dist/xlsx.full.min.js',
   './node_modules/pdfjs-dist/build/pdf.mjs','./node_modules/pdfjs-dist/build/pdf.worker.mjs'
 ];
 const CACHEABLE_PATHS=new Set(FILES.map(file=>new URL(file,self.location.origin).pathname));
