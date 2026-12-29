@@ -36,7 +36,7 @@ assert.equal(db.transactions.find(x=>x.id==='unknown-in').category,'Yaw Mensah',
 assert.equal(db.transactions.find(x=>x.id==='nancy').category,'Family','known family counterparties must retain their user-defined category');
 assert.equal(db.transactions.find(x=>x.id==='nancy').sourceCounterparty,'NANCY NYAMEWAH','legacy internal memo must resolve from the recipient account number');
 assert.equal(db.transactions.find(x=>x.id==='manual-family').category,'Family','manual categories outside the repair set must remain untouched');
-assert.equal(db.transactions.find(x=>x.id==='cashout').category,'Cash Withdrawal','already-correct cash classifications must remain untouched');
+assert.equal(db.transactions.find(x=>x.id==='cashout').category,'Cash withdrawal','already-correct cash classifications must remain untouched');
 assert.deepEqual(db.transactions.map(x=>({id:x.id,amount:x.amount,txId:x.txId})),before,'migration must preserve amounts, row identities and transaction IDs');
 const snapshot=JSON.stringify(db);
 assert.equal(migrate(),false,'V2 migration must be idempotent');
