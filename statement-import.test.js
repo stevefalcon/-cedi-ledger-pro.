@@ -46,6 +46,9 @@ assert.equal(momoCategory('PAYMENT',true,'Blue Penguin'),'Forex','Blue Penguin F
 assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Nancy Nyanewah'),'Nancy Nyanewah','named individual counterparties must not be grouped under Family');
 assert.equal(momoCategory('TRANSFER',false,'MoMo transfer: Priscilla Asase'),'Priscilla Asase','outgoing transfers must retain the named individual counterparty');
 assert.ok(!html.includes("return 'Family';"),'MoMo counterparties must not be grouped under a Family category');
+assert.ok(html.includes('function migrateLegacyMomoFamilyCounterpartiesV4()'),'existing Family-labelled MoMo rows must be migrated to the named individual');
+assert.ok(html.includes('tx.category===\'Family\'||!tx.category'),'the migration must replace legacy Family labels');
+assert.ok(html.includes('tx.sourceCounterparty=person'),'the individual must be retained as the transaction counterparty');
 
 // Coconut cash-sale summaries commonly use plain "40 Cedis" rather than a currency prefix.
 const coconutDependencyStart=html.indexOf('function parseQuickCoconutSale(');
