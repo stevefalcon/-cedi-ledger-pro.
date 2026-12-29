@@ -1313,6 +1313,28 @@ function migrateLegacyMomoCategoriesV3(){
   db.migrations.momoCategoryUserRulesV3Changed=changed;
   return true;
 }
+function migrateLegacyMomoFamilyCounterpartiesV4(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoNamedCounterpartiesV4)return false;
+  let changed=0;
+  (db.transactions||[]).forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx))return;
+    const source=[tx.description,tx.notes,tx.sourceCounterparty,tx.merchant,tx.counterparty,tx.statementRaw].filter(Boolean).join(' ');
+    let person='';
+    if(/\\bnancy nyanewah\\b|\\bnancy nyamewah\\b/i.test(source))person='Nancy Nyanewah';
+    else if(/\\bpriscilla asase\\b|\\bpriscilla asare\\b/i.test(source))person='Priscilla Asase';
+    if(!person)return;
+    if(tx.category==='Family'||!tx.category){
+      tx.category=person;tx.suggestedCategory=person;tx.importStatus='Confirmed';changed++;
+    }
+    if(!tx.sourceCounterparty)tx.sourceCounterparty=person;
+    if(!tx.counterparty)tx.counterparty=person;
+    normalizeMomoLedgerTransaction(tx);
+  });
+  db.migrations.momoNamedCounterpartiesV4=true;
+  db.migrations.momoNamedCounterpartiesV4Changed=changed;
+  return true;
+}
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1325,6 +1347,7 @@ const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();
 const legacyMomoCategoriesChanged=migrateLegacyMomoCategoriesV1();
 const legacyMomoCategoriesV2Changed=migrateLegacyMomoCategoriesV2();
 const legacyMomoCategoriesV3Changed=migrateLegacyMomoCategoriesV3();
+const legacyMomoNamedCounterpartiesV4Changed=migrateLegacyMomoFamilyCounterpartiesV4();
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
 db.excludedRecords=Array.isArray(db.excludedRecords)?db.excludedRecords:[];
 const bluePenguinPortfolioIds=new Set((db.savings||[]).filter(p=>isBluePenguinRecord(p)).map(p=>p.id));
