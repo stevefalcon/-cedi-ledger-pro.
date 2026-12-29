@@ -8,5 +8,6 @@ assert(dash.includes('!isMomoLedgerTransaction(t)'),'MoMo movements must be excl
 assert(dash.includes('!isBusinessRecord(t)'),'Palm and coconut business activity must be excluded from personal totals');
 assert(dash.includes("action('MTN MoMo activity','momo')"),'Dashboard must link to the dedicated MoMo register');
 assert(dash.includes('How to read these reports')&&dash.includes('One wallet and one register'),'Reports must explain the classification boundaries');
+for(const phrase of ['Business customer balances','Personal budgets only','Protect your financial records','IC Wealth and Databank','Business stock and inventory'])assert(dash.includes(phrase),'Missing screen guidance: '+phrase);
 assert(!/localStorage\.clear|indexedDB\.deleteDatabase|db\.transactions\s*=/.test(dash),'Dashboard must not mutate or clear saved financial records');
 console.log('Dashboard overview source checks passed.');
