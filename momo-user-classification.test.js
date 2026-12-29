@@ -22,6 +22,8 @@ const v4db={migrations:{momoCategoryUserRulesV3:true},transactions:[
  {id:'blue',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'in',type:'Income',category:'Unclassified — review',description:'MoMo transfer: TransferPayment',sourceCounterparty:'TransferPayment',amount:405,txId:'B-1',statementRaw:'04-Nov-2026 08:53:02PM | 91326085 | 233256112318 | TRANSFER | 405 | 0 | 0 | 52.53 | 457.53 | 233547003347 | 60188049 | 88888888889 TransferPayment | Internal CompanyLimited'},
  {id:'unknown',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'out',type:'Expense',category:'MoMo transfer sent',description:'MoMo transfer: giftfromdk',sourceCounterparty:'giftfromdk',amount:100,txId:'U-1'},
  {id:'cashout',sourceEngine:'MTN MoMo',sourceTransactionType:'CASH_OUT',sourceDirection:'out',type:'Expense',category:'Cash withdrawal',description:'MoMo cash out',sourceCounterparty:'Joshua Badabo',amount:30,txId:'CO-1'},
+ {id:'ic-legacy',sourceEngine:'MTN MoMo',sourceTransactionType:'DEBIT',sourceDirection:'out',type:'Expense',category:'Savings & Investment',description:'MoMo debit: IC Liquidity Fund',sourceCounterparty:'IC Liquidity Fund',amount:50,txId:'IC-OLD'},
+ {id:'dividend-legacy',sourceEngine:'MTN MoMo',sourceTransactionType:'TRANSFER',sourceDirection:'in',type:'Income',category:'Dividend Income',description:'MoMo transfer: Acces Pay',sourceCounterparty:'Acces Pay',amount:5,txId:'DIV-OLD'},
  {id:'bank',sourceEngine:'Bank',sourceTransactionType:'TRANSFER',sourceDirection:'out',type:'Expense',category:'Unclassified — review',description:'NSMOMO',amount:9,txId:'BANK-1'}
 ]};
 const v4run=new Function('db','window',identity+loan+norm+resolve+v4+';return migrateLegacyMomoUserClassificationsV4;')(v4db,{PocketFinanceStatementEngine:engine});
@@ -33,7 +35,9 @@ assert.equal(v4db.transactions.find(x=>x.id==='blue').category,'Forex');
 assert.equal(v4db.transactions.find(x=>x.id==='unknown').category,'MoMo transfer sent','unmapped person remains in a neutral MoMo category');
 assert.equal(v4db.transactions.find(x=>x.id==='bank').category,'Unclassified — review','non-MoMo rows are not changed');
 assert.equal(v4db.transactions.find(x=>x.id==='cashout').category,'Withdrawal cash','legacy cash-out wording is normalized to the approved label');
-assert.equal(v4db.transactions.length,7);
+assert.equal(v4db.transactions.find(x=>x.id==='ic-legacy').category,'Savings and investment','legacy savings labels are migrated to the exact approved wording');
+assert.equal(v4db.transactions.find(x=>x.id==='dividend-legacy').category,'Income from (Dividend payment) from savings and investment','legacy dividend labels are migrated to the exact approved wording');
+assert.equal(v4db.transactions.length,9);
 const v4snapshot=JSON.stringify(v4db);
 assert.equal(v4run(),false);
 assert.equal(JSON.stringify(v4db),v4snapshot);
