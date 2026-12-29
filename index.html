@@ -1401,7 +1401,7 @@ db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?d
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
 (db.business.coconut.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));});
 (db.business.palm.purchases||[]).forEach(x=>{x.paid=Number(x.paid||0);x.advanceUsed=Number(x.advanceUsed||0);x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-x.paid-x.advanceUsed));x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&x.paid>0)x.paymentHistory.push({id:id(),date:x.date,amount:x.paid,method:'Previously recorded; method unspecified',legacy:true});});
-return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed;
+return legacyMomoSourceAccountsChanged||legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed;
 }
 
 function openLedgerVault(){
