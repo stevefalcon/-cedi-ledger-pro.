@@ -1313,6 +1313,31 @@ function migrateLegacyMomoCategoriesV3(){
   db.migrations.momoCategoryUserRulesV3Changed=changed;
   return true;
 }
+function migrateLegacyMomoUserClassificationsV4(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoUserClassificationsV4)return false;
+  const engine=window.PocketFinanceStatementEngine;
+  const repairable=new Set(['Unclassified — review','Unclassified','Other','MoMo transfer','MoMo transfer received','MoMo transfer sent','Other MoMo debit','Merchant / service payment','Internal Transfer','Airtime','Data bundles','Savings / investments','Forex trading','Trading / investment income','Dividend income','Interest / Gain','Withdrawal','Cash withdrawal','Cash Withdrawal','Savings & Investment — review']);
+  const approved=new Set(['Forex','Savings & Investment','Dividend Income','Family','Data bundles','Cash Withdrawal']);
+  let changed=0,counterparties=0;
+  (db.transactions||[]).forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx)||!repairable.has(String(tx.category||'')))return;
+    const resolved=resolveMomoMigrationCounterparty(tx);
+    const current=String(tx.sourceCounterparty||tx.merchant||tx.counterparty||'').trim();
+    if(resolved&&resolved!==current){tx.sourceCounterparty=resolved;counterparties++;}
+    const direction=String(tx.sourceDirection||(tx.type==='Income'?'in':'out')).toLowerCase();
+    const source=[tx.description,tx.notes,tx.sourceCounterparty,tx.merchant,tx.counterparty,tx.statementRaw].filter(Boolean).join(' ');
+    const next=engine?.classifyMomo?.(tx.sourceTransactionType||'',direction,source,tx.sourceCounterparty||resolved||'');
+    if(!approved.has(String(next||'')))return;
+    if(String(tx.category||'')!==next){tx.category=next;tx.suggestedCategory=next;tx.importStatus='Confirmed';changed++;}
+    if(next==='Forex'){tx.transactionContext='Forex';tx.contextTags=Array.from(new Set([...(Array.isArray(tx.contextTags)?tx.contextTags:[]),'Forex']));}
+    normalizeMomoLedgerTransaction(tx);
+  });
+  db.migrations.momoUserClassificationsV4=true;
+  db.migrations.momoUserClassificationsV4Changed=changed;
+  db.migrations.momoUserClassificationsV4Counterparties=counterparties;
+  return true;
+}
 function migrateLegacyMomoSourceAccountsV1(){
   db.migrations=db.migrations||{};
   if(db.migrations.momoSourceAccountsV1)return false;
@@ -1408,6 +1433,7 @@ const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();
 const legacyMomoCategoriesChanged=migrateLegacyMomoCategoriesV1();
 const legacyMomoCategoriesV2Changed=migrateLegacyMomoCategoriesV2();
 const legacyMomoCategoriesV3Changed=migrateLegacyMomoCategoriesV3();
+const legacyMomoUserClassificationsV4Changed=migrateLegacyMomoUserClassificationsV4();
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
 db.excludedRecords=Array.isArray(db.excludedRecords)?db.excludedRecords:[];
 const bluePenguinPortfolioIds=new Set((db.savings||[]).filter(p=>isBluePenguinRecord(p)).map(p=>p.id));
@@ -1435,7 +1461,7 @@ db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?d
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
 (db.business.coconut.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));});
 (db.business.palm.purchases||[]).forEach(x=>{x.paid=Number(x.paid||0);x.advanceUsed=Number(x.advanceUsed||0);x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-x.paid-x.advanceUsed));x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&x.paid>0)x.paymentHistory.push({id:id(),date:x.date,amount:x.paid,method:'Previously recorded; method unspecified',legacy:true});});
-return legacyTradeSettlementChanged||legacyMomoSourceAccountsChanged||legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed;
+return legacyTradeSettlementChanged||legacyMomoSourceAccountsChanged||legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed||legacyMomoUserClassificationsV4Changed;
 }
 
 function openLedgerVault(){
