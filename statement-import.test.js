@@ -30,15 +30,15 @@ const momoCategory=new Function('isBluePenguinText','smartCategory',html.slice(c
   (text,income)=>income?'Unclassified — review':'Unclassified — review'
 );
 assert.equal(momoCategory('PAYMENT',true,'Fidelity Bosea Loan'),'Loan received');
-assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'Savings & Investment','TradeLive wallet activity stays in the MoMo register, not Investments or another ledger');
+assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'Savings and investment','TradeLive wallet activity stays in the MoMo register, not Investments or another ledger');
 assert.equal(momoCategory('PAYMENT',false,'MTNONLINEAIRTIMEVENDOR'),'Airtime');
 assert.equal(momoCategory('PAYMENT',false,'MTN data bundle purchase'),'Data bundles');
 assert.equal(momoCategory('CASH_IN',true,'cash in from agent'),'Cash deposit');
-assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Withdrawal');
+assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Withdrawal cash');
 assert.equal(momoCategory('DEBT_REPAYMENT',false,'loan repayment'),'Debt repayment');
-assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings & Investment','IC Liquidity Fund payments through MoMo remain MoMo-only');
+assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings and investment','IC Liquidity Fund payments through MoMo remain MoMo-only');
 assert.equal(momoCategory('TRANSFER',false,'MoMo transfer: sj','airtime purchase'),'Unclassified — review','ordinary transfers must never become airtime purchases merely because nearby text contains airtime');
-assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),'Savings & Investment','TradeLive transfers remain in the MoMo register even when unrelated text contains airtime');
+assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),'Savings and investment','TradeLive transfers remain in the MoMo register even when unrelated text contains airtime');
 
 assert.equal(momoCategory('PAYMENT',true,'unknown sender'),'Unclassified — review');
 
@@ -294,8 +294,11 @@ assert.ok(html.includes('function savings(v){\n  syncAllPersonalTransactionLedge
 // IC Wealth share-sale records use the existing execution/settlement model.
 // No wallet credit is posted merely because a trade was executed.
 assert.ok(importCode.includes("kind:'investmentTrade'"));
-assert.ok(importCode.includes("settledCash:explicitlySettled?net:0"));
-assert.ok(importCode.includes("status:explicitlySettled")&&importCode.includes("'Executed - Unsettled'"));
+assert.ok(importCode.includes('reconcileInvestmentTradeSettlement'),'IC Wealth trade import must use explicit cash/share settlement evidence');
+assert.ok(!importCode.includes('const explicitlySettled='),'cash settlement alone must not be treated as full share settlement');
+assert.ok(html.includes('function migrateLegacyInvestmentTradeSettlementV1()'),'existing incorrectly fully-settled trades must be corrected conservatively on load');
+assert.ok(importCode.includes('settledCash:settlement.settledCash'));
+assert.ok(importCode.includes('status:settlement.status')&&importCode.includes('settledQty:settlement.settledQty'));
 assert.ok(html.includes("if(x.kind==='investmentTrade')"));
 assert.ok(html.includes("db.investmentTrades.push(trade)"));
 assert.ok(html.includes("source:'IC Wealth statement'"));
@@ -590,7 +593,7 @@ assert.ok(html.includes('tesseract.js@5.1.1'),'OCR fallback must use a fixed lib
 assert.ok(html.includes("isin:isinMatch?.[1]?.toUpperCase()"),'IC Wealth holding imports must retain the source ISIN');
 assert.ok(html.includes("marketValue:r2(marketValue)"),'holding imports must preserve the source market value instead of recalculating it');
 assert.ok(html.includes("x.marketValue??(x.qty*x.price)"),'holding cards must display the reported market value when present');
-assert.ok(html.includes("status:explicitlySettled&&Math.abs(net-expectedNet)<=0.02?'Fully Settled'"),'TradeLive trades with explicit full cash settlement must not remain unsettled');
+assert.ok(html.includes('reconcileInvestmentTradeSettlement'),'TradeLive trades must be reconciled against both share and cash settlement evidence');
 assert.ok(html.includes("cash\\s+(?:credited|debited)"),'TradeLive cash credits and debits must be recognized as trade settlement evidence');
 
 // Statement-to-customer allocations carry the source transaction ID into payment history.
