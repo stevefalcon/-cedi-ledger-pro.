@@ -68,6 +68,31 @@ function dash(v){
  v.innerHTML=html;
 }
 window.dash=dash;
+  const PAGE_GUIDES={
+    accounts:{title:'One wallet only',text:'MTN MoMo is your only wallet. Palm oil and coconut are business ledgers, not bank or wallet accounts. IC Wealth and Databank are shown under Savings & Investments.',links:[['MTN MoMo activity','momo'],['Savings & investments','savings']]},
+    budgets:{title:'Personal budgets only',text:'Budgets measure personal spending limits. Palm fruit, palm oil, coconut purchases, production costs and business sales belong in Business Records and must not reduce your personal budget.',links:[['Personal transactions','transactions'],['Business records','palm']]},
+    debts:{title:'Keep debt balances separate',text:'Use this page for money you owe and money owed to you. A customer buying palm oil or coconuts on credit belongs in the Business customer book. A MoMo loan movement may be linked to a genuine loan without duplicating the wallet transaction.',links:[['Customer balances','customers'],['MTN MoMo activity','momo']]},
+    savings:{title:'IC Wealth and Databank',text:'Record contributions, withdrawals, investment returns, holdings and valuations here. These are savings and investment records, not ordinary personal income, expenses or a second wallet.',links:[['Investment records','savings'],['Financial reports','reports']]},
+    collections:{title:'Side projects are separate',text:'Track collections and genuine side-hustle projects here. Do not combine palm oil or coconut business revenue with side-hustle totals or personal income.',links:[['Personal transactions','transactions'],['Business records','palm']]},
+    customers:{title:'Business customer balances',text:'Customer credit from palm oil and coconut sales is business receivables. A repayment reduces the customer balance; it is not a new sale or personal income.',links:[['Palm oil records','palm'],['Coconut records','coconut']]},
+    stock:{title:'Business stock and inventory',text:'Keep quantities, purchases, production and stock adjustments consistent with the Palm Oil or Coconut business records. Do not treat stock value as cash in your MTN MoMo wallet.',links:[['Palm oil records','palm'],['Coconut records','coconut']]},
+    workspaces:{title:'Two financial workspaces, one wallet',text:'Personal records and Business Records stay separate. The only wallet is MTN MoMo. Palm oil and coconut activity is recorded in business ledgers, not a business wallet.',links:[['Personal records','transactions'],['Business records','palm'],['MTN MoMo','momo']]},
+    settings:{title:'Protect your financial records',text:'Back up your records before changing devices or clearing data. Clear only the intended category or workspace. Clearing records is permanent and should not be used to fix a classification or import warning.',links:[['Backup & export','settings'],['Import statements','import']]}
+  };
+  function addPageGuide(v,key){
+    const guide=PAGE_GUIDES[key];if(!guide||!v||v.querySelector('[data-ux-guide="'+key+'"]'))return;
+    const head=v.querySelector('.pagehead');if(!head)return;
+    const node=document.createElement('section');node.className='card ux-page-guide';node.dataset.uxGuide=key;
+    node.innerHTML='<div class="cardtitle"><div><h3>'+eh(guide.title)+'</h3><div class="ux-subtitle">'+eh(guide.text)+'</div></div></div><div class="actions">'+guide.links.map(x=>'<button type="button" class="btn sm" data-go="'+eh(x[1])+'">'+eh(x[0])+' ›</button>').join('')+'</div>';
+    node.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{if(typeof window.go==='function')window.go(b.dataset.go);}));
+    head.insertAdjacentElement('afterend',node);
+  }
+  function wrapGuidance(name,key){
+    const base=window[name];if(typeof base!=='function'||base.__uxGuided)return;
+    const wrapped=function(v){const out=base.apply(this,arguments);addPageGuide(v,key);return out;};
+    wrapped.__uxGuided=true;window[name]=wrapped;
+  }
+  ['accounts','budgets','debts','savings','collections','customers','stock','workspaces','settings'].forEach(name=>wrapGuidance(name,name));
   const baseReports=window.reports;
   if(typeof baseReports==='function'){
     window.reports=function(v){
