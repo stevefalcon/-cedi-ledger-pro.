@@ -1371,29 +1371,30 @@ function migrateLegacyInvestmentTradeSettlementV1(){
   trades.forEach(trade=>{
     if(!trade||typeof trade!=='object')return;
     const quantity=Number(trade.quantity||0),settledQty=Number(trade.settledQty||0),settledCash=Number(trade.settledCash||0);
-    if(!(quantity>0&&settledQty>=quantity-0.000001&&settledCash>0))return;
+    const wasMarkedFullySettled=String(trade.status||'')==='Fully Settled'||(quantity>0&&settledQty>=quantity-0.000001);
+    if(!wasMarkedFullySettled||!(settledQty>0||settledCash>0)||!(quantity>0))return;
     const side=String(trade.side||'').toLowerCase();
     const gross=Number((quantity*Number(trade.unitPrice||0)).toFixed(2));
     const fees=Number(trade.fees||0);
     const expectedCash=side==='sell'?Math.max(0,Number((gross-fees).toFixed(2))):Number((gross+fees).toFixed(2));
     const sourceText=[trade.notes,trade.description,trade.sourceText].filter(Boolean).join(' ');
     const evidence=engine?.reconcileInvestmentTradeSettlement?.(quantity,expectedCash,sourceText,settledCash);
-    if(!evidence||evidence.sharesConfirmed||!evidence.cashConfirmed)return;
+    if(!evidence||evidence.status==='Fully Settled'||(!evidence.cashConfirmed&&!evidence.sharesConfirmed))return;
     trade.settlementEvidenceReview=trade.settlementEvidenceReview||{
       previousStatus:String(trade.status||''),
       previousSettledQty:settledQty,
       previousSettledCash:settledCash,
-      reason:'The source confirms the cash movement but does not explicitly confirm delivery or settlement of the shares.'
+      reason:'The source does not explicitly confirm both the full share quantity and the matching cash settlement.'
     };
-    trade.settledQty=0;
-    trade.status='Partially Settled';
+    trade.settledQty=evidence.settledQty;
+    trade.settledCash=evidence.settledCash;
+    trade.status=evidence.status;
     changed++;
   });
   db.migrations.tradeSettlementEvidenceV1=true;
   db.migrations.tradeSettlementEvidenceV1Changed=changed;
   return true;
 }
-
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
