@@ -31,8 +31,8 @@ assert.equal(engine.classifyMomo('TRANSFER','out','IC Liquidity Fund',''),'Savin
 assert.equal(engine.classifyMomo('TRANSFER','out','Tradelive',''),'Savings & Investment');
 assert.equal(engine.classifyMomo('TRANSFER','in','Acces Pay dividend',''),'Dividend Income');
 assert.equal(engine.classifyMomo('TRANSFER','out','Acces Pay',''),'Savings & Investment — review');
-assert.equal(engine.classifyMomo('TRANSFER','out','Nancy Nyanewah',''),'Family');
-assert.equal(engine.classifyMomo('TRANSFER','out','Priscilla Asase',''),'Family');
+assert.equal(engine.classifyMomo('TRANSFER','out','Nancy Nyanewah',''),'Nancy Nyanewah');
+assert.equal(engine.classifyMomo('TRANSFER','out','Priscilla Asase',''),'Priscilla Asase');
 assert.equal(engine.classifyMomo('PAYMENT','out','Mojopay data bundle',''),'Data bundles');
 assert.equal(engine.classifyMomo('CASH_OUT','out','Cash out',''),'Withdrawal');
 
