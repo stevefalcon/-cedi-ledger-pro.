@@ -118,7 +118,7 @@
     if(document.body.dataset.page==='momo')enhanceMomo(document.getElementById('view'));
   }
   document.addEventListener('DOMContentLoaded',refresh);
-  const originalGo=window.go;
+  const originalFilterTx=window.filterTx;\n  if(typeof originalFilterTx==='function')window.filterTx=function(){const result=originalFilterTx.apply(this,arguments);setTimeout(enhanceTransactions,0);return result;};\n  const originalGo=window.go;
   if(typeof originalGo==='function')window.go=function(){const result=originalGo.apply(this,arguments);setTimeout(refresh,0);return result;};
   const originalRender=window.render;
   if(typeof originalRender==='function')window.render=function(){const result=originalRender.apply(this,arguments);setTimeout(refresh,0);return result;};
