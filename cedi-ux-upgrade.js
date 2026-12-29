@@ -39,13 +39,15 @@
   `;
   function addStyle(){if(document.getElementById('cedi-ux-upgrade-style'))return;const el=document.createElement('style');el.id='cedi-ux-upgrade-style';el.textContent=style;document.head.appendChild(el);}
   function improveMobileNavigation(){
-    const bar=document.getElementById('tabbar');if(!bar||bar.dataset.uxReady==='1')return;
+    const bar=document.getElementById('tabbar');if(!bar)return;
+    if(bar.dataset.uxReady!=='1'){
     bar.dataset.uxReady='1';
     bar.innerHTML='<button data-go="dashboard" onclick="go(\'dashboard\')"><i>⌂</i>Home</button>'+
       '<button data-go="transactions" onclick="go(\'transactions\')"><i>⇄</i>Records</button>'+
       '<button class="fab" onclick="openQuickAdd()" aria-label="Add a record">+</button>'+
       '<button data-go="momo" onclick="go(\'momo\')"><i>↔</i>MoMo</button>'+
       '<button data-go="more" onclick="go(\'more\')"><i>▦</i>More</button>';
+    }
     const page=document.body.dataset.page||'dashboard';
     bar.querySelectorAll('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===page||(b.dataset.go==='more'&&!['dashboard','transactions','momo'].includes(page))));
   }
