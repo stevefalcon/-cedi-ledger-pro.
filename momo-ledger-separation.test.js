@@ -84,7 +84,7 @@ const momoCategoryStart=html.indexOf('function momoCategory(type,inc,t,merchantN
 const momoCategoryEnd=html.indexOf('/* Re-run the matcher',momoCategoryStart);
 assert.ok(momoCategoryStart>=0&&momoCategoryEnd>momoCategoryStart,'MoMo-specific categorisation must exist');
 const momoCategorySource=html.slice(momoCategoryStart,momoCategoryEnd);
-assert.ok(momoCategorySource.includes("return 'Forex';")&&momoCategorySource.includes("return 'Savings & Investment';"),'named counterparties must show the user-confirmed Forex and Savings & Investment categories inside the MoMo register');
+assert.ok(momoCategorySource.includes("return 'Forex';")&&momoCategorySource.includes("return 'Savings and investment';"),'named counterparties must show the user-confirmed Forex and Savings and investment categories inside the MoMo register');
 assert.ok(!momoCategorySource.includes("return 'Forex trading';"),'Forex must not be a separate transaction destination or ledger');
 assert.ok(!momoCategorySource.includes("return 'Savings / investments';"),'MoMo transactions must never be categorised as savings or investments');
 assert.ok(!momoCategorySource.includes("return inc?'Trading / investment income'"),'MoMo inflows must not be labelled as investment income');
