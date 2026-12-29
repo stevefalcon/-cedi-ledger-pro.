@@ -1372,7 +1372,7 @@ function migrateLegacyInvestmentTradeSettlementV1(){
     if(!trade||typeof trade!=='object')return;
     const quantity=Number(trade.quantity||0),settledQty=Number(trade.settledQty||0),settledCash=Number(trade.settledCash||0);
     const wasMarkedFullySettled=String(trade.status||'')==='Fully Settled'||(quantity>0&&settledQty>=quantity-0.000001);
-    if(!wasMarkedFullySettled||!(settledQty>0||settledCash>0)||!(quantity>0))return;
+    if(!wasMarkedFullySettled||!(quantity>0))return;
     const side=String(trade.side||'').toLowerCase();
     const gross=Number((quantity*Number(trade.unitPrice||0)).toFixed(2));
     const fees=Number(trade.fees||0);
