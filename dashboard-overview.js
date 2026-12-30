@@ -45,7 +45,18 @@ function dash(v){
  if(showB&&bDue>0)alerts.push(['Business customer balances',cash(bDue),'customers']);
  if(showB&&payables>0)alerts.push(['Supplier balances / payables',cash(payables),'palm']);
  const period=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1).toLocaleDateString('en-GH',{month:'long',year:'numeric'});
- const monthControl='<label class="small" for="personalReportingMonth">Personal cash-flow month</label><input id="personalReportingMonth" type="month" value="'+eh(month)+'" max="'+eh(currentMonth)+'" onchange="setDashboardReportingMonth(this.value)" aria-label="Select personal finance reporting month" style="min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit">';
+ const optionDate=new Date(Number(currentMonth.slice(0,4)),Number(currentMonth.slice(5,7))-1,1);
+ const oldestRecorded=(ptx.map(t=>String(t.date||'').slice(0,7)).filter(x=>/^\d{4}-(0[1-9]|1[0-2])$/.test(x)).sort()[0])||'';
+ const tenYearsAgo=new Date(optionDate.getFullYear()-10,optionDate.getMonth(),1);
+ const oldestDate=oldestRecorded?new Date(Number(oldestRecorded.slice(0,4)),Number(oldestRecorded.slice(5,7))-1,1):tenYearsAgo;
+ const startDate=oldestDate<tenYearsAgo?oldestDate:tenYearsAgo;
+ const monthOptions=[];
+ for(let cursor=new Date(optionDate);cursor>=startDate;cursor.setMonth(cursor.getMonth()-1)){
+  const key=cursor.getFullYear()+'-'+String(cursor.getMonth()+1).padStart(2,'0');
+  const label=cursor.toLocaleDateString('en-GH',{month:'long',year:'numeric'});
+  monthOptions.push('<option value="'+key+'"'+(key===month?' selected':'')+'>'+label+'</option>');
+ }
+ const monthControl='<label class="small" for="personalReportingMonth">Personal cash-flow month</label><select id="personalReportingMonth" onchange="setDashboardReportingMonth(this.value)" aria-label="Select personal finance reporting month" style="min-height:42px;min-width:190px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit">'+monthOptions.join('')+'</select>';
  const scopeButtons=['all','personal','business'].map(x=>'<button class="btn '+(scope===x?'primary':'')+'" type="button" aria-pressed="'+(scope===x)+'" onclick="setWS(\''+x+'\')">'+(x==='all'?'Combined':x==='personal'?'Personal':'Business')+'</button>').join('');
  let html='<div class="pagehead"><div><h2>Financial overview</h2><div class="muted">A clear summary of your records, grouped by their correct financial purpose.</div></div><div class="actions">'+scopeButtons+'</div></div><div class="notice small">Reporting period: <b>'+eh(period)+'</b> for personal cash flow. Business figures and investment values show all recorded history / latest saved valuations. MTN MoMo stays in its own register and is not included below.<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">'+monthControl+'</div></div>';
  if(showP){
@@ -70,7 +81,16 @@ function dash(v){
  html+='<section class="card"><div class="cardtitle"><h3>Quick actions</h3><span class="ux-subtitle">Go straight to the task you need</span></div><div class="actions">'+action('Open transactions','transactions','btn primary')+action('Import statement','import')+action('MTN MoMo activity','momo')+action('Reports & summaries','reports')+action('Settings & backup','settings')+'</div></section>';
  v.innerHTML=html;
 }
-window.setDashboardReportingMonth=function(value){if(!/^\d{4}-\d{2}$/.test(String(value||'')))return;window.__cediDashboardSelectedMonth=value;if(window.__cediDashboardRoot)dash(window.__cediDashboardRoot);};
+window.setDashboardReportingMonth=function(value){
+ const selected=String(value||'').trim();
+ const match=selected.match(/^(\d{4})-(\d{2})$/);
+ if(!match||Number(match[2])<1||Number(match[2])>12)return false;
+ const current=typeof monthKey==='function'?monthKey():new Date().toISOString().slice(0,7);
+ if(selected>current)return false;
+ window.__cediDashboardSelectedMonth=selected;
+ if(window.__cediDashboardRoot)dash(window.__cediDashboardRoot);
+ return true;
+};
 window.dash=dash;
   const PAGE_GUIDES={
     accounts:{title:'One wallet only',text:'MTN MoMo is your only wallet. Palm oil and coconut are business ledgers, not bank or wallet accounts. IC Wealth and Databank are shown under Savings & Investments.',links:[['MTN MoMo activity','momo'],['Savings & investments','savings']]},
