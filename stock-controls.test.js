@@ -29,7 +29,7 @@ const batchDb={business:{palm:{purchases:[{quantity:10}],production:[]}}};
 const batchApi=new Function('field','today','db','openModal','val','num','notify','r2','sum','id','audit',batchSource+';return {openBatch,openBatchEdit};')(
  (...args)=>'', '2026-12-30', batchDb,
  (title,body,callback)=>{saveBatch=callback;},
- key=>formValues[key]??'', value=>Number(value)||0,
+ key=>formValues[key]??'', key=>Number(formValues[key])||0,
  message=>{lastNotice=message;},
  value=>Math.round((Number(value)+Number.EPSILON)*100)/100,
  (rows,fn)=>(rows||[]).reduce((n,row)=>n+Number(fn(row)||0),0),
