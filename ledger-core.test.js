@@ -29,7 +29,7 @@ const invalidCalendarReconciliation=core.accountReconciliation(
 );
 assert.equal(invalidCalendarReconciliation.accounts[0].income,25,'impossible calendar dates must not enter monthly income');
 assert.equal(invalidCalendarReconciliation.accounts[0].invalidDates,1,'impossible calendar dates are counted as reconciliation exceptions');
-assert.equal(invalidCalendarReconciliation.accounts[0].currentBalance,125,'invalid-dated transactions must not distort the verified balance');
+assert.equal(invalidCalendarReconciliation.accounts[0].currentBalance,1025,'all recorded cash movements remain in the all-time balance even when their date needs correction');
 
 const walletSummary=core.walletBalanceSummary([{id:'a',name:'Personal',opening:100},{id:'b',name:'Business',opening:50}],[{id:'1',account:'a',type:'Income',amount:'25.50'},{id:'2',account:'b',type:'Expense',amount:'10'}]);
 assert.equal(walletSummary.verified,true,'all wallet balances must be valid before a combined total is confirmed');
