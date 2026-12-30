@@ -24,6 +24,35 @@ assert.equal(mm.incoming,100);assert.equal(mm.outgoing,20);
 assert.ok(source.includes('root.__cediDashboardSelectedMonth'),'Chart display must read the dashboard reporting month');
 assert.ok(source.includes("existing.dataset.reportMonth===month&&existing.dataset.reportWorkspace===ws"),'Chart refresh must be idempotent for the same month and workspace');
 assert.ok(source.includes('data-report-month=')&&source.includes('data-report-workspace='),'Chart section must record the month and workspace used to render it');
+
+const observerState={callback:null,insertions:0};
+const chartView={insertAdjacentHTML(position,html){
+  const match=html.match(/<section id="clpDashboardCharts"[^>]*data-report-month="([^"]+)" data-report-workspace="([^"]+)"/);
+  if(match){
+    this.chart={dataset:{reportMonth:match[1],reportWorkspace:match[2]},remove:()=>{this.chart=null;}};
+    observerState.insertions++;
+    if(observerState.callback)observerState.callback();
+  }
+}};
+const titleNode={textContent:'Dashboard'};
+const runtimeDocument={createElement:()=>({}),head:{appendChild(){}},getElementById:id=>id==='view'?chartView:id==='topTitle'?titleNode:id==='clpDashboardCharts'?chartView.chart:null};
+const runtime={document:runtimeDocument,db:{transactions:[],accounts:[],savings:[],business:{}},WS:'personal',monthKey:()=>'2026-12',resolveTransactionWorkspace:()=>'personal',isMomoLedgerTransaction:()=>false,MutationObserver:class{constructor(cb){observerState.callback=cb;}observe(){}}};
+runtime.window=runtime;runtime.globalThis=runtime;runtime.money=n=>'GH₵ '+Number(n).toFixed(2);
+vm.runInNewContext(source,runtime);
+runtime.CediDashboardCharts.refresh();
+assert.equal(observerState.insertions,1,'Initial dashboard render should insert one chart section');
+assert.equal(chartView.chart.dataset.reportMonth,'2026-12');
+runtime.CediDashboardCharts.refresh();
+assert.equal(observerState.insertions,1,'MutationObserver refresh with unchanged inputs must not rebuild the chart');
+runtime.__cediDashboardSelectedMonth='2026-11';
+runtime.CediDashboardCharts.refresh();
+assert.equal(observerState.insertions,2,'Changing the reporting month should rebuild the chart exactly once');
+assert.equal(chartView.chart.dataset.reportMonth,'2026-11');
+runtime.WS='business';
+runtime.CediDashboardCharts.refresh();
+assert.equal(observerState.insertions,3,'Changing workspace should rebuild the chart exactly once');
+assert.equal(chartView.chart.dataset.reportWorkspace,'business');
+
 console.log('dashboard-charts.test.js: all chart aggregation and selected-month integration checks passed');
 
 const mix=core.portfolioMix([{name:'IC Wealth Growth',balance:500},{name:'Emergency savings',balance:100},{name:'Databank MFund',currentValue:250}]);
