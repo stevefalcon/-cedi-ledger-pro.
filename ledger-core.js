@@ -394,11 +394,13 @@
     }
     warnings.push({kind:'supplierAdvance',index,message:'Unrecognised supplier advance event type: '+type+'.'});
    });
-   if(depositEvents+applicationEvents>0){
+   const eventStyle=depositEvents+applicationEvents>0;
+   if(eventStyle){
     unusedMinor=Math.max(0,advanceMinor-usedMinor);overAppliedMinor=Math.max(0,usedMinor-advanceMinor);
     if(overAppliedMinor>1)warnings.push({kind:'supplierAdvance',message:'Supplier advance applications exceed recorded deposits.'});
    }
-   report.supplierAdvances={count:b.supplierAdvances.length,amount:minorToMoney(advanceMinor),used:minorToMoney(usedMinor),unused:minorToMoney(unusedMinor),overApplied:minorToMoney(overAppliedMinor),invalid:invalidAdvances,deposits:depositEvents,applications:applicationEvents};
+   report.supplierAdvances={count:b.supplierAdvances.length,amount:minorToMoney(advanceMinor),used:minorToMoney(usedMinor),unused:minorToMoney(unusedMinor),overApplied:minorToMoney(overAppliedMinor),invalid:invalidAdvances};
+   if(eventStyle){report.supplierAdvances.deposits=depositEvents;report.supplierAdvances.applications=applicationEvents;}
   }
   return report;
  }
