@@ -12,6 +12,7 @@ const PUBLIC_ASSETS = new Set([
   'backup-validation.js', 'business-dashboard.js', 'personal-dashboard.js',
   'statement-import-engine.js', 'business-intelligence.js',
   'global-navigation.js', 'global-interactions.js', 'money-learning.js',
+  'dashboard-charts.js', 'cedi-ux-upgrade.js', 'dashboard-overview.js',
   'node_modules/xlsx/dist/xlsx.full.min.js',
   'node_modules/pdfjs-dist/build/pdf.mjs', 'node_modules/pdfjs-dist/build/pdf.worker.mjs'
 ]);
