@@ -21,7 +21,7 @@
   }
   function sumRows(rows){return round(arr(rows).reduce((n,x)=>n+num(x.amount??x.total),0));}
   function isTransfer(t){
-    return !!t&&(t.isInternalTransfer===true||String(t.economicEventType||'').toLowerCase().includes('transfer')||['transfer','investment transfer','internal transfer'].includes(String(t.type||'').trim().toLowerCase()));
+    return !!t&&(t.isInternalTransfer===true||String(t.economicEventType||'').toLowerCase().includes('transfer')||['transfer','investment transfer','internal transfer'].includes(String(t.type||'').trim().toLowerCase())||['transfer','investment transfer','internal transfer'].includes(String(t.category||'').trim().toLowerCase()));
   }
   function personalMonthly(transactions,month,count){
     const months=monthKeys(month,count);
