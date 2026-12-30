@@ -3,8 +3,9 @@ const html=fs.readFileSync('index.html','utf8');
 const dash=fs.readFileSync('dashboard-overview.js','utf8');
 assert(html.includes('dashboard-overview.js'),'Dashboard module must be loaded by web and Android assets');
 for(const phrase of ['Financial overview','Personal finance','Business performance','Savings & investments','MTN MoMo stays in its own register','Palm oil business','Coconut business','Needs attention'])assert(dash.includes(phrase),'Missing dashboard section: '+phrase);
-assert(dash.includes('type="month"'),'Dashboard must expose a month selector for personal cash flow');
+assert(dash.includes('id="personalReportingMonth"')&&dash.includes('<select'),'Dashboard must expose a mobile-friendly month dropdown for personal cash flow');
 assert(dash.includes('setDashboardReportingMonth(this.value)'),'Changing the month must refresh dashboard reporting');
+assert(dash.includes("monthOptions.join('')"),'Month dropdown must contain selectable historical months');
 assert(dash.includes("window.__cediDashboardSelectedMonth=value"),'Selected month must be retained while navigating the dashboard session');
 assert(dash.includes("String(t.date||'').startsWith(month)"),'Personal cash-flow totals must filter by the selected month');
 assert(/type="month"[^>]*max="[^"]+"/.test(dash),'Future months must not be selectable as actual reporting periods');
@@ -18,7 +19,7 @@ assert(!/localStorage\.clear|indexedDB\.deleteDatabase|db\.transactions\s*=/.tes
 console.log('Dashboard overview source checks passed.');
 
 assert(dash.includes("const month=/^\\d{4}-\\d{2}$/"),'Selected month validation must accept a real YYYY-MM value');
-assert(dash.includes("if(!/^\\d{4}-\\d{2}$/.test(String(value||'')))return;"),'Month-change callback must accept a real YYYY-MM value');
+assert(dash.includes("if(!match||Number(match[2])<1||Number(match[2])>12)return false;"),'Month-change callback must validate the month value');
 const fakeWindow={};
 const fakeDocument={getElementById:()=>null,createElement:()=>({}),head:{appendChild:()=>{}}};
 const context={window:fakeWindow,document:fakeDocument,db:{transactions:[],accounts:[],debts:[],savings:[]},WS:'personal',monthKey:()=>'2026-12',resolveTransactionWorkspace:()=> 'personal',isMomoLedgerTransaction:()=>false,Date,Number,String,Array,Object,Math};
