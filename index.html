@@ -1348,7 +1348,7 @@ function migrateLegacyMotorPayDataBundlesV5(){
   (db.transactions||[]).forEach(tx=>{
     if(!isMomoLedgerTransaction(tx))return;
     const source=[tx.description,tx.notes,tx.sourceCounterparty,tx.merchant,tx.counterparty,tx.statementRaw].filter(Boolean).join(' ');
-    if(!/\\bmotor\\s*pay\\b|\\bmotorpay\\b/i.test(source))return;
+    if(!/\bmotor\s*pay\b|\bmotorpay\b/i.test(source))return;
     if(tx.category!=='Data bundles'){
       tx.category='Data bundles';tx.suggestedCategory='Data bundles';tx.importStatus='Confirmed';changed++;
     }
