@@ -20,16 +20,19 @@
     return Array.from({length:count},(_,i)=>shiftMonth(month,i-count+1));
   }
   function sumRows(rows){return round(arr(rows).reduce((n,x)=>n+num(x.amount??x.total),0));}
+  function isTransfer(t){
+    return !!t&&(t.isInternalTransfer===true||String(t.economicEventType||'').toLowerCase().includes('transfer')||['transfer','investment transfer','internal transfer'].includes(String(t.type||'').trim().toLowerCase()));
+  }
   function personalMonthly(transactions,month,count){
     const months=monthKeys(month,count);
     return months.map(key=>{
-      const rows=arr(transactions).filter(t=>String(t.date||'').slice(0,7)===key&&!EXCLUDED.has(String(t.category||'')));
+      const rows=arr(transactions).filter(t=>String(t.date||'').slice(0,7)===key&&!isTransfer(t)&&!EXCLUDED.has(String(t.category||'')));
       return {month:key,income:sumRows(rows.filter(t=>t.type==='Income')),expenses:sumRows(rows.filter(t=>t.type==='Expense'))};
     });
   }
   function personalCategories(transactions,month){
     const totals={};
-    arr(transactions).filter(t=>String(t.date||'').slice(0,7)===month&&t.type==='Expense'&&!EXCLUDED.has(String(t.category||''))).forEach(t=>{
+    arr(transactions).filter(t=>String(t.date||'').slice(0,7)===month&&t.type==='Expense'&&!isTransfer(t)&&!EXCLUDED.has(String(t.category||''))).forEach(t=>{
       const key=String(t.category||'Uncategorised').trim()||'Uncategorised';
       totals[key]=round((totals[key]||0)+num(t.amount));
     });
@@ -79,7 +82,7 @@
       const momo=typeof root.isMomoLedgerTransaction==='function'?root.isMomoLedgerTransaction(t):
         (String(t.sourceEngine||'').toLowerCase()==='mtn momo'||arr(root.db.accounts).some(a=>a.id===t.account&&/mtn|momo/i.test(a.name||'')));
       const ws=typeof root.resolveTransactionWorkspace==='function'?root.resolveTransactionWorkspace(t):String(t.ws||'');
-      return !momo&&ws==='personal'&&!EXCLUDED.has(String(t.category||''));
+      return !momo&&ws==='personal'&&!isTransfer(t)&&!EXCLUDED.has(String(t.category||''));
     });
   }
   function monthLabel(key){return new Date(key+'-02T12:00:00').toLocaleDateString('en-GH',{month:'short'});}
