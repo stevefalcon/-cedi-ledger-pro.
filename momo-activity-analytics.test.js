@@ -76,7 +76,7 @@ assert.match(html,/Agents \/ cash-in &amp; cash-out/,'The report must expose an 
 assert.match(html,/MTN &amp; charges/,'The report must expose an MTN charges filter');
 assert.match(html,/Airtime &amp; data/,'The report must expose a separate mobile top-ups filter');
 assert.match(html,/if\(topup&&t\.type!=='Expense'\)\{t\.type='Expense'/,'Airtime and data imports must be forced to outgoing expenses');
-assert.match(source,/const categoryTotals=new Map\(\)/,'MoMo reports must total transactions by their saved classification');
+assert.ok(source.includes('const categoryTotals=new Map()'),'MoMo reports must total transactions by their saved classification');
 assert.match(source,/momoActivityCategoryFilter/,'users must be able to filter by transaction classification');
 assert.match(source,/momoActivityTransactionSearch/,'users must be able to search transaction descriptions, counterparties, merchants and references');
 assert.match(source,/t\.statementRaw/,'merchant search must inspect the original imported statement text');
