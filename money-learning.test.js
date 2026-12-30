@@ -6,7 +6,7 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'money-learning
 const html=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
 assert.ok(html.includes('data-page="learning"'),'Academy must be reachable from the main navigation');
 assert.ok(html.includes("mrow('📚','Money Learning Academy'"),'Academy must also be reachable from the mobile More screen');
-assert.ok(html.includes('money-learning.js?v=1.0.0'),'Academy module must be loaded by the app shell');
+assert.ok(html.includes('money-learning.js?v=1.1.0'),'Academy module must be loaded by the app shell');
 assert.ok(source.includes("titles.learning='Money Learning Academy'"),'Academy route must set its page title');
 function setup(account='account-a'){
   const data=new Map();
@@ -17,12 +17,12 @@ function setup(account='account-a'){
 }
 const a=setup(),b=setup('account-b');
 const lessons=a.api.getLessons();
-assert.equal(lessons.length,25,'Academy should ship with 25 structured lessons across core personal and business finance topics');
+assert.equal(lessons.length,26,'Academy should ship with 25 structured lessons across core personal and business finance topics');
 assert.equal(new Set(lessons.map(x=>x.id)).size,lessons.length,'Lesson IDs must be unique');
 assert.ok(lessons.some(x=>x.track==='Psychology of money'),'Money psychology path must be included');
 assert.ok(lessons.some(x=>x.track==='Business finance'),'Business finance path must be included');
 for(const id of ['financial-goals','digital-payment-safety','read-statements','investment-due-diligence','ghana-investment-landscape','business-unit-cost','business-inventory','customer-credit','business-cash-reconciliation']){const lesson=lessons.find(x=>x.id===id);assert.ok(lesson,'Missing practical lesson '+id);assert.ok(lesson.body.length>=4,'Lesson '+id+' needs detailed learning points');assert.equal(lesson.choices.length,3,'Lesson '+id+' must include a three-option knowledge check');assert.ok(lesson.explanation.length>40,'Lesson '+id+' must explain the correct answer');}
-assert.deepEqual({...a.api.getProgress()},{completed:0,total:25,percent:0,scores:0,bookmarks:0});
+assert.deepEqual({...a.api.getProgress()},{completed:0,total:26,percent:0,scores:0,bookmarks:0});
 assert.equal(a.api.answer('money-basics',1).correct,true,'Correct quiz answer should be recognised');
 assert.equal(a.api.answer('money-basics',0).correct,false,'Incorrect quiz answer should be recognised');
 assert.equal(a.api.getProgress().scores,1,'Quiz attempt should be persisted');
