@@ -6610,6 +6610,14 @@ function openCoconutHarvest(){
   });
 }
 
+function palmProductionFormValues(){
+  const baskets=num('pBaskets'),litres=num('pLitres'),edible=num('pEdible'),nonEdible=num('pNonEdible');
+  if(!val('pName')||litres<=0){notify('Enter a batch name and a positive total gallon quantity.');return null;}
+  if(!Number.isInteger(baskets)||baskets<0){notify('Baskets processed must be a whole number and cannot be negative.');return null;}
+  if(edible<0||nonEdible<0){notify('Edible and non-edible gallon quantities cannot be negative.');return null;}
+  if(r2(edible+nonEdible)!==r2(litres)){notify('Edible plus non-edible gallons must equal total gallons produced.');return null;}
+  return {baskets,litres,edible,nonEdible};
+}
 function openBatch(){
   openModal('Add Palm Oil Production Batch',`<div class="formgrid">
     ${field('Date','pDate','date',today)}
@@ -6620,11 +6628,10 @@ function openBatch(){
     ${field('Non-edible oil gallons','pNonEdible','number','0')}
     ${field('Notes','pNotes','textarea')}
   </div>`,()=>{
-    if(!val('pName')||num('pLitres')<=0)return false;
-    if(r2(num('pEdible')+num('pNonEdible'))!==r2(num('pLitres'))){notify('Edible plus non-edible gallons must equal total gallons produced.');return false;}
+    const batch=palmProductionFormValues();if(!batch)return false;
     const basketsAvailable=Math.max(0,sum(db.business.palm.purchases,x=>x.quantity||0)-sum(db.business.palm.production,x=>x.baskets||0));
-    if(num('pBaskets')>basketsAvailable+0.001){notify('Baskets processed exceed unprocessed fruit stock ('+basketsAvailable+').');return false;}
-    db.business.palm.production.push({id:id(),date:val('pDate'),name:val('pName'),baskets:num('pBaskets'),litres:num('pLitres'),edible:num('pEdible'),nonEdible:num('pNonEdible'),notes:val('pNotes')});audit('Palm production batch recorded',{name:val('pName'),litres:num('pLitres'),edible:num('pEdible'),nonEdible:num('pNonEdible')});
+    if(batch.baskets>basketsAvailable+0.001){notify('Baskets processed exceed unprocessed fruit stock ('+basketsAvailable+').');return false;}
+    db.business.palm.production.push({id:id(),date:val('pDate'),name:val('pName'),baskets:batch.baskets,litres:batch.litres,edible:batch.edible,nonEdible:batch.nonEdible,notes:val('pNotes')});audit('Palm production batch recorded',{name:val('pName'),litres:batch.litres,edible:batch.edible,nonEdible:batch.nonEdible});
     notify('Production batch added!');
   });
 }
@@ -6640,10 +6647,10 @@ function openBatchEdit(idv){
     ${field('Non-edible oil gallons','pNonEdible','number',pb.nonEdible||0)}
     ${field('Notes','pNotes','textarea',pb.notes||'')}
   </div>`,()=>{
-    if(!val('pName')||num('pLitres')<=0)return false;
-    if(r2(num('pEdible')+num('pNonEdible'))!==r2(num('pLitres'))){notify('Edible plus non-edible gallons must equal total gallons produced.');return false;}
-    const otherBaskets=sum(db.business.palm.production.filter(x=>x.id!==idv),x=>x.baskets||0),basketsAvailable=Math.max(0,sum(db.business.palm.purchases,x=>x.quantity||0)-otherBaskets);if(num('pBaskets')>basketsAvailable+0.001){notify('Baskets processed exceed available fruit stock.');return false;}
-    Object.assign(pb,{date:val('pDate'),name:val('pName'),baskets:num('pBaskets'),litres:num('pLitres'),edible:num('pEdible'),nonEdible:num('pNonEdible'),notes:val('pNotes')});audit('Palm production batch updated',{id:idv,name:val('pName')});
+    const batch=palmProductionFormValues();if(!batch)return false;
+    const otherBaskets=sum(db.business.palm.production.filter(x=>x.id!==idv),x=>x.baskets||0),basketsAvailable=Math.max(0,sum(db.business.palm.purchases,x=>x.quantity||0)-otherBaskets);
+    if(batch.baskets>basketsAvailable+0.001){notify('Baskets processed exceed available fruit stock.');return false;}
+    Object.assign(pb,{date:val('pDate'),name:val('pName'),baskets:batch.baskets,litres:batch.litres,edible:batch.edible,nonEdible:batch.nonEdible,notes:val('pNotes')});audit('Palm production batch updated',{id:idv,name:val('pName')});
     notify('Production batch updated!');
   });
 }
