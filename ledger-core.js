@@ -204,10 +204,12 @@
   const historyPaidMinor=arr(s.paymentHistory).reduce((total,payment)=>total+Math.max(0,moneyToMinor(payment&&payment.amount)??0),0);
   // Explicit running totals remain authoritative. Use the dated payment history
   // only for legacy/imported sales that have neither a paid total nor a balance.
-  const paidMinor=hasPaid?moneyToMinor(s.paid):(hasBalance?Math.max(0,totalMinor-(moneyToMinor(s.balance)??0)):historyPaidMinor);
+  const hasHistory=arr(s.paymentHistory).length>0;
+  const paidMinor=hasPaid?moneyToMinor(s.paid):(hasHistory?historyPaidMinor:(hasBalance?Math.max(0,totalMinor-(moneyToMinor(s.balance)??0)):0));
   const dueMinor=hasBalance?(moneyToMinor(s.balance)??0):totalMinor-paidMinor;
   const overpaidMinor=Math.max(0,paidMinor-totalMinor);
-  const inconsistent=paidMinor>totalMinor+2||dueMinor< -2||Math.abs((totalMinor-paidMinor)-dueMinor)>2;
+  const historyConflict=!hasPaid&&hasHistory&&hasBalance&&Math.abs((totalMinor-historyPaidMinor)-dueMinor)>2;
+  const inconsistent=paidMinor>totalMinor+2||dueMinor< -2||Math.abs((totalMinor-paidMinor)-dueMinor)>2||historyConflict;
   return {total:minorToMoney(totalMinor),paid:minorToMoney(paidMinor),due:minorToMoney(Math.max(0,dueMinor)),overpaid:minorToMoney(overpaidMinor),inconsistent,confirmed:!inconsistent};
  }
  function palmStock(b){
