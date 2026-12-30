@@ -66,6 +66,8 @@
   root.CediDashboardChartsCore={monthKeys,personalMonthly,personalCategories,businessMonthly,momoMonthly,portfolioMix};
   function money(n){return typeof root.money==='function'?root.money(n):'GH₵ '+num(n).toFixed(2);}
   function selectedMonth(){
+    const dashboardMonth=String(root.__cediDashboardSelectedMonth||'');
+    if(validMonth(dashboardMonth))return dashboardMonth;
     const p=root.PocketLedgerCore&&root.PocketLedgerCore.periodState?root.PocketLedgerCore.periodState():null;
     if(p&&typeof p.selected==='function'&&validMonth(p.selected()))return p.selected();
     if(typeof root.monthKey==='function'&&validMonth(root.monthKey()))return root.monthKey();
@@ -134,7 +136,8 @@
     const view=document.getElementById('view'),title=(document.getElementById('topTitle')?.textContent||'').trim();
     if(!view||!root.db)return;
     if(title==='Dashboard'){
-      if(document.getElementById('clpDashboardCharts'))return;
+      const existing=document.getElementById('clpDashboardCharts');
+      if(existing)existing.remove();
       const month=selectedMonth(),ws=String(root.WS||'all');
       let html='<section id="clpDashboardCharts" class="clp-chart-section"><div class="clp-chart-section-head"><div><h2>Visual financial summaries</h2><p>Charts update from saved records and follow the selected reporting month.</p></div></div>';
       if(ws==='personal')html+=personalPanel(month);
