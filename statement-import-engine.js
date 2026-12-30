@@ -32,10 +32,10 @@
     if(/\bnancy nyanewah\b|\bnancy nyamewah\b/.test(party))return 'Nancy Nyanewah';
     if(/\bpriscilla asase\b|\bpriscilla asare\b/.test(party))return 'Priscilla Asase';
     if(/\bmojo\s*pay\b|\bmojopay\b/.test(party))return 'Data bundles';
-    if(/\bcash\s*out\b/.test(party))return 'Withdrawal';
+    if(/\bcash\s*out\b/.test(party))return 'Withdrawal cash';
         if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
-    if(/cash_out/i.test(sourceType))return 'Withdrawal';
+    if(/cash_out/i.test(sourceType))return 'Withdrawal cash';
     // MTN MoMo is a standalone wallet register. Savings and investment
     // activity must be entered in their own modules, not inferred from a
     // wallet counterparty or memo. Only genuine loans/repayments are linked.
