@@ -133,6 +133,12 @@
    if(row.kind==='coconutHarvest'&&(!(Number(row.quantity)>0)||Number(row.spoiled||0)>Number(row.quantity)))errors.push({index,message:label+' coconut harvest needs a positive quantity and spoiled quantity cannot exceed the harvest.'});
    if(row.kind==='palmProduction'&&!(Number(row.litres)>0||Number(row.edible)>0||Number(row.nonEdible)>0))errors.push({index,message:label+' palm production record needs a positive production quantity.'});
    if(row.kind==='palmStockMovement'&&(!(Number(row.quantity)>0)||!['in','out'].includes(String(row.direction||''))))errors.push({index,message:label+' stock movement needs a positive quantity and an in/out direction.'});
+   if(row.kind==='palmContainerReturn'&&(!String(row.customer||'').trim()||!Number.isSafeInteger(Number(row.quantity))||Number(row.quantity)<=0))errors.push({index,message:label+' container return needs a named customer and a positive whole-number quantity.'});
+   if(row.kind==='containerMovement'&&(!Number.isSafeInteger(Number(row.delivered||0))||!Number.isSafeInteger(Number(row.returned||0))||Number(row.delivered||0)<0||Number(row.returned||0)<0||!(Number(row.delivered||0)>0||Number(row.returned||0)>0)))errors.push({index,message:label+' container movement needs non-negative whole-number delivered/returned counts, with at least one positive count.'});
+   if(row.kind==='palmSale'){
+    const delivered=Number(row.containersDelivered||0),returned=Number(row.containersReturned||0);
+    if(!Number.isSafeInteger(delivered)||!Number.isSafeInteger(returned)||delivered<0||returned<0||returned>delivered)errors.push({index,message:label+' palm sale container counts must be whole, non-negative, and returned cannot exceed delivered.'});
+   }
    if(!validISODate(row.date))errors.push({index,message:label+' needs a valid exact calendar date.'});
    monetary.forEach(field=>{
     if(row[field]===undefined||row[field]===null||row[field]==='')return;
@@ -321,6 +327,19 @@
 
  // Read-only reconciliation: keep revenue, cash collected, receivables, costs,
  // and supplier obligations separate. Never mutate imported source records.
+ function allocateContainerReturns(sales,customer,quantity){
+  const q=Number(quantity),key=norm(customer);
+  if(!key)return {ok:false,error:'A customer name is required.',available:0,allocations:[],mutates:false};
+  if(!Number.isSafeInteger(q)||q<=0)return {ok:false,error:'Returned empty containers must be a positive whole number.',available:0,allocations:[],mutates:false};
+  const candidates=arr(sales).filter(s=>norm(s&&(s.customer||s.person))===key).map((sale,index)=>({
+   sale,index,date:String(sale&&sale.date||''),owed:Math.max(0,num(sale&&sale.containersOwed!==undefined?sale.containersOwed:num(sale&&sale.containersDelivered)-num(sale&&sale.containersReturned)))
+  })).filter(x=>x.owed>0).sort((a,b)=>a.date.localeCompare(b.date)||a.index-b.index);
+  const available=candidates.reduce((n,x)=>n+x.owed,0);
+  if(q>available)return {ok:false,error:'Returned containers exceed the customer\'s outstanding empty-container balance.',available,allocations:[],mutates:false};
+  let left=q;const allocations=[];
+  for(const row of candidates){if(left<=0)break;const amount=Math.min(left,row.owed);if(amount>0){allocations.push({saleId:String(row.sale.id||''),quantity:amount});left-=amount;}}
+  return {ok:left===0,quantity:q,available,allocations,mutates:false};
+ }
  function businessReconciliation(ledger){
   const b=ledger||{},warnings=[];
   const minor=value=>moneyToMinor(value)??0;
@@ -358,26 +377,33 @@
   const report={sales,operatingCosts:costs,purchases,cashCollected:sales.paid,customerReceivables:sales.due,supplierAndPurchaseOutstanding:purchases.due,costsOutstanding:costs.due,grossProfitBeforeInventoryAndOtherAdjustments:profit,warnings,mutates:false};
   if(Array.isArray(b.production)||Array.isArray(b.stockMovements))report.stock=palmStock(b);
   if(arr(b.supplierAdvances).length){
-   let advanceMinor=0,usedMinor=0,unusedMinor=0,overAppliedMinor=0,invalidAdvances=0;
+   let advanceMinor=0,usedMinor=0,unusedMinor=0,overAppliedMinor=0,invalidAdvances=0,depositEvents=0,applicationEvents=0;
    arr(b.supplierAdvances).forEach((row,index)=>{
-    const amount=moneyToMinor(row&&row.amount),used=row&&row.used!==undefined&&row.used!==null&&row.used!==''?moneyToMinor(row.used):0;
-    if(amount===null||used===null||amount<0||used<0){
-     invalidAdvances++;warnings.push({kind:'supplierAdvance',index,message:'Supplier advance amount or applied amount is missing, invalid, or negative; verify this advance.'});
+    const type=String(row&&row.type||'').trim();
+    if(type==='Purchase payment allocated')return;
+    const amount=moneyToMinor(row&&row.amount);
+    if(amount===null||amount<0){invalidAdvances++;warnings.push({kind:'supplierAdvance',index,message:'Supplier advance amount is missing, invalid, or negative; verify this advance.'});return;}
+    if(type==='Advance deposited'){advanceMinor+=amount;depositEvents++;return;}
+    if(type==='Applied to purchase'){usedMinor+=amount;applicationEvents++;return;}
+    if(!type){
+     const used=row&&row.used!==undefined&&row.used!==null&&row.used!==''?moneyToMinor(row.used):0;
+     if(used===null||used<0){invalidAdvances++;warnings.push({kind:'supplierAdvance',index,message:'Legacy supplier advance applied amount is invalid or negative.'});return;}
+     advanceMinor+=amount;usedMinor+=used;unusedMinor+=Math.max(0,amount-used);overAppliedMinor+=Math.max(0,used-amount);
+     if(used>amount+1)warnings.push({kind:'supplierAdvance',index,message:'Applied supplier advance exceeds the original prepayment.'});
      return;
     }
-    advanceMinor+=amount;usedMinor+=used;
-    // Reconcile each prepayment independently: an over-applied advance must
-    // not consume the unused balance of a different supplier advance.
-    unusedMinor+=Math.max(0,amount-used);
-    overAppliedMinor+=Math.max(0,used-amount);
-    if(used>amount+1)warnings.push({kind:'supplierAdvance',index,message:'Applied supplier advance exceeds the original prepayment.'});
+    warnings.push({kind:'supplierAdvance',index,message:'Unrecognised supplier advance event type: '+type+'.'});
    });
-   report.supplierAdvances={count:b.supplierAdvances.length,amount:minorToMoney(advanceMinor),used:minorToMoney(usedMinor),unused:minorToMoney(unusedMinor),overApplied:minorToMoney(overAppliedMinor),invalid:invalidAdvances};
+   if(depositEvents+applicationEvents>0){
+    unusedMinor=Math.max(0,advanceMinor-usedMinor);overAppliedMinor=Math.max(0,usedMinor-advanceMinor);
+    if(overAppliedMinor>1)warnings.push({kind:'supplierAdvance',message:'Supplier advance applications exceed recorded deposits.'});
+   }
+   report.supplierAdvances={count:b.supplierAdvances.length,amount:minorToMoney(advanceMinor),used:minorToMoney(usedMinor),unused:minorToMoney(unusedMinor),overApplied:minorToMoney(overAppliedMinor),invalid:invalidAdvances,deposits:depositEvents,applications:applicationEvents};
   }
   return report;
  }
 
- const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,walletBalanceSummary,accountReconciliation,createWalletTransfer,validISODate,recordsAtCutoff,validateImportBatch,periodState,saleBalance,palmStock,businessReconciliation,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
+ const api={norm,moneyToMinor,minorToMoney,transactionNetMinor,accountBalanceMinor,walletBalanceSummary,accountReconciliation,createWalletTransfer,validISODate,recordsAtCutoff,validateImportBatch,periodState,saleBalance,palmStock,allocateContainerReturns,businessReconciliation,matchCustomer,customerBalanceLookup,duplicateCandidates,restorePreflight};
  root.PocketLedgerCore=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
