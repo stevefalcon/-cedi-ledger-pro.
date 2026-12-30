@@ -503,10 +503,11 @@ function notify(msg){
 
 const blank=()=>({
   profile:{name:'',geminiKey:''},
+  // Start with the one wallet that actually exists. Other institutions are
+  // added only when the user configures/imports them; investments remain in
+  // the separate savings and investment registers.
   accounts:[
-    {id:id(),name:'MTN MoMo',ws:'personal',type:'Mobile Money',opening:0},
-    {id:id(),name:'Cash Wallet',type:'Cash',opening:0},
-    {id:id(),name:'Bank Account',type:'Bank',opening:0}
+    {id:id(),name:'MTN MoMo',ws:'personal',type:'Mobile Money',opening:0}
   ],
   transactions:[],
   budgets:[],
