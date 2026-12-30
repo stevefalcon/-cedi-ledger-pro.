@@ -330,7 +330,11 @@
    let gross=0,paid=0,due=0,historyMismatch=0,invalid=0;
    arr(rows).forEach((row,index)=>{
     const raw=kind==='cost'?row&&row.amount:row&&row.total;
-    const parsed=moneyToMinor(raw),amount=parsed??0,received=minor(row&&row.paid);
+    const parsed=moneyToMinor(raw),amount=parsed??0;
+    const hasPaid=row&&row.paid!==undefined&&row.paid!==null&&row.paid!=='';
+    const historyRows=arr(row&&row.paymentHistory);
+    const historyPaid=historyTotal(row);
+    const received=hasPaid?minor(row.paid):(historyRows.length?historyPaid:0);
     const advance=kind==='purchase'?minor(row&&row.advanceUsed):0;
     const saved=row&&row.balance!==undefined&&row.balance!==null&&row.balance!==''?moneyToMinor(row.balance):null;
     const computed=Math.max(0,amount-received-advance);
@@ -338,8 +342,8 @@
     if(parsed===null){invalid++;warnings.push({kind,index,message:'Amount is missing or invalid; this record is excluded from the financial total.'});}
     if(saved!==null&&Math.abs(saved-computed)>1)warnings.push({kind,index,message:'Saved balance differs from the amount less recorded payments'+(kind==='purchase'?' and applied advances':'')+'.'});
     if(received+advance>amount+1)warnings.push({kind,index,message:'Recorded payments and advances exceed the original amount.'});
-    if(arr(row&&row.paymentHistory).length){
-     if(Math.abs(historyTotal(row)-received)>1){historyMismatch++;warnings.push({kind,index,message:'Payment history total does not match the saved paid amount.'});}
+    if(hasPaid&&historyRows.length&&Math.abs(historyPaid-received)>1){
+     historyMismatch++;warnings.push({kind,index,message:'Payment history total does not match the saved paid amount.'});
     }
    });
    return {count:arr(rows).length,gross:minorToMoney(gross),paid:minorToMoney(paid),due:minorToMoney(due),historyMismatch,invalid};
