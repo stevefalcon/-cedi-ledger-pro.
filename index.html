@@ -4685,15 +4685,15 @@ function momoCategory(type,inc,t,merchantName){
   if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
   // Named counterparty labels are displayed in the MoMo register only.
   if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(text))return 'Forex';
-  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings & Investment';
-  if(/\btradelive\b/.test(text))return 'Savings & Investment';
-  if(/\bdatabank\b|\bmfund\b/.test(text))return 'Savings & Investment';
+  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings and investment';
+  if(/\btradelive\b/.test(text))return 'Savings and investment';
+  if(/\bdatabank\b|\bmfund\b/.test(text))return 'Savings and investment';
   if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'Forex';
   if(/\bcompany limited mobile money\b/.test(text))return 'Forex';
   if(/\bcustomer mobile money\b/.test(text))return 'Forex';
   if(/\btransflow\b|\btransaction due mobile money\b/.test(text))return 'Forex';
   if(/\bvpos\b/.test(text))return 'Forex';
-  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Dividend Income':'Savings & Investment — review';
+  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Income from (Dividend payment) from savings and investment':'Savings & Investment — review';
   if(/\bnancy nyanewah\b|\bnancy nyamewah\b/.test(text))return 'Nancy Nyanewah';
   if(/\bpriscilla asase\b|\bpriscilla asare\b/.test(text))return 'Priscilla Asase';
   if(/\b(?:mojo\s*pay|mojopay|motor\s*pay|motorpay)\b/.test(text))return 'Data bundles';
