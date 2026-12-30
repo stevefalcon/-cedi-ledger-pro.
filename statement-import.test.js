@@ -30,15 +30,15 @@ const momoCategory=new Function('isBluePenguinText','smartCategory',html.slice(c
   (text,income)=>income?'Unclassified — review':'Unclassified — review'
 );
 assert.equal(momoCategory('PAYMENT',true,'Fidelity Bosea Loan'),'Loan received');
-assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'Savings & Investment','TradeLive wallet activity stays in the MoMo register, not Investments or another ledger');
+assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'Savings and investment','TradeLive wallet activity stays in the MoMo register, not Investments or another ledger');
 assert.equal(momoCategory('PAYMENT',false,'MTNONLINEAIRTIMEVENDOR'),'Airtime');
 assert.equal(momoCategory('PAYMENT',false,'MTN data bundle purchase'),'Data bundles');
 assert.equal(momoCategory('CASH_IN',true,'cash in from agent'),'Cash deposit');
 assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Withdrawal cash');
 assert.equal(momoCategory('DEBT_REPAYMENT',false,'loan repayment'),'Debt repayment');
-assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings & Investment','IC Liquidity Fund payments through MoMo remain MoMo-only');
+assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings and investment','IC Liquidity Fund payments through MoMo remain MoMo-only');
 assert.equal(momoCategory('TRANSFER',false,'MoMo transfer: sj','airtime purchase'),'Unclassified — review','ordinary transfers must never become airtime purchases merely because nearby text contains airtime');
-assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),'Savings & Investment','TradeLive transfers remain in the MoMo register even when unrelated text contains airtime');
+assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),'Savings and investment','TradeLive transfers remain in the MoMo register even when unrelated text contains airtime');
 
 assert.equal(momoCategory('PAYMENT',true,'unknown sender'),'Unclassified — review');
 
@@ -300,8 +300,8 @@ assert.ok(html.includes('function savings(v){\n  syncAllPersonalTransactionLedge
 // IC Wealth share-sale records use the existing execution/settlement model.
 // No wallet credit is posted merely because a trade was executed.
 assert.ok(importCode.includes("kind:'investmentTrade'"));
-assert.ok(importCode.includes("settledCash:explicitlySettled?net:0"));
-assert.ok(importCode.includes("status:explicitlySettled")&&importCode.includes("'Executed - Unsettled'"));
+assert.ok(importCode.includes("settledCash:settlement.settledCash"),"settled cash must come only from explicit settlement evidence");
+assert.ok(importCode.includes("status:settlement.status")&&importCode.includes("'Executed - Unsettled'")&&importCode.includes("reconcileInvestmentTradeSettlement"),"trade settlement status must require confirmed shares and cash");
 assert.ok(html.includes("if(x.kind==='investmentTrade')"));
 assert.ok(html.includes("db.investmentTrades.push(trade)"));
 assert.ok(html.includes("source:'IC Wealth statement'"));
@@ -335,7 +335,7 @@ assert.ok(importCode.includes("investmentSection==='IC TradeLive Equities'&&equi
 assert.match(importCode,/MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH/,'IC Wealth statement tickers ETI, ADB and IIL must be supported');
 assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
 assert.ok(importCode.includes("const directPaidMatch=line.match(/\\bpaid\\s+(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.\\d{1,2})?)/i)"),'palm costs written as “Paid GH₵30.00 in cash” must capture the paid amount');
-assert.ok(importCode.includes("?'Labour'")&&importCode.includes("?'Food & water'")&&importCode.includes("?'Oil making'"),'palm cost purposes must match the actual review selector values');
+assert.ok(importCode.includes("?'Labour'")&&importCode.includes("?'Food & water'")&&importCode.includes("?'Oil milling / making'"),'palm cost purposes must match the actual review selector values');
 assert.ok(importCode.includes("kind:'palmPurchase',date,supplier:person,quantity:qty,amount:fruitValue,paid:fruitValue")&&importCode.includes("kind:'palmSupplierAdvance',date,supplier:person,amount:advanceValue"),'a single cash purchase split between fruit value and supplier advance must create two correctly valued business records');
 assert.ok(importCode.includes("let lastPalmPurchaseItem=null;")&&importCode.includes("kind:'palmSupplierPayment'"),'same-date supplier advance applications and cash settlements must be kept in the palm supplier ledger, not posted as wallet transactions');
 assert.ok(importCode.includes("advanceUsed=/from prepaid advance|fully covered by advance|deducted from")&&importCode.includes("used up (?:the )?remaining prepaid credit"),'prepaid supplier credit applied to later deliveries must reduce the correct purchase balance');
@@ -596,7 +596,7 @@ assert.ok(html.includes('tesseract.js@5.1.1'),'OCR fallback must use a fixed lib
 assert.ok(html.includes("isin:isinMatch?.[1]?.toUpperCase()"),'IC Wealth holding imports must retain the source ISIN');
 assert.ok(html.includes("marketValue:r2(marketValue)"),'holding imports must preserve the source market value instead of recalculating it');
 assert.ok(html.includes("x.marketValue??(x.qty*x.price)"),'holding cards must display the reported market value when present');
-assert.ok(html.includes("status:explicitlySettled&&Math.abs(net-expectedNet)<=0.02?'Fully Settled'"),'TradeLive trades with explicit full cash settlement must not remain unsettled');
+assert.ok(html.includes("status:settlement.status")&&html.includes("reconcileInvestmentTradeSettlement"),'TradeLive trades must require explicit share delivery and matching cash settlement evidence');
 assert.ok(html.includes("cash\\s+(?:credited|debited)"),'TradeLive cash credits and debits must be recognized as trade settlement evidence');
 
 // Statement-to-customer allocations carry the source transaction ID into payment history.
@@ -672,3 +672,6 @@ assert.equal(reviewRows[1].needsReview,true,'an identical source event already s
 assert.ok(html.includes('momoDuplicateRows:0,momoZeroAmountRows:0'),'MoMo importer must separately count duplicate and zero-amount source rows');
 assert.ok(html.includes('stagedImportDiagnostics.momoDuplicateRows++'),'MoMo duplicate rows must be diagnosed rather than silently disappearing');
 assert.ok(html.includes('valid MoMo transaction row(s) were recognised but skipped'),'zero-new-entry previews must explain when rows already exist');
+
+assert.ok(importCode.includes("/milling|oil[- ]making/i.test(lower)?'Oil milling / making'"),'single-line milling and oil-making costs must share the same category');
+assert.ok(importCode.includes("/milling|oil[- ]making/i.test(part.part)?'Oil milling / making'"),'itemised milling and oil-making components must share the same category');

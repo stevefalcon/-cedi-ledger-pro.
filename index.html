@@ -1376,6 +1376,128 @@ function migrateLegacyMotorPayDataBundlesV6(){
   db.migrations.momoMotorPayDataBundlesV6Changed=changed;
   return true;
 }
+
+function normalizePalmOilCostCategory(value){
+  const raw=String(value||'').trim();
+  if(/\b(?:milling|oil[- ]making)\b/i.test(raw))return 'Oil milling / making';
+  return raw;
+}
+function migrateLegacyPalmOilCostCategoryV1(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.palmOilCostCategoryV1)return false;
+  let changed=0;
+  const costs=Array.isArray(db.business?.palm?.costs)?db.business.palm.costs:[];
+  costs.forEach(cost=>{
+    if(!cost||typeof cost!=='object')return;
+    const next=normalizePalmOilCostCategory(cost.category);
+    if(next&&next!==String(cost.category||'')){cost.category=next;changed++;}
+  });
+  db.migrations.palmOilCostCategoryV1=true;
+  db.migrations.palmOilCostCategoryV1Changed=changed;
+  return changed>0;
+}
+function migrateLegacyMomoSourceAccountsV1(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoSourceAccountsV1)return false;
+  const rows=(db.transactions||[]).filter(tx=>isMomoLedgerTransaction(tx));
+  const accountByTransactionId=new Map();
+  let changed=0;
+  rows.forEach(tx=>{
+    const id=String(tx.txId||'').trim();
+    if(!id)return;
+    if(tx.sourceAccountNumber){
+      if(!/-FEE$|-ELEVY$/i.test(id))accountByTransactionId.set(id,String(tx.sourceAccountNumber).trim());
+      return;
+    }
+    if(/-FEE$|-ELEVY$/i.test(id))return;
+    const raw=String(tx.statementRaw||'').split(/\r?\n/)[0].trim();
+    if(!raw)return;
+    const cells=raw.split('|').map(value=>String(value||'').trim());
+    if(cells.length<12||!/^[0-9]{1,2}-[A-Za-z]{3}-20[0-9]{2}\s*[0-9]{1,2}:[0-9]{2}:[0-9]{2}/i.test(cells[0]))return;
+    const sourceType=String(tx.sourceTransactionType||'').trim().toUpperCase();
+    if(!/^(?:DEBT_REPAYMENT|CUSTOM_PAYMENT|CASH_OUT|CASH_IN|TRANSFER|PAYMENT|DEBIT)$/.test(sourceType)||!cells.some(cell=>cell.toUpperCase()===sourceType))return;
+    const fidIndex=cells.findIndex(cell=>String(cell).split(/\s+/)[0]===id);
+    if(fidIndex<1)return;
+    const direction=String(tx.sourceDirection||(tx.type==='Income'?'in':'out')).toLowerCase();
+    const candidate=direction==='in'?cells[fidIndex-1]:cells[1];
+    if(!/^\d{8,9}$/.test(candidate))return;
+    tx.sourceAccountNumber=candidate;
+    accountByTransactionId.set(id,candidate);
+    changed++;
+  });
+  rows.forEach(tx=>{
+    if(tx.sourceAccountNumber)return;
+    const id=String(tx.txId||'').trim();
+    const match=id.match(/^(.*)-(FEE|ELEVY)$/i);
+    if(!match)return;
+    const account=accountByTransactionId.get(match[1]);
+    if(!account)return;
+    tx.sourceAccountNumber=account;
+    changed++;
+  });
+  db.migrations.momoSourceAccountsV1=true;
+  db.migrations.momoSourceAccountsV1Changed=changed;
+  return changed>0;
+}
+function migrateLegacyInvestmentTradeSettlementV1(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.tradeSettlementEvidenceV1)return false;
+  const engine=window.PocketFinanceStatementEngine;
+  const trades=Array.isArray(db.investmentTrades)?db.investmentTrades:[];
+  let changed=0;
+  trades.forEach(trade=>{
+    if(!trade||typeof trade!=='object')return;
+    const quantity=Number(trade.quantity||0),settledQty=Number(trade.settledQty||0),settledCash=Number(trade.settledCash||0);
+    const wasMarkedFullySettled=String(trade.status||'')==='Fully Settled'||(quantity>0&&settledQty>=quantity-0.000001);
+    if(!wasMarkedFullySettled||!(quantity>0))return;
+    const side=String(trade.side||'').toLowerCase();
+    const gross=Number((quantity*Number(trade.unitPrice||0)).toFixed(2));
+    const fees=Number(trade.fees||0);
+    const expectedCash=side==='sell'?Math.max(0,Number((gross-fees).toFixed(2))):Number((gross+fees).toFixed(2));
+    const sourceText=[trade.notes,trade.description,trade.sourceText].filter(Boolean).join(' ');
+    const evidence=engine?.reconcileInvestmentTradeSettlement?.(quantity,expectedCash,sourceText,settledCash);
+    if(!evidence||evidence.status==='Fully Settled'||!sourceText.trim())return;
+    trade.settlementEvidenceReview=trade.settlementEvidenceReview||{
+      previousStatus:String(trade.status||''),
+      previousSettledQty:settledQty,
+      previousSettledCash:settledCash,
+      reason:'The source does not explicitly confirm both the full share quantity and the matching cash settlement.'
+    };
+    trade.settledQty=evidence.settledQty;
+    trade.settledCash=evidence.settledCash;
+    trade.status=evidence.status;
+    changed++;
+  });
+  db.migrations.tradeSettlementEvidenceV1=true;
+  db.migrations.tradeSettlementEvidenceV1Changed=changed;
+  return changed>0;
+}
+
+function migrateLegacyMomoUserClassificationsV4(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoUserClassificationsV4)return false;
+  const engine=window.PocketFinanceStatementEngine;
+  const repairable=new Set(['Unclassified — review','Unclassified','Other','MoMo transfer','MoMo transfer received','MoMo transfer sent','Other MoMo debit','Merchant / service payment','Internal Transfer','Airtime','Data bundles','Savings / investments','Forex trading','Trading / investment income','Dividend income','Interest / Gain','Withdrawal','Cash withdrawal','Cash Withdrawal','Savings & Investment','Dividend Income','Family','Savings & Investment — review']);
+  const approved=new Set(['Forex','Savings and investment','Income from (Dividend payment) from savings and investment','Data bundles','Withdrawal cash','Nancy Nyanewah','Priscilla Asase']);
+  let changed=0,counterparties=0;
+  (db.transactions||[]).forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx)||!repairable.has(String(tx.category||'')))return;
+    const resolved=resolveMomoMigrationCounterparty(tx);
+    const current=String(tx.sourceCounterparty||tx.merchant||tx.counterparty||'').trim();
+    if(resolved&&resolved!==current){tx.sourceCounterparty=resolved;counterparties++;}
+    const direction=String(tx.sourceDirection||(tx.type==='Income'?'in':'out')).toLowerCase();
+    const source=[tx.description,tx.notes,tx.sourceCounterparty,tx.merchant,tx.counterparty,tx.statementRaw].filter(Boolean).join(' ');
+    const next=engine?.classifyMomo?.(tx.sourceTransactionType||'',direction,source,tx.sourceCounterparty||resolved||'');
+    if(!approved.has(String(next||'')))return;
+    if(String(tx.category||'')!==next){tx.category=next;tx.suggestedCategory=next;tx.importStatus='Confirmed';changed++;}
+    if(next==='Forex'){tx.transactionContext='Forex';tx.contextTags=Array.from(new Set([...(Array.isArray(tx.contextTags)?tx.contextTags:[]),'Forex']));}
+    normalizeMomoLedgerTransaction(tx);
+  });
+  db.migrations.momoUserClassificationsV4=true;
+  db.migrations.momoUserClassificationsV4Changed=changed;
+  db.migrations.momoUserClassificationsV4Counterparties=counterparties;
+  return changed>0||counterparties>0;
+}
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1388,6 +1510,7 @@ const legacyMomoInvestmentLinksChanged=migrateLegacyMomoInvestmentLinks();
 const legacyMomoCategoriesChanged=migrateLegacyMomoCategoriesV1();
 const legacyMomoCategoriesV2Changed=migrateLegacyMomoCategoriesV2();
 const legacyMomoCategoriesV3Changed=migrateLegacyMomoCategoriesV3();
+const legacyMomoUserClassificationsV4Changed=migrateLegacyMomoUserClassificationsV4();
 const legacyMomoNamedCounterpartiesV4Changed=migrateLegacyMomoFamilyCounterpartiesV4();
 const legacyMotorPayDataBundlesV5Changed=migrateLegacyMotorPayDataBundlesV5();
 const legacyMotorPayDataBundlesV6Changed=migrateLegacyMotorPayDataBundlesV6();
@@ -1397,6 +1520,8 @@ const bluePenguinPortfolioIds=new Set((db.savings||[]).filter(p=>isBluePenguinRe
 db.savings=(db.savings||[]).filter(p=>!isBluePenguinRecord(p));
 db.investmentTxs=(db.investmentTxs||[]).filter(t=>!bluePenguinPortfolioIds.has(t.portfolioId)&&!isBluePenguinRecord(t));
 db.investmentTrades=Array.isArray(db.investmentTrades)?db.investmentTrades:[];
+const legacyTradeSettlementChanged=migrateLegacyInvestmentTradeSettlementV1();
+const legacyMomoSourceAccountsChanged=migrateLegacyMomoSourceAccountsV1();
 db.investmentTrades=db.investmentTrades.filter(t=>!bluePenguinPortfolioIds.has(t.portfolioId)&&!isBluePenguinRecord(t));
 db.savings.forEach(p=>{p.holdings=Array.isArray(p.holdings)?p.holdings:[];});
 db.rules=db.rules||{};
@@ -1407,6 +1532,7 @@ db.containers=db.containers||{purchasedCount:0,returnedCount:0};
 db.suppliers=db.suppliers||[];
 db.business=db.business||{};
 db.business.palm=db.business.palm||{purchases:[],costs:[],production:[],sales:[],supplierAdvances:[]};
+const legacyPalmOilCostCategoryChanged=migrateLegacyPalmOilCostCategoryV1();
 db.business.coconut=db.business.coconut||{purchases:[],sales:[],costs:[],harvests:[]};
 db.partyGroups=db.partyGroups||{};
 db.merchantMem=db.merchantMem||{};db.payday=db.payday||{};db.susu=Array.isArray(db.susu)?db.susu:[];db.stock=db.stock||[];db.cashups=db.cashups||[];db.customers=db.customers||{};db.pins=(Array.isArray(db.pins)?db.pins:['quickadd','customers','coming','stock','insights']).filter(x=>x!=='susu');db.trash=db.trash||[];
@@ -1417,7 +1543,7 @@ db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?d
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
 (db.business.coconut.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));});
 (db.business.palm.purchases||[]).forEach(x=>{x.paid=Number(x.paid||0);x.advanceUsed=Number(x.advanceUsed||0);x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-x.paid-x.advanceUsed));x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&x.paid>0)x.paymentHistory.push({id:id(),date:x.date,amount:x.paid,method:'Previously recorded; method unspecified',legacy:true});});
-return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed||legacyMomoNamedCounterpartiesV4Changed||legacyMotorPayDataBundlesV5Changed||legacyMotorPayDataBundlesV6Changed;
+return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed||legacyMomoUserClassificationsV4Changed||legacyMomoNamedCounterpartiesV4Changed||legacyMotorPayDataBundlesV5Changed||legacyMotorPayDataBundlesV6Changed||legacyTradeSettlementChanged||legacyMomoSourceAccountsChanged||legacyPalmOilCostCategoryChanged;
 }
 
 function openLedgerVault(){
@@ -4559,15 +4685,15 @@ function momoCategory(type,inc,t,merchantName){
   if(isOutgoingPurchase&&/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(text))return 'Airtime';
   // Named counterparty labels are displayed in the MoMo register only.
   if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(text))return 'Forex';
-  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings & Investment';
-  if(/\btradelive\b/.test(text))return 'Savings & Investment';
-  if(/\bdatabank\b|\bmfund\b/.test(text))return 'Savings & Investment';
+  if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(text))return 'Savings and investment';
+  if(/\btradelive\b/.test(text))return 'Savings and investment';
+  if(/\bdatabank\b|\bmfund\b/.test(text))return 'Savings and investment';
   if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(text))return 'Forex';
   if(/\bcompany limited mobile money\b/.test(text))return 'Forex';
   if(/\bcustomer mobile money\b/.test(text))return 'Forex';
   if(/\btransflow\b|\btransaction due mobile money\b/.test(text))return 'Forex';
   if(/\bvpos\b/.test(text))return 'Forex';
-  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Dividend Income':'Savings & Investment — review';
+  if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Income from (Dividend payment) from savings and investment':'Savings & Investment — review';
   if(/\bnancy nyanewah\b|\bnancy nyamewah\b/.test(text))return 'Nancy Nyanewah';
   if(/\bpriscilla asase\b|\bpriscilla asare\b/.test(text))return 'Priscilla Asase';
   if(/\b(?:mojo\s*pay|mojopay|motor\s*pay|motorpay)\b/.test(text))return 'Data bundles';
@@ -4659,7 +4785,7 @@ function renderStagedPreview(){
           ${(x.category==='MoMo transfer'?PERSONAL_CATS.concat('MoMo transfer'):PERSONAL_CATS).map(c=>`<option ${x.category===c?'selected':''}>${c}</option>`).join('')}
         </select>`:''}
       ${x.kind==='palmPurchase'?`<label class="small">Cash paid <input type="number" min="0" max="${x.amount}" step="0.01" value="${x.paid||0}" onchange="stagedTextRecords[${i}].paid=Number(this.value)||0;stagedTextRecords[${i}].paymentStatus=stagedTextRecords[${i}].paid+Number(stagedTextRecords[${i}].advanceUsed||0)>=Number(stagedTextRecords[${i}].amount||0)?'Paid':stagedTextRecords[${i}].paid+Number(stagedTextRecords[${i}].advanceUsed||0)>0?'Partially Paid':'Unspecified';stagedTextRecords[${i}].needsReview=false;renderStagedPreview()" style="width:90px"></label><label class="small">Advance applied <input type="number" min="0" max="${Math.max(0,Number(x.amount||0)-Number(x.paid||0))}" step="0.01" value="${x.advanceUsed||0}" onchange="stagedTextRecords[${i}].advanceUsed=Number(this.value)||0;stagedTextRecords[${i}].paymentStatus=stagedTextRecords[${i}].paid+stagedTextRecords[${i}].advanceUsed>=Number(stagedTextRecords[${i}].amount||0)?'Paid':stagedTextRecords[${i}].paid+stagedTextRecords[${i}].advanceUsed>0?'Partially Paid':'Unspecified';stagedTextRecords[${i}].needsReview=false;renderStagedPreview()" style="width:90px"></label>`:''}
-      ${['palmCost','coconutCost'].includes(x.kind)?`<label class="small">Cost purpose <select onchange="stagedTextRecords[${i}].costCategory=this.value;stagedTextRecords[${i}].needsReview=!this.value;renderStagedPreview()"><option value="">Select exact purpose</option>${(x.kind==='palmCost'?['Milling','Oil making','Labour','Food & water','Processing','Transport','Fuel / firewood','Packaging','Other — specify']:['Farm labour','Harvesting','Transport','Farm maintenance','Packaging','Other — specify']).map(c=>`<option value="${c}" ${x.costCategory===c||x.category===c?'selected':''}>${c}</option>`).join('')}</select></label><label class="small">Amount paid <input type="number" min="0" max="${x.amount}" step="0.01" value="${x.paid||0}" onchange="stagedTextRecords[${i}].paid=Number(this.value)||0;stagedTextRecords[${i}].paymentStatus=stagedTextRecords[${i}].paid>=Number(stagedTextRecords[${i}].amount||0)?'Paid':stagedTextRecords[${i}].paid>0?'Partially Paid':'Unspecified';renderStagedPreview()" style="width:90px"></label>`:''}
+      ${['palmCost','coconutCost'].includes(x.kind)?`<label class="small">Cost purpose <select onchange="stagedTextRecords[${i}].costCategory=this.value;stagedTextRecords[${i}].needsReview=!this.value;renderStagedPreview()"><option value="">Select exact purpose</option>${(x.kind==='palmCost'?['Oil milling / making','Labour','Food & water','Processing','Transport','Fuel / firewood','Packaging','Other — specify']:['Farm labour','Harvesting','Transport','Farm maintenance','Packaging','Other — specify']).map(c=>`<option value="${c}" ${x.costCategory===c||x.category===c?'selected':''}>${c}</option>`).join('')}</select></label><label class="small">Amount paid <input type="number" min="0" max="${x.amount}" step="0.01" value="${x.paid||0}" onchange="stagedTextRecords[${i}].paid=Number(this.value)||0;stagedTextRecords[${i}].paymentStatus=stagedTextRecords[${i}].paid>=Number(stagedTextRecords[${i}].amount||0)?'Paid':stagedTextRecords[${i}].paid>0?'Partially Paid':'Unspecified';renderStagedPreview()" style="width:90px"></label>`:''}
       ${x.needsReview&&x.kind!=='transaction'?`<button class="btn sm warn" onclick="stagedTextRecords[${i}].needsReview=false;renderStagedPreview()">I checked this entry</button>`:''}
       <button class="btn sm danger" type="button" onclick="removeStagedImportEntry(${i})" aria-label="Remove staged entry ${i+1}">Remove entry</button>
     </div>`;
@@ -5052,7 +5178,7 @@ function readBulkText(){
           ?parsedParts.map(()=>({paid:0,paymentStatus:'Unpaid',needsReview:false}))
           :(engine?.allocatePalmCostPayments?.(parsedParts,detectedPaid,saysPaid)||[]);
         parsedParts.forEach((part,index)=>{
-          const category=/transport|freight|fuel/i.test(part.part)?'Transport':/food|water/i.test(part.part)?'Food & water':/labou?r/i.test(part.part)?'Labour':/oil[- ]making/i.test(part.part)?'Oil making':'Processing';
+          const category=/transport|freight/i.test(part.part)?'Transport':/fuel|firewood/i.test(part.part)?'Fuel / firewood':/food|water/i.test(part.part)?'Food & water':/labou?r/i.test(part.part)?'Labour':/milling|oil[- ]making/i.test(part.part)?'Oil milling / making':'Processing';
           const allocation=allocations[index]||{paid:0,paymentStatus:'Unspecified',needsReview:true};
           items.push({kind:'palmCost',date,description:part.part.replace(dateRx,'').trim(),amount:part.amount,paid:allocation.paid,paymentStatus:allocation.paymentStatus,costCategory:category,needsReview:allocation.needsReview,notes:line,txId:txId?txId+'-COST-'+index:''});
         });
@@ -5060,7 +5186,7 @@ function readBulkText(){
       }
       const paid=/paid in full|fully paid|settled in full|paid\s+(?:in\s+)?cash\b/i.test(lower)?amount:Math.min(amount,detectedPaid);
       const paymentStatus=paid>=amount?'Paid':paid>0?'Partially Paid':explicitZeroPaid||/\bunpaid\b/i.test(lower)?'Unpaid':'Unspecified';
-      items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus,costCategory:/transport|freight|fuel/i.test(lower)?'Transport':/food|water/i.test(lower)?'Food & Water':/labou?r/i.test(lower)?'Labor':'Processing',notes:line,txId});
+      items.push({kind:'palmCost',date,description:line.replace(dateRx,'').trim(),amount,paid:Math.min(amount,paid),paymentStatus,costCategory:/transport|freight/i.test(lower)?'Transport':/fuel|firewood/i.test(lower)?'Fuel / firewood':/food|water/i.test(lower)?'Food & water':/labou?r/i.test(lower)?'Labour':/milling|oil[- ]making/i.test(lower)?'Oil milling / making':'Processing',notes:line,txId});
       return true;
     };
     lines.forEach(line=>{
@@ -5165,8 +5291,8 @@ function readBulkText(){
         const net=Number((tradeNetMatch||[])[1]?.replace(/,/g,'')||0);
         const gross=r2(quantity*unitPrice);
         const expectedNet=side==='Sell'?Math.max(0,r2(gross-fees)):r2(gross+fees);
-        const explicitlySettled=/(?:credited|debited|settled|received into|cash credited|cash debited)/i.test(lower)&&net>0;
-        items.push({kind:'investmentTrade',date,tradeDate:date,platform:'IC TradeLive Equities',symbol:symbolMatch[1].toUpperCase(),side,quantity,unitPrice,fees,amount:gross,expectedSettlementDate:'',status:explicitlySettled&&Math.abs(net-expectedNet)<=0.02?'Fully Settled':explicitlySettled?'Partially Settled':'Executed - Unsettled',settledQty:explicitlySettled?quantity:0,settledCash:explicitlySettled?net:0,reference:(line.match(/(?:ref(?:erence)?|contract\s*note)\s*[:#]?\s*([A-Z0-9-]+)/i)||[])[1]||sourceRowRef,notes:line,txId});
+        const settlement=window.PocketFinanceStatementEngine?.reconcileInvestmentTradeSettlement?.(quantity,expectedNet,line,net)||{status:'Executed - Unsettled',settledQty:0,settledCash:0,needsReview:false};
+        items.push({kind:'investmentTrade',date,tradeDate:date,platform:'IC TradeLive Equities',symbol:symbolMatch[1].toUpperCase(),side,quantity,unitPrice,fees,amount:gross,expectedSettlementDate:'',status:settlement.status,settledQty:settlement.settledQty,settledCash:settlement.settledCash,needsReview:!!settlement.needsReview,reference:(line.match(/(?:ref(?:erence)?|contract\s*note)\s*[:#]?\s*([A-Z0-9-]+)/i)||[])[1]||sourceRowRef,notes:line,txId});
         if(net>0&&Math.abs(net-expectedNet)>0.02)items[items.length-1].needsReview=true;
         return;
       }
