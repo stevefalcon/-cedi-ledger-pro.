@@ -52,6 +52,8 @@ function createServer(options = {}) {
   const fetchImpl = options.fetchImpl || global.fetch;
   const root = options.publicDir || process.env.PUBLIC_DIR || __dirname;
   const limits = new Map();
+  // Deployment assets are immutable during this process lifetime; cache their bytes and validators.
+  const assetCache = new Map();
   function allowedOrigin(req) {
     const origin = req.headers.origin;
     if (!origin) return true;
@@ -190,12 +192,20 @@ function createServer(options = {}) {
     if (!file.startsWith(base+path.sep)) { res.writeHead(404); return res.end('Not found'); }
     fs.realpath(file,(realErr,realFile)=>{
       if (realErr || (realFile!==base && !realFile.startsWith(base+path.sep))) { res.writeHead(404); return res.end('Not found'); }
-      fs.readFile(realFile,(err,buf)=>{
-        if (err) { res.writeHead(404); return res.end('Not found'); }
-        const ext=path.extname(realFile), types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.mjs':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon'};
-        res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':ext==='.html'?'no-cache':'public, max-age=3600'});
-        if (req.method==='HEAD') return res.end();
+      const ext=path.extname(realFile), types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.mjs':'text/javascript; charset=utf-8','.webmanifest':'application/manifest+json','.png':'image/png','.ico':'image/x-icon'};
+      const cached=assetCache.get(realFile);
+      const respond=(buf,etag)=>{
+        if(req.headers['if-none-match']===etag){res.writeHead(304,{'ETag':etag,'Cache-Control':ext==='.html'?'no-cache':'public, max-age=3600'});return res.end();}
+        res.writeHead(200,{'Content-Type':types[ext]||'application/octet-stream','Cache-Control':ext==='.html'?'no-cache':'public, max-age=3600','ETag':etag});
+        if(req.method==='HEAD')return res.end();
         res.end(buf);
+      };
+      if(cached){respond(cached.buffer,cached.etag);return;}
+      fs.readFile(realFile,(err,buf)=>{
+        if(err){res.writeHead(404);return res.end('Not found');}
+        const etag='"'+crypto.createHash('sha256').update(buf).digest('base64url')+'"';
+        assetCache.set(realFile,{buffer:buf,etag});
+        respond(buf,etag);
       });
     });
   });
