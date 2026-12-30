@@ -21,7 +21,7 @@ function dash(v){
  if(!v||typeof db!=='object'){if(v)v.innerHTML='<section class="card notice">Dashboard data is unavailable. Refresh the app.</section>';return;}
  const scope=typeof WS==='string'?WS:'all',showP=scope!=='business',showB=scope!=='personal';
  const currentMonth=typeof monthKey==='function'?monthKey():new Date().toISOString().slice(0,7);
- const month=/^\\d{4}-\\d{2}$/.test(window.__cediDashboardSelectedMonth||'')?window.__cediDashboardSelectedMonth:currentMonth;
+ const month=/^\d{4}-\d{2}$/.test(window.__cediDashboardSelectedMonth||'')?window.__cediDashboardSelectedMonth:currentMonth;
  const isBusinessRecord=t=>/palm fruit|palm oil|coconuts?|production batch|edible oil|non[- ]edible oil|supplier advance|milling|oil making/i.test([t.description,t.category,t.notes,t.sourceCounterparty].filter(Boolean).join(' '));
  const ptx=(db.transactions||[]).filter(t=>typeof resolveTransactionWorkspace==='function'&&resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t)&&!isBusinessRecord(t));
  const eligible=t=>!String(t.economicEventType||'').includes('transfer')&&!t.isInternalTransfer&&!excluded.includes(String(t.category||''))&&!['Transfer','Investment transfer','Internal transfer'].includes(String(t.type||''));
@@ -70,7 +70,7 @@ function dash(v){
  html+='<section class="card"><div class="cardtitle"><h3>Quick actions</h3><span class="ux-subtitle">Go straight to the task you need</span></div><div class="actions">'+action('Open transactions','transactions','btn primary')+action('Import statement','import')+action('MTN MoMo activity','momo')+action('Reports & summaries','reports')+action('Settings & backup','settings')+'</div></section>';
  v.innerHTML=html;
 }
-window.setDashboardReportingMonth=function(value){if(!/^\\d{4}-\\d{2}$/.test(String(value||'')))return;window.__cediDashboardSelectedMonth=value;if(window.__cediDashboardRoot)dash(window.__cediDashboardRoot);};
+window.setDashboardReportingMonth=function(value){if(!/^\d{4}-\d{2}$/.test(String(value||'')))return;window.__cediDashboardSelectedMonth=value;if(window.__cediDashboardRoot)dash(window.__cediDashboardRoot);};
 window.dash=dash;
   const PAGE_GUIDES={
     accounts:{title:'One wallet only',text:'MTN MoMo is your only wallet. Palm oil and coconut are business ledgers, not bank or wallet accounts. IC Wealth and Databank are shown under Savings & Investments.',links:[['MTN MoMo activity','momo'],['Savings & investments','savings']]},
