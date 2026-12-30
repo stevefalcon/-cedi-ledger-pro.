@@ -250,6 +250,20 @@ assert.equal(reconciled.mutates,false,'reconciliation is read-only');
 const mismatch=core.businessReconciliation({sales:[{total:100,paid:40,balance:60,paymentHistory:[{amount:30}]}],costs:[],purchases:[]});
 assert.equal(mismatch.sales.historyMismatch,1);
 assert.ok(mismatch.warnings.some(x=>x.message.includes('history total')));
+const legacyHistoryOnly=core.businessReconciliation({
+ sales:[{total:100,paymentHistory:[{amount:25},{amount:15}]}],
+ costs:[],purchases:[]
+});
+assert.equal(legacyHistoryOnly.cashCollected,40,'read-only business reconciliation must include legacy sale payment history when the paid total is absent');
+assert.equal(legacyHistoryOnly.customerReceivables,60,'legacy payment history must reduce dashboard customer receivables');
+assert.equal(legacyHistoryOnly.warnings.length,0,'payment-history-only records are valid when no conflicting saved balance exists');
+const legacyHistoryConflict=core.businessReconciliation({
+ sales:[{total:100,balance:55,paymentHistory:[{amount:25}]}],
+ costs:[],purchases:[]
+});
+assert.equal(legacyHistoryConflict.cashCollected,25,'legacy history remains the best available recorded collection');
+assert.equal(legacyHistoryConflict.customerReceivables,75,'calculated receivables follow recorded payment history');
+assert.ok(legacyHistoryConflict.warnings.some(x=>x.message.includes('Saved balance differs')),'a conflicting saved balance must be flagged for review');
 
 
 const invalidAmountReport=core.businessReconciliation({sales:[{total:'not-a-number',paid:0}],costs:[],purchases:[]});
