@@ -15,8 +15,8 @@ const historyOnlyBalance=core.saleBalance({total:100,paymentHistory:[{date:'2026
 assert.deepEqual([historyOnlyBalance.total,historyOnlyBalance.paid,historyOnlyBalance.due,historyOnlyBalance.inconsistent],[100,40,60,false],'legacy sale payment history must be used when paid and balance totals are absent');
 const explicitPaidWins=core.saleBalance({total:100,paid:30,paymentHistory:[{date:'2026-12-01',amount:25}]});
 assert.deepEqual([explicitPaidWins.paid,explicitPaidWins.due],[30,70],'payment history must not be added again when a paid total is already stored');
-const explicitBalanceWins=core.saleBalance({total:100,balance:55,paymentHistory:[{date:'2026-12-01',amount:25}]});
-assert.deepEqual([explicitBalanceWins.paid,explicitBalanceWins.due],[45,55],'a saved balance remains authoritative when paid total is absent');
+const conflictingLegacyBalance=core.saleBalance({total:100,balance:55,paymentHistory:[{date:'2026-12-01',amount:25}]});
+assert.deepEqual([conflictingLegacyBalance.paid,conflictingLegacyBalance.due,conflictingLegacyBalance.inconsistent],[25,55,true],'history-only payments must be surfaced and conflicting saved balances must be flagged for reconciliation');
 assert.equal(core.saleBalance({total:100,paid:110,balance:0}).overpaid,10);
 assert.equal(core.matchCustomer('How much does Maa Zalia owe?', ['Maa Zalia','Sis Hannah']).name,'Maa Zalia');
 assert.equal(core.matchCustomer('Maa Zalia and Sis Hannah', ['Maa Zalia','Sis Hannah']).status,'ambiguous');
