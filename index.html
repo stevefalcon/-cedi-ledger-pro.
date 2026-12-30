@@ -5865,12 +5865,12 @@ async function confirmBulkText(){
       db.business.palm.supplierAdvances.push({id:id(),date:x.date,supplier:supplierName,amount:r2(x.amount),type:'Advance deposited',notes:x.notes||x.description||'Imported supplier advance',sourceTxId:x.txId||''});n++;
     }else if(x.kind==='palmSupplierPayment'){
       const supplierName=String(x.supplier||'').trim(),paymentAmount=r2(x.amount);
-      const purchases=(db.business.palm.purchases||[]).filter(p=>canon(p.supplier)===canon(supplierName)&&String(p.date||'')<=String(x.date||'')&&Number(p.balance??(Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0)))>0.001).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-      const available=r2(sum(purchases,p=>Math.max(0,Number(p.balance??(Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0))))));
+      const purchases=(db.business.palm.purchases||[]).filter(p=>canon(p.supplier)===canon(supplierName)&&String(p.date||'')<=String(x.date||'')&&Math.max(0,Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0))>0.001).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+      const available=r2(sum(purchases,p=>Math.max(0,Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0)));
       if(paymentAmount>available+0.01){rejected++;stagedImportDiagnostics.warnings.push('Supplier payment of '+money(paymentAmount)+' to '+supplierName+' exceeds the recorded outstanding purchases of '+money(available)+'. No supplier purchase balance was changed.');}
       else{
         let remaining=paymentAmount;
-        for(const purchase of purchases){if(remaining<=0.001)break;const due=Math.max(0,Number(purchase.balance??(Number(purchase.total||0)-Number(purchase.paid||0)-Number(purchase.advanceUsed||0))));const part=Math.min(due,remaining);purchase.paid=r2(Number(purchase.paid||0)+part);purchase.balance=r2(Math.max(0,due-part));purchase.paymentStatus=purchase.balance<=0.001?'Paid':'Partially Paid';purchase.paymentHistory=purchase.paymentHistory||[];purchase.paymentHistory.push({id:id(),date:x.date,amount:part,method:'Cash — imported supplier settlement',notes:x.notes||''});remaining=r2(remaining-part);}
+        for(const purchase of purchases){if(remaining<=0.001)break;const due=Math.max(0,Number(purchase.total||0)-Number(purchase.paid||0)-Number(purchase.advanceUsed||0));const part=Math.min(due,remaining);purchase.paid=r2(Number(purchase.paid||0)+part);purchase.balance=r2(Math.max(0,due-part));purchase.paymentStatus=purchase.balance<=0.001?'Paid':'Partially Paid';purchase.paymentHistory=purchase.paymentHistory||[];purchase.paymentHistory.push({id:id(),date:x.date,amount:part,method:'Cash — imported supplier settlement',notes:x.notes||''});remaining=r2(remaining-part);}
         db.business.palm.supplierAdvances.push({id:id(),date:x.date,supplier:supplierName,amount:paymentAmount,type:'Purchase payment allocated',notes:x.notes||'Imported supplier payment allocated to oldest outstanding deliveries',sourceTxId:x.txId||''});n++;
       }
     }else if(x.kind==='palmCost'){
