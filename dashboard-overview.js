@@ -42,6 +42,7 @@ function dash(v){
  const invValue=sumRows(portfolios,p=>typeof portfolioBalance==='function'?portfolioBalance(p):Number(p.marketValue??p.amount??0));
  const invBasis=sumRows(portfolios,p=>typeof portfolioCostBasis==='function'?portfolioCostBasis(p):Number(p.amount||0)),invGain=invValue-invBasis;
  const palm=showB&&typeof businessMetrics==='function'?businessMetrics('palm'):null,coconut=showB&&typeof businessMetrics==='function'?businessMetrics('coconut'):null;
+ const bRevenue=(palm?palm.revenue:0)+(coconut?coconut.revenue:0),bDue=(palm?palm.receivables:0)+(coconut?coconut.receivables:0);
  const businessPeriod=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1).toLocaleDateString('en-GH',{month:'long',year:'numeric'});
  const businessRows=[];
  const addBusinessRows=(workspace,kind,rows,label,amountField,detailFn)=>{
