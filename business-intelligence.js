@@ -26,8 +26,9 @@
       const total=Number(row&&row.total);
       const hasPaid=row&&row.paid!==undefined&&row.paid!==null&&row.paid!=='';
       const hasBalance=row&&row.balance!==undefined&&row.balance!==null&&row.balance!=='';
-      const historyPaid=arr(row&&row.paymentHistory).reduce((n,payment)=>n+num(payment&&payment.amount),0);
-      const paid=hasPaid?Number(row.paid):(hasBalance?total-Number(row.balance):historyPaid);
+      const historyRows=arr(row&&row.paymentHistory);
+      const historyPaid=historyRows.reduce((n,payment)=>n+num(payment&&payment.amount),0);
+      const paid=hasPaid?Number(row.paid):(historyRows.length?historyPaid:(hasBalance?total-Number(row.balance):0));
       if(!Number.isFinite(total)||total<0){
         warnings.push({kind:'sale',index,message:'Sale total is missing or invalid; this sale is excluded from revenue, collections and receivables.'});
         return;
