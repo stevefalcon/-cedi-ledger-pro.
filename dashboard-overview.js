@@ -42,6 +42,7 @@ function dash(v){
  const invValue=sumRows(portfolios,p=>typeof portfolioBalance==='function'?portfolioBalance(p):Number(p.marketValue??p.amount??0));
  const invBasis=sumRows(portfolios,p=>typeof portfolioCostBasis==='function'?portfolioCostBasis(p):Number(p.amount||0)),invGain=invValue-invBasis;
  const palm=showB&&typeof businessMetrics==='function'?businessMetrics('palm'):null,coconut=showB&&typeof businessMetrics==='function'?businessMetrics('coconut'):null;
+ const businessPeriod=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1).toLocaleDateString('en-GH',{month:'long',year:'numeric'});
  const businessRows=[];
  const addBusinessRows=(workspace,kind,rows,label,amountField,detailFn)=>{
   (Array.isArray(rows)?rows:[]).forEach((row,index)=>{
@@ -63,7 +64,7 @@ function dash(v){
  const businessSales=businessRows.filter(x=>x.kind==='Sale').reduce((n,x)=>n+x.amount,0);
  const businessReceipts=businessRows.filter(x=>x.kind==='Sale').reduce((n,x)=>n+x.paid,0);
  const businessCosts=businessRows.filter(x=>['Purchase','Cost'].includes(x.kind)).reduce((n,x)=>n+x.amount,0);
- const businessRecordHtml=businessRows.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Business</th><th>Record</th><th>Type</th><th>Amount</th></tr></thead><tbody>'+businessRows.map(x=>'<tr><td>'+eh(x.date)+'</td><td>'+eh(x.workspace)+'</td><td>'+eh(x.description)+(x.detail?' · '+eh(x.detail):'')+'</td><td>'+eh(x.kind)+'</td><td class="amount">'+(x.amount?cash(x.amount):'—')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No palm oil or coconut business records were found for '+eh(period)+'. Choose another month or add a business record.</div>';
+ const businessRecordHtml=businessRows.length?'<div class="tablewrap"><table><thead><tr><th>Date</th><th>Business</th><th>Record</th><th>Type</th><th>Amount</th></tr></thead><tbody>'+businessRows.map(x=>'<tr><td>'+eh(x.date)+'</td><td>'+eh(x.workspace)+'</td><td>'+eh(x.description)+(x.detail?' · '+eh(x.detail):'')+'</td><td>'+eh(x.kind)+'</td><td class="amount">'+(x.amount?cash(x.amount):'—')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No palm oil or coconut business records were found for '+eh(businessPeriod)+'. Choose another month or add a business record.</div>';
  const payables=showB&&typeof supplierPayables==='function'?sumRows(supplierPayables(),x=>x.balance):0;
  const alerts=[];
  if(showP&&pDue>0)alerts.push(['Personal loans to collect',cash(pDue),'debts']);
