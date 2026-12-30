@@ -6505,8 +6505,8 @@ function supplierStatement(name){
   const key=String(name||'').trim().toLowerCase(),sup=db.suppliers.find(x=>String(x.name||'').trim().toLowerCase()===key);
   const advances=(db.business.palm.supplierAdvances||[]).filter(x=>String(x.supplier||'').trim().toLowerCase()===key);
   const purchases=(db.business.palm.purchases||[]).filter(x=>String(x.supplier||'').trim().toLowerCase()===key);
-  const deposited=sum(advances.filter(x=>x.type==='Advance deposited'),x=>x.amount);
-  const applied=sum(advances.filter(x=>x.type==='Applied to purchase'),x=>x.amount);
+  const deposited=sum(advances.filter(x=>x.type==='Advance deposited'||!x.type),x=>x.amount);
+  const applied=sum(advances.filter(x=>x.type==='Applied to purchase'),x=>x.amount)+sum(advances.filter(x=>!x.type),x=>x.used||0);
   const available=Number(sup?.advanceBalance||0);
   const expectedAvailable=r2(Math.max(0,deposited-applied));
   const outstanding=sum(purchases,x=>Math.max(0,Number(x.total||0)-Number(x.paid||0)-Number(x.advanceUsed||0)));
@@ -6515,16 +6515,18 @@ function supplierStatement(name){
   const excessApplied=Math.max(0,r2(applied-supplierPurchaseAdvance));
   const balanceMismatch=Math.abs(expectedAvailable-available)>0.01;
   const rows=[];
-  advances.forEach(x=>rows.push({date:x.date,kind:x.type==='Applied to purchase'?'Advance applied to purchase':'Advance deposited',amount:x.amount,detail:(x.purchaseRef?'Purchase reference: '+x.purchaseRef+' · ':'')+(x.notes||'')}));
+  advances.filter(x=>x.type!=='Purchase payment allocated').forEach(x=>rows.push({date:x.date,kind:x.type==='Applied to purchase'?'Advance applied to purchase':x.type==='Advance deposited'?'Advance deposited':'Legacy advance record',amount:x.amount,detail:(x.purchaseRef?'Purchase reference: '+x.purchaseRef+' · ':'')+(x.used?'Previously applied: '+money(x.used)+' · ':'')+(x.notes||'')}));
   purchases.forEach(x=>{
-    rows.push({date:x.date,kind:'Fruit purchase',amount:x.total,detail:`${x.quantity||0} baskets · advance ${money(x.advanceUsed||0)} · cash paid ${money(x.paid||0)} · balance ${money(x.balance||0)}`});
+    const purchaseDue=r2(Math.max(0,Number(x.total||0)-Number(x.paid||0)-Number(x.advanceUsed||0)));
+    rows.push({date:x.date,kind:'Fruit purchase',amount:x.total,detail:`${x.quantity||0} baskets · advance ${money(x.advanceUsed||0)} · cash paid ${money(x.paid||0)} · balance ${money(purchaseDue)}`});
     (x.paymentHistory||[]).forEach(y=>rows.push({date:y.date,kind:'Purchase balance/payment',amount:y.amount,detail:y.method||''}));
   });
   rows.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
   const warning=[
     untrackedApplied>0.001?`Reconciliation note: ${money(untrackedApplied)} of this supplier’s purchase advances has no separate application-history entry. Review older entries before editing them.`:'',
     excessApplied>0.001?`Application history exceeds this supplier’s recorded purchase advances by ${money(excessApplied)}. Review the supplier and purchase references.`:'',
-    balanceMismatch?`Recorded available advance (${money(available)}) differs from deposits less applications (${money(expectedAvailable)}). Verify the supplier advance entries.`:''
+    balanceMismatch?`Recorded available advance (${money(available)}) differs from deposits less applications (${money(expectedAvailable)}). Verify the supplier advance entries.`:'',
+    applied>deposited+0.01?`Recorded advance applications (${money(applied)}) exceed deposits (${money(deposited)}). Verify missing or duplicated supplier advance entries.`:''
   ].filter(Boolean).map(message=>'<div class="notice" style="margin-top:10px">'+esc(message)+'</div>').join('');
   openModal(`Supplier statement · ${esc(name)}`,`<div class="grid two"><div class="stat"><span>Advance deposits recorded</span><b>${money(deposited)}</b></div><div class="stat"><span>Advance applications recorded</span><b>${money(applied)}</b></div><div class="stat"><span>Available advance balance</span><b>${money(available)}</b></div><div class="stat"><span>Outstanding purchase balances</span><b>${money(outstanding)}</b></div></div>${warning}<div style="margin-top:12px">${table(['Date','Activity','Amount','Details'],rows.map(x=>`<tr><td>${esc(x.date||'')}</td><td>${esc(x.kind)}</td><td>${money(x.amount)}</td><td>${esc(x.detail)}</td></tr>`),'No supplier activity recorded.')}</div><p class="small muted">Advance deposits are prepayments. Applying an advance reduces the available prepayment and the purchase balance; it is not a second cash payment. Historical purchases without a recorded payment method are shown as previously recorded.</p>`,()=>{});
 }
