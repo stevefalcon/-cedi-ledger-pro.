@@ -22,7 +22,8 @@ assert.equal(bm.palmSales,350);assert.equal(bm.palmOperatingCosts,30);assert.equ
 const mm=core.momoMonthly([{date:'2026-12-01',type:'Income',amount:100},{date:'2026-12-02',type:'Expense',amount:20}],'2026-12',1)[0];
 assert.equal(mm.incoming,100);assert.equal(mm.outgoing,20);
 assert.ok(source.includes('root.__cediDashboardSelectedMonth'),'Chart display must read the dashboard reporting month');
-assert.ok(source.includes("if(existing)existing.remove();"),'Chart section must rebuild after a dashboard month change');
+assert.ok(source.includes("existing.dataset.reportMonth===month&&existing.dataset.reportWorkspace===ws"),'Chart refresh must be idempotent for the same month and workspace');
+assert.ok(source.includes('data-report-month=')&&source.includes('data-report-workspace='),'Chart section must record the month and workspace used to render it');
 console.log('dashboard-charts.test.js: all chart aggregation and selected-month integration checks passed');
 
 const mix=core.portfolioMix([{name:'IC Wealth Growth',balance:500},{name:'Emergency savings',balance:100},{name:'Databank MFund',currentValue:250}]);
