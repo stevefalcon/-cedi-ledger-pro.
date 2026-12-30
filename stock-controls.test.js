@@ -52,3 +52,33 @@ const invalidEdit=runBatch({pName:'Invalid edited batch',pBaskets:'1',pLitres:'4
 assert.equal(invalidEdit,false,'editing a production batch must apply the same non-negative output validation');
 assert.deepEqual(batchDb.business.palm.production[0],beforeEdit,'invalid batch edits must not mutate the saved production record');
 console.log('Palm production runtime tests passed: negative/fractional baskets and negative oil outputs rejected; valid batches saved; invalid edits leave records unchanged.');
+
+const core=require('./ledger-core.js');
+const metricsStart=html.indexOf('function businessMetrics(k){');
+const metricsEnd=html.indexOf('function businessProfit(k)',metricsStart);
+assert.ok(metricsStart>=0&&metricsEnd>metricsStart,'business inventory metrics must be testable');
+const metricsSource=html.slice(metricsStart,metricsEnd);
+const metricsDb={business:{palm:{
+ purchases:[],production:[{baskets:0,litres:10,edible:8,nonEdible:2}],
+ sales:[{quantity:5,product:'Non-edible oil',total:100,paid:0}],costs:[],stockMovements:[]
+}}};
+const businessMetrics=new Function('db','globalThis','sum','r2',metricsSource+';return businessMetrics;')(
+ metricsDb,{PocketLedgerCore:core},
+ (rows,fn)=>(rows||[]).reduce((n,row)=>n+Number(fn(row)||0),0),
+ value=>Math.round((Number(value)+Number.EPSILON)*100)/100
+);
+const categoryDeficitMetrics=businessMetrics('palm');
+assert.equal(categoryDeficitMetrics.stockShortfall,0,'aggregate stock can remain positive when one oil category is oversold');
+assert.equal(categoryDeficitMetrics.stockUnitWarning,true,'product-specific deficits must still mark stock as unverified');
+assert.ok(categoryDeficitMetrics.stockWarnings.some(w=>w.message.includes('nonEdible oil sales exceed recorded production by 3 gallons')),'the business ledger must identify the oversold oil category and deficit');
+assert.match(categoryDeficitMetrics.quality,/nonEdible oil sales exceed recorded production/,'stock status must not claim a clean estimate when a product category is oversold');
+const pageStart=html.indexOf('function businessPage(k)');
+const pageEnd=html.indexOf('function openCoconutHarvest()',pageStart);
+assert.ok(pageStart>=0&&pageEnd>pageStart,'business ledger page must exist');
+const businessPageSource=html.slice(pageStart,pageEnd);
+assert.match(businessPageSource,/stockMetrics\.stockWarnings/,'business reconciliation UI must display product-specific stock warnings');
+const reportStart2=html.indexOf('function businessPeriodStatement(');
+const reportEnd2=html.indexOf('function flow(',reportStart2);
+assert.ok(reportStart2>=0&&reportEnd2>reportStart2,'period business report must exist');
+assert.match(html.slice(reportStart2,reportEnd2),/closingMetrics\.stockWarnings/,'period reports must carry product-specific stock warnings into verification');
+console.log('Palm inventory reconciliation tests passed: category-specific overselling is visible even when total physical stock remains positive.');
