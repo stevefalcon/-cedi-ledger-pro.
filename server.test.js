@@ -34,6 +34,7 @@ const {createServer}=require('./server');
     for(const healthPath of ['/api/health/','/api/health?check=1','/api/health/?check=1']){const normalized=await fetch(base+healthPath);assert.equal(normalized.status,200,healthPath+' should resolve to the health route');assert.deepEqual(await normalized.json(),healthJson);}
     let staticPage=await fetch(base+'/');assert.equal(staticPage.status,200);assert.match(await staticPage.text(),/Cedi Ledger Pro/);
     let learningAsset=await fetch(base+'/money-learning.js');assert.equal(learningAsset.status,200);assert.match(await learningAsset.text(),/CediMoneyLearning/);
+    for(const asset of ['dashboard-charts.js','cedi-ux-upgrade.js','dashboard-overview.js']){const response=await fetch(base+'/'+asset);assert.equal(response.status,200,asset+' must be served because index.html loads it');assert.ok((await response.text()).length>0,asset+' must not be empty');}
     let xlsxAsset=await fetch(base+'/node_modules/xlsx/dist/xlsx.full.min.js');assert.equal(xlsxAsset.status,200);assert.match(await xlsxAsset.text(),/0.20.3/);
     let pdfAsset=await fetch(base+'/node_modules/pdfjs-dist/build/pdf.mjs');assert.equal(pdfAsset.status,200);assert.match(pdfAsset.headers.get('content-type'),/javascript/);
     let pdfWorker=await fetch(base+'/node_modules/pdfjs-dist/build/pdf.worker.mjs');assert.equal(pdfWorker.status,200);
