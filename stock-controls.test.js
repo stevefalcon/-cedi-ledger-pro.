@@ -156,3 +156,28 @@ assert.match(supplierSettlementBranch,/const due=Math\.max\(0,Number\(purchase\.
 assert.match(html,/x\.type!=='Purchase payment allocated'/,'supplier statement must avoid duplicating settlement history as an advance deposit');
 assert.match(html,/Recorded advance applications/,'supplier statement must flag advance applications exceeding deposits');
 console.log('Supplier settlement reconciliation tests passed: stale balances ignored, payment timeline deduplicated and advance over-application flagged.');
+
+const supplierPaymentMarker="}else if(x.kind==='palmSupplierPayment'){";
+const supplierPaymentStart=html.indexOf(supplierPaymentMarker)+supplierPaymentMarker.length;
+const supplierPaymentEnd=html.indexOf("}else if(x.kind==='palmCost'){",supplierPaymentStart);
+assert.ok(supplierPaymentStart>=supplierPaymentMarker.length&&supplierPaymentEnd>supplierPaymentStart,'supplier payment importer branch must exist');
+const supplierPaymentImporter=new Function('x','db','canon','r2','sum','stagedImportDiagnostics','money','rejected','n','id',html.slice(supplierPaymentStart,supplierPaymentEnd)+';return {db,rejected,n,stagedImportDiagnostics};');
+const settlementDb={business:{palm:{purchases:[
+ {id:'first',date:'2026-10-01',supplier:'Sofo Kwansah',total:100,paid:20,advanceUsed:10,balance:0,paymentHistory:[]},
+ {id:'second',date:'2026-10-02',supplier:'Sofo Kwansah',total:80,paid:0,advanceUsed:0,balance:999,paymentHistory:[]}
+],supplierAdvances:[]}}};
+const settlementResult=supplierPaymentImporter(
+ {supplier:'Sofo Kwansah',amount:50,date:'2026-10-03',notes:'statement payment'},
+ settlementDb,
+ value=>String(value||'').toLowerCase().trim(),
+ value=>Math.round((Number(value)+Number.EPSILON)/1)*1/100,
+ (rows,fn)=>(rows||[]).reduce((sum,row)=>sum+Number(fn(row)||0),0),
+ {warnings:[]},value=>'GH₵'+value,0,0,()=>'supplier-payment-id'
+);
+assert.equal(settlementResult.n,1,'valid supplier payment should be accepted');
+assert.equal(settlementDb.business.palm.purchases[0].paid,70,'imported supplier payment must settle the oldest outstanding purchase even when its saved balance is stale zero');
+assert.equal(settlementDb.business.palm.purchases[0].balance,20,'recomputed remaining balance must be persisted');
+assert.equal(settlementDb.business.palm.purchases[1].paid,0,'payment must not spill into later purchases after the oldest due is settled');
+assert.equal(settlementDb.business.palm.purchases[1].balance,999,'untouched legacy balance must not be rewritten');
+assert.equal(settlementDb.business.palm.supplierAdvances[0].type,'Purchase payment allocated','cash settlement must not be misclassified as a supplier prepayment');
+console.log('Supplier payment importer runtime test passed: stale balances ignored and payment allocated oldest-first without creating a prepayment.');
