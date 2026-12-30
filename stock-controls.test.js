@@ -146,3 +146,13 @@ runReturn('b');
 assert.equal(returnCallback(),false,'over-return must be rejected without partial updates');
 assert.equal(returnDb.containers.returnedCount,3,'rejected over-return must not change aggregate returned count');
 console.log('Supplier payable and manual container-return runtime tests passed.');
+
+const staleBalanceStart=html.indexOf("}else if(x.kind==='palmSupplierPayment'){");
+const staleBalanceEnd=html.indexOf("}else if(x.kind==='palmCost'){",staleBalanceStart);
+assert.ok(staleBalanceStart>=0&&staleBalanceEnd>staleBalanceStart,'supplier settlement import branch must exist');
+const supplierSettlementBranch=html.slice(staleBalanceStart,staleBalanceEnd);
+assert.match(supplierSettlementBranch,/Math\.max\(0,Number\(p\.total\|\|0\)-Number\(p\.paid\|\|0\)-Number\(p\.advanceUsed\|\|0\)\)/,'supplier payment import must derive due from source amounts instead of stale balance');
+assert.match(supplierSettlementBranch,/const due=Math\.max\(0,Number\(purchase\.total\|\|0\)-Number\(purchase\.paid\|\|0\)-Number\(purchase\.advanceUsed\|\|0\)\)/,'supplier payment allocation must use recalculated due');
+assert.match(html,/x\.type!=='Purchase payment allocated'/,'supplier statement must avoid duplicating settlement history as an advance deposit');
+assert.match(html,/Recorded advance applications/,'supplier statement must flag advance applications exceeding deposits');
+console.log('Supplier settlement reconciliation tests passed: stale balances ignored, payment timeline deduplicated and advance over-application flagged.');
