@@ -414,19 +414,21 @@ body{min-height:100vh;min-height:100svh;overflow-x:hidden;overflow-anchor:none}
       </div>
       <span class="workspace-label">Switch workspace</span>
     </div>
-    <nav class="workspace-quick-nav" id="personalQuickNav" aria-label="Personal Finance shortcuts" aria-hidden="true">
+    <nav class="workspace-quick-nav" id="personalQuickNav" aria-label="Personal Finance sections" aria-hidden="true">
       <button type="button" data-personal-go="dashboard" onclick="go('dashboard')">Overview</button>
-      <button type="button" data-personal-go="transactions" onclick="openTxQuickFilter('')">All Transactions</button>
-      <button type="button" data-personal-go="accounts" onclick="go('accounts')">Accounts</button>
-      <button type="button" data-personal-go="debts" onclick="go('debts')">Loans &amp; Debts</button>
-      <button type="button" data-personal-go="savings" onclick="go('savings')">Investments</button>
-      <button type="button" data-personal-go="momo" onclick="go('momo')">MTN MoMo Activity</button>
+      <button type="button" data-personal-go="momo" onclick="go('momo')">MTN MoMo Wallet</button>
+      <button type="button" data-personal-go="personal-income" onclick="openTxTypeFilter('Income')">Personal Income</button>
+      <button type="button" data-personal-go="personal-expenses" onclick="openTxTypeFilter('Expense')">Personal Expenses</button>
       <button type="button" data-personal-go="airtime" onclick="openTxQuickFilter('airtime')">Airtime</button>
       <button type="button" data-personal-go="data" onclick="openTxQuickFilter('data')">Data Bundle Purchases</button>
+      <button type="button" data-personal-go="savings" onclick="go('savings')">Savings &amp; Investments</button>
+      <button type="button" data-personal-go="debts" onclick="go('debts')">Loans &amp; Debts</button>
+      <button type="button" data-personal-go="transactions" onclick="openTxQuickFilter('personal')">All Personal Records</button>
+      <button type="button" data-personal-go="accounts" onclick="go('accounts')">Personal Accounts</button>
       <button type="button" data-personal-go="planning" onclick="go('planning')">Financial Plan</button>
       <button type="button" data-personal-go="budgets" onclick="go('budgets')">Budgets</button>
-      <button type="button" data-personal-go="ledgers" onclick="go('ledgers')">MoMo Ledgers</button>
-      <button type="button" data-personal-go="statements" onclick="go('statements')">Statements</button>
+      <button type="button" data-personal-go="ledgers" onclick="go('ledgers')">MoMo Analysis</button>
+      <button type="button" data-personal-go="statements" onclick="go('statements')">Statements &amp; Imports</button>
     </nav>
     <nav class="workspace-quick-nav" id="businessQuickNav" aria-label="Business Finance shortcuts" aria-hidden="true">
       <button type="button" data-business-go="dashboard" onclick="go('dashboard')">Overview</button>
