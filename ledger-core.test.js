@@ -300,4 +300,17 @@ assert.ok(advanceCheck.warnings.some(x=>x.message.includes('missing, invalid, or
 const exactAdvance=core.businessReconciliation({sales:[],costs:[],purchases:[],supplierAdvances:[{amount:500,used:500}]});
 assert.equal(exactAdvance.supplierAdvances.unused,0,'fully applied advances have no remaining prepayment asset');
 assert.equal(exactAdvance.mutates,false,'supplier advance reconciliation is read-only');
+const negativeBusinessPayment=core.businessReconciliation({
+ sales:[{total:100,paid:-20,balance:120}],
+ costs:[{amount:50,paid:-5,balance:55}],
+ purchases:[{total:80,paid:0,advanceUsed:-10,balance:90}],
+ supplierAdvances:[]
+});
+assert.equal(negativeBusinessPayment.cashCollected,0,'negative sale payments must not reduce reported collections');
+assert.equal(negativeBusinessPayment.customerReceivables,100,'negative sale payments must not inflate receivables beyond the original sale total');
+assert.equal(negativeBusinessPayment.operatingCosts.paid,0,'negative cost payments must not be reported as negative cash paid');
+assert.equal(negativeBusinessPayment.costsOutstanding,50,'negative cost payments leave the full cost outstanding pending correction');
+assert.equal(negativeBusinessPayment.purchases.due,80,'negative supplier advances must not inflate purchase balances beyond the purchase total');
+assert.ok(negativeBusinessPayment.warnings.some(x=>x.message.includes('Recorded payment is negative')),'negative payment records must be flagged for review');
+assert.ok(negativeBusinessPayment.warnings.some(x=>x.message.includes('Applied supplier advance is negative')),'negative applied advances must be flagged for review');
 console.log('Supplier advance reconciliation tests passed.');
