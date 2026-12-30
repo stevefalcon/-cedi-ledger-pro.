@@ -26,8 +26,9 @@ function dash(v){
  const initialMonth=/^\d{4}-(0[1-9]|1[0-2])$/.test(window.__cediDashboardSelectedMonth||'')?window.__cediDashboardSelectedMonth:/^\d{4}-(0[1-9]|1[0-2])$/.test(savedMonth)&&savedMonth<=currentMonth?savedMonth:currentMonth;
  const month=initialMonth;
  window.__cediDashboardSelectedMonth=month;
- const isBusinessRecord=t=>/palm fruit|palm oil|coconuts?|production batch|edible oil|non[- ]edible oil|supplier advance|milling|oil making/i.test([t.description,t.category,t.notes,t.sourceCounterparty].filter(Boolean).join(' '));
- const ptx=(db.transactions||[]).filter(t=>typeof resolveTransactionWorkspace==='function'&&resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t)&&!isBusinessRecord(t));
+ // Workspace ownership is authoritative. Never hide a personal transaction merely
+ // because its free-text description mentions palm fruit, coconut or other business terms.
+ const ptx=(db.transactions||[]).filter(t=>typeof resolveTransactionWorkspace==='function'&&resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t));
  const eligible=t=>!String(t.economicEventType||'').includes('transfer')&&!t.isInternalTransfer&&!excluded.includes(String(t.category||''))&&!['Transfer','Investment transfer','Internal transfer'].includes(String(t.type||''));
  const pMonth=ptx.filter(t=>String(t.date||'').startsWith(month)&&eligible(t));
  const income=sumRows(pMonth.filter(t=>t.type==='Income'),t=>t.amount),expense=sumRows(pMonth.filter(t=>t.type==='Expense'),t=>t.amount),net=income-expense;
