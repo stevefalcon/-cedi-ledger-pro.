@@ -22,9 +22,10 @@ for(const phrase of ['Business customer balances','Personal budgets only','Prote
 assert(!/localStorage\.clear|indexedDB\.deleteDatabase|db\.transactions\s*=/.test(dash),'Dashboard must not mutate or clear saved financial records');
 console.log('Dashboard overview source checks passed.');
 
-assert(dash.includes("const month=/^\\d{4}-\\d{2}$/"),'Selected month validation must accept a real YYYY-MM value');
+assert(dash.includes('const month=initialMonth;'),'Dashboard must initialize from a validated persisted reporting month');
 assert(dash.includes("if(!match||Number(match[2])<1||Number(match[2])>12)return false;"),'Month-change callback must validate the month value');
-const fakeWindow={};
+const monthStore=new Map();
+const fakeWindow={localStorage:{getItem:key=>monthStore.get(key)||null,setItem:(key,value)=>monthStore.set(key,value)}};
 const fakeDocument={getElementById:()=>null,createElement:()=>({}),head:{appendChild:()=>{}}};
 const context={window:fakeWindow,document:fakeDocument,db:{transactions:[],accounts:[],debts:[],savings:[]},WS:'personal',monthKey:()=>'2026-12',resolveTransactionWorkspace:()=> 'personal',isMomoLedgerTransaction:()=>false,Date,Number,String,Array,Object,Math};
 vm.runInNewContext(dash,context);
@@ -33,6 +34,7 @@ fakeWindow.dash(root);
 assert(root.innerHTML.includes('Reporting period: <b>December 2026</b>'),'Dashboard should initially show the current month');
 fakeWindow.setDashboardReportingMonth('2026-11');
 assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-11','Selecting November must retain November');
+assert.strictEqual(monthStore.get('cedi-dashboard-reporting-month-v1'),'2026-11','Selected month must persist in local storage');
 assert(root.innerHTML.includes('Reporting period: <b>November 2026</b>'),'Selecting November must refresh the displayed reporting period');
 fakeWindow.setDashboardReportingMonth('2026-10');
 assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-10','A second month selection must also work');
@@ -40,4 +42,5 @@ assert(root.innerHTML.includes('Reporting period: <b>October 2026</b>'),'A secon
 assert.strictEqual(fakeWindow.setDashboardReportingMonth('2027-01'),false,'Future month selection must be rejected');
 assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-10','Rejected future month must not replace the selected period');
 assert(root.innerHTML.includes('<select id="personalReportingMonth"'),'Dashboard must render a dropdown rather than a native month input');
+assert(root.innerHTML.includes('aria-label="Previous month"')&&root.innerHTML.includes('aria-label="Next month"'),'Dashboard must render direct previous and next month buttons');
 console.log('Dashboard month selector runtime tests passed.');
