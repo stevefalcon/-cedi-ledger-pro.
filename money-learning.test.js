@@ -17,7 +17,7 @@ function setup(account='account-a'){
 }
 const a=setup(),b=setup('account-b');
 const lessons=a.api.getLessons();
-assert.equal(lessons.length,26,'Academy should ship with 25 structured lessons across core personal and business finance topics');
+assert.equal(lessons.length,26,'Academy should ship with 26 structured lessons across core personal and business finance topics');
 assert.equal(new Set(lessons.map(x=>x.id)).size,lessons.length,'Lesson IDs must be unique');
 assert.ok(lessons.some(x=>x.track==='Psychology of money'),'Money psychology path must be included');
 assert.ok(lessons.some(x=>x.track==='Business finance'),'Business finance path must be included');
