@@ -19,13 +19,18 @@ assert(dash.includes('How to read these reports')&&dash.includes('One wallet and
 for(const phrase of ['Business customer balances','Personal budgets only','Protect your financial records','IC Wealth and Databank','Business stock and inventory'])assert(dash.includes(phrase),'Missing screen guidance: '+phrase);
 assert(!/localStorage\.clear|indexedDB\.deleteDatabase|db\.transactions\s*=/.test(dash),'Dashboard must not mutate or clear saved financial records');
 console.log('Dashboard overview source checks passed.');
+assert(dash.includes("openTxTypeFilter('Income','"+'"+month+"'+"')")&&dash.includes("openTxTypeFilter('Expense','"+'"+month+"'+"')"),'Income and expense shortcuts must preserve the selected month');
+assert(dash.includes('businessRows')&&dash.includes("Business records for '+period"),'Business records must be filtered and displayed for the selected month');
+assert(dash.includes('const allRecordedDates=[...ptx,...businessCollections]'),'Month selector must include months found in both personal and business records');
+assert(dash.includes("Records for '+period"),'Dashboard must show a record list for the selected month');
+assert(dash.includes('monthRecordsHtml'),'Selected-month records must be rendered from the same filtered personal rows as the summary');
 
 assert(dash.includes('const month=initialMonth;'),'Dashboard must initialize from a validated persisted reporting month');
 assert(dash.includes("if(!match||Number(match[2])<1||Number(match[2])>12)return false;"),'Month-change callback must validate the month value');
 const monthStore=new Map();
 const fakeWindow={localStorage:{getItem:key=>monthStore.get(key)||null,setItem:(key,value)=>monthStore.set(key,value)}};
 const fakeDocument={getElementById:()=>null,createElement:()=>({}),head:{appendChild:()=>{}}};
-const context={window:fakeWindow,document:fakeDocument,db:{transactions:[{id:'personal-work',ws:'personal',date:'2026-12-08',type:'Income',category:'Work income',description:'Worked on palm fruit for Maa Madina',amount:20},{id:'business-sale',ws:'business',date:'2026-12-09',type:'Income',category:'Business sale',description:'Palm fruit business sale',amount:900}],accounts:[],debts:[],savings:[]},WS:'personal',monthKey:()=>'2026-12',resolveTransactionWorkspace:t=>t.ws,isMomoLedgerTransaction:()=>false,Date,Number,String,Array,Object,Math};
+const context={window:fakeWindow,document:fakeDocument,db:{transactions:[{id:'personal-work',ws:'personal',date:'2026-12-08',type:'Income',category:'Work income',description:'Worked on palm fruit for Maa Madina',amount:20},{id:'business-sale',ws:'business',date:'2026-12-09',type:'Income',category:'Business sale',description:'Palm fruit business sale',amount:900},{id:'oct-personal',ws:'personal',date:'2026-10-16',type:'Expense',category:'Food',description:'October personal food',amount:15},{id:'oct-business',ws:'business',date:'2026-10-17',type:'Income',category:'Business sale',description:'October business sale',amount:700}],business:{palm:{purchases:[{id:'p1',date:'2026-10-10',quantity:76,total:1600,supplier:'Sofo Kwansah'}],production:[{id:'pr1',date:'2026-10-12',litres:4}],sales:[{id:'s1',date:'2026-10-15',total:1400,paid:0,quantity:4,customer:'Sis Yaa'}],costs:[{id:'c1',date:'2026-10-12',amount:60,notes:'Oil milling / making'}]},coconut:{harvests:[{id:'h1',date:'2026-09-03',quantity:100}],sales:[{id:'cs1',date:'2026-09-20',total:300,paid:100,quantity:10,customer:'Maa'}],costs:[{id:'cc1',date:'2026-09-04',amount:25}]}},accounts:[],debts:[],savings:[]},WS:'personal',monthKey:()=>'2026-12',resolveTransactionWorkspace:t=>t.ws,isMomoLedgerTransaction:()=>false,Date,Number,String,Array,Object,Math,money:n=>'GH₵ '+Number(n).toFixed(2),esc:s=>String(s??''),balance:()=>0,portfolioBalance:()=>0,portfolioCostBasis:()=>0,go:()=>{},openTxQuickFilter:()=>{},supplierPayables:()=>[],businessMetrics:()=>({revenue:0,receivables:0,inventoryLabel:'',quality:''})};
 vm.runInNewContext(dash,context);
 const root={innerHTML:''};
 fakeWindow.dash(root);
@@ -42,6 +47,17 @@ assert(root.innerHTML.includes('Reporting period: <b>November 2026</b>'),'Select
 fakeWindow.setDashboardReportingMonth('2026-10');
 assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-10','A second month selection must also work');
 assert(root.innerHTML.includes('Reporting period: <b>October 2026</b>'),'A second selection must refresh the dashboard again');
+assert(root.innerHTML.includes('Records for October 2026'),'The selected month must have its own visible record list');
+assert(root.innerHTML.includes('October personal food'),'The selected month record list must show its matching personal record');
+assert(!root.innerHTML.includes('October business sale'),'Business records must not leak into the personal month record list');
+assert(root.innerHTML.includes("openTxQuickFilter('personal','2026-10')"),'View selected-month records must preserve the selected month');
+context.WS='business';fakeWindow.dash(root);fakeWindow.setDashboardReportingMonth('2026-10');
+assert(root.innerHTML.includes('Sofo Kwansah')&&root.innerHTML.includes('Sis Yaa'),'Business mode must show October palm purchase and sale records');
+assert(root.innerHTML.includes('GH₵ 1400.00'),'Business month summary must total October sales');
+assert(!root.innerHTML.includes('Maa'),'Business October must not display September coconut records');
+fakeWindow.setDashboardReportingMonth('2026-09');
+assert(root.innerHTML.includes('Maa')&&!root.innerHTML.includes('Sofo Kwansah'),'Business mode must switch its records when another month is selected');
+fakeWindow.setDashboardReportingMonth('2026-10');
 fakeWindow.__cediDashboardSelectedMonth='';
 fakeWindow.dash(root);
 assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-10','Reloading the dashboard must restore the saved reporting month');
