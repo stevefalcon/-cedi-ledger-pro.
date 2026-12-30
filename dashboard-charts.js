@@ -136,10 +136,13 @@
     const view=document.getElementById('view'),title=(document.getElementById('topTitle')?.textContent||'').trim();
     if(!view||!root.db)return;
     if(title==='Dashboard'){
-      const existing=document.getElementById('clpDashboardCharts');
-      if(existing)existing.remove();
       const month=selectedMonth(),ws=String(root.WS||'all');
-      let html='<section id="clpDashboardCharts" class="clp-chart-section"><div class="clp-chart-section-head"><div><h2>Visual financial summaries</h2><p>Charts update from saved records and follow the selected reporting month.</p></div></div>';
+      const existing=document.getElementById('clpDashboardCharts');
+      // The view has a MutationObserver. Keep the existing chart when its inputs
+      // are unchanged, otherwise the observer would repeatedly rebuild its own node.
+      if(existing&&existing.dataset&&existing.dataset.reportMonth===month&&existing.dataset.reportWorkspace===ws)return;
+      if(existing)existing.remove();
+      let html='<section id="clpDashboardCharts" class="clp-chart-section" data-report-month="'+esc(month)+'" data-report-workspace="'+esc(ws)+'"><div class="clp-chart-section-head"><div><h2>Visual financial summaries</h2><p>Charts update from saved records and follow the selected reporting month.</p></div></div>';
       if(ws==='personal')html+=personalPanel(month);
       else if(ws==='business')html+=businessPanel(month);
       else html+='<h3 class="clp-chart-subhead">Personal finances</h3>'+personalPanel(month)+'<h3 class="clp-chart-subhead">Business records</h3>'+businessPanel(month);
