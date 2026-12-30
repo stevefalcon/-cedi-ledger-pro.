@@ -123,7 +123,7 @@ assert.match(html,/Recorded available advance/,'supplier statement must flag dif
 assert.match(html,/Purchase payment allocated/,'supplier advance reconciliation must distinguish cash settlement allocations from prepayments');
 
 const returnStart=html.indexOf('function logReturnedContainers(saleId){');
-const returnEnd=html.indexOf('\\nfunction ',returnStart);
+const returnEnd=html.indexOf('\\n}\\n',returnStart)+2;
 assert.ok(returnStart>=0&&returnEnd>returnStart,'manual empty-container return workflow must exist');
 let returnCallback=null,returnNotice='';
 const returnDb={business:{palm:{sales:[
