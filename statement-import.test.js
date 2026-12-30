@@ -30,15 +30,15 @@ const momoCategory=new Function('isBluePenguinText','smartCategory',html.slice(c
   (text,income)=>income?'Unclassified — review':'Unclassified — review'
 );
 assert.equal(momoCategory('PAYMENT',true,'Fidelity Bosea Loan'),'Loan received');
-assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'Savings & Investment','TradeLive wallet activity stays in the MoMo register, not Investments or another ledger');
+assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'Savings and investment','TradeLive wallet activity stays in the MoMo register, not Investments or another ledger');
 assert.equal(momoCategory('PAYMENT',false,'MTNONLINEAIRTIMEVENDOR'),'Airtime');
 assert.equal(momoCategory('PAYMENT',false,'MTN data bundle purchase'),'Data bundles');
 assert.equal(momoCategory('CASH_IN',true,'cash in from agent'),'Cash deposit');
 assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Withdrawal cash');
 assert.equal(momoCategory('DEBT_REPAYMENT',false,'loan repayment'),'Debt repayment');
-assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings & Investment','IC Liquidity Fund payments through MoMo remain MoMo-only');
+assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings and investment','IC Liquidity Fund payments through MoMo remain MoMo-only');
 assert.equal(momoCategory('TRANSFER',false,'MoMo transfer: sj','airtime purchase'),'Unclassified — review','ordinary transfers must never become airtime purchases merely because nearby text contains airtime');
-assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),'Savings & Investment','TradeLive transfers remain in the MoMo register even when unrelated text contains airtime');
+assert.equal(momoCategory('TRANSFER',true,'MoMo transfer: Tradelive','airtime'),'Savings and investment','TradeLive transfers remain in the MoMo register even when unrelated text contains airtime');
 
 assert.equal(momoCategory('PAYMENT',true,'unknown sender'),'Unclassified — review');
 
@@ -335,7 +335,7 @@ assert.ok(importCode.includes("investmentSection==='IC TradeLive Equities'&&equi
 assert.match(importCode,/MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH/,'IC Wealth statement tickers ETI, ADB and IIL must be supported');
 assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
 assert.ok(importCode.includes("const directPaidMatch=line.match(/\\bpaid\\s+(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.\\d{1,2})?)/i)"),'palm costs written as “Paid GH₵30.00 in cash” must capture the paid amount');
-assert.ok(importCode.includes("?'Labour'")&&importCode.includes("?'Food & water'")&&importCode.includes("?'Oil making'"),'palm cost purposes must match the actual review selector values');
+assert.ok(importCode.includes("?'Labour'")&&importCode.includes("?'Food & water'")&&importCode.includes("?'Oil milling / making'"),'palm cost purposes must match the actual review selector values');
 assert.ok(importCode.includes("kind:'palmPurchase',date,supplier:person,quantity:qty,amount:fruitValue,paid:fruitValue")&&importCode.includes("kind:'palmSupplierAdvance',date,supplier:person,amount:advanceValue"),'a single cash purchase split between fruit value and supplier advance must create two correctly valued business records');
 assert.ok(importCode.includes("let lastPalmPurchaseItem=null;")&&importCode.includes("kind:'palmSupplierPayment'"),'same-date supplier advance applications and cash settlements must be kept in the palm supplier ledger, not posted as wallet transactions');
 assert.ok(importCode.includes("advanceUsed=/from prepaid advance|fully covered by advance|deducted from")&&importCode.includes("used up (?:the )?remaining prepaid credit"),'prepaid supplier credit applied to later deliveries must reduce the correct purchase balance');
