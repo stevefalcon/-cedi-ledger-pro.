@@ -1477,7 +1477,7 @@ function migrateLegacyMomoUserClassificationsV4(){
   db.migrations=db.migrations||{};
   if(db.migrations.momoUserClassificationsV4)return false;
   const engine=window.PocketFinanceStatementEngine;
-  const repairable=new Set(['Unclassified — review','Unclassified','Other','MoMo transfer','MoMo transfer received','MoMo transfer sent','Other MoMo debit','Merchant / service payment','Internal Transfer','Airtime','Data bundles','Savings / investments','Forex trading','Trading / investment income','Dividend income','Interest / Gain','Withdrawal','Cash withdrawal','Cash Withdrawal','Savings & Investment','Dividend Income','Savings & Investment — review']);
+  const repairable=new Set(['Unclassified — review','Unclassified','Other','MoMo transfer','MoMo transfer received','MoMo transfer sent','Other MoMo debit','Merchant / service payment','Internal Transfer','Airtime','Data bundles','Savings / investments','Forex trading','Trading / investment income','Dividend income','Interest / Gain','Withdrawal','Cash withdrawal','Cash Withdrawal','Savings & Investment','Dividend Income','Family','Savings & Investment — review']);
   const approved=new Set(['Forex','Savings and investment','Income from (Dividend payment) from savings and investment','Data bundles','Withdrawal cash','Nancy Nyanewah','Priscilla Asase']);
   let changed=0,counterparties=0;
   (db.transactions||[]).forEach(tx=>{
@@ -5291,8 +5291,8 @@ function readBulkText(){
         const net=Number((tradeNetMatch||[])[1]?.replace(/,/g,'')||0);
         const gross=r2(quantity*unitPrice);
         const expectedNet=side==='Sell'?Math.max(0,r2(gross-fees)):r2(gross+fees);
-        const explicitlySettled=/(?:credited|debited|settled|received into|cash credited|cash debited)/i.test(lower)&&net>0;
-        items.push({kind:'investmentTrade',date,tradeDate:date,platform:'IC TradeLive Equities',symbol:symbolMatch[1].toUpperCase(),side,quantity,unitPrice,fees,amount:gross,expectedSettlementDate:'',status:explicitlySettled&&Math.abs(net-expectedNet)<=0.02?'Fully Settled':explicitlySettled?'Partially Settled':'Executed - Unsettled',settledQty:explicitlySettled?quantity:0,settledCash:explicitlySettled?net:0,reference:(line.match(/(?:ref(?:erence)?|contract\s*note)\s*[:#]?\s*([A-Z0-9-]+)/i)||[])[1]||sourceRowRef,notes:line,txId});
+        const settlement=window.PocketFinanceStatementEngine?.reconcileInvestmentTradeSettlement?.(quantity,expectedNet,line,net)||{status:'Executed - Unsettled',settledQty:0,settledCash:0,needsReview:false};
+        items.push({kind:'investmentTrade',date,tradeDate:date,platform:'IC TradeLive Equities',symbol:symbolMatch[1].toUpperCase(),side,quantity,unitPrice,fees,amount:gross,expectedSettlementDate:'',status:settlement.status,settledQty:settlement.settledQty,settledCash:settlement.settledCash,needsReview:!!settlement.needsReview,reference:(line.match(/(?:ref(?:erence)?|contract\s*note)\s*[:#]?\s*([A-Z0-9-]+)/i)||[])[1]||sourceRowRef,notes:line,txId});
         if(net>0&&Math.abs(net-expectedNet)>0.02)items[items.length-1].needsReview=true;
         return;
       }
