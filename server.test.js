@@ -11,6 +11,7 @@ const {createServer}=require('./server');
   const publicDir=fs.mkdtempSync(path.join(os.tmpdir(),'cedi-ledger-public-'));
   fs.writeFileSync(path.join(publicDir,'index.html'),'<h1>Cedi Ledger Pro</h1>');
   fs.writeFileSync(path.join(publicDir,'money-learning.js'),'window.CediMoneyLearning={ready:true};');
+  for(const asset of ['dashboard-charts.js','cedi-ux-upgrade.js','dashboard-overview.js'])fs.writeFileSync(path.join(publicDir,asset),'window.CediTestAsset=true;');
   fs.writeFileSync(path.join(publicDir,'.env'),'GEMINI_API_KEY=must-not-leak');
   fs.writeFileSync(path.join(publicDir,'server.js'),'internal server code');
   fs.writeFileSync(path.join(publicDir,'package.json'),'{"private":true}');
