@@ -37,6 +37,10 @@ assert(root.innerHTML.includes('Reporting period: <b>November 2026</b>'),'Select
 fakeWindow.setDashboardReportingMonth('2026-10');
 assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-10','A second month selection must also work');
 assert(root.innerHTML.includes('Reporting period: <b>October 2026</b>'),'A second selection must refresh the dashboard again');
+fakeWindow.__cediDashboardSelectedMonth='';
+fakeWindow.dash(root);
+assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-10','Reloading the dashboard must restore the saved reporting month');
+assert(root.innerHTML.includes('Reporting period: <b>October 2026</b>'),'Persisted month must be displayed after dashboard reload');
 assert.strictEqual(fakeWindow.setDashboardReportingMonth('2027-01'),false,'Future month selection must be rejected');
 assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-10','Rejected future month must not replace the selected period');
 assert(root.innerHTML.includes('<select id="personalReportingMonth"'),'Dashboard must render a dropdown rather than a native month input');
