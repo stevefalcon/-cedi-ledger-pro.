@@ -1089,8 +1089,11 @@ function migrateLegacyPersonalReceivables(){
 }
 function migrateSingleMomoWallet(){
   db.migrations=db.migrations||{};
-  if(db.migrations.singleMomoWalletV1)return false;
   db.accounts=Array.isArray(db.accounts)?db.accounts:[];
+  // A previous migration flag must not hide a deleted/missing canonical wallet.
+  // Recreate it whenever the account record is absent, even on already-migrated data.
+  const existingMomoWallet=db.accounts.some(a=>/mtn|momo/i.test(String(a.name||'')));
+  if(db.migrations.singleMomoWalletV1&&existingMomoWallet)return false;
   const wallets=db.accounts.filter(a=>/mtn|momo/i.test(String(a.name||'')));
   let canonical=wallets.find(a=>(a.ws||(/business/i.test(String(a.name||''))?'business':'personal'))==='personal')||wallets[0];
   let changed=false;
@@ -2184,7 +2187,7 @@ function transactions(v){
     <div class="filters">
       <input id="txSearch" placeholder="Search description or category..." value="${esc(window.txQuickSearch||'')}" oninput="window.txQuickSearch=this.value;filterTx();updatePersonalQuickNav()">
       <select id="txType" onchange="filterTx()"><option value="">All types</option><option>Income</option><option>Expense</option></select>
-      <select id="txAcctFilter" onchange="filterTx()"><option value="">All wallets</option>${db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||''))).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select>
+      <select id="txAcctFilter" aria-label="Record register" onchange="if(this.value==='__momo__'){go('momo');return;}filterTx()"><option value="">All records</option><option value="__momo__">MTN MoMo — open separate register</option></select>
       <input type="month" id="txMonth" value="" onchange="filterTx()">
     </div>
     <div id="txSummary" aria-live="polite"></div>
