@@ -12,3 +12,22 @@ const identity=slice('function isMomoLedgerTransaction(t){','function isLoanLedg
 const db={migrations:{},transactions:cases.map((x,i)=>({id:String(i),sourceEngine:'MTN MoMo',src:'stmt',sourceTransactionType:x[0],sourceDirection:x[1],type:x[1]==='in'?'Income':'Expense',sourceCounterparty:x[2],description:x[2],category:'MoMo transfer',amount:100,txId:'ID-'+i}))};
 const run=new Function('db','window',identity+loan+norm+mig+';return migrateLegacyMomoCategoriesV3;')(db,{PocketFinanceStatementEngine:engine});
 assert.equal(run(),true);for(let i=0;i<cases.length;i++)assert.equal(db.transactions[i].category,cases[i][3]);assert.equal(db.transactions.length,cases.length);assert.ok(db.transactions.every(x=>x.amount===100&&x.txId&&x.sourceEngine==='MTN MoMo'));const snapshot=JSON.stringify(db);assert.equal(run(),false);assert.equal(JSON.stringify(db),snapshot);console.log('MoMo user classification and migration tests passed.');
+
+const topup=slice('function mobileTopupCategory(text,merchantName){','function smartCategory(');
+const mobileTopup=new Function(topup+';return mobileTopupCategory;')();
+assert.equal(mobileTopup('Motor Pay',''),'Data bundles','Motor Pay is a data purchase');
+const motorHelper=slice('function isMomoMotorPayPurchase(t){','function render(){');
+const motorMigration=slice('function migrateLegacyMotorPayDataBundlesV6(){','function normalize(){');
+const motorDb={migrations:{momoMotorPayDataBundlesV5:true},transactions:[{id:'motor-399',sourceEngine:'MTN MoMo',src:'stmt',sourceTransactionType:'TRANSFER',sourceDirection:'out',type:'Transfer',description:'MoMo transfer: Motor Pay',sourceCounterparty:'Motor Pay',category:'MoMo transfer',suggestedCategory:'MoMo transfer',importStatus:'Needs review',amount:399,date:'2026-12-18',txId:'MOTOR-399',account:'momo-1'}],accounts:[{id:'momo-1',name:'MTN MoMo'}]};
+const migrateMotor=new Function('db','window',identity+loan+norm+motorHelper+motorMigration+';return migrateLegacyMotorPayDataBundlesV6;')(motorDb,{PocketFinanceStatementEngine:engine});
+assert.equal(migrateMotor(),true,'V6 must repair existing Motor Pay rows even when V5 already ran');
+const repaired=motorDb.transactions[0];
+assert.equal(repaired.category,'Data bundles');
+assert.equal(repaired.suggestedCategory,'Data bundles');
+assert.equal(repaired.type,'Expense');
+assert.equal(repaired.sourceDirection,'out');
+assert.equal(repaired.amount,399,'Migration must preserve amount');
+assert.equal(repaired.date,'2026-12-18','Migration must preserve date');
+assert.equal(repaired.txId,'MOTOR-399','Migration must preserve transaction reference');
+assert.equal(migrateMotor(),false,'V6 migration must be idempotent');
+console.log('Motor Pay data-purchase normalization tests passed.');
