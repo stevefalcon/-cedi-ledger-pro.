@@ -52,4 +52,4 @@ assert.ok(renderRoot.innerHTML.includes('Learning paths'),'Academy dashboard sho
 assert.ok(renderRoot.innerHTML.includes('mla-progress'),'Academy dashboard should render learning progress');
 assert.ok(renderRoot.innerHTML.includes('Search lessons or topics'),'Academy dashboard should render its search control');
 
-console.log('Money Learning Academy tests passed: 12 lessons, quiz scoring, progress, bookmarks, account isolation and invalid input handling.');
+console.log('Money Learning Academy tests passed: 26 lessons, quiz scoring, progress, bookmarks, account isolation and invalid input handling.');
