@@ -170,7 +170,7 @@
    owned.forEach(tx=>{
     const amount=moneyToMinor(tx.amount),date=String(tx.date||'');
     if(amount===null){invalidAmounts++;return;}
-    if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)){invalidDates++;return;}
+    if(!validISODate(date)){invalidDates++;return;}
     const net=transactionNetMinor(tx),transfer=isTransfer(tx);
     if(date.slice(0,7)<period){prior+=net;return;}
     if(date.slice(0,7)>period)return;
