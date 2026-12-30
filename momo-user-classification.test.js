@@ -31,3 +31,7 @@ assert.equal(repaired.date,'2026-12-18','Migration must preserve date');
 assert.equal(repaired.txId,'MOTOR-399','Migration must preserve transaction reference');
 assert.equal(migrateMotor(),false,'V6 migration must be idempotent');
 console.log('Motor Pay data-purchase normalization tests passed.');
+
+const normalizeBody=slice('function normalize(){','function openLedgerVault(){');
+assert(normalizeBody.includes('legacyMotorPayDataBundlesV6Changed'),'Startup must treat the V6 Motor Pay correction as a data migration');
+assert(normalizeBody.includes('legacyMomoNamedCounterpartiesV4Changed')&&normalizeBody.includes('legacyMotorPayDataBundlesV5Changed'),'Prior user-confirmed migrations must also trigger persistence');
