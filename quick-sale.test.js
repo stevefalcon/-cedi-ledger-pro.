@@ -507,3 +507,27 @@ assert.equal(coconutPayments.reduce((n,x)=>n+x.amount,0),10);
 assert.equal(coconutCredits.reduce((n,x)=>n+x.amount-x.paid,0)-coconutPayments.reduce((n,x)=>n+x.amount,0),55,'Maa Example outstanding balance must reconcile to GH₵55');
 assert.equal(coconutScope.stagedImportDiagnostics.unmatchedLines.length,0,'coconut ledger headings and credit/payment rows must not be reported as unmatched');
 console.log('Coconut credit regression tests passed: new purchases, paid purchases and repayments remain distinct and the balance reconciles.');
+
+
+// Customer receipts must use legacy payment-history-only sales and detect retries
+// even when the original receipt fully closed its first invoice.
+const customerHelpersStart=html.indexOf('function salePaid(');
+const customerHelpersEnd=html.indexOf('function custRows()',customerHelpersStart);
+assert.ok(customerHelpersStart>=0&&customerHelpersEnd>customerHelpersStart,'customer payment allocation helpers must exist');
+const customerHelpers=new Function('db','canon','r2','id','today','audit',html.slice(customerHelpersStart,customerHelpersEnd)+';return {salePaid,saleOutstanding,applyUnifiedCustomerPayment};');
+const customerDb={business:{palm:{sales:[
+ {id:'closed-sale',customer:'Maa Zalia',date:'2026-12-01',total:100,paid:100,balance:0,paymentHistory:[{date:'2026-12-02',amount:100,sourceTxId:'momo-receipt-001'}]},
+ {id:'open-sale',customer:'Maa Zalia',date:'2026-12-03',total:50,balance:50,paymentHistory:[]}
+]},coconut:{sales:[]}}};
+const customerApi=customerHelpers(customerDb,x=>String(x||'').trim().toLowerCase(),x=>Math.round((Number(x)||0)*100)/100,()=> 'new-id','2026-12-30',()=>{});
+assert.equal(customerApi.salePaid({total:100,balance:100,paymentHistory:[{amount:25},{amount:15}]}),40,'payment-history-only sales must count recorded receipts');
+assert.equal(customerApi.saleOutstanding({total:100,balance:100,paymentHistory:[{amount:25},{amount:15}]}),60,'outstanding must reflect payment-history-only receipts instead of stale derived balances');
+const duplicateReceipt=customerApi.applyUnifiedCustomerPayment('Maa Zalia',20,'2026-12-30','','MoMo statement','momo-receipt-001');
+assert.equal(duplicateReceipt.duplicate,true,'a receipt already allocated to a fully paid sale must not be reallocated to another open sale');
+assert.equal(duplicateReceipt.allocated,0,'duplicate receipt retries must allocate nothing');
+assert.equal(customerDb.business.palm.sales[1].paid,undefined,'duplicate receipt retries must not alter later open sales');
+const newReceipt=customerApi.applyUnifiedCustomerPayment('Maa Zalia',20,'2026-12-30','','Cash');
+assert.equal(newReceipt.allocated,20,'a new receipt should allocate to the oldest open sale');
+assert.equal(customerDb.business.palm.sales[1].paid,20,'new payment must update the open sale paid total');
+assert.equal(customerDb.business.palm.sales[1].balance,30,'new payment must update the open sale balance');
+console.log('Customer payment runtime tests passed: legacy payment history, accurate outstanding balances and duplicate receipts on closed invoices.');
