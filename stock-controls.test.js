@@ -82,3 +82,14 @@ const reportEnd2=html.indexOf('function flow(',reportStart2);
 assert.ok(reportStart2>=0&&reportEnd2>reportStart2,'period business report must exist');
 assert.match(html.slice(reportStart2,reportEnd2),/closingMetrics\.stockWarnings/,'period reports must carry product-specific stock warnings into verification');
 console.log('Palm inventory reconciliation tests passed: category-specific overselling is visible even when total physical stock remains positive.');
+
+const paymentStart=html.indexOf('function businessPaymentInRange(');
+const paymentEnd=html.indexOf('function openBiz(',paymentStart);
+assert.ok(paymentStart>=0&&paymentEnd>paymentStart,'business payment validation helper must exist');
+const paymentCheck=new Function('notify',html.slice(paymentStart,paymentEnd)+';return businessPaymentInRange;')(message=>{lastNotice=message;});
+assert.equal(paymentCheck(-1,100,'Amount received'),false,'negative customer receipts must be rejected');
+assert.equal(paymentCheck(101,100,'Amount paid'),false,'payments above the recorded amount must be rejected');
+assert.equal(paymentCheck(50,100,'Amount received'),true,'valid partial business payments must be accepted');
+assert.match(html,/businessPaymentInRange\(paid,total,'Amount received'\)/,'business sales must validate non-negative payments');
+assert.match(html,/businessPaymentInRange\(paid,amt,'Amount paid'\)/,'business costs must validate non-negative payments');
+console.log('Business payment validation tests passed: negative receipts and costs rejected; valid partial payments accepted.');
