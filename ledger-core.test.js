@@ -19,6 +19,18 @@ assert.equal(core.matchCustomer('Unknown person', ['Maa Zalia']).status,'not-fou
 assert.equal(core.duplicateCandidates([{date:'2026-12-01',type:'Expense',amount:10,description:'Taxi'},{date:'2026-12-01',type:'Expense',amount:10,description:'Taxi'}]).length,1);
 const report=core.restorePreflight({accounts:[{id:'w'}],transactions:[{id:'t'}],business:{palm:{sales:[{}]},coconut:{sales:[{},{}]}}},()=>({valid:true,errors:[],warnings:['legacy row']}));
 assert.equal(report.safe,true);assert.equal(report.counts.coconutSales,2);assert.equal(report.mutates,false);
+const invalidCalendarReconciliation=core.accountReconciliation(
+ [{id:'momo',name:'MTN MoMo',opening:100}],
+ [
+  {id:'valid',account:'momo',type:'Income',amount:25,date:'2026-02-28'},
+  {id:'impossible',account:'momo',type:'Income',amount:900,date:'2026-02-30'}
+ ],
+ '2026-02'
+);
+assert.equal(invalidCalendarReconciliation.accounts[0].income,25,'impossible calendar dates must not enter monthly income');
+assert.equal(invalidCalendarReconciliation.accounts[0].invalidDates,1,'impossible calendar dates are counted as reconciliation exceptions');
+assert.equal(invalidCalendarReconciliation.accounts[0].currentBalance,125,'invalid-dated transactions must not distort the verified balance');
+
 const walletSummary=core.walletBalanceSummary([{id:'a',name:'Personal',opening:100},{id:'b',name:'Business',opening:50}],[{id:'1',account:'a',type:'Income',amount:'25.50'},{id:'2',account:'b',type:'Expense',amount:'10'}]);
 assert.equal(walletSummary.verified,true,'all wallet balances must be valid before a combined total is confirmed');
 assert.equal(walletSummary.totalMinor,16550,'combined wallet summary adds exact integer pesewas');
