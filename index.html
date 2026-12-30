@@ -5866,7 +5866,7 @@ async function confirmBulkText(){
     }else if(x.kind==='palmSupplierPayment'){
       const supplierName=String(x.supplier||'').trim(),paymentAmount=r2(x.amount);
       const purchases=(db.business.palm.purchases||[]).filter(p=>canon(p.supplier)===canon(supplierName)&&String(p.date||'')<=String(x.date||'')&&Math.max(0,Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0))>0.001).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-      const available=r2(sum(purchases,p=>Math.max(0,Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0)));
+      const available=r2(sum(purchases,p=>Math.max(0,Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0))));
       if(paymentAmount>available+0.01){rejected++;stagedImportDiagnostics.warnings.push('Supplier payment of '+money(paymentAmount)+' to '+supplierName+' exceeds the recorded outstanding purchases of '+money(available)+'. No supplier purchase balance was changed.');}
       else{
         let remaining=paymentAmount;
