@@ -17,11 +17,12 @@ function setup(account='account-a'){
 }
 const a=setup(),b=setup('account-b');
 const lessons=a.api.getLessons();
-assert.equal(lessons.length,12,'Academy should ship with 12 structured lessons');
+assert.equal(lessons.length,25,'Academy should ship with 25 structured lessons across core personal and business finance topics');
 assert.equal(new Set(lessons.map(x=>x.id)).size,lessons.length,'Lesson IDs must be unique');
 assert.ok(lessons.some(x=>x.track==='Psychology of money'),'Money psychology path must be included');
 assert.ok(lessons.some(x=>x.track==='Business finance'),'Business finance path must be included');
-assert.deepEqual({...a.api.getProgress()},{completed:0,total:12,percent:0,scores:0,bookmarks:0});
+for(const id of ['financial-goals','digital-payment-safety','read-statements','investment-due-diligence','ghana-investment-landscape','business-unit-cost','business-inventory','customer-credit','business-cash-reconciliation']){const lesson=lessons.find(x=>x.id===id);assert.ok(lesson,'Missing practical lesson '+id);assert.ok(lesson.body.length>=4,'Lesson '+id+' needs detailed learning points');assert.equal(lesson.choices.length,3,'Lesson '+id+' must include a three-option knowledge check');assert.ok(lesson.explanation.length>40,'Lesson '+id+' must explain the correct answer');}
+assert.deepEqual({...a.api.getProgress()},{completed:0,total:25,percent:0,scores:0,bookmarks:0});
 assert.equal(a.api.answer('money-basics',1).correct,true,'Correct quiz answer should be recognised');
 assert.equal(a.api.answer('money-basics',0).correct,false,'Incorrect quiz answer should be recognised');
 assert.equal(a.api.getProgress().scores,1,'Quiz attempt should be persisted');
