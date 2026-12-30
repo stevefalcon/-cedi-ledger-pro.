@@ -19,10 +19,10 @@
     // from the source description or counterparty, without changing wallet direction.
     const party=String([description,counterparty].filter(Boolean).join(' ')).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
     // User-confirmed named counterparties; labels remain inside the MoMo register.
-    if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'Savings & Investment';
-    if(/\btradelive\b/.test(party))return 'Savings & Investment';
-    if(/\bdatabank\b|\bmfund\b/.test(party))return 'Savings & Investment';
-    if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return direction==='in'?'Dividend Income':'Savings & Investment — review';
+    if(/\b(?:ic liquidity fund|ic liquidity|ics3|ic securities)\b/.test(party))return 'Savings and investment';
+    if(/\btradelive\b/.test(party))return 'Savings and investment';
+    if(/\bdatabank\b|\bmfund\b/.test(party))return 'Savings and investment';
+    if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(party))return direction==='in'?'Income from (Dividend payment) from savings and investment':'Savings & Investment — review';
     if(/\b(?:ns\s*momo|ns\s*payouts)\b/.test(party))return 'Forex';
     if(/\bblue\s*penguin(?: company)?(?: limited)?\b/.test(party))return 'Forex';
     if(/\bcompany limited mobile money\b/.test(party))return 'Forex';
@@ -357,6 +357,19 @@
     const statedValue=round(Number(marketValue||0));
     const difference=round(statedValue-calculatedValue);
     return {calculatedValue,statedValue,difference,mismatch:Math.abs(difference)>0.05};
+  }
+
+  function reconcileInvestmentTradeSettlement(quantity,expectedCash,sourceText,reportedCash){
+    const text=String(sourceText||'').toLowerCase();
+    const cash=Number(reportedCash||0),expected=Number(expectedCash||0),qty=Number(quantity||0);
+    const cashConfirmed=cash>0&&/(?:\bcash\s+(?:credited|debited|settled)\b|\b(?:credited|debited|settled)\s+(?:cash|funds|proceeds)\b|\bnet\s+(?:proceeds|cash)\b.{0,30}\b(?:credited|debited|settled)\b)/i.test(text);
+    const sharesConfirmed=/(?:\b(?:shares?|units?|quantity)\b.{0,40}\b(?:credited|debited|settled|received|delivered)\b|\b(?:credited|debited|settled|received|delivered)\b.{0,40}\b(?:shares?|units?)\b)/i.test(text);
+    const settledQty=sharesConfirmed&&qty>0?qty:0;
+    const settledCash=cashConfirmed?cash:0;
+    const fullShares=settledQty>=qty-0.000001&&qty>0;
+    const fullCash=cashConfirmed&&Math.abs(cash-expected)<=0.02;
+    const status=fullShares&&fullCash?'Fully Settled':(settledQty>0||settledCash>0)?'Partially Settled':'Executed - Unsettled';
+    return {status,settledQty,settledCash,cashConfirmed,sharesConfirmed,needsReview:cashConfirmed&&Math.abs(cash-expected)>0.02};
   }
   function investmentDirection(kind){return kind==='Deposit'?'Expense':kind==='Withdrawal'?'Income':null;}
   function matchesWallet(inv,wallet,portfolios){
@@ -800,6 +813,6 @@
     if(portfolioComponentsDifference!==null&&Math.abs(portfolioComponentsDifference)>0.02)reconciliationWarnings.push('Portfolio component summaries do not add up to the stated total portfolio value.');
     return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,holdingsValueTotal,equitySummaryValue,equityHoldingsDifference,summaryMarketValues,componentSummaryTotal,portfolioComponentsDifference,reconciliationWarnings,sourceTransactionRows,recognizedTransactionRows,partialExtraction,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
-  root.PocketFinanceStatementEngine={parsePalmCostBreakdown,reconcileICWealthHolding,momoMovementIdentity,momoBalanceAccountNumber,classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,parseItemizedNotebookExpenses,allocatePalmCostPayments,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
+  root.PocketFinanceStatementEngine={parsePalmCostBreakdown,reconcileICWealthHolding,reconcileInvestmentTradeSettlement,momoMovementIdentity,momoBalanceAccountNumber,classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,parseItemizedNotebookExpenses,allocatePalmCostPayments,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);
