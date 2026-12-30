@@ -6532,6 +6532,10 @@ function openContainerModal(){
   });
 }
 
+function businessPaymentInRange(paid,total,label){
+  if(!Number.isFinite(paid)||paid<0||paid>total+0.001){notify(label+' must be between zero and the total amount.');return false;}
+  return true;
+}
 function openBiz(k,kind){
   let p=k==='palm',c=k==='coconut',purchase=kind==='purchase',sale=kind==='sale';
   // Coconut is harvested from the owner's farm, never entered as purchased fruit stock.
@@ -6582,7 +6586,8 @@ audit('Palm fruit purchase recorded',{supplier:supName,total,advanceUsed,cashPai
       notify(`Purchase saved. Advance applied ${money(advanceUsed)}; cash paid ${money(cashPaid)}; supplier balance ${money(due)}.`);
     }else if(sale){
       const qty=num('bizQty'),paid=r2(num('bizPaid')),contDel=p?num('bizContDel'):0;
-      if(qty<=0||paid>total+0.001){notify('Enter a positive quantity and payment not exceeding the sale value.');return false;}
+      if(qty<=0){notify('Enter a positive sale quantity.');return false;}
+      if(!businessPaymentInRange(paid,total,'Amount received'))return false;
       if(c&&!Number.isInteger(qty)){notify('Coconut sales quantities must be whole nuts.');return false;}
       let stock=p?(val('bizProd')==='Edible oil'?sum(db.business.palm.production,x=>x.edible||0)-sum(db.business.palm.sales.filter(x=>x.product==='Edible oil'),x=>x.quantity||0):sum(db.business.palm.production,x=>x.nonEdible||0)-sum(db.business.palm.sales.filter(x=>x.product==='Non-edible oil'),x=>x.quantity||0)):sum(db.business.coconut.harvests,x=>Math.max(0,Number(x.quantity||0)-Number(x.spoiled||0)))-sum(db.business.coconut.sales,x=>x.quantity||0);
       if(qty>stock+0.001){notify(`Not enough stock. Available: ${Math.max(0,stock)} ${p?'gallons':'nuts'}.`);return false;}
@@ -6594,7 +6599,7 @@ audit('Business sale recorded',{business:k,customer:rec.customer,total,paid,bala
       notify(`Sale recorded. Customer balance: ${money(due)}.`);
     }else{
       let amt=total,paid=r2(num('bizPaid'));
-      if(paid>amt+0.001){notify('Amount paid cannot exceed the cost.');return false;}
+      if(!businessPaymentInRange(paid,amt,'Amount paid'))return false;
       const category=val('bizCategory');
       Object.assign(rec,{amount:amt,paid,balance:r2(amt-paid),status:paid>=amt?'Paid':'Unpaid',category,costType:category,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:paymentMethod,category,description:val('bizName')}]:[]});
       db.business[k].costs.push(rec);
