@@ -16,7 +16,7 @@ for(const file of ['business-intelligence.js','financial-planning.js','ledger-co
   assert.ok(html.includes(file+'?v='+version),'Cache-busted '+file+' must match package version');
 }
 assert.ok(html.includes('dashboard-charts.js?v=2.26.10'),'Dashboard chart changes must use a fresh cache-busting script version');
-assert.ok(html.includes('dashboard-overview.js?v=1.1.0'),'Dashboard overview changes must use a fresh cache-busting script version');
+assert.ok(html.includes('dashboard-overview.js?v=1.1.1'),'Dashboard overview changes must use a fresh cache-busting script version');
 assert.ok(sw.includes("'./business-intelligence.js'"),'Business intelligence module must be precached for offline use');
 assert.ok(sw.includes('cedi-ledger-pro-shell-v'+version.replace(/\./g,'-')),'Service-worker cache key must be versioned for this release');
 assert.ok(sw.includes('statement-import-recovery-v33'),'service-worker cache revision must advance when statement-import assets are repaired');
