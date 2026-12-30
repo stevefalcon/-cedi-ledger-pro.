@@ -9,6 +9,10 @@ assert(dash.includes("monthOptions.join('')"),'Month dropdown must contain selec
 assert(dash.includes("window.__cediDashboardSelectedMonth=selected"),'Selected month must be retained while navigating the dashboard session');
 assert(dash.includes("String(t.date||'').startsWith(month)"),'Personal cash-flow totals must filter by the selected month');
 assert(dash.includes("if(selected>current)return false;"),'Future months must not be selectable as actual reporting periods');
+assert(dash.includes("cedi-dashboard-reporting-month-v1"),'Selected month must persist across reloads');
+assert(dash.includes('aria-label="Previous month"')&&dash.includes('aria-label="Next month"'),'Dashboard must provide obvious month navigation controls');
+assert(c.includes('root.__cediDashboardSelectedMonth'),'Charts must follow the dashboard selected month');
+assert(c.includes("if(existing)existing.remove();"),'Dashboard charts must rebuild when the reporting month changes');
 assert(dash.includes("resolveTransactionWorkspace(t)==='personal'"),'Personal dashboard must use personal ledger routing');
 assert(dash.includes('!isMomoLedgerTransaction(t)'),'MoMo movements must be excluded from personal cash flow');
 assert(dash.includes('!isBusinessRecord(t)'),'Palm and coconut business activity must be excluded from personal totals');
