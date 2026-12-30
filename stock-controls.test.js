@@ -170,7 +170,7 @@ const settlementResult=supplierPaymentImporter(
  {supplier:'Sofo Kwansah',amount:50,date:'2026-10-03',notes:'statement payment'},
  settlementDb,
  value=>String(value||'').toLowerCase().trim(),
- value=>Math.round((Number(value)+Number.EPSILON)/1)*1/100,
+ value=>Math.round((Number(value)+Number.EPSILON)*100)/100,
  (rows,fn)=>(rows||[]).reduce((sum,row)=>sum+Number(fn(row)||0),0),
  {warnings:[]},value=>'GH₵'+value,0,0,()=>'supplier-payment-id'
 );
