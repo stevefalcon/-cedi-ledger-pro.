@@ -34,6 +34,9 @@ const {createServer}=require('./server');
     let health=await fetch(base+'/api/health');let healthJson=await health.json();assert.equal(health.status,200);assert.deepEqual(healthJson,{ok:true,service:'cedi-ledger-pro',version:require('./package.json').version,commit:process.env.RENDER_GIT_COMMIT||process.env.GITHUB_SHA||null});assert.equal(health.headers.get('cache-control'),'no-store');
     for(const healthPath of ['/api/health/','/api/health?check=1','/api/health/?check=1']){const normalized=await fetch(base+healthPath);assert.equal(normalized.status,200,healthPath+' should resolve to the health route');assert.deepEqual(await normalized.json(),healthJson);}
     let staticPage=await fetch(base+'/');assert.equal(staticPage.status,200);assert.match(await staticPage.text(),/Cedi Ledger Pro/);
+    const staticEtag=staticPage.headers.get('etag');assert.ok(staticEtag,'static assets must expose an entity tag');
+    let unchanged=await fetch(base+'/',{headers:{'If-None-Match':staticEtag}});assert.equal(unchanged.status,304,'unchanged static assets should support conditional requests');assert.equal(await unchanged.text(),'');
+    let head=await fetch(base+'/',{method:'HEAD'});assert.equal(head.status,200);assert.equal(head.headers.get('etag'),staticEtag);assert.equal(await head.text(),'','HEAD requests must not return an asset body');
     let learningAsset=await fetch(base+'/money-learning.js');assert.equal(learningAsset.status,200);assert.match(await learningAsset.text(),/CediMoneyLearning/);
     for(const asset of ['dashboard-charts.js','cedi-ux-upgrade.js','dashboard-overview.js']){const response=await fetch(base+'/'+asset);assert.equal(response.status,200,asset+' must be served because index.html loads it');assert.ok((await response.text()).length>0,asset+' must not be empty');}
     let xlsxAsset=await fetch(base+'/node_modules/xlsx/dist/xlsx.full.min.js');assert.equal(xlsxAsset.status,200);assert.match(await xlsxAsset.text(),/0.20.3/);
