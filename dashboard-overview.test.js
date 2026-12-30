@@ -1,4 +1,4 @@
-const fs=require('fs'),assert=require('assert');
+const fs=require('fs'),assert=require('assert'),vm=require('vm');
 const html=fs.readFileSync('index.html','utf8');
 const dash=fs.readFileSync('dashboard-overview.js','utf8');
 assert(html.includes('dashboard-overview.js'),'Dashboard module must be loaded by web and Android assets');
@@ -16,3 +16,20 @@ assert(dash.includes('How to read these reports')&&dash.includes('One wallet and
 for(const phrase of ['Business customer balances','Personal budgets only','Protect your financial records','IC Wealth and Databank','Business stock and inventory'])assert(dash.includes(phrase),'Missing screen guidance: '+phrase);
 assert(!/localStorage\.clear|indexedDB\.deleteDatabase|db\.transactions\s*=/.test(dash),'Dashboard must not mutate or clear saved financial records');
 console.log('Dashboard overview source checks passed.');
+
+assert(dash.includes("const month=/^\\d{4}-\\d{2}$/"),'Selected month validation must accept a real YYYY-MM value');
+assert(dash.includes("if(!/^\\d{4}-\\d{2}$/.test(String(value||'')))return;"),'Month-change callback must accept a real YYYY-MM value');
+const fakeWindow={};
+const fakeDocument={getElementById:()=>null,createElement:()=>({}),head:{appendChild:()=>{}}};
+const context={window:fakeWindow,document:fakeDocument,db:{transactions:[],accounts:[],debts:[],savings:[]},WS:'personal',monthKey:()=>'2026-12',resolveTransactionWorkspace:()=> 'personal',isMomoLedgerTransaction:()=>false,Date,Number,String,Array,Object,Math};
+vm.runInNewContext(dash,context);
+const root={innerHTML:''};
+fakeWindow.dash(root);
+assert(root.innerHTML.includes('Reporting period: <b>December 2026</b>'),'Dashboard should initially show the current month');
+fakeWindow.setDashboardReportingMonth('2026-11');
+assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-11','Selecting November must retain November');
+assert(root.innerHTML.includes('Reporting period: <b>November 2026</b>'),'Selecting November must refresh the displayed reporting period');
+fakeWindow.setDashboardReportingMonth('2026-10');
+assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-10','A second month selection must also work');
+assert(root.innerHTML.includes('Reporting period: <b>October 2026</b>'),'A second selection must refresh the dashboard again');
+console.log('Dashboard month selector runtime tests passed.');
