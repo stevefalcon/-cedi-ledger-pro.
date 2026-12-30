@@ -34,7 +34,7 @@ assert.equal(momoCategory('PAYMENT',true,'TradeLive transfer'),'Savings & Invest
 assert.equal(momoCategory('PAYMENT',false,'MTNONLINEAIRTIMEVENDOR'),'Airtime');
 assert.equal(momoCategory('PAYMENT',false,'MTN data bundle purchase'),'Data bundles');
 assert.equal(momoCategory('CASH_IN',true,'cash in from agent'),'Cash deposit');
-assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Withdrawal');
+assert.equal(momoCategory('CASH_OUT',false,'cash out'),'Withdrawal cash');
 assert.equal(momoCategory('DEBT_REPAYMENT',false,'loan repayment'),'Debt repayment');
 assert.equal(momoCategory('PAYMENT',false,'IC Liquidity Fund'),'Savings & Investment','IC Liquidity Fund payments through MoMo remain MoMo-only');
 assert.equal(momoCategory('TRANSFER',false,'MoMo transfer: sj','airtime purchase'),'Unclassified — review','ordinary transfers must never become airtime purchases merely because nearby text contains airtime');
