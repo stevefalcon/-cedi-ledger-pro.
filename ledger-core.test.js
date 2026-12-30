@@ -11,6 +11,12 @@ assert.equal(stock.nonEdibleGallons,1,'non-edible oil stock is calculated separa
 assert.equal(stock.rawFruitBaskets+stock.edibleGallons+stock.nonEdibleGallons,56,'different units are never added into a single stock quantity');
 const balance=core.saleBalance({total:700,paid:650,balance:50});
 assert.deepEqual([balance.total,balance.paid,balance.due,balance.inconsistent],[700,650,50,false]);
+const historyOnlyBalance=core.saleBalance({total:100,paymentHistory:[{date:'2026-12-01',amount:25},{date:'2026-12-03',amount:15}]});
+assert.deepEqual([historyOnlyBalance.total,historyOnlyBalance.paid,historyOnlyBalance.due,historyOnlyBalance.inconsistent],[100,40,60,false],'legacy sale payment history must be used when paid and balance totals are absent');
+const explicitPaidWins=core.saleBalance({total:100,paid:30,paymentHistory:[{date:'2026-12-01',amount:25}]});
+assert.deepEqual([explicitPaidWins.paid,explicitPaidWins.due],[30,70],'payment history must not be added again when a paid total is already stored');
+const conflictingLegacyBalance=core.saleBalance({total:100,balance:55,paymentHistory:[{date:'2026-12-01',amount:25}]});
+assert.deepEqual([conflictingLegacyBalance.paid,conflictingLegacyBalance.due,conflictingLegacyBalance.inconsistent],[25,55,true],'history-only payments must be surfaced and conflicting saved balances must be flagged for reconciliation');
 assert.equal(core.saleBalance({total:100,paid:110,balance:0}).overpaid,10);
 assert.equal(core.matchCustomer('How much does Maa Zalia owe?', ['Maa Zalia','Sis Hannah']).name,'Maa Zalia');
 assert.equal(core.matchCustomer('Maa Zalia and Sis Hannah', ['Maa Zalia','Sis Hannah']).status,'ambiguous');
@@ -244,6 +250,20 @@ assert.equal(reconciled.mutates,false,'reconciliation is read-only');
 const mismatch=core.businessReconciliation({sales:[{total:100,paid:40,balance:60,paymentHistory:[{amount:30}]}],costs:[],purchases:[]});
 assert.equal(mismatch.sales.historyMismatch,1);
 assert.ok(mismatch.warnings.some(x=>x.message.includes('history total')));
+const legacyHistoryOnly=core.businessReconciliation({
+ sales:[{total:100,paymentHistory:[{amount:25},{amount:15}]}],
+ costs:[],purchases:[]
+});
+assert.equal(legacyHistoryOnly.cashCollected,40,'read-only business reconciliation must include legacy sale payment history when the paid total is absent');
+assert.equal(legacyHistoryOnly.customerReceivables,60,'legacy payment history must reduce dashboard customer receivables');
+assert.equal(legacyHistoryOnly.warnings.length,0,'payment-history-only records are valid when no conflicting saved balance exists');
+const legacyHistoryConflict=core.businessReconciliation({
+ sales:[{total:100,balance:55,paymentHistory:[{amount:25}]}],
+ costs:[],purchases:[]
+});
+assert.equal(legacyHistoryConflict.cashCollected,25,'legacy history remains the best available recorded collection');
+assert.equal(legacyHistoryConflict.customerReceivables,75,'calculated receivables follow recorded payment history');
+assert.ok(legacyHistoryConflict.warnings.some(x=>x.message.includes('Saved balance differs')),'a conflicting saved balance must be flagged for review');
 
 
 const invalidAmountReport=core.businessReconciliation({sales:[{total:'not-a-number',paid:0}],costs:[],purchases:[]});
@@ -280,4 +300,17 @@ assert.ok(advanceCheck.warnings.some(x=>x.message.includes('missing, invalid, or
 const exactAdvance=core.businessReconciliation({sales:[],costs:[],purchases:[],supplierAdvances:[{amount:500,used:500}]});
 assert.equal(exactAdvance.supplierAdvances.unused,0,'fully applied advances have no remaining prepayment asset');
 assert.equal(exactAdvance.mutates,false,'supplier advance reconciliation is read-only');
+const negativeBusinessPayment=core.businessReconciliation({
+ sales:[{total:100,paid:-20,balance:120}],
+ costs:[{amount:50,paid:-5,balance:55}],
+ purchases:[{total:80,paid:0,advanceUsed:-10,balance:90}],
+ supplierAdvances:[]
+});
+assert.equal(negativeBusinessPayment.cashCollected,0,'negative sale payments must not reduce reported collections');
+assert.equal(negativeBusinessPayment.customerReceivables,100,'negative sale payments must not inflate receivables beyond the original sale total');
+assert.equal(negativeBusinessPayment.operatingCosts.paid,0,'negative cost payments must not be reported as negative cash paid');
+assert.equal(negativeBusinessPayment.costsOutstanding,50,'negative cost payments leave the full cost outstanding pending correction');
+assert.equal(negativeBusinessPayment.purchases.due,80,'negative supplier advances must not inflate purchase balances beyond the purchase total');
+assert.ok(negativeBusinessPayment.warnings.some(x=>x.message.includes('Recorded payment is negative')),'negative payment records must be flagged for review');
+assert.ok(negativeBusinessPayment.warnings.some(x=>x.message.includes('Applied supplier advance is negative')),'negative applied advances must be flagged for review');
 console.log('Supplier advance reconciliation tests passed.');

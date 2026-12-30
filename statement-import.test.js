@@ -601,7 +601,7 @@ assert.ok(html.includes("cash\\s+(?:credited|debited)"),'TradeLive cash credits 
 
 // Statement-to-customer allocations carry the source transaction ID into payment history.
 assert.ok(html.includes("function applyUnifiedCustomerPayment(name,amount,date,accountId,method='Cash / MoMo',sourceTxId='')"));
-assert.ok(html.includes("rows.some(s=>(s.paymentHistory||[]).some(p=>String(p.sourceTxId||p.txId||'').trim().toLowerCase()===sourceKey))"));
+assert.ok(html.includes("allRows.some(s=>(s.paymentHistory||[]).some(p=>String(p.sourceTxId||p.txId||'').trim().toLowerCase()===sourceKey))"),'duplicate receipt detection must inspect closed and open sales, not only currently outstanding invoices');
 assert.ok(html.includes("...(sourceKey?{sourceTxId:sourceKey,txId:sourceKey}: {})"));
 assert.ok(html.includes("applyUnifiedCustomerPayment(c.name,amount,t.date,'','MoMo statement',sourceTxId)"));
 

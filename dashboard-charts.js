@@ -20,16 +20,19 @@
     return Array.from({length:count},(_,i)=>shiftMonth(month,i-count+1));
   }
   function sumRows(rows){return round(arr(rows).reduce((n,x)=>n+num(x.amount??x.total),0));}
+  function isTransfer(t){
+    return !!t&&(t.isInternalTransfer===true||String(t.economicEventType||'').toLowerCase().includes('transfer')||['transfer','investment transfer','internal transfer'].includes(String(t.type||'').trim().toLowerCase())||['transfer','investment transfer','internal transfer'].includes(String(t.category||'').trim().toLowerCase()));
+  }
   function personalMonthly(transactions,month,count){
     const months=monthKeys(month,count);
     return months.map(key=>{
-      const rows=arr(transactions).filter(t=>String(t.date||'').slice(0,7)===key&&!EXCLUDED.has(String(t.category||'')));
+      const rows=arr(transactions).filter(t=>String(t.date||'').slice(0,7)===key&&!isTransfer(t)&&!EXCLUDED.has(String(t.category||'')));
       return {month:key,income:sumRows(rows.filter(t=>t.type==='Income')),expenses:sumRows(rows.filter(t=>t.type==='Expense'))};
     });
   }
   function personalCategories(transactions,month){
     const totals={};
-    arr(transactions).filter(t=>String(t.date||'').slice(0,7)===month&&t.type==='Expense'&&!EXCLUDED.has(String(t.category||''))).forEach(t=>{
+    arr(transactions).filter(t=>String(t.date||'').slice(0,7)===month&&t.type==='Expense'&&!isTransfer(t)&&!EXCLUDED.has(String(t.category||''))).forEach(t=>{
       const key=String(t.category||'Uncategorised').trim()||'Uncategorised';
       totals[key]=round((totals[key]||0)+num(t.amount));
     });
@@ -66,6 +69,8 @@
   root.CediDashboardChartsCore={monthKeys,personalMonthly,personalCategories,businessMonthly,momoMonthly,portfolioMix};
   function money(n){return typeof root.money==='function'?root.money(n):'GH₵ '+num(n).toFixed(2);}
   function selectedMonth(){
+    const dashboardMonth=String(root.__cediDashboardSelectedMonth||'');
+    if(validMonth(dashboardMonth))return dashboardMonth;
     const p=root.PocketLedgerCore&&root.PocketLedgerCore.periodState?root.PocketLedgerCore.periodState():null;
     if(p&&typeof p.selected==='function'&&validMonth(p.selected()))return p.selected();
     if(typeof root.monthKey==='function'&&validMonth(root.monthKey()))return root.monthKey();
@@ -77,7 +82,7 @@
       const momo=typeof root.isMomoLedgerTransaction==='function'?root.isMomoLedgerTransaction(t):
         (String(t.sourceEngine||'').toLowerCase()==='mtn momo'||arr(root.db.accounts).some(a=>a.id===t.account&&/mtn|momo/i.test(a.name||'')));
       const ws=typeof root.resolveTransactionWorkspace==='function'?root.resolveTransactionWorkspace(t):String(t.ws||'');
-      return !momo&&ws==='personal'&&!EXCLUDED.has(String(t.category||''));
+      return !momo&&ws==='personal'&&!isTransfer(t)&&!EXCLUDED.has(String(t.category||''));
     });
   }
   function monthLabel(key){return new Date(key+'-02T12:00:00').toLocaleDateString('en-GH',{month:'short'});}
@@ -134,9 +139,13 @@
     const view=document.getElementById('view'),title=(document.getElementById('topTitle')?.textContent||'').trim();
     if(!view||!root.db)return;
     if(title==='Dashboard'){
-      if(document.getElementById('clpDashboardCharts'))return;
       const month=selectedMonth(),ws=String(root.WS||'all');
-      let html='<section id="clpDashboardCharts" class="clp-chart-section"><div class="clp-chart-section-head"><div><h2>Visual financial summaries</h2><p>Charts update from saved records and follow the selected reporting month.</p></div></div>';
+      const existing=document.getElementById('clpDashboardCharts');
+      // The view has a MutationObserver. Keep the existing chart when its inputs
+      // are unchanged, otherwise the observer would repeatedly rebuild its own node.
+      if(existing&&existing.dataset&&existing.dataset.reportMonth===month&&existing.dataset.reportWorkspace===ws)return;
+      if(existing)existing.remove();
+      let html='<section id="clpDashboardCharts" class="clp-chart-section" data-report-month="'+esc(month)+'" data-report-workspace="'+esc(ws)+'"><div class="clp-chart-section-head"><div><h2>Visual financial summaries</h2><p>Charts update from saved records and follow the selected reporting month.</p></div></div>';
       if(ws==='personal')html+=personalPanel(month);
       else if(ws==='business')html+=businessPanel(month);
       else html+='<h3 class="clp-chart-subhead">Personal finances</h3>'+personalPanel(month)+'<h3 class="clp-chart-subhead">Business records</h3>'+businessPanel(month);

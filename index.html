@@ -1613,7 +1613,7 @@ function businessMetrics(k){
   const revenue=reconciliation?reconciliation.sales.gross:r2(sum(b.sales||[],x=>x.total));
   const receivables=reconciliation?reconciliation.customerReceivables:r2(sum(b.sales||[],x=>Math.max(0,Number(x.balance??(Number(x.total||0)-Number(x.paid||0))))));
   const received=reconciliation?reconciliation.cashCollected:r2(sum(b.sales||[],x=>x.paid));
-  let costs=0,cogs=0,inventoryValue=0,inventoryQty=0,unitCost=0,quality='Estimated',stockSummary=null,stockShortfall=0;
+  let costs=0,cogs=0,inventoryValue=0,inventoryQty=0,unitCost=0,quality='Estimated',stockSummary=null,stockShortfall=0,stockWarnings=[];
   if(k==='palm'){
     const purchases=b.purchases||[],production=b.production||[],sales=b.sales||[];
     const purchaseValue=sum(purchases,x=>x.total),basketQty=sum(purchases,x=>x.quantity),basketsProcessed=sum(production,x=>x.baskets);
@@ -1629,10 +1629,17 @@ function businessMetrics(k){
     inventoryQty=finishedRemaining; // Oil gallons only. Raw fruit baskets are reported separately.
     inventoryValue=rawInventory+finishedRemaining*unitCost;
     stockSummary=globalThis.PocketLedgerCore?globalThis.PocketLedgerCore.palmStock(b):null;
-    if(stockSummary){inventoryQty=stockSummary.edibleGallons+stockSummary.nonEdibleGallons+stockSummary.unclassifiedGallons;stockShortfall=stockSummary.stockShortfall;}
+    if(stockSummary){
+      inventoryQty=stockSummary.edibleGallons+stockSummary.nonEdibleGallons+stockSummary.unclassifiedGallons;stockShortfall=stockSummary.stockShortfall;
+      if(stockSummary.stockShortfall>0)stockWarnings.push({kind:'stock',message:'Total physical stock is short by '+stockSummary.stockShortfall+' gallons; verify production, borrowed oil and sales quantities.'});
+      Object.entries(stockSummary.stockDeficits||{}).forEach(([product,quantity])=>{if(quantity>0)stockWarnings.push({kind:'product stock',message:product+' oil sales exceed recorded production by '+quantity+' gallons.'});});
+      if(stockSummary.basketsProcessed>stockSummary.basketsPurchased+0.001)stockWarnings.push({kind:'raw fruit',message:'Production uses '+r2(stockSummary.basketsProcessed-stockSummary.basketsPurchased)+' more baskets than recorded purchases.'});
+      (stockSummary.stockMovementWarnings||[]).forEach(w=>stockWarnings.push({kind:'stock movement',message:String(w.message||'Stock movement needs review.')}));
+      if(stockSummary.unitWarning&&!stockWarnings.length)stockWarnings.push({kind:'stock',message:'Stock quantities require reconciliation before inventory can be relied upon.'});
+    }
     costs=purchaseValue+operating;
     cogs=Math.max(0,costs-inventoryValue);
-    quality=stockShortfall>0?`Stock shortfall of ${stockShortfall} gallons; verify production, borrowed oil and sales quantities`:(produced>0&&sales.every(x=>Number(x.quantity||0)>0)&&hasBasketUsage)?'Estimated using average production cost and recorded basket usage':(produced>0&&sales.every(x=>Number(x.quantity||0)>0)?'No baskets-per-batch usage recorded; raw fruit remains unallocated stock until batch usage is recorded':'Incomplete quantities — estimate only');
+    quality=stockWarnings.length?stockWarnings.map(w=>w.message).join(' '):(produced>0&&sales.every(x=>Number(x.quantity||0)>0)&&hasBasketUsage)?'Estimated using average production cost and recorded basket usage':(produced>0&&sales.every(x=>Number(x.quantity||0)>0)?'No baskets-per-batch usage recorded; raw fruit remains unallocated stock until batch usage is recorded':'Incomplete quantities — estimate only');
   }else{
     const harvests=b.harvests||[],sales=b.sales||[];
     const harvested=sum(harvests,x=>Math.max(0,Number(x.quantity||0)-Number(x.spoiled||0)));
@@ -1647,7 +1654,7 @@ function businessMetrics(k){
     quality=missingQty?'Some sales have no quantity; full costs expensed for conservative estimate':stockShortfall>0?`Sales exceed usable harvest by ${r2(stockShortfall)} nuts; verify harvest, spoilage and sales records`:'Estimated from harvest costs per usable nut';
   }
   const inventoryLabel=k==='palm'?`${(sum(b.production||[],x=>x.baskets||0)>0?Math.max(0,sum(b.purchases||[],x=>x.quantity)-sum(b.production||[],x=>x.baskets||0)):0).toLocaleString()} baskets raw + ${Math.max(0,(sum(b.production||[],x=>x.litres)-sum(b.sales||[],x=>x.quantity||0))).toLocaleString()} gal oil${stockSummary&&stockSummary.borrowedOutstanding>0?` · ${stockSummary.borrowedOutstanding} gal borrowed owed`:''}${stockSummary&&stockSummary.stockShortfall>0?` · ${stockSummary.stockShortfall} gal stock shortfall`:''}` : `${inventoryQty.toLocaleString()} nuts${stockShortfall>0?` · ${stockShortfall} nut stock shortfall`:''}`;
-  return {revenue,received,receivables,reconciliation,reconciliationWarnings:reconciliation?reconciliation.warnings:[],stockMovementWarnings:stockSummary?stockSummary.stockMovementWarnings:[],costs:r2(costs),cogs:r2(cogs),inventoryQty:r2(inventoryQty),rawFruitBaskets:stockSummary?stockSummary.rawFruitBaskets:0,edibleGallons:stockSummary?stockSummary.edibleGallons:0,nonEdibleGallons:stockSummary?stockSummary.nonEdibleGallons:0,unclassifiedGallons:stockSummary?stockSummary.unclassifiedGallons:0,borrowedGallons:stockSummary?stockSummary.borrowedIn:0,borrowedReturnedGallons:stockSummary?stockSummary.borrowedReturned:0,borrowedOutstandingGallons:stockSummary?stockSummary.borrowedOutstanding:0,netPhysicalStock:stockSummary?stockSummary.netPhysicalStock:0,stockShortfall,inventoryLabel,inventoryValue:r2(inventoryValue),unitCost:r2(unitCost),profit:r2(revenue-cogs),quality,stockUnitWarning:!!(stockSummary&&stockSummary.unitWarning)};
+  return {revenue,received,receivables,reconciliation,reconciliationWarnings:reconciliation?reconciliation.warnings:[],stockMovementWarnings:stockSummary?stockSummary.stockMovementWarnings:[],stockWarnings,costs:r2(costs),cogs:r2(cogs),inventoryQty:r2(inventoryQty),rawFruitBaskets:stockSummary?stockSummary.rawFruitBaskets:0,edibleGallons:stockSummary?stockSummary.edibleGallons:0,nonEdibleGallons:stockSummary?stockSummary.nonEdibleGallons:0,unclassifiedGallons:stockSummary?stockSummary.unclassifiedGallons:0,borrowedGallons:stockSummary?stockSummary.borrowedIn:0,borrowedReturnedGallons:stockSummary?stockSummary.borrowedReturned:0,borrowedOutstandingGallons:stockSummary?stockSummary.borrowedOutstanding:0,netPhysicalStock:stockSummary?stockSummary.netPhysicalStock:0,stockShortfall,inventoryLabel,inventoryValue:r2(inventoryValue),unitCost:r2(unitCost),profit:r2(revenue-cogs),quality,stockUnitWarning:!!(stockSummary&&stockSummary.unitWarning)};
 }
 function businessProfit(k){return businessMetrics(k).profit;}
 
@@ -2885,9 +2892,9 @@ function businessPage(k){
   </section>
 
   <section class="card" style="margin-top:14px;border-left:4px solid var(--warning,#d69e36)" aria-live="polite">
-    <div class="cardtitle"><h3>Financial and stock reconciliation checks</h3><span class="pill">${stockMetrics.reconciliationWarnings.length+stockMetrics.stockMovementWarnings.length} issue(s)</span></div>
+    <div class="cardtitle"><h3>Financial and stock reconciliation checks</h3><span class="pill">${stockMetrics.reconciliationWarnings.length+stockMetrics.stockMovementWarnings.length+(stockMetrics.stockWarnings||[]).length} issue(s)</span></div>
     ${stockMetrics.reconciliation?'<div class="grid three"><div class="stat"><span>Sales recorded</span><b>'+money(stockMetrics.reconciliation.sales.gross)+'</b></div><div class="stat"><span>Cash received</span><b>'+money(stockMetrics.reconciliation.cashCollected)+'</b></div><div class="stat"><span>Customer balances due</span><b>'+money(stockMetrics.reconciliation.customerReceivables)+'</b></div></div>':''}
-    ${stockMetrics.reconciliationWarnings.length||stockMetrics.stockMovementWarnings.length?'<ul style="margin:10px 0 0;padding-left:20px">'+stockMetrics.reconciliationWarnings.map(w=>'<li style="margin:6px 0"><b>'+esc(w.kind)+' record '+(Number(w.index)+1)+':</b> '+esc(w.message)+'</li>').join('')+stockMetrics.stockMovementWarnings.map(w=>'<li style="margin:6px 0"><b>Stock movement '+(w.index===null?'summary':Number(w.index)+1)+':</b> '+esc(w.message)+'</li>').join('')+'</ul>':'<p class="small muted">No differences were detected in recorded amounts, saved balances, stock movements, or payment histories. This does not confirm that every original transaction has been imported.</p>'}
+    ${stockMetrics.reconciliationWarnings.length||stockMetrics.stockMovementWarnings.length||(stockMetrics.stockWarnings||[]).length?'<ul style="margin:10px 0 0;padding-left:20px">'+stockMetrics.reconciliationWarnings.map(w=>'<li style="margin:6px 0"><b>'+esc(w.kind)+' record '+(Number(w.index)+1)+':</b> '+esc(w.message)+'</li>').join('')+stockMetrics.stockMovementWarnings.map(w=>'<li style="margin:6px 0"><b>Stock movement '+(w.index===null?'summary':Number(w.index)+1)+':</b> '+esc(w.message)+'</li>').join('')+(stockMetrics.stockWarnings||[]).map(w=>'<li style="margin:6px 0"><b>'+esc(w.kind)+':</b> '+esc(w.message)+'</li>').join('')+'</ul>':'<p class="small muted">No differences were detected in recorded amounts, saved balances, stock movements, or payment histories. This does not confirm that every original transaction has been imported.</p>'}
   </section>
 
   ${p?`
@@ -3658,6 +3665,8 @@ function salePaid(s){
   const total=Math.max(0,Number(s&&s.total)||0);
   const raw=s&&s.paid;
   if(raw!==undefined&&raw!==null&&raw!=='')return r2(Math.max(0,Number(raw)||0));
+  const history=Array.isArray(s&&s.paymentHistory)?s.paymentHistory:[];
+  if(history.length)return r2(history.reduce((n,p)=>n+Math.max(0,Number(p&&p.amount)||0),0));
   const balance=s&&s.balance;
   if(balance!==undefined&&balance!==null&&balance!=='')return r2(Math.max(0,total-Number(balance||0)));
   return 0;
@@ -3665,15 +3674,19 @@ function salePaid(s){
 function saleOutstanding(s){
   const total=Math.max(0,Number(s&&s.total)||0);
   const raw=s&&s.balance;
+  const history=Array.isArray(s&&s.paymentHistory)?s.paymentHistory:[];
+  if((s&&s.paid!==undefined&&s.paid!==null&&s.paid!=='')||history.length)return r2(Math.max(0,total-salePaid(s)));
   return r2(Math.max(0,raw!==undefined&&raw!==null&&raw!==''?Number(raw):total-salePaid(s)));
 }
-const custAllSales=n=>db.business.palm.sales.concat(db.business.coconut.sales).filter(x=>canon(x.customer)===n&&saleOutstanding(x)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+const allCustomerSales=n=>db.business.palm.sales.concat(db.business.coconut.sales).filter(x=>canon(x.customer)===n);
+const custAllSales=n=>allCustomerSales(n).filter(x=>saleOutstanding(x)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
 /* Apply one customer receipt across the oldest open invoices, recording an auditable
    allocation on each sale. Wallet posting is optional and happens exactly once. */
 function applyUnifiedCustomerPayment(name,amount,date,accountId,method='Cash / MoMo',sourceTxId=''){
   const customer=canon(name),total=r2(amount),sourceKey=String(sourceTxId||'').trim().toLowerCase();let left=total,allocated=0;
-  const rows=custAllSales(customer);
-  if(sourceKey&&rows.some(s=>(s.paymentHistory||[]).some(p=>String(p.sourceTxId||p.txId||'').trim().toLowerCase()===sourceKey)))return {allocated:0,unapplied:total,duplicate:true};
+  const allRows=allCustomerSales(customer);
+  if(sourceKey&&allRows.some(s=>(s.paymentHistory||[]).some(p=>String(p.sourceTxId||p.txId||'').trim().toLowerCase()===sourceKey)))return {allocated:0,unapplied:total,duplicate:true};
+  const rows=allRows.filter(s=>saleOutstanding(s)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   rows.forEach(s=>{
     if(left<=0.001)return;
     const due=saleOutstanding(s);
@@ -3875,9 +3888,10 @@ function businessPeriodStatement(k,a,b){
   const warnings=[
     ...(closingMetrics.historicalDataWarnings||[]),
     ...(closingMetrics.reconciliationWarnings||[]).map(x=>typeof x==='string'?x:String(x&&x.message||'')),
-    ...(closingMetrics.stockMovementWarnings||[]).map(x=>typeof x==='string'?x:String(x&&x.message||''))
+    ...(closingMetrics.stockMovementWarnings||[]).map(x=>typeof x==='string'?x:String(x&&x.message||'')),
+    ...(closingMetrics.stockWarnings||[]).map(x=>typeof x==='string'?x:String(x&&x.message||''))
   ].filter(Boolean);
-  if(closingMetrics.stockUnitWarning)warnings.push('Palm stock contains mixed or inconsistent units; verify the stock movement quantities before relying on inventory valuation.');
+  if(closingMetrics.stockUnitWarning&&!closingMetrics.stockWarnings?.length)warnings.push('Palm stock contains mixed or inconsistent units; verify the stock movement quantities before relying on inventory valuation.');
   if(/no baskets-per-batch usage recorded|incomplete quantities|stock shortfall|sales exceed usable harvest|some sales have no quantity/i.test(qualityText))warnings.push(qualityText);
   if(rawCogs< -0.01)warnings.push('Inventory reconciliation is inconsistent: closing inventory exceeds opening inventory plus recorded period costs by '+money(Math.abs(rawCogs))+'. Cost of goods sold is shown as zero pending review; profit is not verified.');
   const uniqueWarnings=[...new Set(warnings.map(String))];
@@ -6518,6 +6532,10 @@ function openContainerModal(){
   });
 }
 
+function businessPaymentInRange(paid,total,label){
+  if(!Number.isFinite(paid)||paid<0||paid>total+0.001){notify(label+' must be between zero and the total amount.');return false;}
+  return true;
+}
 function openBiz(k,kind){
   let p=k==='palm',c=k==='coconut',purchase=kind==='purchase',sale=kind==='sale';
   // Coconut is harvested from the owner's farm, never entered as purchased fruit stock.
@@ -6568,7 +6586,8 @@ audit('Palm fruit purchase recorded',{supplier:supName,total,advanceUsed,cashPai
       notify(`Purchase saved. Advance applied ${money(advanceUsed)}; cash paid ${money(cashPaid)}; supplier balance ${money(due)}.`);
     }else if(sale){
       const qty=num('bizQty'),paid=r2(num('bizPaid')),contDel=p?num('bizContDel'):0;
-      if(qty<=0||paid>total+0.001){notify('Enter a positive quantity and payment not exceeding the sale value.');return false;}
+      if(qty<=0){notify('Enter a positive sale quantity.');return false;}
+      if(!businessPaymentInRange(paid,total,'Amount received'))return false;
       if(c&&!Number.isInteger(qty)){notify('Coconut sales quantities must be whole nuts.');return false;}
       let stock=p?(val('bizProd')==='Edible oil'?sum(db.business.palm.production,x=>x.edible||0)-sum(db.business.palm.sales.filter(x=>x.product==='Edible oil'),x=>x.quantity||0):sum(db.business.palm.production,x=>x.nonEdible||0)-sum(db.business.palm.sales.filter(x=>x.product==='Non-edible oil'),x=>x.quantity||0)):sum(db.business.coconut.harvests,x=>Math.max(0,Number(x.quantity||0)-Number(x.spoiled||0)))-sum(db.business.coconut.sales,x=>x.quantity||0);
       if(qty>stock+0.001){notify(`Not enough stock. Available: ${Math.max(0,stock)} ${p?'gallons':'nuts'}.`);return false;}
@@ -6580,7 +6599,7 @@ audit('Business sale recorded',{business:k,customer:rec.customer,total,paid,bala
       notify(`Sale recorded. Customer balance: ${money(due)}.`);
     }else{
       let amt=total,paid=r2(num('bizPaid'));
-      if(paid>amt+0.001){notify('Amount paid cannot exceed the cost.');return false;}
+      if(!businessPaymentInRange(paid,amt,'Amount paid'))return false;
       const category=val('bizCategory');
       Object.assign(rec,{amount:amt,paid,balance:r2(amt-paid),status:paid>=amt?'Paid':'Unpaid',category,costType:category,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:paymentMethod,category,description:val('bizName')}]:[]});
       db.business[k].costs.push(rec);
@@ -6604,6 +6623,14 @@ function openCoconutHarvest(){
   });
 }
 
+function palmProductionFormValues(){
+  const baskets=num('pBaskets'),litres=num('pLitres'),edible=num('pEdible'),nonEdible=num('pNonEdible');
+  if(!val('pName')||litres<=0){notify('Enter a batch name and a positive total gallon quantity.');return null;}
+  if(!Number.isInteger(baskets)||baskets<0){notify('Baskets processed must be a whole number and cannot be negative.');return null;}
+  if(edible<0||nonEdible<0){notify('Edible and non-edible gallon quantities cannot be negative.');return null;}
+  if(r2(edible+nonEdible)!==r2(litres)){notify('Edible plus non-edible gallons must equal total gallons produced.');return null;}
+  return {baskets,litres,edible,nonEdible};
+}
 function openBatch(){
   openModal('Add Palm Oil Production Batch',`<div class="formgrid">
     ${field('Date','pDate','date',today)}
@@ -6614,11 +6641,10 @@ function openBatch(){
     ${field('Non-edible oil gallons','pNonEdible','number','0')}
     ${field('Notes','pNotes','textarea')}
   </div>`,()=>{
-    if(!val('pName')||num('pLitres')<=0)return false;
-    if(r2(num('pEdible')+num('pNonEdible'))!==r2(num('pLitres'))){notify('Edible plus non-edible gallons must equal total gallons produced.');return false;}
+    const batch=palmProductionFormValues();if(!batch)return false;
     const basketsAvailable=Math.max(0,sum(db.business.palm.purchases,x=>x.quantity||0)-sum(db.business.palm.production,x=>x.baskets||0));
-    if(num('pBaskets')>basketsAvailable+0.001){notify('Baskets processed exceed unprocessed fruit stock ('+basketsAvailable+').');return false;}
-    db.business.palm.production.push({id:id(),date:val('pDate'),name:val('pName'),baskets:num('pBaskets'),litres:num('pLitres'),edible:num('pEdible'),nonEdible:num('pNonEdible'),notes:val('pNotes')});audit('Palm production batch recorded',{name:val('pName'),litres:num('pLitres'),edible:num('pEdible'),nonEdible:num('pNonEdible')});
+    if(batch.baskets>basketsAvailable+0.001){notify('Baskets processed exceed unprocessed fruit stock ('+basketsAvailable+').');return false;}
+    db.business.palm.production.push({id:id(),date:val('pDate'),name:val('pName'),baskets:batch.baskets,litres:batch.litres,edible:batch.edible,nonEdible:batch.nonEdible,notes:val('pNotes')});audit('Palm production batch recorded',{name:val('pName'),litres:batch.litres,edible:batch.edible,nonEdible:batch.nonEdible});
     notify('Production batch added!');
   });
 }
@@ -6634,10 +6660,10 @@ function openBatchEdit(idv){
     ${field('Non-edible oil gallons','pNonEdible','number',pb.nonEdible||0)}
     ${field('Notes','pNotes','textarea',pb.notes||'')}
   </div>`,()=>{
-    if(!val('pName')||num('pLitres')<=0)return false;
-    if(r2(num('pEdible')+num('pNonEdible'))!==r2(num('pLitres'))){notify('Edible plus non-edible gallons must equal total gallons produced.');return false;}
-    const otherBaskets=sum(db.business.palm.production.filter(x=>x.id!==idv),x=>x.baskets||0),basketsAvailable=Math.max(0,sum(db.business.palm.purchases,x=>x.quantity||0)-otherBaskets);if(num('pBaskets')>basketsAvailable+0.001){notify('Baskets processed exceed available fruit stock.');return false;}
-    Object.assign(pb,{date:val('pDate'),name:val('pName'),baskets:num('pBaskets'),litres:num('pLitres'),edible:num('pEdible'),nonEdible:num('pNonEdible'),notes:val('pNotes')});audit('Palm production batch updated',{id:idv,name:val('pName')});
+    const batch=palmProductionFormValues();if(!batch)return false;
+    const otherBaskets=sum(db.business.palm.production.filter(x=>x.id!==idv),x=>x.baskets||0),basketsAvailable=Math.max(0,sum(db.business.palm.purchases,x=>x.quantity||0)-otherBaskets);
+    if(batch.baskets>basketsAvailable+0.001){notify('Baskets processed exceed available fruit stock.');return false;}
+    Object.assign(pb,{date:val('pDate'),name:val('pName'),baskets:batch.baskets,litres:batch.litres,edible:batch.edible,nonEdible:batch.nonEdible,notes:val('pNotes')});audit('Palm production batch updated',{id:idv,name:val('pName')});
     notify('Production batch updated!');
   });
 }
@@ -7575,9 +7601,9 @@ function exportCSV(){
 <script src="business-intelligence.js?v=2.26.7"></script>
 <script src="global-navigation.js?v=2.26.7"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
-<script src="money-learning.js?v=1.0.0"></script>
-<script src="dashboard-charts.js?v=2.26.8"></script>
+<script src="money-learning.js?v=1.1.0"></script>
+<script src="dashboard-charts.js?v=2.26.10"></script>
 <script src="cedi-ux-upgrade.js?v=2.27.0"></script>
-<script src="dashboard-overview.js?v=1.0.0"></script>
+<script src="dashboard-overview.js?v=1.1.1"></script>
 </body>
 </html>

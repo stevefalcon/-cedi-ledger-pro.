@@ -6,7 +6,7 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'money-learning
 const html=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
 assert.ok(html.includes('data-page="learning"'),'Academy must be reachable from the main navigation');
 assert.ok(html.includes("mrow('📚','Money Learning Academy'"),'Academy must also be reachable from the mobile More screen');
-assert.ok(html.includes('money-learning.js?v=1.0.0'),'Academy module must be loaded by the app shell');
+assert.ok(html.includes('money-learning.js?v=1.1.0'),'Academy module must be loaded by the app shell');
 assert.ok(source.includes("titles.learning='Money Learning Academy'"),'Academy route must set its page title');
 function setup(account='account-a'){
   const data=new Map();
@@ -17,11 +17,12 @@ function setup(account='account-a'){
 }
 const a=setup(),b=setup('account-b');
 const lessons=a.api.getLessons();
-assert.equal(lessons.length,12,'Academy should ship with 12 structured lessons');
+assert.equal(lessons.length,26,'Academy should ship with 26 structured lessons across core personal and business finance topics');
 assert.equal(new Set(lessons.map(x=>x.id)).size,lessons.length,'Lesson IDs must be unique');
 assert.ok(lessons.some(x=>x.track==='Psychology of money'),'Money psychology path must be included');
 assert.ok(lessons.some(x=>x.track==='Business finance'),'Business finance path must be included');
-assert.deepEqual({...a.api.getProgress()},{completed:0,total:12,percent:0,scores:0,bookmarks:0});
+for(const id of ['financial-goals','digital-payment-safety','read-statements','investment-due-diligence','ghana-investment-landscape','business-unit-cost','business-inventory','customer-credit','business-cash-reconciliation']){const lesson=lessons.find(x=>x.id===id);assert.ok(lesson,'Missing practical lesson '+id);const lessonSource=source.split('\n').find(line=>line.includes("id:'"+id+"'"));assert.ok(lessonSource&&lessonSource.includes('body:['),'Lesson '+id+' needs detailed learning points');assert.ok(lessonSource.includes('choices:[')&&lessonSource.includes('question:')&&lessonSource.includes('explanation:'),'Lesson '+id+' needs a knowledge check and explanation');}
+assert.deepEqual({...a.api.getProgress()},{completed:0,total:26,percent:0,scores:0,bookmarks:0});
 assert.equal(a.api.answer('money-basics',1).correct,true,'Correct quiz answer should be recognised');
 assert.equal(a.api.answer('money-basics',0).correct,false,'Incorrect quiz answer should be recognised');
 assert.equal(a.api.getProgress().scores,1,'Quiz attempt should be persisted');
@@ -51,4 +52,4 @@ assert.ok(renderRoot.innerHTML.includes('Learning paths'),'Academy dashboard sho
 assert.ok(renderRoot.innerHTML.includes('mla-progress'),'Academy dashboard should render learning progress');
 assert.ok(renderRoot.innerHTML.includes('Search lessons or topics'),'Academy dashboard should render its search control');
 
-console.log('Money Learning Academy tests passed: 12 lessons, quiz scoring, progress, bookmarks, account isolation and invalid input handling.');
+console.log('Money Learning Academy tests passed: 26 lessons, quiz scoring, progress, bookmarks, account isolation and invalid input handling.');
