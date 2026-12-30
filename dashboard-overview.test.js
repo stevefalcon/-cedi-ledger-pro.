@@ -57,6 +57,7 @@ assert(root.innerHTML.includes('GH₵ 1400.00'),'Business month summary must tot
 assert(!root.innerHTML.includes('Maa'),'Business October must not display September coconut records');
 fakeWindow.setDashboardReportingMonth('2026-09');
 assert(root.innerHTML.includes('Maa')&&!root.innerHTML.includes('Sofo Kwansah'),'Business mode must switch its records when another month is selected');
+fakeWindow.setDashboardReportingMonth('2026-10');
 fakeWindow.__cediDashboardSelectedMonth='';
 fakeWindow.dash(root);
 assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-10','Reloading the dashboard must restore the saved reporting month');
