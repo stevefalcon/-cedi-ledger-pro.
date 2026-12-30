@@ -1341,6 +1341,23 @@ function migrateLegacyMomoFamilyCounterpartiesV4(){
   db.migrations.momoNamedCounterpartiesV4Changed=changed;
   return true;
 }
+function migrateLegacyMotorPayDataBundlesV5(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoMotorPayDataBundlesV5)return false;
+  let changed=0;
+  (db.transactions||[]).forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx))return;
+    const source=[tx.description,tx.notes,tx.sourceCounterparty,tx.merchant,tx.counterparty,tx.statementRaw].filter(Boolean).join(' ');
+    if(!/\bmotor\s*pay\b|\bmotorpay\b/i.test(source))return;
+    if(tx.category!=='Data bundles'){
+      tx.category='Data bundles';tx.suggestedCategory='Data bundles';tx.importStatus='Confirmed';changed++;
+    }
+    normalizeMomoLedgerTransaction(tx);
+  });
+  db.migrations.momoMotorPayDataBundlesV5=true;
+  db.migrations.momoMotorPayDataBundlesV5Changed=changed;
+  return true;
+}
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1354,6 +1371,7 @@ const legacyMomoCategoriesChanged=migrateLegacyMomoCategoriesV1();
 const legacyMomoCategoriesV2Changed=migrateLegacyMomoCategoriesV2();
 const legacyMomoCategoriesV3Changed=migrateLegacyMomoCategoriesV3();
 const legacyMomoNamedCounterpartiesV4Changed=migrateLegacyMomoFamilyCounterpartiesV4();
+const legacyMotorPayDataBundlesV5Changed=migrateLegacyMotorPayDataBundlesV5();
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
 db.excludedRecords=Array.isArray(db.excludedRecords)?db.excludedRecords:[];
 const bluePenguinPortfolioIds=new Set((db.savings||[]).filter(p=>isBluePenguinRecord(p)).map(p=>p.id));
@@ -4498,7 +4516,7 @@ function momoCategory(type,inc,t,merchantName){
   if(/\bacces{1,2}\s*pay\b|\bacces{1,2}pay\b/.test(text))return inc?'Dividend Income':'Savings & Investment — review';
   if(/\bnancy nyanewah\b|\bnancy nyamewah\b/.test(text))return 'Nancy Nyanewah';
   if(/\bpriscilla asase\b|\bpriscilla asare\b/.test(text))return 'Priscilla Asase';
-  if(/\bmojo\s*pay\b|\bmojopay\b/.test(text))return 'Data bundles';
+  if(/\b(?:mojo\s*pay|mojopay|motor\s*pay|motorpay)\b/.test(text))return 'Data bundles';
     // Apply the same user-confirmed provider/person rules as the statement engine.
   // This keeps the preview classifier and committed importer in agreement.
   const statementEngine=typeof window!=='undefined'&&window.PocketFinanceStatementEngine;
