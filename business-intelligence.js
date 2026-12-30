@@ -23,7 +23,11 @@
     const warnings=arr(statement&&statement.warnings).map(message=>({kind:'inventory',message:String(message)}));
     let revenueMinor=0,paidMinor=0,receivablesMinor=0;
     rows.forEach((row,index)=>{
-      const total=Number(row&&row.total),paid=row&&row.paid!==undefined&&row.paid!==null&&row.paid!==''?Number(row.paid):0;
+      const total=Number(row&&row.total);
+      const hasPaid=row&&row.paid!==undefined&&row.paid!==null&&row.paid!=='';
+      const hasBalance=row&&row.balance!==undefined&&row.balance!==null&&row.balance!=='';
+      const historyPaid=arr(row&&row.paymentHistory).reduce((n,payment)=>n+num(payment&&payment.amount),0);
+      const paid=hasPaid?Number(row.paid):(hasBalance?total-Number(row.balance):historyPaid);
       if(!Number.isFinite(total)||total<0){
         warnings.push({kind:'sale',index,message:'Sale total is missing or invalid; this sale is excluded from revenue, collections and receivables.'});
         return;
