@@ -107,3 +107,42 @@ assert.match(html,/containerReturnHistory\.push/);
 assert.match(html,/allocateContainerReturns\(db\.business\.palm\.sales/);
 assert.match(html,/Container totals must be non-negative whole numbers/);
 console.log('Empty-container controls tests passed: whole-number totals, oldest-sale allocation, over-return prevention and return traceability.');
+
+const payablesStart=html.indexOf('function supplierPayables()');
+const payablesEnd=html.indexOf('function paySupplierBalance(',payablesStart);
+assert.ok(payablesStart>=0&&payablesEnd>payablesStart,'supplier payables must be derived from purchase totals and settlements');
+const supplierPayables=new Function('db','r2',html.slice(payablesStart,payablesEnd)+';return supplierPayables;')(
+ {business:{palm:{purchases:[
+  {id:'stale-zero',supplier:'Sofo',total:100,paid:20,advanceUsed:30,balance:0},
+  {id:'stale-high',supplier:'Sofo',total:100,paid:100,advanceUsed:0,balance:80}
+ ]}}},
+ value=>Math.round((Number(value)+Number.EPSILON)*100)/100
+);
+assert.deepEqual(supplierPayables().map(x=>[x.id,x.balance]),[['stale-zero',50]],'supplier payables must not trust stale saved balances');
+assert.match(html,/Recorded available advance/,'supplier statement must flag differences between advance events and the saved available balance');
+assert.match(html,/Purchase payment allocated/,'supplier advance reconciliation must distinguish cash settlement allocations from prepayments');
+
+const returnStart=html.indexOf('function logReturnedContainers(saleId){');
+const returnEnd=html.indexOf('\\nfunction ',returnStart);
+assert.ok(returnStart>=0&&returnEnd>returnStart,'manual empty-container return workflow must exist');
+let returnCallback=null,returnNotice='';
+const returnDb={business:{palm:{sales:[
+ {id:'a',date:'2026-10-01',customer:'Maa Zalia',containersDelivered:2,containersReturned:0,containersOwed:2},
+ {id:'b',date:'2026-10-03',customer:'Maa Zalia',containersDelivered:3,containersReturned:0,containersOwed:3}
+ ]}},containers:{purchasedCount:10,returnedCount:0}};
+const runReturn=new Function('db','today','openModal','field','esc','num','notify','audit','id','globalThis',
+ html.slice(returnStart,returnEnd)+';return logReturnedContainers;')(
+ returnDb,'2026-12-30',(title,body,callback)=>{returnCallback=callback;},
+ (label,id,type,value)=>'',value=>String(value),()=>3,message=>{returnNotice=message;},()=>{},()=> 'return-id',{PocketLedgerCore:coreForContainers}
+);
+runReturn('a');
+assert.equal(typeof returnCallback,'function');
+assert.notEqual(returnCallback(),false,'valid customer return must save');
+assert.deepEqual(returnDb.business.palm.sales.map(x=>x.containersOwed),[0,2],'manual return must allocate across the customer oldest sales first');
+assert.equal(returnDb.business.palm.sales[0].containerReturnHistory[0].quantity,2);
+assert.equal(returnDb.business.palm.sales[1].containerReturnHistory[0].quantity,1);
+assert.equal(returnDb.containers.returnedCount,3);
+runReturn('b');
+assert.equal(returnCallback(),false,'over-return must be rejected without partial updates');
+assert.equal(returnDb.containers.returnedCount,3,'rejected over-return must not change aggregate returned count');
+console.log('Supplier payable and manual container-return runtime tests passed.');
