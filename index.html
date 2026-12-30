@@ -1358,6 +1358,24 @@ function migrateLegacyMotorPayDataBundlesV5(){
   db.migrations.momoMotorPayDataBundlesV5Changed=changed;
   return true;
 }
+function migrateLegacyMotorPayDataBundlesV6(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoMotorPayDataBundlesV6)return false;
+  let changed=0;
+  (db.transactions||[]).forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx)||!isMomoMotorPayPurchase(tx))return;
+    if(tx.type!=='Expense'||String(tx.sourceDirection||'').toLowerCase()!=='out'){
+      tx.type='Expense';tx.sourceDirection='out';changed++;
+    }
+    if(tx.category!=='Data bundles'||tx.suggestedCategory!=='Data bundles'||tx.importStatus!=='Confirmed'){
+      tx.category='Data bundles';tx.suggestedCategory='Data bundles';tx.importStatus='Confirmed';changed++;
+    }
+    normalizeMomoLedgerTransaction(tx);
+  });
+  db.migrations.momoMotorPayDataBundlesV6=true;
+  db.migrations.momoMotorPayDataBundlesV6Changed=changed;
+  return true;
+}
 function normalize(){
 db.profile=db.profile||{name:''};
 // Remove any API key saved by older versions. Ask the user to re-enter it for this session.if(Object.prototype.hasOwnProperty.call(db.profile,'geminiKey')){delete db.profile.geminiKey;}db.accounts=db.accounts||blank().accounts;
@@ -1372,6 +1390,7 @@ const legacyMomoCategoriesV2Changed=migrateLegacyMomoCategoriesV2();
 const legacyMomoCategoriesV3Changed=migrateLegacyMomoCategoriesV3();
 const legacyMomoNamedCounterpartiesV4Changed=migrateLegacyMomoFamilyCounterpartiesV4();
 const legacyMotorPayDataBundlesV5Changed=migrateLegacyMotorPayDataBundlesV5();
+const legacyMotorPayDataBundlesV6Changed=migrateLegacyMotorPayDataBundlesV6();
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
 db.excludedRecords=Array.isArray(db.excludedRecords)?db.excludedRecords:[];
 const bluePenguinPortfolioIds=new Set((db.savings||[]).filter(p=>isBluePenguinRecord(p)).map(p=>p.id));
@@ -1753,6 +1772,12 @@ function table(headers,rows,empty='No records yet.'){
 }
 
 let topupNormalizationDone=false;
+function isMomoMotorPayPurchase(t){
+  if(!t)return false;
+  const source=[t.description,t.notes,t.sourceCounterparty,t.merchant,t.counterparty,t.statementRaw].filter(Boolean).join(' ');
+  const direction=String(t.sourceDirection||'').trim().toLowerCase();
+  return /\bmotor\s*pay\b|\bmotorpay\b/i.test(source)&&direction!=='in'&&direction!=='incoming';
+}
 function render(){
   const v=document.getElementById('view');
   if(!v)return;
@@ -1762,7 +1787,8 @@ function render(){
     (db.transactions||[]).forEach(t=>{
       if(String(t.sourceEngine||'').trim()==='MTN MoMo'&&t.src==='stmt'){
         const sourceType=String(t.sourceTransactionType||'').toUpperCase();
-        const fixedType=sourceType==='CASH_IN'?'Income':/^(?:CASH_OUT|DEBIT|PAYMENT|CUSTOM_PAYMENT|DEBT_REPAYMENT)$/.test(sourceType)?'Expense':'';
+        const motorPayPurchase=isMomoMotorPayPurchase(t);
+        const fixedType=sourceType==='CASH_IN'?'Income':/^(?:CASH_OUT|DEBIT|PAYMENT|CUSTOM_PAYMENT|DEBT_REPAYMENT)$/.test(sourceType)?'Expense':motorPayPurchase?'Expense':'';
         if(fixedType&&t.type!==fixedType){t.type=fixedType;t.sourceDirection=fixedType==='Income'?'in':'out';directionCorrected++;corrected++;}
         const mappedName=momoActivityCounterparty(t);
         if(mappedName&&mappedName!=='Unidentified counterparty'&&mappedName!==String(t.sourceCounterparty||'')){
@@ -1772,7 +1798,7 @@ function render(){
           t.notes=[t.notes,'Counterparty label reconciled from the statement account column.'].filter(Boolean).join(' · ');
           counterpartyCorrected++;corrected++;
         }
-        const isTopupType=(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(String(t.description||'')+' '+String(t.sourceCounterparty||''))))&&t.type==='Expense';
+        const isTopupType=(/^(?:PAYMENT|CUSTOM_PAYMENT)$/.test(sourceType)||(sourceType==='DEBIT'&&/airtime|data bundle/i.test(String(t.description||'')+' '+String(t.sourceCounterparty||'')))||motorPayPurchase)&&t.type==='Expense';
         if(['Airtime','Data bundles'].includes(String(t.category||''))&&!isTopupType){
           t.category=/tradelive/i.test(String(t.sourceCounterparty||''))?'Internal Transfer':'Unclassified — review';
           t.suggestedCategory=t.category;
@@ -4468,6 +4494,7 @@ function isBluePenguinText(text){return /blue\s*penguin/i.test(String(text||''))
 function isBluePenguinRecord(x){return isBluePenguinText([x?.description,x?.notes,x?.platform,x?.person,x?.customer,x?.supplier,x?.accountName,x?.name,x?.merchant,x?.counterparty].filter(Boolean).join(' '));}
 function mobileTopupCategory(text,merchantName){
   const source=(String(text||'')+' '+String(merchantName||'')).toLowerCase();
+  if(/\bmotor\s*pay\b|\bmotorpay\b/i.test(source))return 'Data bundles';
   if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(source))return 'Data bundles';
   if(/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(source))return 'Airtime';
   return '';
@@ -4477,6 +4504,7 @@ function smartCategory(text,isIncome,merchantName){
   // Dedicated top-up rules outrank merchant memory and generic utility rules.
   // Airtime and data purchases are expenses, never earnings or investment activity.
   const topupText=lower+' '+String(merchantName||'').toLowerCase();
+  if(/\bmotor\s*pay\b|\bmotorpay\b/i.test(topupText))return 'Data bundles';
   if(/data[ -]?(?:bundle|package|plan)|internet bundle|mtn.{0,24}(?:bundle|data)|(?:bundle|data).{0,24}mtn|broadband bundle|buy data|data purchase/i.test(topupText))return 'Data bundles';
   if(/airtime|mtnonlineairtimevendor|airtimevendor|buy airtime|airtime purchase|top[ -]?up/i.test(topupText))return 'Airtime';
   // Blue Penguin is ordinary personal cash flow, never a forex/trading/investment record.
