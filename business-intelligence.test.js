@@ -38,6 +38,17 @@ const coconut=core.ledgerSummary('coconut',{
 assert.equal(coconut.inputCost,80,'own-farm coconut ledger must not treat coconut harvests or purchases as purchased inventory');
 assert.equal(coconut.taxReserve,null);
 assert.equal(coconut.receivables,200);
+const historyOnly=core.ledgerSummary('palm',{
+ sales:[{date:'2026-12-07',total:100,paymentHistory:[{date:'2026-12-08',amount:25},{date:'2026-12-09',amount:15}]}],
+ costs:[]
+},{profit:0,quality:'Estimated'},bounds,null);
+assert.equal(historyOnly.paidAgainstSales,40,'monthly business reports must include payments from payment history when no paid total or balance is stored');
+assert.equal(historyOnly.receivables,60,'monthly business reports must subtract history-only customer payments from sale totals');
+const explicitPaid=core.ledgerSummary('palm',{
+ sales:[{date:'2026-12-07',total:100,paid:30,paymentHistory:[{date:'2026-12-08',amount:25}]}],
+ costs:[]
+},{profit:0,quality:'Estimated'},bounds,null);
+assert.equal(explicitPaid.paidAgainstSales,30,'monthly business reports must not double-count payment history when paid is already stored');
 console.log('Cedi Ledger Pro business intelligence tests passed: monthly period bounds, separate ledger summaries, tax reserve validation and own-farm coconut cost treatment.');
 
 
