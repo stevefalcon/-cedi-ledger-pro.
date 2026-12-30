@@ -12,7 +12,7 @@ const action=(label,target,cls)=>'<button class="'+(cls||'btn')+'" type="button"
 function ensureStyles(){
  if(document.getElementById('cedi-dashboard-overview-style'))return;
  const style=document.createElement('style');style.id='cedi-dashboard-overview-style';
- style.textContent='.ux-page-guide{margin:10px 0 14px;border-left:4px solid var(--gold)}.ux-page-guide .cardtitle{margin:0 0 8px}.ux-page-guide .ux-subtitle{line-height:1.55;margin-bottom:8px}.ux-dash-section{margin-top:16px}.ux-dash-section>.cardtitle{margin:0 0 12px}.ux-dash-section .report-stat-link{display:block;width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit;touch-action:manipulation}.ux-dash-section .report-stat-link:focus-visible{outline:3px solid #d6a72c;outline-offset:2px}.ux-dash-section .report-stat-link:disabled{opacity:1;cursor:default}';
+ style.textContent='.dashboard-month-nav{display:flex;align-items:center;gap:6px}.dashboard-month-nav select{min-height:42px;min-width:190px;max-width:calc(100vw - 150px);padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit}.dashboard-month-nav button{min-width:42px;min-height:42px;font-size:18px}.dashboard-month-nav button:disabled{opacity:.4;cursor:not-allowed}@media(max-width:480px){.dashboard-month-nav select{min-width:0;flex:1}.dashboard-month-nav{width:100%}}.ux-page-guide{margin:10px 0 14px;border-left:4px solid var(--gold)}.ux-page-guide .cardtitle{margin:0 0 8px}.ux-page-guide .ux-subtitle{line-height:1.55;margin-bottom:8px}.ux-dash-section{margin-top:16px}.ux-dash-section>.cardtitle{margin:0 0 12px}.ux-dash-section .report-stat-link{display:block;width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit;touch-action:manipulation}.ux-dash-section .report-stat-link:focus-visible{outline:3px solid #d6a72c;outline-offset:2px}.ux-dash-section .report-stat-link:disabled{opacity:1;cursor:default}';
  document.head.appendChild(style);
 }
 function dash(v){
@@ -21,7 +21,11 @@ function dash(v){
  if(!v||typeof db!=='object'){if(v)v.innerHTML='<section class="card notice">Dashboard data is unavailable. Refresh the app.</section>';return;}
  const scope=typeof WS==='string'?WS:'all',showP=scope!=='business',showB=scope!=='personal';
  const currentMonth=typeof monthKey==='function'?monthKey():new Date().toISOString().slice(0,7);
- const month=/^\d{4}-\d{2}$/.test(window.__cediDashboardSelectedMonth||'')?window.__cediDashboardSelectedMonth:currentMonth;
+ let savedMonth='';
+ try{savedMonth=window.localStorage?String(window.localStorage.getItem('cedi-dashboard-reporting-month-v1')||''):'';}catch(e){}
+ const initialMonth=/^\d{4}-(0[1-9]|1[0-2])$/.test(window.__cediDashboardSelectedMonth||'')?window.__cediDashboardSelectedMonth:/^\d{4}-(0[1-9]|1[0-2])$/.test(savedMonth)&&savedMonth<=currentMonth?savedMonth:currentMonth;
+ const month=initialMonth;
+ window.__cediDashboardSelectedMonth=month;
  const isBusinessRecord=t=>/palm fruit|palm oil|coconuts?|production batch|edible oil|non[- ]edible oil|supplier advance|milling|oil making/i.test([t.description,t.category,t.notes,t.sourceCounterparty].filter(Boolean).join(' '));
  const ptx=(db.transactions||[]).filter(t=>typeof resolveTransactionWorkspace==='function'&&resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t)&&!isBusinessRecord(t));
  const eligible=t=>!String(t.economicEventType||'').includes('transfer')&&!t.isInternalTransfer&&!excluded.includes(String(t.category||''))&&!['Transfer','Investment transfer','Internal transfer'].includes(String(t.type||''));
@@ -56,7 +60,11 @@ function dash(v){
   const label=cursor.toLocaleDateString('en-GH',{month:'long',year:'numeric'});
   monthOptions.push('<option value="'+key+'"'+(key===month?' selected':'')+'>'+label+'</option>');
  }
- const monthControl='<label class="small" for="personalReportingMonth">Personal cash-flow month</label><select id="personalReportingMonth" onchange="setDashboardReportingMonth(this.value)" aria-label="Select personal finance reporting month" style="min-height:42px;min-width:190px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit">'+monthOptions.join('')+'</select>';
+ const previousDate=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-2,1);
+ const nextDate=new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),1);
+ const previousMonth=previousDate.getFullYear()+'-'+String(previousDate.getMonth()+1).padStart(2,'0');
+ const nextMonth=nextDate.getFullYear()+'-'+String(nextDate.getMonth()+1).padStart(2,'0');
+ const monthControl='<label class="small" for="personalReportingMonth">Personal cash-flow month</label><div class="dashboard-month-nav"><button type="button" class="btn sm" aria-label="Previous month" onclick="setDashboardReportingMonth(\''+previousMonth+'\')">‹</button><select id="personalReportingMonth" onchange="setDashboardReportingMonth(this.value)" aria-label="Select personal finance reporting month">'+monthOptions.join('')+'</select><button type="button" class="btn sm" aria-label="Next month" '+(nextMonth>currentMonth?'disabled':'')+' onclick="setDashboardReportingMonth(\''+nextMonth+'\')">›</button></div>';
  const scopeButtons=['all','personal','business'].map(x=>'<button class="btn '+(scope===x?'primary':'')+'" type="button" aria-pressed="'+(scope===x)+'" onclick="setWS(\''+x+'\')">'+(x==='all'?'Combined':x==='personal'?'Personal':'Business')+'</button>').join('');
  let html='<div class="pagehead"><div><h2>Financial overview</h2><div class="muted">A clear summary of your records, grouped by their correct financial purpose.</div></div><div class="actions">'+scopeButtons+'</div></div><div class="notice small">Reporting period: <b>'+eh(period)+'</b> for personal cash flow. Business figures and investment values show all recorded history / latest saved valuations. MTN MoMo stays in its own register and is not included below.<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">'+monthControl+'</div></div>';
  if(showP){
@@ -88,7 +96,9 @@ window.setDashboardReportingMonth=function(value){
  const current=typeof monthKey==='function'?monthKey():new Date().toISOString().slice(0,7);
  if(selected>current)return false;
  window.__cediDashboardSelectedMonth=selected;
+ try{if(window.localStorage)window.localStorage.setItem('cedi-dashboard-reporting-month-v1',selected);}catch(e){}
  if(window.__cediDashboardRoot)dash(window.__cediDashboardRoot);
+ if(window.CediDashboardCharts&&typeof window.CediDashboardCharts.refresh==='function')window.CediDashboardCharts.refresh();
  return true;
 };
 window.dash=dash;
