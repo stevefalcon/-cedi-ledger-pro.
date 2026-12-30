@@ -93,3 +93,17 @@ assert.equal(paymentCheck(50,100,'Amount received'),true,'valid partial business
 assert.match(html,/businessPaymentInRange\(paid,total,'Amount received'\)/,'business sales must validate non-negative payments');
 assert.match(html,/businessPaymentInRange\(paid,amt,'Amount paid'\)/,'business costs must validate non-negative payments');
 console.log('Business payment validation tests passed: negative receipts and costs rejected; valid partial payments accepted.');
+
+const coreForContainers=require('./ledger-core.js');
+const sampleContainerSales=[
+ {id:'a',date:'2026-10-01',customer:'Maa Zalia',containersDelivered:2,containersReturned:0,containersOwed:2},
+ {id:'b',date:'2026-10-03',customer:'Maa Zalia',containersDelivered:3,containersReturned:1,containersOwed:2}
+];
+const returnPlan=coreForContainers.allocateContainerReturns(sampleContainerSales,'Maa Zalia',3);
+assert.equal(returnPlan.ok,true);
+assert.deepEqual(returnPlan.allocations,[{saleId:'a',quantity:2},{saleId:'b',quantity:1}]);
+assert.equal(coreForContainers.allocateContainerReturns(sampleContainerSales,'Maa Zalia',5).ok,false);
+assert.match(html,/containerReturnHistory\.push/);
+assert.match(html,/allocateContainerReturns\(db\.business\.palm\.sales/);
+assert.match(html,/Container totals must be non-negative whole numbers/);
+console.log('Empty-container controls tests passed: whole-number totals, oldest-sale allocation, over-return prevention and return traceability.');
