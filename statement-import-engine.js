@@ -31,7 +31,7 @@
     if(/\bvpos\b/.test(party))return 'Forex';
     if(/\bnancy nyanewah\b|\bnancy nyamewah\b/.test(party))return 'Nancy Nyanewah';
     if(/\bpriscilla asase\b|\bpriscilla asare\b/.test(party))return 'Priscilla Asase';
-    if(/\bmojo\s*pay\b|\bmojopay\b/.test(party))return 'Data bundles';
+    if(/\b(?:mojo\s*pay|mojopay|motor\s*pay|motorpay)\b/.test(party))return 'Data bundles';
     if(/\bcash\s*out\b/.test(party))return 'Withdrawal cash';
         if(/debt_repayment/i.test(sourceType))return direction==='in'?'Loan repayment received':'Debt repayment';
     if(/cash_in/i.test(sourceType))return 'Cash deposit';
