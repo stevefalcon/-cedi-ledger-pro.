@@ -15,6 +15,9 @@ const personal=[
 ];
 const pm=core.personalMonthly(personal,'2026-12',1)[0];
 assert.equal(pm.income,50);assert.equal(pm.expenses,16);
+const flaggedTransfers=[{date:'2026-12-06',type:'Expense',amount:500,category:'Transfer',isInternalTransfer:true},{date:'2026-12-07',type:'Expense',amount:300,category:'Gift',economicEventType:'internal_transfer'},{date:'2026-12-08',type:'Expense',amount:25,category:'Food'}];
+assert.equal(core.personalMonthly(flaggedTransfers,'2026-12',1)[0].expenses,25,'Flagged and typed internal transfers must not inflate personal cash-flow charts');
+assert.deepEqual(Array.from(core.personalCategories(flaggedTransfers,'2026-12'),x=>[x.category,x.total]),[['Food',25]],'Expense mix must exclude internal transfers even when category text is misleading');
 assert.deepEqual(Array.from(core.personalCategories(personal,'2026-12'),x=>[x.category,x.total]),[['Food',16]]);
 const biz={palm:{sales:[{date:'2026-12-01',total:350}],costs:[{date:'2026-12-02',amount:30}],purchases:[{date:'2026-12-03',total:1600}]},coconut:{sales:[{date:'2026-12-01',total:100}],costs:[{date:'2026-12-04',amount:10}]}};
 const bm=core.businessMonthly(biz,'2026-12',1)[0];
