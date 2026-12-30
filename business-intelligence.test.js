@@ -54,7 +54,7 @@ const conflictingLegacy=core.ledgerSummary('palm',{
  costs:[]
 },{profit:0,quality:'Estimated'},bounds,null);
 assert.equal(conflictingLegacy.paidAgainstSales,25,'history-only receipts remain visible even when a saved legacy balance conflicts');
-assert.equal(conflictingLegacy.receivables,55,'the report preserves the saved balance while flagging the conflict for reconciliation');
+assert.equal(conflictingLegacy.receivables,75,'the report calculates outstanding from the recorded payment history and flags the conflicting saved balance');
 assert.ok(conflictingLegacy.warnings.some(x=>x.message.includes('Saved customer balance')),'a conflicting history-only payment balance must be flagged, not silently trusted');
 console.log('Cedi Ledger Pro business intelligence tests passed: monthly period bounds, separate ledger summaries, tax reserve validation and own-farm coconut cost treatment.');
 
