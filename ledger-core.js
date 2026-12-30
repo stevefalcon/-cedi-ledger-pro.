@@ -199,8 +199,13 @@
  function saleBalance(s){
   s=s||{};
   const totalMinor=Math.max(0,moneyToMinor(s.total)??0);
-  const paidMinor=s.paid!==undefined&&s.paid!==null&&s.paid!==''?moneyToMinor(s.paid):(s.balance!==undefined&&s.balance!==null&&s.balance!==''?Math.max(0,totalMinor-(moneyToMinor(s.balance)??0)):0);
-  const dueMinor=s.balance!==undefined&&s.balance!==null&&s.balance!==''?(moneyToMinor(s.balance)??0):totalMinor-paidMinor;
+  const hasPaid=s.paid!==undefined&&s.paid!==null&&s.paid!=='';
+  const hasBalance=s.balance!==undefined&&s.balance!==null&&s.balance!=='';
+  const historyPaidMinor=arr(s.paymentHistory).reduce((total,payment)=>total+Math.max(0,moneyToMinor(payment&&payment.amount)??0),0);
+  // Explicit running totals remain authoritative. Use the dated payment history
+  // only for legacy/imported sales that have neither a paid total nor a balance.
+  const paidMinor=hasPaid?moneyToMinor(s.paid):(hasBalance?Math.max(0,totalMinor-(moneyToMinor(s.balance)??0)):historyPaidMinor);
+  const dueMinor=hasBalance?(moneyToMinor(s.balance)??0):totalMinor-paidMinor;
   const overpaidMinor=Math.max(0,paidMinor-totalMinor);
   const inconsistent=paidMinor>totalMinor+2||dueMinor< -2||Math.abs((totalMinor-paidMinor)-dueMinor)>2;
   return {total:minorToMoney(totalMinor),paid:minorToMoney(paidMinor),due:minorToMoney(Math.max(0,dueMinor)),overpaid:minorToMoney(overpaidMinor),inconsistent,confirmed:!inconsistent};
