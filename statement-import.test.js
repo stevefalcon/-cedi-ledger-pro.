@@ -672,3 +672,6 @@ assert.equal(reviewRows[1].needsReview,true,'an identical source event already s
 assert.ok(html.includes('momoDuplicateRows:0,momoZeroAmountRows:0'),'MoMo importer must separately count duplicate and zero-amount source rows');
 assert.ok(html.includes('stagedImportDiagnostics.momoDuplicateRows++'),'MoMo duplicate rows must be diagnosed rather than silently disappearing');
 assert.ok(html.includes('valid MoMo transaction row(s) were recognised but skipped'),'zero-new-entry previews must explain when rows already exist');
+
+assert.ok(importCode.includes("/milling|oil[- ]making/i.test(lower)?'Oil milling / making'"),'single-line milling and oil-making costs must share the same category');
+assert.ok(importCode.includes("/milling|oil[- ]making/i.test(part.part)?'Oil milling / making'"),'itemised milling and oil-making components must share the same category');
