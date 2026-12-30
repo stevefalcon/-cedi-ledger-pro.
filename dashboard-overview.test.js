@@ -13,7 +13,7 @@ assert(dash.includes("cedi-dashboard-reporting-month-v1"),'Selected month must p
 assert(dash.includes('aria-label="Previous month"')&&dash.includes('aria-label="Next month"'),'Dashboard must provide obvious month navigation controls');
 assert(dash.includes("resolveTransactionWorkspace(t)==='personal'"),'Personal dashboard must use personal ledger routing');
 assert(dash.includes('!isMomoLedgerTransaction(t)'),'MoMo movements must be excluded from personal cash flow');
-assert(dash.includes('!isBusinessRecord(t)'),'Palm and coconut business activity must be excluded from personal totals');
+assert(!dash.includes('isBusinessRecord'),'Free-text descriptions must never override the saved transaction workspace');
 assert(dash.includes("action('MTN MoMo activity','momo')"),'Dashboard must link to the dedicated MoMo register');
 assert(dash.includes('How to read these reports')&&dash.includes('One wallet and one register'),'Reports must explain the classification boundaries');
 for(const phrase of ['Business customer balances','Personal budgets only','Protect your financial records','IC Wealth and Databank','Business stock and inventory'])assert(dash.includes(phrase),'Missing screen guidance: '+phrase);
@@ -25,11 +25,13 @@ assert(dash.includes("if(!match||Number(match[2])<1||Number(match[2])>12)return 
 const monthStore=new Map();
 const fakeWindow={localStorage:{getItem:key=>monthStore.get(key)||null,setItem:(key,value)=>monthStore.set(key,value)}};
 const fakeDocument={getElementById:()=>null,createElement:()=>({}),head:{appendChild:()=>{}}};
-const context={window:fakeWindow,document:fakeDocument,db:{transactions:[],accounts:[],debts:[],savings:[]},WS:'personal',monthKey:()=>'2026-12',resolveTransactionWorkspace:()=> 'personal',isMomoLedgerTransaction:()=>false,Date,Number,String,Array,Object,Math};
+const context={window:fakeWindow,document:fakeDocument,db:{transactions:[{id:'personal-work',ws:'personal',date:'2026-12-08',type:'Income',category:'Work income',description:'Worked on palm fruit for Maa Madina',amount:20},{id:'business-sale',ws:'business',date:'2026-12-09',type:'Income',category:'Business sale',description:'Palm fruit business sale',amount:900}],accounts:[],debts:[],savings:[]},WS:'personal',monthKey:()=>'2026-12',resolveTransactionWorkspace:t=>t.ws,isMomoLedgerTransaction:()=>false,Date,Number,String,Array,Object,Math};
 vm.runInNewContext(dash,context);
 const root={innerHTML:''};
 fakeWindow.dash(root);
 assert(root.innerHTML.includes('Reporting period: <b>December 2026</b>'),'Dashboard should initially show the current month');
+assert.match(root.innerHTML,/Personal income[\\s\\S]*?GH₵ 20\\.00/,'personal work income must remain visible even when its description mentions palm fruit');
+assert.doesNotMatch(root.innerHTML,/Personal income[\\s\\S]*?GH₵ 900\\.00/,'business-workspace transactions must not enter personal income');
 fakeWindow.setDashboardReportingMonth('2026-11');
 assert.strictEqual(fakeWindow.__cediDashboardSelectedMonth,'2026-11','Selecting November must retain November');
 assert.strictEqual(monthStore.get('cedi-dashboard-reporting-month-v1'),'2026-11','Selected month must persist in local storage');
