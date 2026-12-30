@@ -314,3 +314,30 @@ assert.equal(negativeBusinessPayment.purchases.due,80,'negative supplier advance
 assert.ok(negativeBusinessPayment.warnings.some(x=>x.message.includes('Recorded payment is negative')),'negative payment records must be flagged for review');
 assert.ok(negativeBusinessPayment.warnings.some(x=>x.message.includes('Applied supplier advance is negative')),'negative applied advances must be flagged for review');
 console.log('Supplier advance reconciliation tests passed.');
+
+const supplierEventRecon=core.businessReconciliation({sales:[],costs:[],purchases:[],supplierAdvances:[
+ {type:'Advance deposited',supplier:'Sofo Kwansah',amount:500},
+ {type:'Applied to purchase',supplier:'Sofo Kwansah',amount:340},
+ {type:'Purchase payment allocated',supplier:'Sofo Kwansah',amount:100}
+]});
+assert.equal(supplierEventRecon.supplierAdvances.amount,500);
+assert.equal(supplierEventRecon.supplierAdvances.used,340);
+assert.equal(supplierEventRecon.supplierAdvances.unused,160);
+assert.equal(supplierEventRecon.supplierAdvances.overApplied,0);
+assert.equal(supplierEventRecon.warnings.length,0);
+const containerSales=[
+ {id:'sale-1',date:'2026-10-15',customer:'Sis Yaa',containersDelivered:4,containersReturned:1,containersOwed:3},
+ {id:'sale-2',date:'2026-10-20',customer:'Sis Yaa',containersDelivered:2,containersReturned:0,containersOwed:2},
+ {id:'sale-3',date:'2026-10-21',customer:'Maa Zalia',containersDelivered:3,containersReturned:0,containersOwed:3}
+];
+const containerAllocation=core.allocateContainerReturns(containerSales,'sis yaa',4);
+assert.equal(containerAllocation.ok,true);
+assert.deepEqual(containerAllocation.allocations,[{saleId:'sale-1',quantity:3},{saleId:'sale-2',quantity:1}]);
+assert.equal(containerAllocation.mutates,false);
+const tooManyContainers=core.allocateContainerReturns(containerSales,'Sis Yaa',6);
+assert.equal(tooManyContainers.ok,false);
+assert.equal(tooManyContainers.available,5);
+assert.deepEqual(containerSales.map(x=>x.containersOwed),[3,2,3]);
+assert.equal(core.allocateContainerReturns(containerSales,'Unknown',1).ok,false);
+assert.equal(core.allocateContainerReturns(containerSales,'Sis Yaa',1.5).ok,false);
+console.log('Supplier event and customer container allocation tests passed.');

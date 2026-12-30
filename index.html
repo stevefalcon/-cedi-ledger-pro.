@@ -4362,15 +4362,27 @@ function recordBizSalePayment(k,saleId){
 function logReturnedContainers(saleId){
   let sale=db.business.palm.sales.find(x=>x.id===saleId);
   if(!sale)return;
+  const currentOwed=Number(sale.containersOwed??(Number(sale.containersDelivered||0)-Number(sale.containersReturned||0)));
   openModal('Log Returned Empty Containers',`
-    <div class="notice">Customer: <b>${esc(sale.customer)}</b> · Currently owes <b>${sale.containersOwed}</b> empty gallons.</div>
-    ${field('Number of empty gallons returned','retQty','number',sale.containersOwed)}
+    <div class="notice">Customer: <b>${esc(sale.customer)}</b> · Currently owes <b>${currentOwed}</b> empty gallons.</div>
+    ${field('Number of empty gallons returned','retQty','number',currentOwed)}
   `,()=>{
-    let q=num('retQty');
-    if(q<=0||q>Number(sale.containersOwed||0)||q%1!==0){notify('Enter a whole number not exceeding the containers owed.');return false;}
-    sale.containersReturned=Number(sale.containersReturned||0)+q;
-    sale.containersOwed=Math.max(0,Number(sale.containersOwed||0)-q);
-    db.containers.returnedCount=Number(db.containers.returnedCount||0)+q;audit('Empty containers returned',{customer:sale.customer,quantity:q});
+    const q=num('retQty'),core=globalThis.PocketLedgerCore;
+    const plan=core&&core.allocateContainerReturns?core.allocateContainerReturns(db.business.palm.sales,sale.customer,q):null;
+    if(!plan||!plan.ok){notify(plan?.error||'Could not verify this customer’s outstanding empty containers.');return false;}
+    const date=today;
+    plan.allocations.forEach(item=>{
+      const target=db.business.palm.sales.find(x=>x.id===item.saleId);
+      if(!target)return;
+      const owed=Number(target.containersOwed??(Number(target.containersDelivered||0)-Number(target.containersReturned||0)));
+      target.containersReturned=Number(target.containersReturned||0)+item.quantity;
+      target.containersOwed=Math.max(0,owed-item.quantity);
+      target.containerReturnHistory=target.containerReturnHistory||[];
+      target.containerReturnHistory.push({id:id(),date,quantity:item.quantity,method:'Manual entry',notes:'Customer returned empty gallons'});
+    });
+    db.containers=db.containers||{purchasedCount:0,returnedCount:0};
+    db.containers.returnedCount=Number(db.containers.returnedCount||0)+q;
+    audit('Empty containers returned',{customer:sale.customer,quantity:q,date});
     notify(`Logged ${q} returned gallons from ${sale.customer}!`);
   });
 }
@@ -5853,12 +5865,12 @@ async function confirmBulkText(){
       db.business.palm.supplierAdvances.push({id:id(),date:x.date,supplier:supplierName,amount:r2(x.amount),type:'Advance deposited',notes:x.notes||x.description||'Imported supplier advance',sourceTxId:x.txId||''});n++;
     }else if(x.kind==='palmSupplierPayment'){
       const supplierName=String(x.supplier||'').trim(),paymentAmount=r2(x.amount);
-      const purchases=(db.business.palm.purchases||[]).filter(p=>canon(p.supplier)===canon(supplierName)&&String(p.date||'')<=String(x.date||'')&&Number(p.balance??(Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0)))>0.001).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-      const available=r2(sum(purchases,p=>Math.max(0,Number(p.balance??(Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0))))));
+      const purchases=(db.business.palm.purchases||[]).filter(p=>canon(p.supplier)===canon(supplierName)&&String(p.date||'')<=String(x.date||'')&&Math.max(0,Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0))>0.001).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+      const available=r2(sum(purchases,p=>Math.max(0,Number(p.total||0)-Number(p.paid||0)-Number(p.advanceUsed||0))));
       if(paymentAmount>available+0.01){rejected++;stagedImportDiagnostics.warnings.push('Supplier payment of '+money(paymentAmount)+' to '+supplierName+' exceeds the recorded outstanding purchases of '+money(available)+'. No supplier purchase balance was changed.');}
       else{
         let remaining=paymentAmount;
-        for(const purchase of purchases){if(remaining<=0.001)break;const due=Math.max(0,Number(purchase.balance??(Number(purchase.total||0)-Number(purchase.paid||0)-Number(purchase.advanceUsed||0))));const part=Math.min(due,remaining);purchase.paid=r2(Number(purchase.paid||0)+part);purchase.balance=r2(Math.max(0,due-part));purchase.paymentStatus=purchase.balance<=0.001?'Paid':'Partially Paid';purchase.paymentHistory=purchase.paymentHistory||[];purchase.paymentHistory.push({id:id(),date:x.date,amount:part,method:'Cash — imported supplier settlement',notes:x.notes||''});remaining=r2(remaining-part);}
+        for(const purchase of purchases){if(remaining<=0.001)break;const due=Math.max(0,Number(purchase.total||0)-Number(purchase.paid||0)-Number(purchase.advanceUsed||0));const part=Math.min(due,remaining);purchase.paid=r2(Number(purchase.paid||0)+part);purchase.balance=r2(Math.max(0,due-part));purchase.paymentStatus=purchase.balance<=0.001?'Paid':'Partially Paid';purchase.paymentHistory=purchase.paymentHistory||[];purchase.paymentHistory.push({id:id(),date:x.date,amount:part,method:'Cash — imported supplier settlement',notes:x.notes||''});remaining=r2(remaining-part);}
         db.business.palm.supplierAdvances.push({id:id(),date:x.date,supplier:supplierName,amount:paymentAmount,type:'Purchase payment allocated',notes:x.notes||'Imported supplier payment allocated to oldest outstanding deliveries',sourceTxId:x.txId||''});n++;
       }
     }else if(x.kind==='palmCost'){
@@ -5884,23 +5896,25 @@ async function confirmBulkText(){
       if(result.applied+0.001>=Number(x.amount||0))n++;
       else{rejected++;stagedImportDiagnostics.warnings.push('Palm customer payment was not fully allocated for '+x.customer+': '+(result.error||'unallocated amount '+money(result.remaining)));}
     }else if(x.kind==='palmContainerReturn'){
-      let left=Number(x.quantity||0);
-      const sales=(db.business.palm.sales||[]).filter(v=>canon(v.customer||v.person)===canon(x.customer)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-      for(const sale of sales){
-        if(left<=0)break;
-        const owed=Math.max(0,Number(sale.containersOwed??(Number(sale.containersDelivered||0)-Number(sale.containersReturned||0))));
-        const part=Math.min(left,owed);
-        if(part<=0)continue;
-        sale.containersReturned=Number(sale.containersReturned||0)+part;
-        sale.containersOwed=Math.max(0,owed-part);
-        sale.containerReturnHistory=sale.containerReturnHistory||[];
-        sale.containerReturnHistory.push({date:x.date,quantity:part,notes:x.notes||'',sourceTxId:x.txId||''});
-        left-=part;
+      const core=globalThis.PocketLedgerCore;
+      const plan=core&&core.allocateContainerReturns?core.allocateContainerReturns(db.business.palm.sales||[],x.customer,x.quantity):null;
+      if(!plan||!plan.ok){
+        rejected++;
+        stagedImportDiagnostics.warnings.push('Returned empty containers were not saved for '+(x.customer||'an unnamed customer')+': '+(plan?.error||'allocation could not be verified')+(plan?.available!==undefined?' Available outstanding: '+plan.available+'.':''));
+      }else{
+        plan.allocations.forEach(item=>{
+          const sale=db.business.palm.sales.find(v=>v.id===item.saleId);
+          if(!sale)return;
+          const owed=Number(sale.containersOwed??(Number(sale.containersDelivered||0)-Number(sale.containersReturned||0)));
+          sale.containersReturned=Number(sale.containersReturned||0)+item.quantity;
+          sale.containersOwed=Math.max(0,owed-item.quantity);
+          sale.containerReturnHistory=sale.containerReturnHistory||[];
+          sale.containerReturnHistory.push({id:id(),date:x.date,quantity:item.quantity,notes:x.notes||'',sourceTxId:x.txId||''});
+        });
+        db.containers=db.containers||{purchasedCount:0,returnedCount:0};
+        db.containers.returnedCount=Number(db.containers.returnedCount||0)+Number(x.quantity);
+        n++;
       }
-      db.containers=db.containers||{purchasedCount:0,returnedCount:0};
-      db.containers.returnedCount=(db.containers.returnedCount||0)+Number(x.quantity||0);
-      if(left>0.001){rejected++;stagedImportDiagnostics.warnings.push('Some returned containers could not be allocated to '+x.customer+'. Unallocated: '+left);}
-      else n++;
     }else if(x.kind==='palmSale'){
       const quantity=Number(x.quantity||0),unitPrice=Number(x.unitPrice||0),total=r2(Number(x.total||0)>0?x.total:(unitPrice>0?quantity*unitPrice:x.amount)),paid=r2(x.paid||0),delivered=x.containersDelivered||0,returned=x.containersReturned||0;
       db.business.palm.sales.push({id:id(),date:x.date,customer:x.customer,quantity,unitPrice:unitPrice||r2(total/quantity),total,product:x.product,paid,balance:r2(total-paid),paymentStatus:x.paymentStatus||'Unspecified',paymentHistory:paid>0?[{id:id(),date:x.date,amount:paid,method:x.paymentMethod||'Imported payment; method unspecified',legacy:true}]:[],containersDelivered:delivered,containersReturned:returned,containersOwed:Math.max(0,delivered-returned),notes:x.notes});
@@ -6491,26 +6505,35 @@ function supplierStatement(name){
   const key=String(name||'').trim().toLowerCase(),sup=db.suppliers.find(x=>String(x.name||'').trim().toLowerCase()===key);
   const advances=(db.business.palm.supplierAdvances||[]).filter(x=>String(x.supplier||'').trim().toLowerCase()===key);
   const purchases=(db.business.palm.purchases||[]).filter(x=>String(x.supplier||'').trim().toLowerCase()===key);
-  const deposited=sum(advances.filter(x=>x.type==='Advance deposited'),x=>x.amount);
-  const applied=sum(advances.filter(x=>x.type==='Applied to purchase'),x=>x.amount);
+  const deposited=sum(advances.filter(x=>x.type==='Advance deposited'||!x.type),x=>x.amount);
+  const applied=sum(advances.filter(x=>x.type==='Applied to purchase'),x=>x.amount)+sum(advances.filter(x=>!x.type),x=>x.used||0);
   const available=Number(sup?.advanceBalance||0);
-  const outstanding=sum(purchases,x=>Math.max(0,Number(x.balance??(Number(x.total||0)-Number(x.advanceUsed||0)-Number(x.paid||0)))));
-  const purchaseAdvance=sum(purchases,x=>Number(x.advanceUsed||0));
-  const untrackedApplied=Math.max(0,r2(purchaseAdvance-applied));
+  const expectedAvailable=r2(Math.max(0,deposited-applied));
+  const outstanding=sum(purchases,x=>Math.max(0,Number(x.total||0)-Number(x.paid||0)-Number(x.advanceUsed||0)));
+  const supplierPurchaseAdvance=sum(purchases.filter(x=>String(x.supplier||'').trim().toLowerCase()===key),x=>Number(x.advanceUsed||0));
+  const untrackedApplied=Math.max(0,r2(supplierPurchaseAdvance-applied));
+  const excessApplied=Math.max(0,r2(applied-supplierPurchaseAdvance));
+  const balanceMismatch=Math.abs(expectedAvailable-available)>0.01;
   const rows=[];
-  advances.forEach(x=>rows.push({date:x.date,kind:x.type==='Applied to purchase'?'Advance applied to purchase':'Advance deposited',amount:x.amount,detail:(x.purchaseRef?'Purchase reference: '+x.purchaseRef+' · ':'')+(x.notes||'')}));
+  advances.filter(x=>x.type!=='Purchase payment allocated').forEach(x=>rows.push({date:x.date,kind:x.type==='Applied to purchase'?'Advance applied to purchase':x.type==='Advance deposited'?'Advance deposited':'Legacy advance record',amount:x.amount,detail:(x.purchaseRef?'Purchase reference: '+x.purchaseRef+' · ':'')+(x.used?'Previously applied: '+money(x.used)+' · ':'')+(x.notes||'')}));
   purchases.forEach(x=>{
-    rows.push({date:x.date,kind:'Fruit purchase',amount:x.total,detail:`${x.quantity||0} baskets · advance ${money(x.advanceUsed||0)} · cash paid ${money(x.paid||0)} · balance ${money(x.balance||0)}`});
+    const purchaseDue=r2(Math.max(0,Number(x.total||0)-Number(x.paid||0)-Number(x.advanceUsed||0)));
+    rows.push({date:x.date,kind:'Fruit purchase',amount:x.total,detail:`${x.quantity||0} baskets · advance ${money(x.advanceUsed||0)} · cash paid ${money(x.paid||0)} · balance ${money(purchaseDue)}`});
     (x.paymentHistory||[]).forEach(y=>rows.push({date:y.date,kind:'Purchase balance/payment',amount:y.amount,detail:y.method||''}));
   });
   rows.sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
-  const warning=untrackedApplied>0.001?`<div class="notice" style="margin-top:10px">Reconciliation note: ${money(untrackedApplied)} of advances applied on purchases has no separate application-history entry. The purchase records remain the basis for the balance; review older entries before editing them.</div>`:'';
+  const warning=[
+    untrackedApplied>0.001?`Reconciliation note: ${money(untrackedApplied)} of this supplier’s purchase advances has no separate application-history entry. Review older entries before editing them.`:'',
+    excessApplied>0.001?`Application history exceeds this supplier’s recorded purchase advances by ${money(excessApplied)}. Review the supplier and purchase references.`:'',
+    balanceMismatch?`Recorded available advance (${money(available)}) differs from deposits less applications (${money(expectedAvailable)}). Verify the supplier advance entries.`:'',
+    applied>deposited+0.01?`Recorded advance applications (${money(applied)}) exceed deposits (${money(deposited)}). Verify missing or duplicated supplier advance entries.`:''
+  ].filter(Boolean).map(message=>'<div class="notice" style="margin-top:10px">'+esc(message)+'</div>').join('');
   openModal(`Supplier statement · ${esc(name)}`,`<div class="grid two"><div class="stat"><span>Advance deposits recorded</span><b>${money(deposited)}</b></div><div class="stat"><span>Advance applications recorded</span><b>${money(applied)}</b></div><div class="stat"><span>Available advance balance</span><b>${money(available)}</b></div><div class="stat"><span>Outstanding purchase balances</span><b>${money(outstanding)}</b></div></div>${warning}<div style="margin-top:12px">${table(['Date','Activity','Amount','Details'],rows.map(x=>`<tr><td>${esc(x.date||'')}</td><td>${esc(x.kind)}</td><td>${money(x.amount)}</td><td>${esc(x.detail)}</td></tr>`),'No supplier activity recorded.')}</div><p class="small muted">Advance deposits are prepayments. Applying an advance reduces the available prepayment and the purchase balance; it is not a second cash payment. Historical purchases without a recorded payment method are shown as previously recorded.</p>`,()=>{});
 }
-function supplierPayables(){return (db.business.palm.purchases||[]).filter(x=>Number(x.balance||0)>0.001);}
+function supplierPayables(){return (db.business.palm.purchases||[]).map(x=>({...x,balance:r2(Math.max(0,Number(x.total||0)-Number(x.paid||0)-Number(x.advanceUsed||0)))})).filter(x=>x.balance>0.001);}
 function paySupplierBalance(purchaseId){
   const x=db.business.palm.purchases.find(y=>y.id===purchaseId);if(!x)return;
-  const due=r2(x.balance||0);
+  const due=r2(Math.max(0,Number(x.total||0)-Number(x.paid||0)-Number(x.advanceUsed||0)));
   openModal('Pay supplier balance',`<div class="notice">${esc(x.supplier)} · outstanding ${money(due)}</div><div class="formgrid">${field('Amount paid (GH₵)','spAmt','number',due)}${field('Payment date','spDate','date',today)}${field('Payment method','spMethod','select','','<option>Cash</option><option>MoMo</option><option>Bank</option><option>Other</option>')}</div>`,()=>{
     const a=r2(num('spAmt'));if(a<=0||a>due+0.001){notify('Enter an amount up to '+money(due));return false;}
     x.paid=r2(Number(x.paid||0)+a);x.balance=r2(Math.max(0,Number(x.total||0)-Number(x.advanceUsed||0)-x.paid));x.paymentHistory=x.paymentHistory||[];x.paymentHistory.push({id:id(),date:val('spDate'),amount:a,method:val('spMethod')});
@@ -6526,8 +6549,12 @@ function openContainerModal(){
       ${field('Total empty containers returned','crCount','number',db.containers.returnedCount)}
     </div>
   `,()=>{
-    db.containers.purchasedCount=num('cpCount');
-    db.containers.returnedCount=num('crCount');
+    const purchased=num('cpCount'),returned=num('crCount');
+    if(!Number.isSafeInteger(purchased)||!Number.isSafeInteger(returned)||purchased<0||returned<0){notify('Container totals must be non-negative whole numbers. Nothing changed.');return false;}
+    db.containers=db.containers||{purchasedCount:0,returnedCount:0};
+    db.containers.purchasedCount=purchased;
+    db.containers.returnedCount=returned;
+    audit('Empty container inventory totals updated',{purchasedCount:purchased,returnedCount:returned});
     notify('Container stock updated!');
   });
 }
@@ -6591,7 +6618,7 @@ audit('Palm fruit purchase recorded',{supplier:supName,total,advanceUsed,cashPai
       if(c&&!Number.isInteger(qty)){notify('Coconut sales quantities must be whole nuts.');return false;}
       let stock=p?(val('bizProd')==='Edible oil'?sum(db.business.palm.production,x=>x.edible||0)-sum(db.business.palm.sales.filter(x=>x.product==='Edible oil'),x=>x.quantity||0):sum(db.business.palm.production,x=>x.nonEdible||0)-sum(db.business.palm.sales.filter(x=>x.product==='Non-edible oil'),x=>x.quantity||0)):sum(db.business.coconut.harvests,x=>Math.max(0,Number(x.quantity||0)-Number(x.spoiled||0)))-sum(db.business.coconut.sales,x=>x.quantity||0);
       if(qty>stock+0.001){notify(`Not enough stock. Available: ${Math.max(0,stock)} ${p?'gallons':'nuts'}.`);return false;}
-      if(contDel<0||contDel%1!==0){notify('Container quantity must be a whole number.');return false;}
+      if(!Number.isSafeInteger(contDel)||contDel<0){notify('Container quantity must be a non-negative whole number.');return false;}
       const due=r2(total-paid);
       Object.assign(rec,{customer:canon(val('bizName')),quantity:qty,total,product:p?val('bizProd'):'Coconuts',paid,balance:due,paymentHistory:paid>0?[{id:id(),date:val('bizDate'),amount:paid,method:paymentMethod}]:[],containersDelivered:contDel,containersReturned:0,containersOwed:contDel});
       db.business[k].sales.push(rec);

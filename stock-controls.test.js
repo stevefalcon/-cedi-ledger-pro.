@@ -93,3 +93,120 @@ assert.equal(paymentCheck(50,100,'Amount received'),true,'valid partial business
 assert.match(html,/businessPaymentInRange\(paid,total,'Amount received'\)/,'business sales must validate non-negative payments');
 assert.match(html,/businessPaymentInRange\(paid,amt,'Amount paid'\)/,'business costs must validate non-negative payments');
 console.log('Business payment validation tests passed: negative receipts and costs rejected; valid partial payments accepted.');
+
+const coreForContainers=require('./ledger-core.js');
+const sampleContainerSales=[
+ {id:'a',date:'2026-10-01',customer:'Maa Zalia',containersDelivered:2,containersReturned:0,containersOwed:2},
+ {id:'b',date:'2026-10-03',customer:'Maa Zalia',containersDelivered:3,containersReturned:1,containersOwed:2}
+];
+const returnPlan=coreForContainers.allocateContainerReturns(sampleContainerSales,'Maa Zalia',3);
+assert.equal(returnPlan.ok,true);
+assert.deepEqual(returnPlan.allocations,[{saleId:'a',quantity:2},{saleId:'b',quantity:1}]);
+assert.equal(coreForContainers.allocateContainerReturns(sampleContainerSales,'Maa Zalia',5).ok,false);
+assert.match(html,/containerReturnHistory\.push/);
+assert.match(html,/allocateContainerReturns\(db\.business\.palm\.sales/);
+assert.match(html,/Container totals must be non-negative whole numbers/);
+console.log('Empty-container controls tests passed: whole-number totals, oldest-sale allocation, over-return prevention and return traceability.');
+
+const payablesStart=html.indexOf('function supplierPayables()');
+const payablesEnd=html.indexOf('function paySupplierBalance(',payablesStart);
+assert.ok(payablesStart>=0&&payablesEnd>payablesStart,'supplier payables must be derived from purchase totals and settlements');
+const supplierPayables=new Function('db','r2',html.slice(payablesStart,payablesEnd)+';return supplierPayables;')(
+ {business:{palm:{purchases:[
+  {id:'stale-zero',supplier:'Sofo',total:100,paid:20,advanceUsed:30,balance:0},
+  {id:'stale-high',supplier:'Sofo',total:100,paid:100,advanceUsed:0,balance:80}
+ ]}}},
+ value=>Math.round((Number(value)+Number.EPSILON)*100)/100
+);
+assert.deepEqual(supplierPayables().map(x=>[x.id,x.balance]),[['stale-zero',50]],'supplier payables must not trust stale saved balances');
+assert.match(html,/Recorded available advance/,'supplier statement must flag differences between advance events and the saved available balance');
+assert.match(html,/Purchase payment allocated/,'supplier advance reconciliation must distinguish cash settlement allocations from prepayments');
+
+const returnStart=html.indexOf('function logReturnedContainers(saleId){');
+const returnEnd=html.indexOf('\n}\n',returnStart)+2;
+assert.ok(returnStart>=0&&returnEnd>returnStart,'manual empty-container return workflow must exist');
+let returnCallback=null,returnNotice='';
+const returnDb={business:{palm:{sales:[
+ {id:'a',date:'2026-10-01',customer:'Maa Zalia',containersDelivered:2,containersReturned:0,containersOwed:2},
+ {id:'b',date:'2026-10-03',customer:'Maa Zalia',containersDelivered:3,containersReturned:0,containersOwed:3}
+ ]}},containers:{purchasedCount:10,returnedCount:0}};
+const runReturn=new Function('db','today','openModal','field','esc','num','notify','audit','id','globalThis',
+ html.slice(returnStart,returnEnd)+';return logReturnedContainers;')(
+ returnDb,'2026-12-30',(title,body,callback)=>{returnCallback=callback;},
+ (label,id,type,value)=>'',value=>String(value),()=>3,message=>{returnNotice=message;},()=>{},()=> 'return-id',{PocketLedgerCore:coreForContainers}
+);
+runReturn('a');
+assert.equal(typeof returnCallback,'function');
+assert.notEqual(returnCallback(),false,'valid customer return must save');
+assert.deepEqual(returnDb.business.palm.sales.map(x=>x.containersOwed),[0,2],'manual return must allocate across the customer oldest sales first');
+assert.equal(returnDb.business.palm.sales[0].containerReturnHistory[0].quantity,2);
+assert.equal(returnDb.business.palm.sales[1].containerReturnHistory[0].quantity,1);
+assert.equal(returnDb.containers.returnedCount,3);
+runReturn('b');
+assert.equal(returnCallback(),false,'over-return must be rejected without partial updates');
+assert.equal(returnDb.containers.returnedCount,3,'rejected over-return must not change aggregate returned count');
+console.log('Supplier payable and manual container-return runtime tests passed.');
+
+const staleBalanceStart=html.indexOf("}else if(x.kind==='palmSupplierPayment'){");
+const staleBalanceEnd=html.indexOf("}else if(x.kind==='palmCost'){",staleBalanceStart);
+assert.ok(staleBalanceStart>=0&&staleBalanceEnd>staleBalanceStart,'supplier settlement import branch must exist');
+const supplierSettlementBranch=html.slice(staleBalanceStart,staleBalanceEnd);
+assert.match(supplierSettlementBranch,/Math\.max\(0,Number\(p\.total\|\|0\)-Number\(p\.paid\|\|0\)-Number\(p\.advanceUsed\|\|0\)\)/,'supplier payment import must derive due from source amounts instead of stale balance');
+assert.match(supplierSettlementBranch,/const due=Math\.max\(0,Number\(purchase\.total\|\|0\)-Number\(purchase\.paid\|\|0\)-Number\(purchase\.advanceUsed\|\|0\)\)/,'supplier payment allocation must use recalculated due');
+assert.match(html,/x\.type!=='Purchase payment allocated'/,'supplier statement must avoid duplicating settlement history as an advance deposit');
+assert.match(html,/Recorded advance applications/,'supplier statement must flag advance applications exceeding deposits');
+console.log('Supplier settlement reconciliation tests passed: stale balances ignored, payment timeline deduplicated and advance over-application flagged.');
+
+const supplierPaymentMarker="}else if(x.kind==='palmSupplierPayment'){";
+const supplierPaymentStart=html.indexOf(supplierPaymentMarker)+supplierPaymentMarker.length;
+const supplierPaymentEnd=html.indexOf("}else if(x.kind==='palmCost'){",supplierPaymentStart);
+assert.ok(supplierPaymentStart>=supplierPaymentMarker.length&&supplierPaymentEnd>supplierPaymentStart,'supplier payment importer branch must exist');
+const supplierPaymentImporter=new Function('x','db','canon','r2','sum','stagedImportDiagnostics','money','rejected','n','id',html.slice(supplierPaymentStart,supplierPaymentEnd)+';return {db,rejected,n,stagedImportDiagnostics};');
+const settlementDb={business:{palm:{purchases:[
+ {id:'first',date:'2026-10-01',supplier:'Sofo Kwansah',total:100,paid:20,advanceUsed:10,balance:0,paymentHistory:[]},
+ {id:'second',date:'2026-10-02',supplier:'Sofo Kwansah',total:80,paid:0,advanceUsed:0,balance:999,paymentHistory:[]}
+],supplierAdvances:[]}}};
+const settlementResult=supplierPaymentImporter(
+ {supplier:'Sofo Kwansah',amount:50,date:'2026-10-03',notes:'statement payment'},
+ settlementDb,
+ value=>String(value||'').toLowerCase().trim(),
+ value=>Math.round((Number(value)+Number.EPSILON)*100)/100,
+ (rows,fn)=>(rows||[]).reduce((sum,row)=>sum+Number(fn(row)||0),0),
+ {warnings:[]},value=>'GH₵'+value,0,0,()=>'supplier-payment-id'
+);
+assert.equal(settlementResult.n,1,'valid supplier payment should be accepted');
+assert.equal(settlementDb.business.palm.purchases[0].paid,70,'imported supplier payment must settle the oldest outstanding purchase even when its saved balance is stale zero');
+assert.equal(settlementDb.business.palm.purchases[0].balance,20,'recomputed remaining balance must be persisted');
+assert.equal(settlementDb.business.palm.purchases[1].paid,0,'payment must not spill into later purchases after the oldest due is settled');
+assert.equal(settlementDb.business.palm.purchases[1].balance,999,'untouched legacy balance must not be rewritten');
+assert.equal(settlementDb.business.palm.supplierAdvances[0].type,'Purchase payment allocated','cash settlement must not be misclassified as a supplier prepayment');
+console.log('Supplier payment importer runtime test passed: stale balances ignored and payment allocated oldest-first without creating a prepayment.');
+
+const supplierStatementStart=html.indexOf('function supplierStatement(name){');
+const supplierStatementEnd=html.indexOf('function supplierPayables(){',supplierStatementStart);
+assert.ok(supplierStatementStart>=0&&supplierStatementEnd>supplierStatementStart,'supplier statement renderer must exist');
+let supplierStatementHtml='';
+const supplierStatementDb={suppliers:[{name:'Sofo Kwansah',advanceBalance:160}],business:{palm:{
+ supplierAdvances:[
+  {date:'2026-10-01',supplier:'Sofo Kwansah',amount:500,type:'Advance deposited'},
+  {date:'2026-10-02',supplier:'Sofo Kwansah',amount:340,type:'Applied to purchase',purchaseRef:'purchase-1'},
+  {date:'2026-10-03',supplier:'Sofo Kwansah',amount:100,type:'Purchase payment allocated'}
+ ],
+ purchases:[{id:'purchase-1',date:'2026-10-01',supplier:'Sofo Kwansah',quantity:10,total:1000,paid:500,advanceUsed:340,balance:0,paymentHistory:[{date:'2026-10-03',amount:100,method:'Cash — imported supplier settlement'}]}]
+}}};
+const supplierStatementRunner=new Function('db','sum','r2','money','esc','table','openModal',
+ html.slice(supplierStatementStart,supplierStatementEnd)+';return supplierStatement;')(
+ supplierStatementDb,
+ (rows,fn)=>(rows||[]).reduce((sum,row)=>sum+Number(fn(row)||0),0),
+ value=>Math.round((Number(value)+Number.EPSILON)*100)/100,
+ value=>'GH₵'+Number(value||0).toFixed(2),
+ value=>String(value??''),
+ (headers,rows,empty)=>'<table>'+rows.join('')+'</table>',
+ (title,body)=>{supplierStatementHtml=body;}
+);
+supplierStatementRunner('Sofo Kwansah');
+assert.match(supplierStatementHtml,/balance GH₵160\.00/,'supplier statement must calculate the purchase due instead of displaying a stale saved balance');
+assert.equal((supplierStatementHtml.match(/Purchase balance\/payment/g)||[]).length,1,'cash settlement must appear once in the statement timeline');
+assert.equal((supplierStatementHtml.match(/Advance deposits recorded/g)||[]).length,1,'advance deposit summary must be present');
+assert.match(supplierStatementHtml,/Available advance balance/,'supplier statement must show available prepayment balance');
+console.log('Supplier statement runtime test passed: calculated purchase due and no duplicate cash settlement event.');
