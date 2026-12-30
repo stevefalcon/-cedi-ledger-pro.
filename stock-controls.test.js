@@ -181,3 +181,32 @@ assert.equal(settlementDb.business.palm.purchases[1].paid,0,'payment must not sp
 assert.equal(settlementDb.business.palm.purchases[1].balance,999,'untouched legacy balance must not be rewritten');
 assert.equal(settlementDb.business.palm.supplierAdvances[0].type,'Purchase payment allocated','cash settlement must not be misclassified as a supplier prepayment');
 console.log('Supplier payment importer runtime test passed: stale balances ignored and payment allocated oldest-first without creating a prepayment.');
+
+const supplierStatementStart=html.indexOf('function supplierStatement(name){');
+const supplierStatementEnd=html.indexOf('function supplierPayables(){',supplierStatementStart);
+assert.ok(supplierStatementStart>=0&&supplierStatementEnd>supplierStatementStart,'supplier statement renderer must exist');
+let supplierStatementHtml='';
+const supplierStatementDb={suppliers:[{name:'Sofo Kwansah',advanceBalance:160}],business:{palm:{
+ supplierAdvances:[
+  {date:'2026-10-01',supplier:'Sofo Kwansah',amount:500,type:'Advance deposited'},
+  {date:'2026-10-02',supplier:'Sofo Kwansah',amount:340,type:'Applied to purchase',purchaseRef:'purchase-1'},
+  {date:'2026-10-03',supplier:'Sofo Kwansah',amount:100,type:'Purchase payment allocated'}
+ ],
+ purchases:[{id:'purchase-1',date:'2026-10-01',supplier:'Sofo Kwansah',quantity:10,total:1000,paid:500,advanceUsed:340,balance:0,paymentHistory:[{date:'2026-10-03',amount:100,method:'Cash — imported supplier settlement'}]}]
+}}};
+const supplierStatementRunner=new Function('db','sum','r2','money','esc','table','openModal',
+ html.slice(supplierStatementStart,supplierStatementEnd)+';return supplierStatement;')(
+ supplierStatementDb,
+ (rows,fn)=>(rows||[]).reduce((sum,row)=>sum+Number(fn(row)||0),0),
+ value=>Math.round((Number(value)+Number.EPSILON)*100)/100,
+ value=>'GH₵'+Number(value||0).toFixed(2),
+ value=>String(value??''),
+ (headers,rows,empty)=>'<table>'+rows.join('')+'</table>',
+ (title,body)=>{supplierStatementHtml=body;}
+);
+supplierStatementRunner('Sofo Kwansah');
+assert.match(supplierStatementHtml,/balance GH₵160\.00/,'supplier statement must calculate the purchase due instead of displaying a stale saved balance');
+assert.equal((supplierStatementHtml.match(/Purchase balance\/payment/g)||[]).length,1,'cash settlement must appear once in the statement timeline');
+assert.equal((supplierStatementHtml.match(/Advance deposits recorded/g)||[]).length,1,'advance deposit summary must be present');
+assert.match(supplierStatementHtml,/Available advance balance/,'supplier statement must show available prepayment balance');
+console.log('Supplier statement runtime test passed: calculated purchase due and no duplicate cash settlement event.');
