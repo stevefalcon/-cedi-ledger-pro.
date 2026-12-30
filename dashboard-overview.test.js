@@ -19,7 +19,7 @@ assert(dash.includes('How to read these reports')&&dash.includes('One wallet and
 for(const phrase of ['Business customer balances','Personal budgets only','Protect your financial records','IC Wealth and Databank','Business stock and inventory'])assert(dash.includes(phrase),'Missing screen guidance: '+phrase);
 assert(!/localStorage\.clear|indexedDB\.deleteDatabase|db\.transactions\s*=/.test(dash),'Dashboard must not mutate or clear saved financial records');
 console.log('Dashboard overview source checks passed.');
-assert(dash.includes("openTxTypeFilter('Income','+month+')")&&dash.includes("openTxTypeFilter('Expense','+month+')"),'Income and expense shortcuts must preserve the selected month');
+assert(dash.includes("openTxTypeFilter('Income','"+'"+month+"'+"')")&&dash.includes("openTxTypeFilter('Expense','"+'"+month+"'+"')"),'Income and expense shortcuts must preserve the selected month');
 assert(dash.includes('businessRows')&&dash.includes("Business records for '+period"),'Business records must be filtered and displayed for the selected month');
 assert(dash.includes('const allRecordedDates=[...ptx,...businessCollections]'),'Month selector must include months found in both personal and business records');
 assert(dash.includes("Records for '+period"),'Dashboard must show a record list for the selected month');
