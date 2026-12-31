@@ -62,14 +62,17 @@
   function personalRows(){
     const momoIds=new Set(arr(db.accounts).filter(a=>/mtn|momo/i.test(String(a.name||''))).map(a=>a.id));
     const isMomoTransaction=t=>String(t&&t.sourceEngine||'').trim().toLowerCase()==='mtn momo'||momoIds.has(t&&t.account);
-    const accounts=arr(db.accounts).filter(a=>(typeof wsOf==='function'?wsOf(a):(a.ws||(/business/i.test(a.name)?'business':'personal'))) === 'personal'&&!momoIds.has(a.id));
+    // Include every personal wallet, including MTN MoMo, in the cash position.
+    // MoMo statement rows remain exclusively in the MoMo register below.
+    const accounts=arr(db.accounts).filter(a=>(typeof wsOf==='function'?wsOf(a):(a.ws||(/business/i.test(a.name)?'business':'personal'))) === 'personal');
     const ids=new Set(accounts.map(a=>a.id));
     const transactions=arr(db.transactions).filter(t=>!isMomoTransaction(t)&&(t.ws==='personal'||(!t.ws&&ids.has(t.account))));
-    // Never turn an invalid wallet balance (null) into zero: doing so would
-    // make the safe-to-spend estimate look valid while silently omitting cash.
+    // Never turn an invalid or absent wallet balance into zero: that would make
+    // safe-to-spend and forecasts look verified while omitting available cash.
     const balances=accounts.map(account=>({account,value:typeof balance==='function'?balance(account):account.balance}));
-    const invalidAccounts=balances.filter(row=>row.value===null||row.value===undefined||!Number.isFinite(Number(row.value))).map(row=>({id:row.account.id,name:row.account.name||'',balance:row.value}));
-    const verified=invalidAccounts.length===0;
+    const invalidAccounts=balances.filter(row=>row.value===null||row.value===undefined||row.value===''||!Number.isFinite(Number(row.value))).map(row=>({id:row.account.id,name:row.account.name||'',balance:row.value}));
+    if(!accounts.length)invalidAccounts.push({id:null,name:'No personal wallet configured',balance:null});
+    const verified=accounts.length>0&&invalidAccounts.length===0;
     const cash=verified?round(balances.reduce((n,row)=>n+Number(row.value),0)):null;
     return {accounts,transactions,cash,verified,invalidAccounts};
   }
