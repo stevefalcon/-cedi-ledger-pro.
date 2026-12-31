@@ -213,7 +213,7 @@
     const plans=arr(db.recurringPlans).filter(p=>p.active!==false);
     const upcoming=x.billRows.concat(x.debts.map(d=>({date:d.date,name:d.name,amount:d.amount}))).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,12);
     const safeValue=value=>safe.verified?money(value):'Review required';
-    const forecastValue=x.forecast===null?'Review required':forecastValue;
+    const forecastValue=x.forecast===null?'Review required':money(x.forecast);
     const forecastStatus=x.forecast===null?'Review required':x.forecast>=0?'Estimated positive':'Possible shortfall';
     const forecastClass=x.forecast===null?'':x.forecast>=0?'good':'bad';
     v.innerHTML='<div class="pagehead"><div><h2>Financial plan</h2><div class="muted">Personal spending allowance, history-based budgets, recurring obligations and forecasts.</div></div><div class="actions"><button class="btn" onclick="openPayday()">Set payday</button><button class="btn primary" onclick="openRecurringPlan()">＋ Recurring item</button></div></div>'+
