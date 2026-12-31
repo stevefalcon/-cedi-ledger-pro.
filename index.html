@@ -2471,10 +2471,14 @@ function openLedgerMove(){
 }
 /* ===== 30-day cash forecast with shortfall warning ===== */
 function cashForecast(days){
-  const cash=sum(db.accounts.filter(a=>!/mtn|momo/i.test(String(a.name||''))),balance),from=addDays(today,-30);
+  // Business Records have no wallet. Never include personal wallets or personal
+  // obligations in a business cash forecast.
+  if(WS==='business')return {verified:false,notApplicable:true,cash:null,daily:null,out:0,worst:null,best:null,noDue:0};
+  const wallet=netWorth(),cash=wallet.liquid,from=addDays(today,-30);
+  if(!wallet.liquidVerified)return {verified:false,notApplicable:false,cash:null,daily:null,out:0,worst:null,best:null,noDue:0};
   const h=horizon(days).filter(x=>x.kind==='out'||x.kind==='in').map(x=>Object.assign({},x,{date:x.date<today?today:x.date}));
   const skip=['Internal Transfer','Loan received','Savings / investments','Debt repayment','Loan receivable','Loan repayment received'];
-  const daily=r2(sum(db.transactions.filter(t=>!isMomoLedgerTransaction(t)&&t.type==='Expense'&&!t.xfer&&t.date>from&&t.date<=today&&!skip.includes(t.category)),t=>t.amount)/30);
+  const daily=r2(sum(db.transactions.filter(t=>resolveTransactionWorkspace(t)==='personal'&&!isMomoLedgerTransaction(t)&&t.type==='Expense'&&!t.xfer&&t.date>from&&t.date<=today&&!skip.includes(t.category)),t=>t.amount)/30);
   const run=withIn=>{
     let b=cash,min=cash,date=today;
     for(let i=0;i<=days;i++){
@@ -2485,10 +2489,12 @@ function cashForecast(days){
     }
     return {min:r2(min),date:date,end:r2(b)};
   };
-  return {cash:cash,daily:daily,out:sum(h.filter(x=>x.kind==='out'),x=>x.amt),worst:run(false),best:run(true),noDue:db.debts.filter(d=>d.direction==='I owe'&&d.balance>0&&!d.due).length};
+  return {verified:true,notApplicable:false,cash:cash,daily:daily,out:sum(h.filter(x=>x.kind==='out'),x=>x.amt),worst:run(false),best:run(true),noDue:db.debts.filter(d=>d.direction==='I owe'&&d.balance>0&&!d.due).length};
 }
 function forecastCard(){
-  const f=cashForecast(30),bad=f.worst.min<0,dl=d=>d===today?'Today':d;
+  const f=cashForecast(30);
+  if(!f.verified)return `<section class="card" style="margin-top:14px"><div class="cardtitle"><h3>30-day cash forecast</h3><b>Not available</b></div><p class="small muted">${f.notApplicable?'Business Records do not use a separate wallet. Business receipts, customer balances, supplier advances and payments are tracked in the palm-oil and coconut ledgers.':'A verified Personal Finance wallet balance is required before a cash forecast can be calculated. Check the wallet balance and reconciliation.'}</p></section>`;
+  const bad=f.worst.min<0,dl=d=>d===today?'Today':d;
   return `<section class="card" style="margin-top:14px"><div class="cardtitle"><h3>30-day cash forecast</h3><b class="${bad?'negative':'positive'}">${bad?'Shortfall ahead':'Covered'}</b></div>
   <div class="histrow"><span>Cash in your wallets today</span><b>${money(f.cash)}</b></div>
   <div class="histrow"><span>Bills, dues and debts due<br><span class="muted small">Plus everyday spending of about ${money(f.daily)} a day (your last 30 days)</span></span><b class="negative">−${money(f.out)}</b></div>
@@ -2900,8 +2906,13 @@ function ensureReportStatStyles(){if(document.getElementById('report-stat-tappab
 function reports(v){
   ensureReportStatStyles();
   const P=WS!=='business',B=WS!=='personal';
-  const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||''))),businessAccounts=[]; // Business records are not wallets.
+  const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'),businessAccounts=[]; // Business records are not wallets.
   const personalIds=new Set(personalAccounts.map(a=>a.id)),personalTx=db.transactions.filter(t=>personalIds.has(t.account)&&!isMomoLedgerTransaction(t));
+  const walletCore=globalThis.PocketLedgerCore;
+  const personalWalletSummary=walletCore?.walletBalanceSummary?walletCore.walletBalanceSummary(personalAccounts,db.transactions):{verified:personalAccounts.length>0&&personalAccounts.every(a=>balance(a)!==null&&balance(a)!==undefined),totalMinor:null,invalidAccounts:[]};
+  const personalWalletVerified=personalAccounts.length>0&&personalWalletSummary.verified;
+  const personalWalletCash=personalWalletVerified?(personalWalletSummary.totalMinor!==null&&walletCore?walletCore.minorToMoney(personalWalletSummary.totalMinor):sum(personalAccounts,balance)):null;
+  const personalWalletLabel=personalWalletVerified?money(personalWalletCash):'Review required';
   const excl=['Internal Transfer','Savings / investments','Loan received','Debt repayment','Loan receivable','Loan repayment received'];
   // Use the economic event classification as well as the display category.
   // Imports may label the same transfer differently, but it must never become
@@ -2935,8 +2946,8 @@ function reports(v){
   const monthLabel=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,1).toLocaleDateString('en-GH',{month:'short',year:'numeric'});
   const monthlyRows=reportMonths.map(m=>{const ptx=personalTx.filter(t=>String(t.date||'').startsWith(m));const income=sum(ptx.filter(t=>t.type==='Income'&&isOrdinaryPersonalCashflow(t)),t=>t.amount);const expense=sum(ptx.filter(t=>t.type==='Expense'&&isOrdinaryPersonalCashflow(t)),t=>t.amount);const palmSales=sum((db.business.palm.sales||[]).filter(x=>String(x.date||'').startsWith(m)),x=>x.total);const coconutSales=sum((db.business.coconut.sales||[]).filter(x=>String(x.date||'').startsWith(m)),x=>x.total);const palmCosts=sum((db.business.palm.purchases||[]).filter(x=>String(x.date||'').startsWith(m)),x=>x.total)+sum((db.business.palm.costs||[]).filter(x=>String(x.date||'').startsWith(m)),x=>x.amount);const coconutCosts=sum((db.business.coconut.costs||[]).filter(x=>String(x.date||'').startsWith(m)),x=>x.amount);return [monthLabel(m),money(income),money(expense),money(income-expense),money(palmSales+coconutSales),money(palmCosts+coconutCosts)];});
   const personalHtml=P?`<section class="card"><div class="cardtitle"><h3>Personal Financial Report</h3><span class="pill">Personal only</span><button class="btn sm" onclick="exportPersonalLedgerCSV()">Export personal CSV</button><button class="btn sm" onclick="printFinancialReport()">Save as PDF</button></div>
-    <div class="grid stats">${reportStat('Personal wallet balances',money(sum(personalAccounts,balance)),'Personal MoMo, cash and bank','▣',"go('accounts')")}${reportStat('Personal income',money(pIncome),'Wallet income, excluding loan proceeds','↗',"openTxTypeFilter('Income')")}${reportStat('Personal expenses',money(pExpense),'Ordinary expenses, excluding loan principal','↘',"openTxTypeFilter('Expense')")}${reportStat('Personal net cash flow',money(pIncome-pExpense),'Income minus expenses','±',"go('transactions')")}</div>
-    ${table(['Personal financial position','Amount'],[['Savings & investments',money(sum(db.savings,p=>portfolioBalance(p)))],['Loans owed to you',money(pReceivable)],['Loans you owe',money(pLiability)],['Personal wallets',money(sum(personalAccounts,balance))]])}
+    <div class="grid stats">${reportStat('Personal wallet balances',personalWalletLabel,'Includes MTN MoMo; MoMo transactions remain in their own register','▣',"go('accounts')")}${reportStat('Personal income',money(pIncome),'Wallet income, excluding loan proceeds','↗',"openTxTypeFilter('Income')")}${reportStat('Personal expenses',money(pExpense),'Ordinary expenses, excluding loan principal','↘',"openTxTypeFilter('Expense')")}${reportStat('Personal net cash flow',money(pIncome-pExpense),'Income minus expenses','±',"go('transactions')")}</div>
+    ${table(['Personal financial position','Amount'],[['Savings & investments',money(sum(db.savings,p=>portfolioBalance(p)))],['Loans owed to you',money(pReceivable)],['Loans you owe',money(pLiability)],['Personal wallets',personalWalletLabel]])}
     <div class="card" style="margin-top:12px"><h3>Investment performance (separate from personal cash flow)</h3>
       ${table(['Investment measure','Amount'],[['Current portfolio value',money(investmentMarketValue)],['Net principal invested',money(investmentCostBasis)],['Unrealised valuation gain / loss',money(investmentUnrealised)],['Recorded interest / gains',money(investmentInterest)],['Investment fees',money(investmentFees)],['Realised share-trade gain / loss',money(investmentRealised)]])}
       <p class="small muted">Deposits and withdrawals are capital movements, not income or expenses. Unrealised valuation changes are not cash received. Realised share-trade results are shown separately and are not added to ordinary personal income, preventing double counting.</p>
@@ -3291,6 +3302,9 @@ function resolveTransactionWorkspace(t){
   return '';
 }
 const wsAccounts=()=>db.accounts.filter(a=>(WS==='all'||wsOf(a)===WS)&&!(WS!=='all'&&/mtn|momo/i.test(String(a.name||''))));
+// Cash summaries use a separate selector: Personal Finance includes MTN MoMo,
+// while Business Records deliberately has no wallet and must never borrow personal cash.
+function cashSummaryAccounts(){return WS==='business'?[]:db.accounts.filter(a=>wsOf(a)==='personal');}
 function txs(){if(WS==='all')return db.transactions.filter(t=>!isMomoLedgerTransaction(t));return db.transactions.filter(t=>resolveTransactionWorkspace(t)===WS);}
 function updatePersonalQuickNav(){
   const personal=document.getElementById('personalQuickNav');
@@ -3363,9 +3377,12 @@ function setWS(w){
 function setAcctWs(i,w){const a=db.accounts.find(x=>x.id===i);if(!a)return;if(w==='business'){notify('There is no business wallet. Keep MTN MoMo as the only wallet; business records are tracked in their own ledgers.');return;}a.ws='personal';persist();render();}
 function netWorth(){
   const P=WS!=='business',B=WS!=='personal';
-  const core=globalThis.PocketLedgerCore,accounts=wsAccounts();
-  const walletSummary=core?.walletBalanceSummary?core.walletBalanceSummary(accounts,db.transactions):{verified:accounts.every(a=>balance(a)!==null),totalMinor:null,invalidAccounts:accounts.filter(a=>balance(a)===null)};
-  const liquid=walletSummary.verified?(walletSummary.totalMinor!==null?core.minorToMoney(walletSummary.totalMinor):sum(accounts,a=>balance(a))):null;
+  const core=globalThis.PocketLedgerCore,accounts=cashSummaryAccounts();
+  const walletSummary=WS==='business'
+    ?{verified:false,totalMinor:null,invalidAccounts:[],notApplicable:true}
+    :(core?.walletBalanceSummary?core.walletBalanceSummary(accounts,db.transactions):{verified:accounts.length>0&&accounts.every(a=>balance(a)!==null&&balance(a)!==undefined),totalMinor:null,invalidAccounts:accounts.filter(a=>balance(a)===null||balance(a)===undefined)});
+  const liquidVerified=WS!=='business'&&accounts.length>0&&walletSummary.verified;
+  const liquid=liquidVerified?(walletSummary.totalMinor!==null&&core?core.minorToMoney(walletSummary.totalMinor):sum(accounts,a=>balance(a))):null;
   const invest=P?sum(db.savings,p=>portfolioBalance(p)):0;
   const personalReceivables=P?sum(db.debts.filter(x=>x.direction==='Owed to me'),x=>x.balance):0;
   const businessReceivables=B?sum(db.business.palm.sales,x=>Math.max(0,Number(x.balance??(x.total-x.paid))))+sum(db.business.coconut.sales,x=>Math.max(0,Number(x.balance??(x.total-x.paid)))):0;
@@ -3377,7 +3394,8 @@ function netWorth(){
   const coconutCostPayables=B?sum(db.business.coconut.costs,c=>Math.max(0,Number(c.amount||0)-Number(c.paid||0))):0;
   const supplierPayablesTotal=B?sum(supplierPayables(),x=>Math.max(0,Number(x.balance||0))):0;
   const liab=personalLiabilities+palmCostPayables+coconutCostPayables+supplierPayablesTotal;
-  return {liquid,liquidVerified:walletSummary.verified,invalidWallets:walletSummary.invalidAccounts||[],invest,owed,prepaid,inventory,liab,total:liquid===null?null:liquid+invest+owed+prepaid+inventory-liab};
+  const invalidWallets=WS==='business'?[]:(accounts.length?(walletSummary.invalidAccounts||[]):[{id:null,name:'No personal wallet configured',balance:null}]);
+  return {liquid,liquidVerified,invalidWallets,invest,owed,prepaid,inventory,liab,total:liquid===null?null:liquid+invest+owed+prepaid+inventory-liab};
 }
 function nestSaved(n){
   if(n.portfolioId==='ALL')return sum(db.savings,p=>portfolioBalance(p));
@@ -3757,12 +3775,13 @@ function billOccurrences(until){
 }
 function stopBill(k){db.transactions.forEach(t=>{if(t.bill&&pKey(t.description)+'|'+t.category===k)t.bill=false;});persist();render();notify('Bill stopped.');}
 function safeToSpend(){
-  const pd=nextPayday(),dl=pd?Math.max(1,dBetween(today,pd)):30,cash=netWorth().liquid;
+  const pd=nextPayday(),dl=pd?Math.max(1,dBetween(today,pd)):30,wallet=netWorth(),cash=wallet.liquid;
   const bills=sum(billOccurrences(pd||addDays(today,30)),b=>b.amt);
   const goals=sum((db.nests||[]).filter(n=>!n.portfolioId),n=>Number(n.monthly||0))*Math.min(1,dl/30);
+  const spent=sum(txs().filter(t=>resolveTransactionWorkspace(t)==='personal'&&t.type==='Expense'&&!isMomoLedgerTransaction(t)&&t.date===today&&!t.bill&&!['Internal Transfer','Savings / investments','Debt repayment','Loan receivable','Loan repayment received','Charges & Fees'].includes(t.category)),t=>t.amount);
+  if(!wallet.liquidVerified)return {verified:false,invalidWallets:wallet.invalidWallets||[],pd,dl,cash:null,bills,goals,pool:null,allow:null,spent,left:null};
   const pool=cash-bills-goals,allow=Math.max(0,pool/dl);
-  const spent=sum(txs().filter(t=>t.type==='Expense'&&!isMomoLedgerTransaction(t)&&t.date===today&&!t.bill&&!['Internal Transfer','Savings / investments','Debt repayment','Loan receivable','Loan repayment received','Charges & Fees'].includes(t.category)),t=>t.amount);
-  return {verified:true,pd,dl,cash,bills,goals,pool,allow,spent,left:allow-spent};
+  return {verified:true,invalidWallets:[],pd,dl,cash,bills,goals,pool,allow,spent,left:allow-spent};
 }
 function horizon(days){
   const until=addDays(today,days),out=[...billOccurrences(until)];
@@ -3773,10 +3792,14 @@ function horizon(days){
   return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
 function coming(v){
-  const h=horizon(45),cash=netWorth().liquid,out=sum(h.filter(x=>x.kind==='out'),x=>x.amt),short=out-cash;
+  if(WS==='business'){
+    v.innerHTML='<div class="pagehead"><div><h2>Business cash outlook</h2><div class="muted">Business receipts and payments are recorded in the palm-oil and coconut ledgers.</div></div></div><section class="card"><h3>No separate business wallet</h3><p class="small muted">Personal wallet balances, bills and debts are not used in Business Records forecasts. Review customer receivables, supplier advances, payables and recorded payments in the business ledgers and reports.</p><button class="btn primary" onclick="go(\'reports\')">Open business report</button></section>';
+    return;
+  }
+  const h=horizon(45),wallet=netWorth(),cash=wallet.liquid,out=sum(h.filter(x=>x.kind==='out'),x=>x.amt),verified=wallet.liquidVerified,short=verified?out-cash:null;
   const bills=billsList();
   v.innerHTML=`<div class="pagehead"><div><h2>What's coming</h2><div class="muted">The next 45 days: bills, debts, goals and money to collect.</div></div><button class="btn primary" onclick="openQuickAdd({bill:true})">＋ Regular bill</button></div>
-  <div class="nesthero"><small>${short>0?'Not fully covered':'Covered'}</small><h1>${money(out)} going out</h1><div class="nrow"><span>Cash in your wallets</span><b>${money(cash)}</b></div><div class="nrow"><span>${short>0?'Short by':'Left after bills and dues'}</span><b>${money(Math.abs(short))}</b></div></div>
+  <div class="nesthero"><small>${verified?(short>0?'Not fully covered':'Covered'):'Cash balance needs review'}</small><h1>${money(out)} going out</h1><div class="nrow"><span>Cash in your wallets</span><b>${verified?money(cash):'—'}</b></div><div class="nrow"><span>${verified?(short>0?'Short by':'Left after bills and dues'):'Forecast unavailable'}</span><b>${verified?money(Math.abs(short)):'—'}</b></div></div>
   ${forecastCard()}<section class="card" style="margin-top:14px"><div class="cardtitle"><h3>Next 45 days</h3></div>${h.map(x=>`<div class="histrow"><span>${esc(x.t)}<br><span class="muted small">${esc(x.date===today?'Today':x.date)}</span></span><b class="${x.kind==='out'?'negative':x.kind==='in'?'positive':''}">${x.amt?(x.kind==='out'?'−':x.kind==='in'?'+':'')+money(x.amt):'🎉'}</b></div>`).join('')||'<div class="empty">All clear for 45 days.</div>'}</section>
   <section class="card" style="margin-top:14px"><div class="cardtitle"><h3>Regular bills & subscriptions</h3><b>${money(sum(bills,b=>b.amt))} / month</b></div>${bills.map(b=>`<div class="histrow"><span>${esc(b.name)}<br><span class="muted small">${money(b.amt)} a month · ${money(b.amt*12)} a year · next ${addMonths(b.date,1)}</span></span><button class="btn sm danger" data-k="${esc(b.key)}" onclick="stopBill(this.dataset.k)">Stop</button></div>`).join('')||'<div class="empty">No regular bills yet. Tick "Regular bill" when you add one.</div>'}</section>`;
 }
