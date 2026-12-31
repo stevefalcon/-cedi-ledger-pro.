@@ -143,8 +143,10 @@ assert.ok(html.includes("const LEDG_KEYS=['momo'];"),'MoMo counterparty grouping
 assert.ok(html.includes("const momoRows=db.transactions.filter(isMomoLedgerTransaction);"),'MoMo ledger totals must be calculated from MoMo wallet rows only');
 assert.ok(html.includes("db.transactions.filter(isMomoLedgerTransaction).forEach(t=>{")&&html.includes("normalizeMomoLedgerTransaction(t);")&&html.includes("if(normalized)persist();"),'opening the MoMo register must migrate old Forex and investment-labelled MoMo rows without deleting them');
 assert.ok(html.includes("const wsAccounts=()=>db.accounts.filter(a=>(WS==='all'||wsOf(a)===WS)&&!(WS!=='all'&&/mtn|momo/i.test(String(a.name||''))));"),'MoMo wallet accounts must be excluded from Personal and Business workspace account summaries');
-assert.ok(html.includes("const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal'&&!/mtn|momo/i.test(String(a.name||'')))"),'Personal reports must not include the MoMo wallet balance');
-assert.ok(html.includes("db.accounts.filter(a=>!/mtn|momo/i.test(String(a.name||''))),balance)"),'cash forecasting must not mix the MoMo wallet balance into personal or business cash');
+assert.ok(html.includes("const personalAccounts=db.accounts.filter(a=>wsOf(a)==='personal')"),'Personal wallet totals must include MTN MoMo while MoMo transactions stay excluded from personal income and expenses');
+assert.ok(html.includes("if(WS==='business')return {verified:false,notApplicable:true"),'Business Records cash forecasts must not use personal wallet balances');
+assert.ok(html.includes("const wallet=netWorth(),cash=wallet.liquid"),'Personal cash forecasts must use the verified personal wallet balance including MTN MoMo');
+assert.ok(html.includes("function cashSummaryAccounts(){return WS==='business'?[]:db.accounts.filter(a=>wsOf(a)==='personal');}"),'cash summary account selection must be workspace-safe and include the personal MoMo wallet');
 assert.ok(html.includes("!isMomoLedgerTransaction(t)&&t.type==='Expense'&&!t.xfer"),'MoMo outflows must not be counted as ordinary forecast spending');
 assert.ok(html.includes("!isMomoLedgerTransaction(t)&&!t.src&&!/^MoMo/.test(t.description)"),'MoMo activity must not affect the personal activity streak');
 assert.ok(html.includes("function openLedgerMove(){\n  notify('MTN MoMo activity cannot be moved into another finance mode.');"),'MoMo movements must not be moved between other finance modes');

@@ -9,6 +9,7 @@ assert.ok(core,'planning calculation helpers must be exported for deterministic 
 
 const safe=core.computeSafeToSpend({cash:1000,bills:200,debts:100,goals:100,days:10,spent:20});
 assert.equal(safe.reserve,600,'safe-to-spend must reserve bills, debt repayments and planned savings without a Susu category');
+assert.equal(safe.verified,true,'safe-to-spend calculations from verified wallet cash must be marked verified');
 assert.equal(Object.prototype.hasOwnProperty.call(safe,'susu'),false,'the personal plan must not expose or calculate Susu commitments');
 assert.equal(safe.daily,60,'daily allowance must divide the remaining personal cash by days to payday');
 assert.equal(safe.left,60,'daily allowance must not deduct recorded expenses twice because current wallet balances already include them');
@@ -57,11 +58,11 @@ assert.ok(html.includes("const APP_VERSION='"+appVersion+"';"),'release version 
 assert.ok(sw.includes('cedi-ledger-pro-shell-v'+appVersion.replace(/\./g,'-')),'offline shell cache must be bumped');
 assert.match(sw,/financial-planning\.js/,'planning module must be precached for offline use');
 assert.match(moduleSource,/root\.safeToSpend=function/,'safe-to-spend must use the corrected personal-only calculation');
-assert.match(moduleSource,/const invalidAccounts=balances\.filter\(row=>row\.value===null\|\|row\.value===undefined\|\|!Number\.isFinite\(Number\(row\.value\)\)\)/,'invalid wallet balances must be retained as explicit safe-to-spend blockers, not converted to zero');
+assert.match(moduleSource,/const invalidAccounts=balances\.filter\(row=>row\.value===null\|\|row\.value===undefined\|\|row\.value===''\|\|!Number\.isFinite\(Number\(row\.value\)\)\)/,'invalid wallet balances must be retained as explicit safe-to-spend blockers, not converted to zero');
 assert.match(moduleSource,/if\(!data\.personal\.verified\)return \{verified:false,invalidWallets:data\.personal\.invalidAccounts/,'safe-to-spend must fail closed and identify affected personal wallets');
 assert.match(moduleSource,/const forecast=p\.verified\?round\(p\.cash-out30-daily\*30\):null/,'cash forecasts must be withheld when wallet balances are unverified');
 assert.match(moduleSource,/personalRows\(\)/,'personal cash must be isolated from business wallets');
-assert.match(moduleSource,/const momoIds=new Set\(arr\(db\.accounts\)\.filter\(a=>\/mtn\|momo\/i\.test\(String\(a\.name\|\|''\)\)\)\.map\(a=>a\.id\)\)/,'personal planning must exclude the MTN MoMo wallet from personal cash balances');
+assert.match(moduleSource,/const accounts=arr\(db\.accounts\)\.filter\(a=>\(typeof wsOf==='function'\?wsOf\(a\):\(a\.ws\|\|\(\/business\/i\.test\(a\.name\)\?'business':'personal'\)\)\) === 'personal'\)/,'personal planning must include MTN MoMo in the personal wallet cash balance');
 assert.match(moduleSource,/const transactions=arr\(db\.transactions\)\.filter\(t=>!isMomoTransaction\(t\)/,'MoMo wallet transactions must not enter personal budgets, safe-to-spend or forecasts');
 assert.match(moduleSource,/forecastSeen=new Set\(\)/,'legacy bills and new recurring schedules must not be double-counted in forecasts');
 assert.match(moduleSource,/today’s spending is shown separately and is not deducted twice/,'daily allowance must not double-count expenses already reflected in current wallet balances');

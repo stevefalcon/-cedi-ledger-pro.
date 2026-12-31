@@ -17,7 +17,7 @@
     const days=Math.max(1,Math.floor(num(input.days)||30));
     const cash=num(input.cash),bills=Math.max(0,num(input.bills)),debts=Math.max(0,num(input.debts)),goals=Math.max(0,num(input.goals));
     const reserve=round(cash-bills-debts-goals),daily=Math.max(0,round(reserve/days)),spent=Math.max(0,num(input.spent));
-    return {cash:round(cash),bills:round(bills),debts:round(debts),goals:round(goals),days,reserve,daily,spent:round(spent),left:daily,shortfall:round(Math.max(0,-reserve))};
+    return {verified:true,cash:round(cash),bills:round(bills),debts:round(debts),goals:round(goals),days,reserve,daily,spent:round(spent),left:daily,shortfall:round(Math.max(0,-reserve))};
   }
   function buildBudgetSuggestions(transactions,currentMonth,categories){
     const parts=String(currentMonth||'').split('-').map(Number);
@@ -62,14 +62,17 @@
   function personalRows(){
     const momoIds=new Set(arr(db.accounts).filter(a=>/mtn|momo/i.test(String(a.name||''))).map(a=>a.id));
     const isMomoTransaction=t=>String(t&&t.sourceEngine||'').trim().toLowerCase()==='mtn momo'||momoIds.has(t&&t.account);
-    const accounts=arr(db.accounts).filter(a=>(typeof wsOf==='function'?wsOf(a):(a.ws||(/business/i.test(a.name)?'business':'personal'))) === 'personal'&&!momoIds.has(a.id));
+    // Include every personal wallet, including MTN MoMo, in the cash position.
+    // MoMo statement rows remain exclusively in the MoMo register below.
+    const accounts=arr(db.accounts).filter(a=>(typeof wsOf==='function'?wsOf(a):(a.ws||(/business/i.test(a.name)?'business':'personal'))) === 'personal');
     const ids=new Set(accounts.map(a=>a.id));
     const transactions=arr(db.transactions).filter(t=>!isMomoTransaction(t)&&(t.ws==='personal'||(!t.ws&&ids.has(t.account))));
-    // Never turn an invalid wallet balance (null) into zero: doing so would
-    // make the safe-to-spend estimate look valid while silently omitting cash.
+    // Never turn an invalid or absent wallet balance into zero: that would make
+    // safe-to-spend and forecasts look verified while omitting available cash.
     const balances=accounts.map(account=>({account,value:typeof balance==='function'?balance(account):account.balance}));
-    const invalidAccounts=balances.filter(row=>row.value===null||row.value===undefined||!Number.isFinite(Number(row.value))).map(row=>({id:row.account.id,name:row.account.name||'',balance:row.value}));
-    const verified=invalidAccounts.length===0;
+    const invalidAccounts=balances.filter(row=>row.value===null||row.value===undefined||row.value===''||!Number.isFinite(Number(row.value))).map(row=>({id:row.account.id,name:row.account.name||'',balance:row.value}));
+    if(!accounts.length)invalidAccounts.push({id:null,name:'No personal wallet configured',balance:null});
+    const verified=accounts.length>0&&invalidAccounts.length===0;
     const cash=verified?round(balances.reduce((n,row)=>n+Number(row.value),0)):null;
     return {accounts,transactions,cash,verified,invalidAccounts};
   }
@@ -209,10 +212,14 @@
     const x=planData(),safe=x.safe,year=Number(root.__pfWrappedYear||today.slice(0,4)),wrapped=wrappedHtml(year);
     const plans=arr(db.recurringPlans).filter(p=>p.active!==false);
     const upcoming=x.billRows.concat(x.debts.map(d=>({date:d.date,name:d.name,amount:d.amount}))).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,12);
+    const safeValue=value=>safe.verified?money(value):'Review required';
+    const forecastValue=x.forecast===null?'Review required':money(x.forecast);
+    const forecastStatus=x.forecast===null?'Review required':x.forecast>=0?'Estimated positive':'Possible shortfall';
+    const forecastClass=x.forecast===null?'':x.forecast>=0?'good':'bad';
     v.innerHTML='<div class="pagehead"><div><h2>Financial plan</h2><div class="muted">Personal spending allowance, history-based budgets, recurring obligations and forecasts.</div></div><div class="actions"><button class="btn" onclick="openPayday()">Set payday</button><button class="btn primary" onclick="openRecurringPlan()">＋ Recurring item</button></div></div>'+
-      '<section class="nesthero"><small>Personal safe-to-spend · '+(x.payday?'Until payday '+esc(x.payday):'30-day planning window')+'</small><h1>'+money(safe.daily)+' / day</h1><div class="nrow"><span>Personal cash in wallets</span><b>'+money(safe.cash)+'</b></div><div class="nrow"><span>Upcoming bills & subscriptions</span><b>'+money(safe.bills)+'</b></div><div class="nrow"><span>Personal debt repayments due</span><b>'+money(safe.debts)+'</b></div><div class="nrow"><span>Planned savings commitments</span><b>'+money(safe.goals)+'</b></div><div class="nrow"><span>Available after commitments</span><b class="'+(safe.reserve>=0?'positive':'negative')+'">'+money(safe.reserve)+'</b></div><div class="nrow"><span>Spent today</span><b>'+money(safe.spent)+'</b></div><div class="nrow"><span>Daily allowance from current balance</span><b class="'+(safe.left>=0?'positive':'negative')+'">'+money(safe.left)+'</b></div><p class="small" style="margin:12px 0 0;opacity:.8">This calculation uses personal wallets only. Business cash, palm oil sales and coconut sales are excluded. Wallet balances already include posted transactions, so today’s spending is shown separately and is not deducted twice. If no payday is set, it uses a 30-day planning window. It is a planning estimate, not a guaranteed balance.</p></section>'+
+      '<section class="nesthero"><small>Personal safe-to-spend · '+(x.payday?'Until payday '+esc(x.payday):'30-day planning window')+'</small><h1>'+safeValue(safe.daily)+(safe.verified?' / day':'')+'</h1><div class="nrow"><span>Personal cash in wallets</span><b>'+safeValue(safe.cash)+'</b></div><div class="nrow"><span>Upcoming bills & subscriptions</span><b>'+money(safe.bills)+'</b></div><div class="nrow"><span>Personal debt repayments due</span><b>'+money(safe.debts)+'</b></div><div class="nrow"><span>Planned savings commitments</span><b>'+money(safe.goals)+'</b></div><div class="nrow"><span>Available after commitments</span><b class="'+(safe.verified?(safe.reserve>=0?'positive':'negative'):'')+'">'+safeValue(safe.reserve)+'</b></div><div class="nrow"><span>Spent today</span><b>'+money(safe.spent)+'</b></div><div class="nrow"><span>Daily allowance from current balance</span><b class="'+(safe.verified?(safe.left>=0?'positive':'negative'):'')+'">'+safeValue(safe.left)+'</b></div><p class="small" style="margin:12px 0 0;opacity:.8">This calculation uses personal wallets only. Business cash, palm oil sales and coconut sales are excluded. Wallet balances already include posted transactions, so today’s spending is shown separately and is not deducted twice. If no payday is set, it uses a 30-day planning window. It is a planning estimate, not a guaranteed balance.</p></section>'+
       '<div class="grid two" style="margin-top:14px"><section class="card"><div class="cardtitle"><h3>Build a monthly budget</h3><button class="btn sm primary" onclick="buildBudgetsFromHistory()">Build from history</button></div><p class="small muted">Uses the median spend for each category across the three completed months before the selected month. Existing budgets are not overwritten.</p><button class="btn" onclick="go(\'budgets\')">Open budget tracker</button></section>'+
-      '<section class="card"><div class="cardtitle"><h3>30-day cash forecast</h3><span class="pill '+(x.forecast>=0?'good':'bad')+'">'+(x.forecast>=0?'Estimated positive':'Possible shortfall')+'</span></div><div class="statvalue">'+money(x.forecast)+'</div><div class="small muted">Estimated personal cash after scheduled bills, debts and 30 days of recent average spending.</div><div class="histrow"><span>Average daily personal spending</span><b>'+money(x.daily)+'</b></div><div class="histrow"><span>Scheduled outflows in 30 days</span><b>'+money(x.out30)+'</b></div></section></div>'+
+      '<section class="card"><div class="cardtitle"><h3>30-day cash forecast</h3><span class="pill '+forecastClass+'">'+forecastStatus+'</span></div><div class="statvalue">'+forecastValue+'</div><div class="small muted">Estimated personal cash after scheduled bills, debts and 30 days of recent average spending.</div><div class="histrow"><span>Average daily personal spending</span><b>'+money(x.daily)+'</b></div><div class="histrow"><span>Scheduled outflows in 30 days</span><b>'+money(x.out30)+'</b></div></section></div>'+
       '<section class="card" style="margin-top:14px"><div class="cardtitle"><h3>Recurring bills & subscriptions</h3><button class="btn sm primary" onclick="openRecurringPlan()">＋ Add</button></div>'+
       (plans.map(p=>'<div class="histrow"><span><b>'+esc(p.name)+'</b><br><span class="small muted">'+esc(p.kind)+' · '+esc(p.frequency)+' · next '+esc(p.nextDue)+' · '+money(p.amount)+'</span></span><span class="actions"><button class="btn sm" onclick="openRecurringPlan(\''+p.id+'\')">Edit</button><button class="btn sm" onclick="markRecurringPaid(\''+p.id+'\')">Mark paid</button><button class="btn sm danger" onclick="removeRecurringPlan(\''+p.id+'\')">Remove</button></span></div>').join('')||'<div class="empty">No separately managed recurring schedules yet. Existing transactions marked Regular bill continue to appear in the forecast.</div>')+'</section>'+
       '<section class="card" style="margin-top:14px"><div class="cardtitle"><h3>Upcoming obligations</h3><span class="pill">Next '+x.days+' days</span></div>'+
