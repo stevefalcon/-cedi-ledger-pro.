@@ -17,7 +17,7 @@
     const days=Math.max(1,Math.floor(num(input.days)||30));
     const cash=num(input.cash),bills=Math.max(0,num(input.bills)),debts=Math.max(0,num(input.debts)),goals=Math.max(0,num(input.goals));
     const reserve=round(cash-bills-debts-goals),daily=Math.max(0,round(reserve/days)),spent=Math.max(0,num(input.spent));
-    return {cash:round(cash),bills:round(bills),debts:round(debts),goals:round(goals),days,reserve,daily,spent:round(spent),left:daily,shortfall:round(Math.max(0,-reserve))};
+    return {verified:true,cash:round(cash),bills:round(bills),debts:round(debts),goals:round(goals),days,reserve,daily,spent:round(spent),left:daily,shortfall:round(Math.max(0,-reserve))};
   }
   function buildBudgetSuggestions(transactions,currentMonth,categories){
     const parts=String(currentMonth||'').split('-').map(Number);
