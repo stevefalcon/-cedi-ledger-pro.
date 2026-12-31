@@ -65,4 +65,37 @@ assert.equal(db.transactions.find(x=>x.id==='nancy').category,'Nancy Nyanewah','
 assert.equal(context.runMomo(),false,'MoMo category migration must be idempotent');
 assert.equal(engine.classifyMomo('TRANSFER','out','IC Liquidity Fund','IC Liquidity Fund'),'Savings and investment');
 assert.equal(engine.classifyMomo('TRANSFER','in','Acces Pay dividend payment','Acces Pay'),'Income from (Dividend payment) from savings and investment');
+
+const namedRows=[
+  {id:'nancy-canonical',sourceEngine:'MTN MoMo',category:'Family',description:'Transfer to Nancy Nyanewah',amount:5},
+  {id:'nancy-alias',sourceEngine:'MTN MoMo',category:'Family',description:'Transfer to Nancy Nyamewah',amount:6},
+  {id:'priscilla-canonical',sourceEngine:'MTN MoMo',category:'Family',description:'Transfer to Priscilla Asase',amount:7},
+  {id:'priscilla-alias',sourceEngine:'MTN MoMo',category:'Family',description:'Transfer to Priscilla Asare',amount:8},
+  {id:'non-momo',sourceEngine:'Other',category:'Family',description:'Transfer to Nancy Nyanewah',amount:9},
+  {id:'unrelated',sourceEngine:'MTN MoMo',category:'Family',description:'Transfer to another person',amount:10},
+  {id:'preserve',sourceEngine:'MTN MoMo',category:'Food',description:'Transfer to Nancy Nyanewah',sourceCounterparty:'Existing source',counterparty:'Existing counterparty',amount:11}
+];
+db.transactions.push(...namedRows);
+db.migrations.momoNamedCounterpartiesV4=true;
+const namedMigration=vm.runInNewContext(
+  html.slice(html.indexOf('function migrateLegacyMomoNamedCounterpartiesV5(){'),html.indexOf('function migrateLegacyMotorPayDataBundlesV5(){'))+
+  '\nglobalThis.runNamed=migrateLegacyMomoNamedCounterpartiesV5;',
+  {db,isMomoLedgerTransaction:tx=>tx?.sourceEngine==='MTN MoMo',normalizeMomoLedgerTransaction:tx=>tx}
+);
+assert.equal(namedMigration.runNamed(),true,'V5 must run even if V4 is already marked complete');
+const namedById=Object.fromEntries(db.transactions.map(tx=>[tx.id,tx]));
+for(const [id,person] of [['nancy-canonical','Nancy Nyanewah'],['nancy-alias','Nancy Nyanewah'],['priscilla-canonical','Priscilla Asase'],['priscilla-alias','Priscilla Asase']]){
+  assert.equal(namedById[id].category,person,id+' category');
+  assert.equal(namedById[id].sourceCounterparty,person,id+' source counterparty');
+  assert.equal(namedById[id].counterparty,person,id+' counterparty');
+}
+assert.equal(namedById['non-momo'].category,'Family','non-MoMo records must remain untouched');
+assert.equal(namedById.unrelated.category,'Family','unrelated names must remain untouched');
+assert.equal(namedById.preserve.category,'Food','specific user category must be preserved');
+assert.equal(namedById.preserve.sourceCounterparty,'Existing source','existing source counterparty must be preserved');
+assert.equal(namedById.preserve.counterparty,'Existing counterparty','existing counterparty must be preserved');
+assert.deepEqual(namedRows.map(tx=>namedById[tx.id].amount),[5,6,7,8,9,10,11],'amounts must remain unchanged');
+assert.equal(namedMigration.runNamed(),false,'V5 must be idempotent');
+assert.equal(db.migrations.momoNamedCounterpartiesV5Changed,4,'exactly four legacy Family rows should be corrected');
+
 console.log('December financial migration regression tests passed.');
