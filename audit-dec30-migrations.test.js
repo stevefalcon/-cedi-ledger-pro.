@@ -77,12 +77,13 @@ const namedRows=[
 ];
 db.transactions.push(...namedRows);
 db.migrations.momoNamedCounterpartiesV4=true;
-const namedMigration=vm.runInNewContext(
+const namedContext=vm.createContext({db,isMomoLedgerTransaction:tx=>tx?.sourceEngine==='MTN MoMo',normalizeMomoLedgerTransaction:tx=>tx});
+vm.runInContext(
   html.slice(html.indexOf('function migrateLegacyMomoNamedCounterpartiesV5(){'),html.indexOf('function migrateLegacyMotorPayDataBundlesV5(){'))+
   '\nglobalThis.runNamed=migrateLegacyMomoNamedCounterpartiesV5;',
-  {db,isMomoLedgerTransaction:tx=>tx?.sourceEngine==='MTN MoMo',normalizeMomoLedgerTransaction:tx=>tx}
+  namedContext
 );
-assert.equal(namedMigration.runNamed(),true,'V5 must run even if V4 is already marked complete');
+assert.equal(namedContext.runNamed(),true,'V5 must run even if V4 is already marked complete');
 const namedById=Object.fromEntries(db.transactions.map(tx=>[tx.id,tx]));
 for(const [id,person] of [['nancy-canonical','Nancy Nyanewah'],['nancy-alias','Nancy Nyanewah'],['priscilla-canonical','Priscilla Asase'],['priscilla-alias','Priscilla Asase']]){
   assert.equal(namedById[id].category,person,id+' category');
@@ -95,7 +96,7 @@ assert.equal(namedById.preserve.category,'Food','specific user category must be 
 assert.equal(namedById.preserve.sourceCounterparty,'Existing source','existing source counterparty must be preserved');
 assert.equal(namedById.preserve.counterparty,'Existing counterparty','existing counterparty must be preserved');
 assert.deepEqual(namedRows.map(tx=>namedById[tx.id].amount),[5,6,7,8,9,10,11],'amounts must remain unchanged');
-assert.equal(namedMigration.runNamed(),false,'V5 must be idempotent');
+assert.equal(namedContext.runNamed(),false,'V5 must be idempotent');
 assert.equal(db.migrations.momoNamedCounterpartiesV5Changed,4,'exactly four legacy Family rows should be corrected');
 
 console.log('December financial migration regression tests passed.');
