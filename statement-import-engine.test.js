@@ -4,7 +4,7 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
 const engine=require('./statement-import-engine');
-assert.match(html,/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v18/,'the updated DataBank parser must be cache-busted so installed web clients do not keep loading the pre-fix parser');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v19/,'the updated DataBank parser must be cache-busted so installed web clients do not keep loading the pre-fix parser');
 assert.match(html,/statementEngine\?\.classifyMomo\?\.\(type,inc\?'in':'out',t,merchantName\)/,'the live MoMo preview classifier must use the shared user-confirmed category rules');
 assert.match(html,/const category=momoCategory\(m\[4\],isIncome,m\[2\]\+' '\+cp\+' '\+tail,cp\)/,'the MTN statement importer must retain recognised counterparty categories even when the payment rail is TransFlow');
 assert.doesNotMatch(html,/const category=isTransFlow\?'Unclassified — review':momoCategory/,'TransFlow must not override a recognised counterparty category with Unclassified');
@@ -394,7 +394,7 @@ assert.equal(engine.extractNamedCounterparty('Kwame owes GH₵25','coconut'),'Kw
 assert.equal(engine.extractNamedCounterparty('Customer: Akosua Boateng paid GH₵20','palm'),'Akosua Boateng','explicit customer labels must be recognised in business records');
 assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH₵55','coconut'),'Maa Zalia','existing honorific-based names must remain supported');
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v18'),'updated importer logic must bypass previously cached script assets');
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v19'),'updated importer logic must bypass previously cached script assets');
 assert.match(html,/palmCustomerPayment:'Palm customer repayment'/,'palm customer repayments must have a readable staged-preview label rather than exposing an internal kind name');
 const incomingCounterparties=[
  ['47941167','QWIKLOAN-PERSONAL'],['65077476','TradeLive'],['91326085','The Blue Penguin Company Limited'],
@@ -437,7 +437,11 @@ assert.equal(engine.selectPdfOcrText('DATABANK ASSET MANAGEMENT SERVICES LTD\\nM
 assert.equal(engine.shouldOcrPdfPage('DATABANK BROKERAGE LTD Date Transaction Type 01-Oct-2026 Deposit 22-Oct-2026 REG GHC 23-Oct-2026 REG GHC',mockItems),false,'two or more dated DataBank brokerage rows are sufficient to retain selectable text');
 assert.equal(engine.shouldOcrPdfPage('DATABANK BROKERAGE LTD Date Transaction Type 01/10/2026 Deposit 22/10/2026 REG GHC 23/10/2026 REG GHC',mockItems),false,'two or more DD/MM/YYYY DataBank rows from the supplied brokerage PDF must not trigger unnecessary OCR');
 assert.equal(engine.shouldOcrPdfPage('DATABANK BROKERAGE LTD Date Transaction Type 22/10/2026 REG GHC',mockItems),true,'a single DD/MM/YYYY DataBank row must still trigger OCR cross-checking');
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v18'),'recovery changes must bypass the cached importer');
+assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD MFUND II Total Investment Total Withdrawal Total Number of Shares Current Price Total Gain/Loss Current Value 50.00 0.00 29.42 1.7144 0.45 50.45',mockItems),true,'long MFUND II summary text without its dated Purchase row must trigger OCR');
+assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD MFUND II Transaction Details 21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25',mockItems),true,'a complete single-row MFUND II purchase table must still be OCR cross-checked for omitted blank cells');
+assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD MFUND II Transaction Details 21-Oct-2026',mockItems),true,'a DataBank statement date without a Purchase row is not sufficient extraction evidence');
+
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v19'),'recovery changes must bypass the cached importer');
 
 
 const actualICWealthFixture = `
