@@ -893,10 +893,10 @@ Transaction Details: MFUND II (From 01 Jan 2026 to 01 Jan 2027)
 Date Transaction Type DR CR Bid/Offer Price Shares Movement Shares Balance Load Amount
 21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25
 Legend / Key — what the columns mean`;
-const suppliedMfundColumnResult=engine.normalizeDataBankStatementText(suppliedMfundPdfText);
-assert.equal(suppliedMfundColumnResult.matched,true,'the supplied MFUND PDF text must parse');
-assert.equal(suppliedMfundColumnResult.diagnostics.mfundRows,1);
-assert.match(suppliedMfundColumnResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
+const columnShapeAcceptanceResult=engine.normalizeDataBankStatementText(suppliedMfundPdfText);
+assert.equal(columnShapeAcceptanceResult.matched,true,'the supplied MFUND PDF text must parse');
+assert.equal(columnShapeAcceptanceResult.diagnostics.mfundRows,1);
+assert.match(columnShapeAcceptanceResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
 
  // Real PDF.js may flatten a rotated page into one continuous text run. In the
  // supplied PDF, the transaction table is followed by the repeated "Total
@@ -1179,14 +1179,14 @@ const suppliedMfundColumnLayout = [
   'Date Transaction Type DR CR Bid/Offer Price Shares Movement Shares Balance Load Amount',
   '21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25',
   'Legend / Key — what the columns mean'
-].join('\\n');
-const suppliedMfundColumnResult = engine.normalizeDataBankStatementText(suppliedMfundColumnLayout);
-assert.equal(suppliedMfundColumnResult.matched, true, 'the exact supplied statement layout must be recognised');
-assert.equal(suppliedMfundColumnResult.diagnostics.mfundRows, 1);
-assert.match(suppliedMfundColumnResult.text, /2026-10-21 DataBank MFUND II Contribution GH₵50\\.00/);
-assert.match(suppliedMfundColumnResult.text, /load amount GH₵0\\.25/);
-assert.match(suppliedMfundColumnResult.text, /units acquired 29\\.42/);
-assert.match(suppliedMfundColumnResult.text, /MFUNDII quantity 29\\.42 average cost 1\\.6993 market price 1\\.7144 market value 50\\.45/);
+].join('\n');
+const columnShapeAcceptanceResult = engine.normalizeDataBankStatementText(suppliedMfundColumnLayout);
+assert.equal(columnShapeAcceptanceResult.matched, true, 'the exact supplied statement layout must be recognised');
+assert.equal(columnShapeAcceptanceResult.diagnostics.mfundRows, 1);
+assert.match(columnShapeAcceptanceResult.text, /2026-10-21 DataBank MFUND II Contribution GH₵50\\.00/);
+assert.match(columnShapeAcceptanceResult.text, /load amount GH₵0\\.25/);
+assert.match(columnShapeAcceptanceResult.text, /units acquired 29\\.42/);
+assert.match(columnShapeAcceptanceResult.text, /MFUNDII quantity 29\\.42 average cost 1\\.6993 market price 1\\.7144 market value 50\\.45/);
 
 // Some PDF engines retain the zero DR cell as a seventh numeric value.
 const explicitDebitColumnMfund = suppliedMfundColumnLayout.replace(
