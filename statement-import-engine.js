@@ -785,7 +785,7 @@
         const units=nums[hasBothCashColumns?4:3];
         const balance=nums[hasBothCashColumns?5:4];
         const load=nums[hasBothCashColumns?6:5];
-        const summary=lines.find(line=>/^MFUND\\s*II\\b/i.test(line));
+        const summary=lines.find(line=>/^MFUND\s*II\b/i.test(line));
         const summaryNums=summary?[...summary.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
         const marketPrice=summaryNums[3],marketValue=summaryNums[5];
         const date=dateFrom(d?.[1]||'');
