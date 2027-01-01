@@ -509,7 +509,7 @@
     // MFUND statements often contain only one purchase; OCR is used as a recovery
     // cross-check, while the caller retains selectable text if OCR is poorer.
     if(/DATABANK\s+(?:ASSET MANAGEMENT|BROKERAGE)/i.test(clean)||/MFUND\s*II/i.test(clean)){
-      const datedRows=(clean.match(/\b\d{1,2}[-/][A-Za-z]{3}[-/]20\d{2}\b|\b\d{1,2}\/\d{1,2}\/20\d{4}\b/gi)||[]).length;
+      const datedRows=(clean.match(/\b\d{1,2}[-/][A-Za-z]{3}[-/]20\d{2}\b|\b\d{1,2}\/\d{1,2}\/20\d{2}\b/gi)||[]).length;
       const hasTransactionSection=/Transaction\s+Details|Date\s+Transaction\s+Type|Custody\s+Position|REG\s+GHC/i.test(clean);
       if(hasTransactionSection)return datedRows<2;
     }
