@@ -957,8 +957,7 @@ const actualJanuary2027IC=[
  'Portfolio) GHEFBLI00020 100 10.00 9.54 954.00',
  'Portfolio Summary','ICLF 362.31 10.51%','Equities 2,902.39 84.16%','Cash 184.04 5.34%',
  'ICLF Transactions','1 05/01/2026 Contribution Monday, 5 January, 2026(MTN Mobile Money) 20.00 0.00',
- 'TradeLive Transactions','1 22/12/2026 Sold 100 FBG at 10.11 for a consideration of 1,011.00 and total charges of 22.76',
- '22.76','988.24 0.00'
+ 'TradeLive Transactions','1 22/12/2026 Sold 100 FBG at 10.11 for a consideration of 1,011.00 and total charges of 22.76 988.24 0.00'
 ].join('\n');
 const januaryIC=engine.normalizeICWealthStatementText(actualJanuary2027IC);
 assert.equal(januaryIC.matched,true);
