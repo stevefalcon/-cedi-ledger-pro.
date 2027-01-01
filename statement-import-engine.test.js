@@ -910,23 +910,7 @@ assert.equal(engine.normalizeDataBankStatementText('Ordinary bank statement with
 // PDF.js reconstructs table columns with vertical-bar separators. DataBank's
 // MFUND and brokerage parsers must normalize those separators before matching
 // dated rows; test the same visual column boundaries emitted by PDF extraction.
-const pipeDelimitedMfund=dataBankMFUND
-  .replace('MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45','MFUND II | 50.00 | 0.00 | 29.42 | 1.7144 | 0.45 | 50.45')
-  .replace('21-Oct-2026 Purchase                                                        50.00                           0.00                      1.6993                             29.42                              29.42                  0.25','21-Oct-2026 | Purchase | | 50.00 | 0.00 | 1.6993 | 29.42 | 29.42 | 0.25');
-const pipeMfundResult=engine.normalizeDataBankStatementText(pipeDelimitedMfund);
-assert.equal(pipeMfundResult.matched,true,'MFUND II PDF rows separated into reconstructed columns must import');
-assert.equal(pipeMfundResult.diagnostics.mfundRows,1);
-assert.match(pipeMfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
 
-const pipeDelimitedBrokerage=actualBrokeragePdf
-  .replace('01/10/2026 GBR002-3074                     GHC                                                              Deposit For Investment                                   20.00                                        1.00              -20.00         20.00 CR','01/10/2026 | GBR002-3074 | | GHC | | | Deposit For Investment | | 20.00 | | 1.00 | -20.00 | 20.00 CR')
-  .replace('22/10/2026                            REG          GHC                2.00                       6.50 MTNGH         Mtn Ghana                              13.23                              0.10           0.23         1.00              13.33           6.67 CR','22/10/2026 | | REG | GHC | 2.00 | | 6.50 | MTNGH | Mtn Ghana | 13.23 | | 0.10 | 0.23 | 1.00 | 13.33 | 6.67 CR')
-  .replace('23/10/2026                            REG          GHC                3.00                       1.55 ETI           Ecobank Transnational Inc.              4.73                              0.04           0.08         1.00               4.77           1.90 CR','23/10/2026 | | REG | GHC | 3.00 | | 1.55 | ETI | Ecobank Transnational Inc. | 4.73 | | 0.04 | 0.08 | 1.00 | 4.77 | 1.90 CR');
-const pipeBrokerageResult=engine.normalizeDataBankStatementText(pipeDelimitedBrokerage);
-assert.equal(pipeBrokerageResult.matched,true,'brokerage PDF rows separated into reconstructed columns must import');
-assert.equal(pipeBrokerageResult.diagnostics.depositRows,1);
-assert.equal(pipeBrokerageResult.diagnostics.brokerageTrades,2);
-assert.equal(pipeBrokerageResult.diagnostics.custodyRows,2);
 
 
 
@@ -948,6 +932,24 @@ const actualBrokerageResult=engine.normalizeDataBankStatementText(actualBrokerag
 assert.equal(actualBrokerageResult.matched,true);
 assert.equal(actualBrokerageResult.diagnostics.depositRows,1);
 assert.equal(actualBrokerageResult.diagnostics.brokerageTrades,2,'DD/MM/YYYY trade rows from the actual PDF must be parsed');
+
+const pipeDelimitedMfund=dataBankMFUND
+  .replace('MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45','MFUND II | 50.00 | 0.00 | 29.42 | 1.7144 | 0.45 | 50.45')
+  .replace('21-Oct-2026 Purchase                                                        50.00                           0.00                      1.6993                             29.42                              29.42                  0.25','21-Oct-2026 | Purchase | | 50.00 | 0.00 | 1.6993 | 29.42 | 29.42 | 0.25');
+const pipeMfundResult=engine.normalizeDataBankStatementText(pipeDelimitedMfund);
+assert.equal(pipeMfundResult.matched,true,'MFUND II PDF rows separated into reconstructed columns must import');
+assert.equal(pipeMfundResult.diagnostics.mfundRows,1);
+assert.match(pipeMfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
+
+const pipeDelimitedBrokerage=actualBrokeragePdf
+  .replace('01/10/2026 GBR002-3074                     GHC                                                              Deposit For Investment                                   20.00                                        1.00              -20.00         20.00 CR','01/10/2026 | GBR002-3074 | | GHC | | | Deposit For Investment | | 20.00 | | 1.00 | -20.00 | 20.00 CR')
+  .replace('22/10/2026                            REG          GHC                2.00                       6.50 MTNGH         Mtn Ghana                              13.23                              0.10           0.23         1.00              13.33           6.67 CR','22/10/2026 | | REG | GHC | 2.00 | | 6.50 | MTNGH | Mtn Ghana | 13.23 | | 0.10 | 0.23 | 1.00 | 13.33 | 6.67 CR')
+  .replace('23/10/2026                            REG          GHC                3.00                       1.55 ETI           Ecobank Transnational Inc.              4.73                              0.04           0.08         1.00               4.77           1.90 CR','23/10/2026 | | REG | GHC | 3.00 | | 1.55 | ETI | Ecobank Transnational Inc. | 4.73 | | 0.04 | 0.08 | 1.00 | 4.77 | 1.90 CR');
+const pipeBrokerageResult=engine.normalizeDataBankStatementText(pipeDelimitedBrokerage);
+assert.equal(pipeBrokerageResult.matched,true,'brokerage PDF rows separated into reconstructed columns must import');
+assert.equal(pipeBrokerageResult.diagnostics.depositRows,1);
+assert.equal(pipeBrokerageResult.diagnostics.brokerageTrades,2);
+assert.equal(pipeBrokerageResult.diagnostics.custodyRows,2);
 assert.equal(actualBrokerageResult.diagnostics.custodyRows,2);
 assert.match(actualBrokerageResult.text,/2026-10-22 Bought 2 shares MTNGH/);
 assert.match(actualBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
