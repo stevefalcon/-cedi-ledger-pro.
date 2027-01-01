@@ -898,6 +898,20 @@ assert.equal(suppliedMfundResult.matched,true,'the supplied MFUND PDF text must 
 assert.equal(suppliedMfundResult.diagnostics.mfundRows,1);
 assert.match(suppliedMfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
 
+ // Real PDF.js may flatten a rotated page into one continuous text run. In the
+ // supplied PDF, the transaction table is followed by the repeated "Total
+ // Investment / Total Withdrawal" legend row before the explanatory legend.
+ // That row is a valid boundary after the six purchase columns, not a reason
+ // to reject the safely extracted purchase.
+ const flattenedSuppliedPdfText='DATABANK ASSET MANAGEMENT SERVICES LTD ACCOUNT NAME ACCOUNT NUMBER INVESTMENT SUMMARY STEPHEN SAAH 5000197182274 01 Jan 2026 - 01 Jan 2027 Fund Total Investment Total Withdrawal Total Number of Shares Current Price Total Gain/Loss Current Value MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45 Transaction Details: MFUND II (From 01 Jan 2026 to 01 Jan 2027) Date Transaction Type DR CR Bid/Offer Price Shares Movement Shares Balance Load Amount 21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25 Total Investment Total amount deposited. Total Withdrawal Total amount withdrawn. Total Number of Shares Units / shares you currently hold in the fund. Current Price Latest price per share (NAV) of the fund. Total Gain/Loss Current value minus your net invested amount. Current Value Value of your holding today (shares x current price).';
+ const flattenedMfundResult=engine.normalizeDataBankStatementText(flattenedSuppliedPdfText);
+ assert.equal(flattenedMfundResult.matched,true,'the exact supplied MFUND statement must parse when PDF.js flattens the rotated page into one continuous text block');
+ assert.equal(flattenedMfundResult.diagnostics.mfundRows,1);
+ assert.match(flattenedMfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
+ assert.match(flattenedMfundResult.text,/load amount GH₵0\.25/);
+ assert.match(flattenedMfundResult.text,/MFUNDII quantity 29\.42 average cost 1\.6993 market price 1\.7144 market value 50\.45/);
+
+
 // PDF.js can split the date, transaction type, and numeric cells over separate
 // lines. Reassemble this visual row before applying the strict column parser.
 const splitCellMfundPdfText=`DATABANK ASSET MANAGEMENT SERVICES LTD
