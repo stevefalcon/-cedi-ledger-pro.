@@ -957,7 +957,7 @@ const actualJanuary2027IC=[
  'Portfolio) GHEFBLI00020 100 10.00 9.54 954.00',
  'Portfolio Summary','ICLF 362.31 10.51%','Equities 2,902.39 84.16%','Cash 184.04 5.34%',
  'ICLF Transactions','1 05/01/2026 Contribution Monday, 5 January, 2026(MTN Mobile Money) 20.00 0.00',
- 'TradeLive Transactions','1 22/12/2026 Sold 100 FBG at 10.11 for a consideration of 1,011.00 and total charges of 22.76 988.24 0.00'
+ 'TradeLive Transactions','1 22/12/2026 Sold 100 FBG at 10.11 for a consideration of 1,011.00 and total charges of 22.76 988.24 0.00','274 23/12/2026 Deposited 200 of FID 0.00 0.00'
 ].join('\n');
 const januaryIC=engine.normalizeICWealthStatementText(actualJanuary2027IC);
 assert.equal(januaryIC.matched,true);
@@ -965,5 +965,7 @@ assert.equal(januaryIC.diagnostics.holdings,13,'all thirteen equity holdings inc
 assert.equal(januaryIC.diagnostics.holdingsValueTotal,2902.39);
 assert.equal(januaryIC.diagnostics.equitySummaryValue,2902.39);
 assert.equal(januaryIC.diagnostics.equityHoldingsDifference,0);
+assert.equal(januaryIC.diagnostics.reconciliationWarnings.length,1,'non-cash FID share deposit must be surfaced for manual review');
+assert.match(januaryIC.diagnostics.reconciliationWarnings[0],/Deposited 200 of FID/);
 assert.match(januaryIC.text,/FBG ISIN GHEFBLI00020 qty 100 average cost GH₵10 market price GH₵9.54 market value GH₵954/);
 assert.equal(januaryIC.diagnostics.reportDate,'2027-01-01');
