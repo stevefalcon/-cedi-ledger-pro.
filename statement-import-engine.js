@@ -887,7 +887,7 @@
         }
         if(credit>0&&debit===0){out.push(date+' IC TradeLive Cash Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);tradeLiveDeposits++;tradeLiveDepositTotal+=credit;}
         else if(debit>0&&credit===0){out.push(date+' IC TradeLive Cash Withdrawal GH₵'+debit+' - '+description+' Ref: '+rowRef);tradeLiveWithdrawals++;tradeLiveWithdrawalTotal+=debit;}
-        else if(credit===0&&debit===0&&/^Deposited\\s+[\\d,]+\\s+of\\s+[A-Z0-9]+/i.test(description)){unclassifiedNonCashRows.push(date+' '+description);}
+        else if(credit===0&&debit===0&&/^Deposited\s+[\d,]+\s+of\s+[A-Z0-9]+/i.test(description)){unclassifiedNonCashRows.push(date+' '+description);}
       }
     }
     const totalMatch=raw.match(/Total portfolio value[\s\S]{0,160}?GHS\s*([\d,]+\.\d{2})/i);
