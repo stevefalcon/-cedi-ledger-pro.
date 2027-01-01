@@ -431,6 +431,8 @@ assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions 1 02/11/2026 Transf
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY 24-Nov-2026 06:21:07 PM TRANSFER',mockItems),false,'a selectable MoMo transaction row should not force OCR');
 assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD Transaction Details: MFUND II 21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25',mockItems),true,'a single-row MFUND table must be OCR cross-checked because PDF.js can silently drop blank debit cells');
 assert.equal(engine.shouldOcrPdfPage('DATABANK BROKERAGE LTD Date Transaction Type 01-Oct-2026 Deposit 22-Oct-2026 REG GHC 23-Oct-2026 REG GHC',mockItems),false,'two or more dated DataBank brokerage rows are sufficient to retain selectable text');
+assert.equal(engine.shouldOcrPdfPage('DATABANK BROKERAGE LTD Date Transaction Type 01/10/2026 Deposit 22/10/2026 REG GHC 23/10/2026 REG GHC',mockItems),false,'two or more DD/MM/YYYY DataBank rows from the supplied brokerage PDF must not trigger unnecessary OCR');
+assert.equal(engine.shouldOcrPdfPage('DATABANK BROKERAGE LTD Date Transaction Type 22/10/2026 REG GHC',mockItems),true,'a single DD/MM/YYYY DataBank row must still trigger OCR cross-checking');
 assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v16'),'recovery changes must bypass the cached importer');
 
 
