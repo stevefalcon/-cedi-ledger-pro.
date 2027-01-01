@@ -765,9 +765,25 @@
     const out=[],warnings=[];
     const periodMatch=raw.match(/(\d{1,2}\s+[A-Za-z]{3,9}\s+20\d{2})\s*[-–]\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+20\d{2})/i);
     const reportDate=periodMatch?dateFrom(periodMatch[2].replace(/\s+/g,'-')):'';
-    let mfundRows=0,brokerageTrades=0,custodyRows=0,depositRows=0;
+    let mfundRows=0,mfundHoldings=0,brokerageTrades=0,custodyRows=0,depositRows=0;
+    let mfundPortfolioText='';
     if(mfund){
       out.push('DataBank MFUND II');
+      // Portfolio/holdings statements are a separate DataBank document type.
+      // Parse the summary independently of transaction history so a holdings-
+      // only PDF is still recognized and staged without inventing transactions.
+      const summary=lines.find(line=>/^MFUND\\s*II\\b/i.test(line));
+      const summaryNums=summary?[...summary.matchAll(/\\d+(?:,\\d{3})*(?:\\.\\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
+      if(summaryNums.length>=6){
+        const [totalInvestment,totalWithdrawal,totalUnits,marketPrice,totalGainLoss,currentValue]=summaryNums;
+        if([totalInvestment,totalWithdrawal,totalUnits,marketPrice,totalGainLoss,currentValue].every(Number.isFinite)&&totalInvestment>=0&&totalWithdrawal>=0&&totalUnits>=0&&marketPrice>=0&&currentValue>=0){
+          const holdingDate=reportDate||dateFrom((raw.match(/Report Date:?\\s*(\\d{1,2})\\s+([A-Za-z]{3,9})\\s+(20\\d{2})/i)||[]).slice(1).join('-'))||'';
+          mfundPortfolioText=(holdingDate?holdingDate+' ':'')+'DataBank MFUND II Portfolio Total Investment GH₵'+totalInvestment.toFixed(2)+'; total withdrawals GH₵'+totalWithdrawal.toFixed(2)+'; units '+totalUnits.toFixed(2)+'; current unit price GH₵'+marketPrice.toFixed(4)+'; total gain/loss GH₵'+totalGainLoss.toFixed(2)+'; current value GH₵'+currentValue.toFixed(2);
+          out.push(mfundPortfolioText);
+          mfundHoldings++;
+        }else warnings.push('DataBank MFUND II portfolio summary contains invalid values and was not staged.');
+      }else warnings.push('DataBank MFUND II portfolio/holdings summary was not extracted completely.');
+
       const purchaseLine=lines.find(line=>/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+Purchase\b/i.test(line));
       if(purchaseLine){
         const d=purchaseLine.match(/^((?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}))/i);
@@ -785,14 +801,12 @@
         const units=nums[hasBothCashColumns?4:3];
         const balance=nums[hasBothCashColumns?5:4];
         const load=nums[hasBothCashColumns?6:5];
-        const summary=lines.find(line=>/^MFUND\s*II\b/i.test(line));
-        const summaryNums=summary?[...summary.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
         const marketPrice=summaryNums[3],marketValue=summaryNums[5];
         const date=dateFrom(d?.[1]||'');
         if(date&&(nums.length===6||nums.length===7)&&contribution>0&&unitPrice>0&&units>0&&balance>0&&load>=0&&marketPrice>0&&marketValue>=0&&[contribution,unitPrice,units,balance,load,marketPrice,marketValue].every(v=>Number.isFinite(v))){
           out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
           out.push(date+' DataBank MFUND II Load Fee GH₵'+load.toFixed(2));
-          out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
+          if(!mfundPortfolioText)out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
           mfundRows++;
         }else warnings.push('DataBank MFUND II purchase row was found but one or more numeric columns could not be read safely. No purchase was staged.');
       }else warnings.push('DataBank MFUND II was detected, but its purchase row could not be extracted safely. No purchase was staged.');
@@ -884,8 +898,8 @@
         }
       }
     }
-    const matched=mfundRows>0||brokerageTrades>0||depositRows>0||custodyRows>0;
-    return {detected:true,matched,text:matched?out.join('\n'):raw,diagnostics:{reportDate,mfundRows,brokerageTrades,custodyRows,depositRows,partialExtraction:!matched,warnings}};
+    const matched=mfundRows>0||mfundHoldings>0||brokerageTrades>0||depositRows>0||custodyRows>0;
+    return {detected:true,matched,text:matched?out.join('\n'):raw,diagnostics:{reportDate,mfundRows,mfundHoldings,brokerageTrades,custodyRows,depositRows,partialExtraction:!matched,warnings}};
   }
   function normalizeICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
