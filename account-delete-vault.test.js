@@ -23,5 +23,5 @@ assert.ok(account.includes('localSnapshot=accountKeys.map'),'all affected local 
 assert.ok(account.includes('recoverySnapshot=await readLedgerMirror()'),'the recovery copy must be snapshotted before deletion');
 assert.ok(account.includes('await mirrorToIndexedDB(recoverySnapshot)'),'a partial deletion failure must restore the recovery copy');
 assert.ok(account.includes('saveAccountsList(accountsSnapshot)'),'a partial deletion failure must restore the account profile list');
-assert.ok(account.includes('copies previously downloaded or stored on another device'),'deletion scope must disclose that external copies cannot be deleted');
+assert.ok(account.includes('Copies saved elsewhere are not deleted'),'deletion scope must disclose that external copies cannot be deleted');
 console.log('Account deletion safety tests passed: queued writes, exact IndexedDB removal, secondary verification, ordered primary deletion, profile verification and failure reporting.');
