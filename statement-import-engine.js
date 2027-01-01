@@ -789,7 +789,7 @@
         const summaryNums=summary?[...summary.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
         const marketPrice=summaryNums[3],marketValue=summaryNums[5];
         const date=dateFrom(d?.[1]||'');
-        if(date&&[contribution,unitPrice,units,balance,load,marketPrice,marketValue].every(v=>Number.isFinite(v))){
+        if(date&&(nums.length===6||nums.length===7)&&contribution>0&&unitPrice>0&&units>0&&balance>0&&load>=0&&marketPrice>0&&marketValue>=0&&[contribution,unitPrice,units,balance,load,marketPrice,marketValue].every(v=>Number.isFinite(v))){
           out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
           out.push(date+' DataBank MFUND II Load Fee GH₵'+load.toFixed(2));
           out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
