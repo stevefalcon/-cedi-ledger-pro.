@@ -150,7 +150,7 @@ const momoNumericValidation=importCode.indexOf('numericFields.some(value=>value=
 assert.ok(rowLoopStart>=0&&momoNumericValidation>rowLoopStart&&momoValidMatch>momoNumericValidation,'a MoMo row must not count as successfully parsed until every monetary column passes validation');
 assert.ok(importCode.includes("if(looksLikeMomoStatement&&!matchedMomo)"),'a statement with no valid MoMo rows must be blocked rather than silently accepted as a successful import');
 assert.ok(html.includes("else if(icStatement?.detected)throw new Error("),'a detected but unparsed IC Wealth PDF must not fall through to generic notebook parsing');
-assert.ok(html.includes("const ocrText=String(ocr.data.text||'').trim();")&&html.includes('if(ocrText.length>pageText.trim().length||extractionError)pageText=ocrText;'),'OCR must replace longer or failed PDF extraction, while preserving richer selectable PDF text when OCR is shorter');
+assert.ok(html.includes("const ocrText=String(ocr.data.text||'').trim();")&&html.includes('selectPdfOcrText?.(pageText,ocrText)'),'OCR selection must compare DataBank transaction evidence and preserve richer selectable PDF text when OCR is incomplete');
 assert.ok(html.includes('spreadsheetWarnings=[]')&&html.includes('spreadsheetWarnings};'),'spreadsheet header and hidden-sheet warnings must survive file metadata creation');
 assert.ok(html.includes('stagedImportDiagnostics.warnings.push(...stagedImportSource.spreadsheetWarnings)'),'spreadsheet warnings must be shown in the import review');
 assert.ok(html.includes('stagedImportSource?.ocrLowConfidence'),'low OCR confidence must be visible before the user confirms imported rows');
