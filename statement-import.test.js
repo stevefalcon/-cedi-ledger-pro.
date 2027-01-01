@@ -331,9 +331,9 @@ assert.ok(importCode.includes("direction:returnMovement?'out':'in'"),'borrowed-o
 assert.ok(html.includes("x.kind==='palmStockMovement'"),'confirmed borrowed-oil movements must be saved to the palm stock ledger');
 assert.ok(html.includes('stockMovements=db.business.palm.stockMovements||[]'),'stock movements must be retained in a dedicated palm ledger');
 
-assert.ok(importCode.includes("investmentSection==='IC TradeLive Equities'&&equityTicker"));
+assert.ok(importCode.includes("includes(investmentSection)&&equityTicker"),"investment holding parser must support IC TradeLive and DataBank investment sections");
 assert.match(importCode,/MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH/,'IC Wealth statement tickers ETI, ADB and IIL must be supported');
-assert.ok(importCode.includes('if(holdingQty&&holdingCost&&holdingPrice)'));
+assert.ok(importCode.includes('if(holdingQty&&holdingPrice&&(holdingCost||investmentSection===\'DataBank Brokerage Equities\'||investmentSection===\'DataBank MFUND II\'))'));
 assert.ok(importCode.includes("const directPaidMatch=line.match(/\\bpaid\\s+(?:GH₵|GHS|GH\\s*₵?)\\s*([\\d,]+(?:\\.\\d{1,2})?)/i)"),'palm costs written as “Paid GH₵30.00 in cash” must capture the paid amount');
 assert.ok(importCode.includes("?'Labour'")&&importCode.includes("?'Food & water'")&&importCode.includes("?'Oil milling / making'"),'palm cost purposes must match the actual review selector values');
 assert.ok(importCode.includes("kind:'palmPurchase',date,supplier:person,quantity:qty,amount:fruitValue,paid:fruitValue")&&importCode.includes("kind:'palmSupplierAdvance',date,supplier:person,amount:advanceValue"),'a single cash purchase split between fruit value and supplier advance must create two correctly valued business records');
