@@ -1341,6 +1341,28 @@ function migrateLegacyMomoFamilyCounterpartiesV4(){
   db.migrations.momoNamedCounterpartiesV4Changed=changed;
   return true;
 }
+function migrateLegacyMomoNamedCounterpartiesV5(){
+  db.migrations=db.migrations||{};
+  if(db.migrations.momoNamedCounterpartiesV5)return false;
+  let changed=0;
+  (db.transactions||[]).forEach(tx=>{
+    if(!isMomoLedgerTransaction(tx))return;
+    const source=[tx.description,tx.notes,tx.sourceCounterparty,tx.merchant,tx.counterparty,tx.statementRaw].filter(Boolean).join(' ');
+    let person='';
+    if(/\bnancy nyanewah\b|\bnancy nyamewah\b/i.test(source))person='Nancy Nyanewah';
+    else if(/\bpriscilla asase\b|\bpriscilla asare\b/i.test(source))person='Priscilla Asase';
+    if(!person)return;
+    if(tx.category==='Family'||!tx.category){
+      tx.category=person;tx.suggestedCategory=person;tx.importStatus='Confirmed';changed++;
+    }
+    if(!tx.sourceCounterparty)tx.sourceCounterparty=person;
+    if(!tx.counterparty)tx.counterparty=person;
+    normalizeMomoLedgerTransaction(tx);
+  });
+  db.migrations.momoNamedCounterpartiesV5=true;
+  db.migrations.momoNamedCounterpartiesV5Changed=changed;
+  return true;
+}
 function migrateLegacyMotorPayDataBundlesV5(){
   db.migrations=db.migrations||{};
   if(db.migrations.momoMotorPayDataBundlesV5)return false;
@@ -1512,6 +1534,7 @@ const legacyMomoCategoriesV2Changed=migrateLegacyMomoCategoriesV2();
 const legacyMomoCategoriesV3Changed=migrateLegacyMomoCategoriesV3();
 const legacyMomoUserClassificationsV4Changed=migrateLegacyMomoUserClassificationsV4();
 const legacyMomoNamedCounterpartiesV4Changed=migrateLegacyMomoFamilyCounterpartiesV4();
+const legacyMomoNamedCounterpartiesV5Changed=migrateLegacyMomoNamedCounterpartiesV5();
 const legacyMotorPayDataBundlesV5Changed=migrateLegacyMotorPayDataBundlesV5();
 const legacyMotorPayDataBundlesV6Changed=migrateLegacyMotorPayDataBundlesV6();
 // Blue Penguin is an ordinary personal transaction counterparty, not an investment or forecast source.
@@ -1543,7 +1566,7 @@ db.business.palm.stockMovements=Array.isArray(db.business.palm.stockMovements)?d
 (db.business.palm.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));x.containersOwed=Number(x.containersOwed??Math.max(0,Number(x.containersDelivered||0)-Number(x.containersReturned||0)));});
 (db.business.coconut.sales||[]).forEach(x=>{x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&Number(x.paid||0)>0)x.paymentHistory.push({id:id(),date:x.date,amount:Number(x.paid),method:'Previously recorded; method unspecified',legacy:true});x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-Number(x.paid||0)));});
 (db.business.palm.purchases||[]).forEach(x=>{x.paid=Number(x.paid||0);x.advanceUsed=Number(x.advanceUsed||0);x.balance=Number(x.balance??Math.max(0,Number(x.total||0)-x.paid-x.advanceUsed));x.paymentHistory=x.paymentHistory||[];if(!x.paymentHistory.length&&x.paid>0)x.paymentHistory.push({id:id(),date:x.date,amount:x.paid,method:'Previously recorded; method unspecified',legacy:true});});
-return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed||legacyMomoUserClassificationsV4Changed||legacyMomoNamedCounterpartiesV4Changed||legacyMotorPayDataBundlesV5Changed||legacyMotorPayDataBundlesV6Changed||legacyTradeSettlementChanged||legacyMomoSourceAccountsChanged||legacyPalmOilCostCategoryChanged;
+return legacyMomoInvestmentLinksChanged||legacyMomoCategoriesChanged||legacyMomoCategoriesV2Changed||legacyMomoCategoriesV3Changed||legacyMomoUserClassificationsV4Changed||legacyMomoNamedCounterpartiesV4Changed||legacyMomoNamedCounterpartiesV5Changed||legacyMotorPayDataBundlesV5Changed||legacyMotorPayDataBundlesV6Changed||legacyTradeSettlementChanged||legacyMomoSourceAccountsChanged||legacyPalmOilCostCategoryChanged;
 }
 
 function openLedgerVault(){
