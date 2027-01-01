@@ -1012,7 +1012,7 @@ function openRegenRecovery(){
   });
 }
 function openDeleteAccount(){
-  openModal('Delete this account',`<div class="notice">This permanently deletes <b>${esc(activeAccount.name)}</b>'s ledger and its on-device recovery copy. Download a backup first (Settings → Backup & Restore) if you are not sure. This cannot delete copies previously downloaded or stored on another device.</div><div class="field"><label>Enter your password to confirm</label><input id="daPass" type="password"></div>`,()=>{
+  openModal('Delete this account',`<div class="notice">Permanently deletes <b>${esc(activeAccount.name)}</b>'s on-device ledger and recovery copy. Download a backup first. Copies saved elsewhere are not deleted.</div><div class="field"><label>Enter your password to confirm</label><input id="daPass" type="password"></div>`,()=>{
     const pw=val('daPass');
     const accountToDelete=activeAccount&&{...activeAccount};
     const storageKey=KEY;
@@ -1714,7 +1714,7 @@ function persist(){
 }
 async function enableActiveDatabaseEncryption(){
   if(vaultEncryptionEnabled){notify('The active ledger is already encrypted on this device.');return;}
-  openModal('Encrypt active financial database',`<div class="notice">This encrypts the active ledger in both browser storage and the secondary IndexedDB recovery copy using AES-256-GCM. A password-encrypted recovery file will download before migration. This is a separate passphrase from your sign-in password and app PIN.</div><div class="formgrid">${field('New encryption passphrase (12+ characters)','vaultNewPass','password')}${field('Repeat encryption passphrase','vaultNewPass2','password')}</div><p class="small muted">If you forget this passphrase, the ledger cannot be recovered from the encrypted files. Store it securely before continuing.</p>`,()=>{
+  openModal('Encrypt active financial database',`<div class="notice">Encrypts the active ledger and local recovery copy with AES-256-GCM. A password-protected backup downloads first. Use a separate passphrase, not your sign-in password or PIN.</div><div class="formgrid">${field('New encryption passphrase (12+ characters)','vaultNewPass','password')}${field('Repeat encryption passphrase','vaultNewPass2','password')}</div><p class="small muted">If you forget this passphrase, the ledger cannot be recovered from the encrypted files. Store it securely before continuing.</p>`,()=>{
     const a=val('vaultNewPass'),b=val('vaultNewPass2');if(a.length<12){notify('Use at least 12 characters for the encryption passphrase.');return false;}if(a!==b){notify('Passphrases do not match.');return false;}
     (async()=>{
       const plaintextBefore=JSON.stringify(db);
@@ -4166,7 +4166,7 @@ function openTillSetup(){
 }
 function openStaff(){
   if(!localStorage.getItem(LOCK_KEY)){notify('Set an app PIN first (App lock). It becomes the owner PIN.');return;}
-  openModal('Staff accounts',`<div class="notice">Cashier: customers, stock and cash-up only. Manager: everything except Settings. Each person signs in with their own PIN. This stops casual access on this phone; it is not a server-side control.</div>${staffList().map(x=>`<div class="histrow"><span>${esc(x.name)} <span class="pill">${x.role}</span></span><button class="btn sm danger" onclick="rmStaff('${x.id}')">Remove</button></div>`).join('')}<div class="formgrid">${field('Name','sfName','text','')}${field('Role','sfRole','select','','<option value="cashier">Cashier</option><option value="manager">Manager</option>')}${field('PIN (4 to 8 digits)','sfPin','password','')}</div>`,()=>{
+  openModal('Staff accounts',`<div class="notice">Cashier: Customers, Stock and Cash-up. Manager: all sections except Settings. PIN roles limit access on this phone only.</div>${staffList().map(x=>`<div class="histrow"><span>${esc(x.name)} <span class="pill">${x.role}</span></span><button class="btn sm danger" onclick="rmStaff('${x.id}')">Remove</button></div>`).join('')}<div class="formgrid">${field('Name','sfName','text','')}${field('Role','sfRole','select','','<option value="cashier">Cashier</option><option value="manager">Manager</option>')}${field('PIN (4 to 8 digits)','sfPin','password','')}</div>`,()=>{
     const n=val('sfName'),pin=val('sfPin');
     if(!n&&!pin)return true;
     if(!n||!/^\d{4,8}$/.test(pin)){notify('Enter a name and a 4 to 8 digit PIN.');return false;}
@@ -4195,7 +4195,7 @@ function openTotpSetup(){
   if(!localStorage.getItem(LOCK_KEY)){notify('Set an app PIN first (App lock).');return;}
   if(!(window.crypto&&crypto.subtle)){notify('Two-step codes need a secure address (https).');return;}
   const sec=b32enc(crypto.getRandomValues(new Uint8Array(10)));
-  openModal('Two-step code',`<div class="notice">Add this key to an authenticator app (Google Authenticator or Authy), then type the 6-digit code it shows. Everything is stored on this phone, so this slows others down but cannot stop someone with technical access.</div><div class="field"><label>Secret key</label><input id="tfSec" value="${sec}" readonly></div><a class="btn sm" href="otpauth://totp/Cedi%20Ledger%20Pro:Owner?secret=${sec}&issuer=Cedi%20Ledger%20Pro">Open in authenticator</a><div class="formgrid">${field('Code from the app','tfCode','text','')}</div>`,()=>{
+  openModal('Two-step code',`<div class="notice">Add this key to an authenticator app, then enter its 6-digit code. The key stays on this phone; this cannot stop technical access.</div><div class="field"><label>Secret key</label><input id="tfSec" value="${sec}" readonly></div><a class="btn sm" href="otpauth://totp/Cedi%20Ledger%20Pro:Owner?secret=${sec}&issuer=Cedi%20Ledger%20Pro">Open in authenticator</a><div class="formgrid">${field('Code from the app','tfCode','text','')}</div>`,()=>{
     totpOkFor(sec,val('tfCode')).then(ok=>{if(ok){localStorage.setItem(TOTP_KEY,sec);closeModal();notify('Two-step code is on.');render();}else notify('That code did not match. Try the next one.');});
     return false;
   });
@@ -6358,12 +6358,12 @@ function settings(v){
 
     <section class="card">
       <div class="cardtitle"><h3>Gemini AI Assistant</h3></div>
-      <div class="notice">The Gemini API key must be stored on your private backend server. Never paste it here. Enter only the backend URL and its separate access token. The access token is held in page memory and must be entered again after refreshing the app. This app uses Gemini only; no OpenAI or Claude fallback is enabled.</div>
-      <div class="field"><label>AI backend URL (required in the Android APK)</label><input id="aiBackendUrl" type="url" value="${esc(db.settings?.aiBackendUrl||'')}" placeholder="https://your-render-service.onrender.com"><p class="small muted">In the Android APK, enter the public HTTPS address of your Render service. The APK runs locally and cannot use its own app address as the Gemini backend.</p></div>
+      <div class="notice">Keep the Gemini API key on your backend. Enter the backend URL and access token here. The token lasts for this session only. Gemini is the only AI provider.</div>
+      <div class="field"><label>AI backend URL (required in the Android APK)</label><input id="aiBackendUrl" type="url" value="${esc(db.settings?.aiBackendUrl||'')}" placeholder="https://your-render-service.onrender.com"><p class="small muted">For Android, enter your backend’s public HTTPS URL.</p></div>
       <div class="field"><label>Backend access token (session only)</label><input id="aiGateToken" type="password" value="" autocomplete="off" placeholder="Enter the token configured on your backend"></div>
-      <label class="small" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input id="aiDataConsent" type="checkbox" ${aiConsentEnabled()?'checked':''} style="width:auto;margin-top:2px"><span>I understand that information needed for the requested AI task (which may include transaction descriptions, merchant/customer names, amounts, dates or receipt images) will be sent to Google Gemini through my backend. I understand that Gemini API free-tier content may be used by Google to improve its products. I will anonymise customer details where possible and will not send PINs, passwords, full card numbers or identity documents.</span></label>
+      <label class="small" style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input id="aiDataConsent" type="checkbox" ${aiConsentEnabled()?'checked':''} style="width:auto;margin-top:2px"><span>I agree that the information needed for my AI request (including relevant financial records or receipt images) will be sent to Google Gemini. Free-tier data may be used by Google to improve its products. I will not send PINs, passwords, full card numbers or identity documents.</span></label>
       <div class="actions"><button class="btn primary" onclick="saveAiSettings()">Save AI settings</button><button class="btn" onclick="testAiConnection()">Test connection</button><button class="btn danger" onclick="clearAiSession()">Clear session token</button></div>
-      <p class="small muted">Approval mode is active: AI-imported entries remain in the preview until you confirm them. Receipt scans open a draft for manual review. AI advice and monthly reviews do not edit your ledger.</p>
+      <p class="small muted">AI imports require your confirmation. Receipt scans create drafts. AI advice never changes your ledger.</p>
     </section>
 
     <section class="card">
@@ -6400,7 +6400,7 @@ function settings(v){
 
     <section class="card">
       <div class="cardtitle"><h3>Data & Privacy</h3></div>
-      <div class="notice">Records are stored on this device, with a secondary IndexedDB recovery copy where supported. There is no cloud sync, remote account service or server-side access control. ${vaultEncryptionEnabled?'The active ledger and secondary local recovery copy are encrypted with AES-256-GCM.':'The active ledger is currently not encrypted at rest. Enable active database encryption above to protect stored records.'} Keep your phone locked and retain a separate encrypted backup.</div><p class="small muted">Last successful save: ${esc(db.storageMeta?.lastLocalSave||db.storageMeta?.lastSaved||'Not recorded')} · Secondary local copy: ${esc(db.storageMeta?.lastVaultSave||'Pending / unavailable')}</p><div class="actions"><button class="btn" onclick="exportAuditCSV()">Export audit trail</button><button class="btn" onclick="verifyStorage()">Check storage</button></div>
+      <div class="notice">Records stay on this device; there is no cloud sync or server-side access control. ${vaultEncryptionEnabled?'The ledger and local recovery copy are encrypted.':'The ledger is not encrypted at rest. Enable database encryption above.'} Keep your phone locked and store an encrypted backup separately.</div><p class="small muted">Last successful save: ${esc(db.storageMeta?.lastLocalSave||db.storageMeta?.lastSaved||'Not recorded')} · Secondary local copy: ${esc(db.storageMeta?.lastVaultSave||'Pending / unavailable')}</p><div class="actions"><button class="btn" onclick="exportAuditCSV()">Export audit trail</button><button class="btn" onclick="verifyStorage()">Check storage</button></div>
       <div class="actions" style="margin-top:10px;flex-wrap:wrap">
         <button class="btn danger" onclick="clearDataScope('momo')">Clear MTN MoMo register</button>
         <button class="btn danger" onclick="clearDataScope('personal')">Clear personal income &amp; expenses</button>
@@ -6965,7 +6965,7 @@ function download(blob,name){
 }
 
 function openEncryptedBackupExport(){
-  openModal('Create password-encrypted backup',`<div class="notice">Your ledger data will be encrypted with AES-256-GCM. Use a long, unique password and store it separately. Legacy AI-provider credentials are excluded. This encrypts the backup file, not the live browser database.</div><div class="formgrid">${field('Backup password (12+ characters)','encPass','password')}${field('Repeat password','encPass2','password')}</div>`,()=>{
+  openModal('Create password-encrypted backup',`<div class="notice">Encrypts this backup file with AES-256-GCM. Use a unique password and store it separately. This does not encrypt the live database.</div><div class="formgrid">${field('Backup password (12+ characters)','encPass','password')}${field('Repeat password','encPass2','password')}</div>`,()=>{
     const a=val('encPass'),b=val('encPass2');
     if(a.length<12){notify('Use a password of at least 12 characters.');return false;}
     if(a!==b){notify('The passwords do not match.');return false;}
