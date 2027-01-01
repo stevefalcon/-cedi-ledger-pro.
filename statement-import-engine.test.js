@@ -1063,3 +1063,27 @@ assert.equal(completeIC.diagnostics.reconciliationWarnings.length,2,'the non-cas
 assert.match(completeIC.diagnostics.reconciliationWarnings.join(' '),/Deposited 200 of FID/);
 
 assert.match(html,/const symbolMatch=line\.match\(\/\\b\(MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH\|ACCESS\|CLYD\|KASA\|SIC\|SOGEGH\|FML\|TOTAL\|CAL\|BOPP\|UNIL\|CMLT\|GGBL\|FBG\)\\b\/i\)/,'IC Wealth FBG sales must be recognized as equity trades, not generic cash deposits');
+
+
+// PDF.js sometimes emits custody security names and numeric columns as
+// separate text items/lines. The parser must still recover both holdings.
+const splitCustodyPdf=[
+ 'DATABANK BROKERAGE LTD',
+ 'STEPHEN KWABENA SAAH 011117-131130 01 Jan 2026 - 01 Jan 2027',
+ '01/10/2026 Deposit For Investment 20.00',
+ '22/10/2026 REG GHC 2.00 6.50 MTNGH Mtn Ghana 13.23 0.10 0.23 1.00 13.33 6.67 CR',
+ '23/10/2026 REG GHC 3.00 1.55 ETI Ecobank Transnational Inc. 4.73 0.04 0.08 1.00 4.77 1.90 CR',
+ 'Custody Position',
+ 'Security Name',
+ 'Custody Balance Registered Un registered Net Close Rate Market Value',
+ 'ECOBANK TRANSNATIONAL INC.',
+ '3.00 3.00 1.49 4.47',
+ 'MTN GHANA',
+ '2.00 2.00 6.57 13.14',
+ 'Total: 17.61'
+].join('\\n');
+const splitCustodyResult=engine.normalizeDataBankStatementText(splitCustodyPdf);
+assert.equal(splitCustodyResult.matched,true);
+assert.equal(splitCustodyResult.diagnostics.custodyRows,2,'split custody rows must recover both ETI and MTNGH holdings');
+assert.match(splitCustodyResult.text,/ETI quantity 3\\.00 market price 1\\.49 market value 4\\.47/);
+assert.match(splitCustodyResult.text,/MTNGH quantity 2\\.00 market price 6\\.57 market value 13\\.14/);
