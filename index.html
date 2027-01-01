@@ -5327,7 +5327,7 @@ function readBulkText(){
         items.push({kind:'investmentHolding',date,platform:'IC Wealth Fixed Income',symbol:fixedIncomeHolding[1].trim(),isin:fixedIncomeHolding[2].toUpperCase(),quantity,averageCost:null,averageCostProvided:false,marketPrice,marketValue,marketValueProvided:true,amount:marketValue,notes:line,description:line,needsReview:false,txId});
         return;
       }
-      const equityTicker=line.match(/\b(MFUNDII|MTNGH|GCB|GOIL|ETI|ADB|IIL|EGH|ACCESS|CLYD|KASA|SIC|SOGEGH|FML|TOTAL|CAL|BOPP|UNIL|CMLT|GGBL)\b/i);
+      const equityTicker=line.match(/\b(MFUNDII|MTNGH|GCB|GOIL|ETI|ADB|IIL|EGH|ACCESS|CLYD|KASA|SIC|SOGEGH|FML|TOTAL|CAL|BOPP|UNIL|CMLT|GGBL|FBG)\b/i);
       if(['IC TradeLive Equities','DataBank Brokerage Equities','DataBank MFUND II'].includes(investmentSection)&&equityTicker){
         const holdingQty=line.match(/(?:qty|quantity|shares|units)\s*[:=]?\s*([\d,]+(?:\.\d+)?)/i);
         const holdingCost=line.match(/(?:average cost|avg\.? cost|cost price)\s*[:=]?\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,]+(?:\.\d{1,2})?)/i);
