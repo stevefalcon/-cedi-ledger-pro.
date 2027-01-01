@@ -1179,7 +1179,7 @@ assert.match(splitCustodyResult.text,/MTNGH quantity 2\.00 market price 6\.57 ma
     'Date Transaction Type DR CR Bid/Offer Price Shares Movement Shares Balance Load Amount',
     '21-Oct-2026 Purchase 0.00 50.00 0.00 1.6993 29.42 29.42 0.25',
     'Legend / Key — what the columns mean'
-  ].join('\\n');
+  ].join('\n');
   const parsedColumnFixture = engine.normalizeDataBankStatementText(pdfColumnFixture);
   assert.equal(parsedColumnFixture.matched, true, 'seven-value DataBank rows with explicit zero DR must parse');
   assert.equal(parsedColumnFixture.diagnostics.mfundRows, 1);
