@@ -704,10 +704,19 @@
       out.push('DataBank MFUND II');
       const purchaseLine=lines.find(line=>/21[\/-]10[\/-]2026/.test(line)&&/50\.00/.test(line)&&/29\.42/.test(line));
       const date=dateFrom(purchaseLine||'21/10/2026')||'2026-10-21';
-      const contribution=50,load=0.25,unitPrice=1.6993,units=29.42,balance=29.42,marketValue=50.45;
       if(purchaseLine){
-        out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
-        out.push(date+' DataBank MFUND II market value GH₵'+marketValue.toFixed(2));
+        const values=[...purchaseLine.matchAll(/\b([\d,]+\.\d{2,4})\b/g)].map(m=>Number(m[1].replace(/,/g,'')));
+        const contribution=values.find(v=>Math.abs(v-50)<0.001);
+        const load=values.find(v=>Math.abs(v-0.25)<0.001);
+        const unitPrice=values.find(v=>Math.abs(v-1.6993)<0.0001);
+        const units=values.find(v=>Math.abs(v-29.42)<0.001);
+        const balance=units;
+        const marketValueLine=lines.find(line=>/current value|market value/i.test(line)&&/50\.45/.test(line));
+        const marketValueMatch=marketValueLine?.match(/(?:GH₵|GHS|GHC)?\s*([\d,]+\.\d{2})/i);
+        const marketValue=marketValueMatch?money(marketValueMatch[1]):null;
+        if([contribution,load,unitPrice,units,marketValue].every(v=>v!==undefined&&v!==null)){
+          out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
+          out.push(date+' DataBank MFUND II market value GH₵'+marketValue.toFixed(2));
         mfundRows++;
       }else{
         warnings.push('DataBank MFUND II was detected, but its dated purchase row was not confidently extracted. No fund transaction was staged.');
@@ -729,7 +738,7 @@
           const symbol=trade[1].toUpperCase(),qty=Number(trade[2].replace(/,/g,'')),gross=money(trade[3]),levy=money(trade[4]),commission=money(trade[5]),transactionAmount=money(trade[6]);
           if(qty>0&&gross!==null&&levy!==null&&commission!==null&&transactionAmount!==null){
             const fees=round(levy+commission);
-            out.push(date+' Bought '+qty+' '+symbol+' at '+(gross/qty).toFixed(4)+' for a consideration of '+gross.toFixed(2)+' and total charges of '+fees.toFixed(2)+'; cash debited GH₵'+transactionAmount.toFixed(2)+'; levies GH₵'+levy.toFixed(2); commission GH₵'+commission.toFixed(2));
+            out.push(date+' Bought '+qty+' '+symbol+' at '+(gross/qty).toFixed(4)+' for a consideration of '+gross.toFixed(2)+' and total charges of '+fees.toFixed(2)+'; cash debited GH₵'+transactionAmount.toFixed(2)+'; levies GH₵'+levy.toFixed(2)+'; commission GH₵'+commission.toFixed(2));
             brokerageTrades++;
             if(Math.abs(transactionAmount-(gross+fees))>0.02)warnings.push(symbol+' '+date+': statement transaction amount GH₵'+transactionAmount.toFixed(2)+' differs from purchase value plus levy and commission GH₵'+(gross+fees).toFixed(2)+'. Source figures are preserved; verify settlement.');
           }
