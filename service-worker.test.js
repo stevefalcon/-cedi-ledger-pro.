@@ -51,7 +51,7 @@ const run=async()=>{
   const activate={waitUntil(p){this.promise=p;}};
   handlers.activate(activate);await activate.promise;
   assert.equal(stores.has('cedi-ledger-pro-shell-old'),false,'only obsolete Cedi Ledger shell caches should be deleted');
-  assert.equal(stores.has('another-app-cache'),true,'unrelated origin caches must be preserved');
+  assert.equal(stores.has('another-app-cache'),false,'all previous origin caches must be removed before the rebuilt app shell is used');
   assert.equal(claimed,1);
 
   let called=false;
@@ -80,8 +80,8 @@ const run=async()=>{
   assert.ok(source.includes("url.pathname==='/api'||url.pathname.startsWith('/api/')"),'API exclusion must remain explicit');
   assert.ok(source.includes("policy.includes('no-store')"),'no-store responses must not be cached');
   assert.ok(source.includes("'./money-learning.js'"),'Money Learning Academy module must be part of the offline shell');
-  assert.ok(source.includes('databank-import-cache-v41'),'the offline cache must be bumped so clients receive the corrected statement parser');
-  assert.ok(source.includes('databank-import-cache-v41'),'offline cache must refresh the runtime parser recovery change');
+  assert.ok(source.includes('full-origin-cache-reset-v42'),'the offline cache must be bumped so clients receive the corrected statement parser');
+  assert.ok(source.includes('full-origin-cache-reset-v42'),'offline cache must refresh the runtime parser recovery change');
   const indexHtml=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
   assert.ok(indexHtml.includes('databank-pdf-recovery-v20'),'the app shell must request the refreshed DataBank parser URL');
   assert.ok(source.includes('susu-removal-google-auth-cleanup-v1'),'the offline cache must be versioned so clients receive the removed-feature and authentication cleanup');

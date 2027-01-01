@@ -1,6 +1,7 @@
 // Cedi Ledger Pro offline shell cache. Bump CACHE for every release.
+// Activation clears every CacheStorage entry on this app origin before clients use the new shell.
 'use strict';
-const CACHE='cedi-ledger-pro-shell-v2-26-7-statement-import-recovery-v40-clear-backup-android-v1-momo-counterparty-parser-v2-20261222-offline-api-isolation-v1-momo-fid-event-identity-v1-momo-only-classification-v2-momo-category-repair-v2-20261222-wallet-source-provenance-v1-money-learning-academy-v1-susu-removal-google-auth-cleanup-v1-dashboard-charts-v1-ux-navigation-classified-summaries-dashboard-v3-motor-pay-data-bundles-v6-dashboard-month-select-v5-learning-academy-26-lessons-v1-databank-import-cache-v41';
+const CACHE='cedi-ledger-pro-shell-v2-26-7-statement-import-recovery-v40-clear-backup-android-v1-momo-counterparty-parser-v2-20261222-offline-api-isolation-v1-momo-fid-event-identity-v1-momo-only-classification-v2-momo-category-repair-v2-20261222-wallet-source-provenance-v1-money-learning-academy-v1-susu-removal-google-auth-cleanup-v1-dashboard-charts-v1-ux-navigation-classified-summaries-dashboard-v3-motor-pay-data-bundles-v6-dashboard-month-select-v5-learning-academy-26-lessons-v1-full-origin-cache-reset-v42';
 const FILES=[
   './','./index.html','./manifest.webmanifest','./icon.svg','./enhancements.js',
   './integrity-controls.js','./momo-reconciliation.js','./statement-import-engine.js',
@@ -37,7 +38,7 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
   event.waitUntil(
     caches.keys()
-      .then(keys=>Promise.all(keys.filter(key=>key.startsWith(APP_CACHE_PREFIX)&&key!==CACHE).map(key=>caches.delete(key))))
+      .then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key))))
       .then(()=>self.clients.claim())
   );
 });
