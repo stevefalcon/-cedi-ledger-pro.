@@ -967,4 +967,28 @@ assert.equal(januaryIC.diagnostics.reconciliationWarnings.length,1,'non-cash FID
 assert.match(januaryIC.diagnostics.reconciliationWarnings[0],/Deposited 200 of FID/);
 assert.match(januaryIC.text,/FBG ISIN GHEFBLI00020 qty 100 average cost GH₵10 market price GH₵9.54 market value GH₵954/);
 assert.equal(januaryIC.diagnostics.reportDate,'2027-01-01');
+
+const completeICTransactionRows=[
+  'Account Portfolio','Report Date: 01st January 2027','Portfolio Summary',
+  'ICLF 362.31 10.51%','Equities 2,902.39 84.16%','Cash 184.04 5.34%',
+  'ICLF Transactions',
+  ...Array.from({length:73},(_,i)=>{const n=i+1;return n+' 05/01/2026 '+(n%2?'Contribution Monday, 5 January, 2026(MOMO) 20.00 0.00':'Withdrawal Monday, 5 January, 2026 0.00 20.00');}),
+  'TradeLive Transactions',
+  ...Array.from({length:289},(_,i)=>{
+    const n=i+1;
+    if(n===274)return '274 18/12/2026 Deposited 200 of FID 0.00 0.00';
+    if(n===276)return '276 22/12/2026 Sold 100 FBG at 10.11 for a consideration of 1,011.00 and total charges of 22.76 988.24 0.00';
+    if(n===284)return '284 29/12/2026 Bought 20 FBG at 10.00 for a consideration of 200.00 and total charges of 5.00 0.00 205.00';
+    return n+' 30/12/2026 Funding for Purchase of shares '+(n%2?'20.00 0.00':'0.00 20.00');
+  })
+].join('\n');
+const completeIC=engine.normalizeICWealthStatementText(completeICTransactionRows);
+assert.equal(completeIC.matched,true);
+assert.equal(completeIC.diagnostics.sourceTransactionRows,362,'the complete IC Wealth statement contains 73 ICLF and 289 TradeLive rows');
+assert.equal(completeIC.diagnostics.recognizedTransactionRows,362,'every numbered IC Wealth statement row must be recognized');
+assert.equal(completeIC.diagnostics.partialExtraction,false,'the full statement must not be staged when any transaction row is missing');
+assert.equal(completeIC.diagnostics.tradeLiveTrades,2,'both FBG sale and purchase rows must remain equity trades');
+assert.equal(completeIC.diagnostics.unclassifiedNonCashRows?.length,1,'the non-cash FID movement must be flagged for review');
+assert.match(completeIC.diagnostics.reconciliationWarnings.join(' '),/Deposited 200 of FID/);
+
 assert.match(html,/const symbolMatch=line\.match\(\/\\b\(MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH\|ACCESS\|CLYD\|KASA\|SIC\|SOGEGH\|FML\|TOTAL\|CAL\|BOPP\|UNIL\|CMLT\|GGBL\|FBG\)\\b\/i\)/,'IC Wealth FBG sales must be recognized as equity trades, not generic cash deposits');
