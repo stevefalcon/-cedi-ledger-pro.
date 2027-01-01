@@ -705,10 +705,10 @@
     let mfundRows=0,brokerageTrades=0,custodyRows=0,depositRows=0;
     if(mfund){
       out.push('DataBank MFUND II');
-      const purchaseLine=lines.find(line=>/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s+Purchase\b/i.test(line)&&/29\.42/.test(line));
+      const purchaseLine=lines.find(line=>/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+Purchase\b/i.test(line));
       if(purchaseLine){
-        const d=purchaseLine.match(/^(\d{1,2}-[A-Za-z]{3}-20\d{2})/i);
-        const numericPurchaseLine=purchaseLine.replace(/^\d{1,2}-[A-Za-z]{3}-20\d{2}/,'');
+        const d=purchaseLine.match(/^((?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}))/i);
+        const numericPurchaseLine=purchaseLine.replace(/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})/,'');
         const nums=[...numericPurchaseLine.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
         // Columns: DR, CR, bid/offer price, shares movement, shares balance, load amount.
         const contribution=nums[0],unitPrice=nums[2],units=nums[3],balance=nums[4],load=nums[5];
@@ -726,7 +726,7 @@
     }
     if(brokerage){
       out.push('DataBank Brokerage Equities');
-      const tradeRows=lines.filter(line=>/^\d{1,2}-[A-Za-z]{3}-20\d{2}\s+.*\bREG\s+GHC\b/i.test(line));
+      const tradeRows=lines.filter(line=>/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+.*\bREG\s+GHC\b/i.test(line));
       for(const line of tradeRows){
         const date=dateFrom(line);
         const symbolMatch=line.match(/\b(MTNGH|ETI|GCB|GOIL|ADB|SIC|CAL|ACCESS|IIL|EGH|CLYD|KASA|SOGEGH|FML|TOTAL|BOPP|UNIL|CMLT|GGBL)\b/i);
@@ -748,7 +748,7 @@
         brokerageTrades++;
         if(Math.abs(transactionAmount-(purchaseValue+fees))>0.02)warnings.push(symbol+' '+date+': statement transaction amount GH₵'+transactionAmount.toFixed(2)+' differs from purchase value plus levy and commission GH₵'+(purchaseValue+fees).toFixed(2)+'. Source figures are preserved; verify settlement.');
       }
-      const depositLine=lines.find(line=>/^\d{1,2}-[A-Za-z]{3}-20\d{2}\s+.*Deposit For Investment/i.test(line));
+      const depositLine=lines.find(line=>/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+.*Deposit For Investment/i.test(line));
       if(depositLine){
         const date=dateFrom(depositLine),tail=depositLine.replace(/^.*Deposit For Investment/i,'');
         const nums=[...tail.matchAll(/-?\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
@@ -766,7 +766,7 @@
           const symbol=/ECOBANK/i.test(name[1])?'ETI':'MTNGH';
           const quantity=nums[0],net=nums[1],marketPrice=nums[2],marketValue=nums[3];
           if(quantity>0&&marketPrice>0&&marketValue>=0){
-            out.push('2027-01-01 '+symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
+            out.push((reportDate||'')+' '+symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
             custodyRows++;
           }
         }
