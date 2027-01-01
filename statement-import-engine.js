@@ -740,7 +740,7 @@
         const qty=qtyMatch?Number(qtyMatch[1].replace(/,/g,'')):0;
         const rateMatch=line.match(/\bGHC\s+[\d,]+\.\d{2}\s+([\d,]+\.\d{2})\s+(?:MTNGH|ETI|GCB|GOIL|ADB|SIC|CAL|ACCESS|IIL|EGH|CLYD|KASA|SOGEGH|FML|TOTAL|BOPP|UNIL|CMLT|GGBL)\b/i);
         const rate=rateMatch?Number(rateMatch[1].replace(/,/g,'')):0;
-        if(!(qty>0&&rate>0&&purchaseValue>0&&levy>=0&&commission>=0&&transactionAmount>0)){
+        if(!(qty>0&&rate>0&&debitBeforeLevies>0&&levy>=0&&commission>=0&&transactionAmount>0)){
           warnings.push('DataBank '+symbolMatch[1]+' trade row has invalid values and was not staged: '+line);continue;
         }
         const symbol=symbolMatch[1].toUpperCase(),fees=round(levy+commission),purchaseValue=round(qty*rate);
