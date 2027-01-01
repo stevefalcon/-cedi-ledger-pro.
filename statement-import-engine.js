@@ -522,6 +522,24 @@
     if(clean.length<120||count<8)return true;
     return false;
   }
+  // Prefer the PDF's selectable text over OCR when OCR has only captured a
+  // heading or has lost table rows. For DataBank statements, compare semantic
+  // transaction evidence rather than raw character count; ties retain PDF.js text.
+  function selectPdfOcrText(selectableText,ocrText){
+    const selectable=String(selectableText||'').trim(),ocr=String(ocrText||'').trim();
+    if(!selectable)return ocr;
+    if(!ocr)return selectable;
+    const isDataBank=/DATABANK\\s+(?:ASSET MANAGEMENT|BROKERAGE)/i.test(selectable+' '+ocr)||/MFUND\\s*II/i.test(selectable+' '+ocr);
+    if(!isDataBank)return ocr.length>selectable.length?ocr:selectable;
+    const score=value=>{
+      const text=String(value||'');
+      const dates=(text.match(/\\b(?:\\d{1,2}-[A-Za-z]{3}-20\\d{2}|\\d{1,2}\\/\\d{1,2}\\/20\\d{2})\\b/gi)||[]).length;
+      const markers=(text.match(/\\b(?:Purchase|Deposit For Investment|REG GHC|Custody Position|Security Name|Transaction Details|MFUND\\s*II)\\b/gi)||[]).length;
+      const amounts=(text.match(/\\b\\d+\\.\\d{2,4}\\b/g)||[]).length;
+      return dates*5+markers*3+Math.min(amounts,20);
+    };
+    return score(ocr)>score(selectable)?ocr:selectable;
+  }
   function normalizeICWealthCsvStatementText(source){
     const raw=String(source||'').replace(/\u0000/g,'').trim();
     const parseCsv=()=>{
@@ -959,6 +977,6 @@
     if(portfolioComponentsDifference!==null&&Math.abs(portfolioComponentsDifference)>0.02)reconciliationWarnings.push('Portfolio component summaries do not add up to the stated total portfolio value.');
     return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,holdingsValueTotal,equitySummaryValue,equityHoldingsDifference,summaryMarketValues,componentSummaryTotal,portfolioComponentsDifference,reconciliationWarnings,sourceTransactionRows,recognizedTransactionRows,partialExtraction,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
-  root.PocketFinanceStatementEngine={parsePalmCostBreakdown,reconcileICWealthHolding,reconcileInvestmentTradeSettlement,momoMovementIdentity,momoBalanceAccountNumber,classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,normalizeDataBankStatementText,extractBareNotebookAmount,parseItemizedNotebookExpenses,allocatePalmCostPayments,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
+  root.PocketFinanceStatementEngine={parsePalmCostBreakdown,reconcileICWealthHolding,reconcileInvestmentTradeSettlement,momoMovementIdentity,momoBalanceAccountNumber,classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,selectPdfOcrText,normalizeICWealthStatementText,normalizeDataBankStatementText,extractBareNotebookAmount,parseItemizedNotebookExpenses,allocatePalmCostPayments,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);
