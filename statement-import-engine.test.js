@@ -861,43 +861,49 @@ assert.equal(engine.reconcileInvestmentTradeSettlement(38,241.20,'Sold 38 MTNGH 
 assert.equal(engine.reconcileInvestmentTradeSettlement(2,11.74,'2 shares credited; cash debited GH₵11.74',11.74).status,'Fully Settled','full share and cash confirmation should settle the trade');
 
 
-// DataBank statement layouts: MFUND II units/value and brokerage trades/custody.
-// The source transaction amount is retained even when commission arithmetic differs.
+// DataBank fixtures use the exact column layout extracted from the two supplied PDFs.
 const dataBankMFUND=[
-  'DataBank Asset Management',
-  'MFUND II Investment Statement',
-  'Period: 01/01/2026 - 01/01/2027',
-  'Purchase Date 21/10/2026 Contribution 50.00 Load Amount 0.25 Unit Price 1.6993 Units 29.42 Units Balance 29.42',
-  'Current Value GH₵50.45'
-].join('\\n');
+  'DATABANK ASSET MANAGEMENT SERVICES LTD',
+  'STEPHEN SAAH 5000197182274 01 Jan 2026 - 01 Jan 2027',
+  'MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45',
+  'Transaction Details: MFUND II',
+  '21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25'
+].join('\n');
 const mfundResult=engine.normalizeDataBankStatementText(dataBankMFUND);
-assert.equal(mfundResult.detected,true,'DataBank MFUND II statement must be detected');
-assert.equal(mfundResult.matched,true,'a complete MFUND II purchase must be recognized');
-assert.match(mfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\\.00/);
-assert.match(mfundResult.text,/load amount GH₵0\\.25/);
-assert.match(mfundResult.text,/purchase unit price GH₵1\\.6993/);
-assert.match(mfundResult.text,/units acquired 29\\.42/);
-assert.match(mfundResult.text,/market value GH₵50\\.45/);
+assert.equal(mfundResult.detected,true);
+assert.equal(mfundResult.matched,true);
+assert.equal(mfundResult.diagnostics.mfundRows,1);
+assert.match(mfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
+assert.match(mfundResult.text,/load amount GH₵0\.25/);
+assert.match(mfundResult.text,/purchase unit price GH₵1\.6993/);
+assert.match(mfundResult.text,/units acquired 29\.42/);
+assert.match(mfundResult.text,/MFUNDII quantity 29\.42 average cost 1\.6993 market price 1\.7144 market value 50\.45/);
 
 const dataBankBrokerage=[
-  'DataBank Brokerage Statement',
-  'Period: 01/01/2026 - 01/01/2027',
-  '01/10/2026 Deposit GH₵20.00',
-  '22/10/2026 Bought MTNGH 2 shares Purchase Value GH₵13.23 Levies GH₵0.10 Commission GH₵0.23 Transaction Amount GH₵13.33',
-  '23/10/2026 Bought ETI 3 shares Purchase Value GH₵4.73 Levies GH₵0.04 Commission GH₵0.08 Transaction Amount GH₵4.77',
-  'Custody Holdings',
-  'MTNGH 2 2 6.57 13.14',
-  'ETI 3 3 1.49 4.47'
-].join('\\n');
+  'DATABANK BROKERAGE LTD',
+  'STEPHEN KWABENA SAAH 011117-131130 01 Jan 2026 - 01 Jan 2027',
+  '01-Oct-2026 GBR002-3074 GHC Deposit For Investment 20.00 1.00 -20.00 20.00 CR',
+  '22-Oct-2026 REG GHC 2.00 6.50 MTNGH Mtn Ghana 13.23 0.10 0.23 1.00 13.33 6.67 CR',
+  '23-Oct-2026 REG GHC 3.00 1.55 ETI Ecobank Transnational Inc. 4.73 0.04 0.08 1.00 4.77 1.90 CR',
+  'Custody Position',
+  'Security Name Custody Balance Registered Un registered Net Close Rate Market Value',
+  'ECOBANK TRANSNATIONAL INC. 3.00 3.00 1.49 4.47',
+  'MTN GHANA 2.00 2.00 6.57 13.14',
+  'Total: 17.61'
+].join('\n');
 const brokerageResult=engine.normalizeDataBankStatementText(dataBankBrokerage);
-assert.equal(brokerageResult.detected,true,'DataBank brokerage statement must be detected');
-assert.equal(brokerageResult.matched,true,'brokerage cash/trade rows must be recognized');
+assert.equal(brokerageResult.detected,true);
+assert.equal(brokerageResult.matched,true);
 assert.equal(brokerageResult.diagnostics.depositRows,1);
 assert.equal(brokerageResult.diagnostics.brokerageTrades,2);
-assert.match(brokerageResult.text,/Bought 2 MTNGH at 6\\.6150/);
-assert.match(brokerageResult.text,/levies GH₵0\\.10; commission GH₵0\\.23/);
-assert.match(brokerageResult.text,/Bought 3 ETI at 1\\.5767/);
-assert.equal(brokerageResult.diagnostics.warnings.length,2,'both source transaction amounts that exclude listed commission must be flagged');
+assert.equal(brokerageResult.diagnostics.custodyRows,2);
+assert.match(brokerageResult.text,/2026-10-01 DataBank Brokerage Cash Deposit GH₵20\.00/);
+assert.match(brokerageResult.text,/2026-10-22 Bought 2 shares MTNGH at 6\.50; purchase value GH₵13\.23/);
+assert.match(brokerageResult.text,/total fees GH₵0\.33; cash debited GH₵13\.33; levy GH₵0\.10; commission GH₵0\.23/);
+assert.match(brokerageResult.text,/2026-10-23 Bought 3 shares ETI at 1\.55; purchase value GH₵4\.73/);
+assert.match(brokerageResult.text,/2027-01-01 ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
+assert.match(brokerageResult.text,/2027-01-01 MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
+assert.equal(brokerageResult.diagnostics.warnings.length,2,'both commission-exclusion discrepancies must be flagged');
 assert.match(brokerageResult.diagnostics.warnings.join(' '),/MTNGH/);
 assert.match(brokerageResult.diagnostics.warnings.join(' '),/ETI/);
-assert.equal(engine.normalizeDataBankStatementText('Ordinary bank statement with a deposit').detected,false,'ordinary bank statements must not be classified as DataBank');
+assert.equal(engine.normalizeDataBankStatementText('Ordinary bank statement with a deposit').detected,false);
