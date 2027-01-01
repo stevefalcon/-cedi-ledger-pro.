@@ -931,6 +931,63 @@ const dataBankBrokerage=[
   'MTN GHANA 2.00 2.00 6.57 13.14',
   'Total: 17.61'
 ].join('\n');
+// Exact PDF text extraction can place the custody heading before the transaction
+// table (PDF.js reading order). The Security Name header must terminate the
+// preceding dated row so custody holdings are not swallowed into the last trade.
+const brokeragePdfJsReadingOrder=`Custody Position
+Legend / Key — what the columns mean
+DATABANK BROKERAGE LTD
+ACCOUNT NAME
+STEPHEN KWABENA SAAH
+ACCOUNT NUMBER
+011117-131130
+STATEMENT OF ACCOUNT
+01 Jan 2026 - 01 Jan 2027
+Date Trade/Vouch# Type Cur Purchase Sale Rate Symbol Description Debit Credit Levies Comm. Conv Txn Amt Base Balance
+01/01/2026 99-9999999 Opening Balance 0.00
+01/10/2026 GBR002-3074 GHC Deposit For Investment 20.00 1.00 -20.00 20.00 CR
+22/10/2026 REG GHC 2.00 6.50 MTNGH Mtn Ghana 13.23 0.10 0.23 1.00 13.33 6.67 CR
+23/10/2026 REG GHC 3.00 1.55 ETI Ecobank Transnational Inc. 4.73 0.04 0.08 1.00 4.77 1.90 CR
+Security Name Custody Balance Registered Un registered Net Close Rate Market Value
+ECOBANK TRANSNATIONAL INC. 3.00 3.00 1.49 4.47
+MTN GHANA 2.00 2.00 6.57 13.14
+Total: 17.61`;
+const brokeragePdfJsResult=engine.normalizeDataBankStatementText(brokeragePdfJsReadingOrder);
+assert.equal(brokeragePdfJsResult.matched,true,'PDF.js reading order brokerage statement must parse');
+assert.equal(brokeragePdfJsResult.diagnostics.brokerageTrades,2);
+assert.equal(brokeragePdfJsResult.diagnostics.depositRows,1);
+assert.equal(brokeragePdfJsResult.diagnostics.custodyRows,2,'both custody holdings must survive when PDF text reading order places the section heading first');
+assert.match(brokeragePdfJsResult.text,/2027-01-01 ETI quantity 3\\.00 market price 1\\.49 market value 4\\.47/);
+assert.match(brokeragePdfJsResult.text,/2027-01-01 MTNGH quantity 2\\.00 market price 6\\.57 market value 13\\.14/);
+
+// PDF.js may also return each brokerage cell on a separate line. Reassemble
+// the dated row but stop at the custody column header.
+const brokerageSplitCells=`Custody Position
+DATABANK BROKERAGE LTD
+22/10/2026
+REG
+GHC
+2.00
+6.50
+MTNGH
+Mtn Ghana
+13.23
+0.10
+0.23
+1.00
+13.33
+6.67 CR
+Security Name Custody Balance Registered Un registered Net Close Rate Market Value
+ECOBANK TRANSNATIONAL INC.
+3.00
+3.00
+1.49
+4.47
+Total: 4.47`;
+const brokerageSplitResult=engine.normalizeDataBankStatementText(brokerageSplitCells);
+assert.equal(brokerageSplitResult.diagnostics.brokerageTrades,1,'split-cell brokerage trade must be reconstructed');
+assert.equal(brokerageSplitResult.diagnostics.custodyRows,1,'split-cell custody holding must be reconstructed');
+
 const brokerageResult=engine.normalizeDataBankStatementText(dataBankBrokerage);
 assert.equal(brokerageResult.detected,true);
 assert.equal(brokerageResult.matched,true);
