@@ -863,7 +863,9 @@
         const date=dateFrom(purchase[1]);
         const marketPrice=summaryNums[3],marketValue=summaryNums[5];
         if(date&&contribution>0&&credit>=0&&unitPrice>0&&units>0&&balance>0&&load>=0&&marketPrice>0&&marketValue>=0){
-          out.push('DataBank MFUND II');
+          if(!out.includes('DataBank MFUND II'))out.push('DataBank MFUND II');
+          const failedRowWarning=warnings.findIndex(message=>/purchase row could not be extracted safely/i.test(message));
+          if(failedRowWarning>=0)warnings.splice(failedRowWarning,1);
           out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
           out.push(date+' DataBank MFUND II Load Fee GH₵'+load.toFixed(2));
           out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
