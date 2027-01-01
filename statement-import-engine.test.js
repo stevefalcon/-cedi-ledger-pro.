@@ -1165,3 +1165,42 @@ assert.equal(splitCustodyResult.matched,true);
 assert.equal(splitCustodyResult.diagnostics.custodyRows,2,'split custody rows must recover both ETI and MTNGH holdings');
 assert.match(splitCustodyResult.text,/ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
 assert.match(splitCustodyResult.text,/MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
+
+
+// Actual supplied DataBank PDF extraction: debit cell is blank and the GH₵50
+// purchase appears in CR. The parser must not shift price/units into cash columns.
+const suppliedMfundLayout = [
+  'DATABANK ASSET MANAGEMENT SERVICES LTD',
+  'ACCOUNT NAME ACCOUNT NUMBER INVESTMENT SUMMARY',
+  'STEPHEN SAAH 5000197182274 01 Jan 2026 - 01 Jan 2027',
+  'Fund Total Investment Total Withdrawal Total Number of Shares Current Price Total Gain/Loss Current Value',
+  'MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45',
+  'Transaction Details: MFUND II (From 01 Jan 2026 to 01 Jan 2027)',
+  'Date Transaction Type DR CR Bid/Offer Price Shares Movement Shares Balance Load Amount',
+  '21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25',
+  'Legend / Key — what the columns mean'
+].join('\\n');
+const suppliedMfundResult = engine.normalizeDataBankStatementText(suppliedMfundLayout);
+assert.equal(suppliedMfundResult.matched, true, 'the exact supplied statement layout must be recognised');
+assert.equal(suppliedMfundResult.diagnostics.mfundRows, 1);
+assert.match(suppliedMfundResult.text, /2026-10-21 DataBank MFUND II Contribution GH₵50\\.00/);
+assert.match(suppliedMfundResult.text, /load amount GH₵0\\.25/);
+assert.match(suppliedMfundResult.text, /units acquired 29\\.42/);
+assert.match(suppliedMfundResult.text, /MFUNDII quantity 29\\.42 average cost 1\\.6993 market price 1\\.7144 market value 50\\.45/);
+
+// Some PDF engines retain the zero DR cell as a seventh numeric value.
+const explicitDebitMfund = suppliedMfundLayout.replace(
+  'Purchase 50.00 0.00 1.6993 29.42 29.42 0.25',
+  'Purchase 0.00 50.00 0.00 1.6993 29.42 29.42 0.25'
+);
+const explicitDebitResult = engine.normalizeDataBankStatementText(explicitDebitMfund);
+assert.equal(explicitDebitResult.matched, true);
+assert.equal(explicitDebitResult.diagnostics.mfundRows, 1);
+assert.match(explicitDebitResult.text, /Contribution GH₵50\\.00/);
+assert.match(explicitDebitResult.text, /purchase unit price GH₵1\\.6993/);
+assert.match(explicitDebitResult.text, /units acquired 29\\.42/);
+
+const incompleteMfund = engine.normalizeDataBankStatementText(
+  suppliedMfundLayout.replace('Purchase 50.00 0.00 1.6993 29.42 29.42 0.25', 'Purchase 0.00 0.00 0.00')
+);
+assert.equal(incompleteMfund.matched, false, 'incomplete MFUND numeric columns must fail safely rather than shifting values');
