@@ -4,7 +4,7 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
 const engine=require('./statement-import-engine');
-assert.match(html,/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v14/,'the updated DataBank parser must be cache-busted so installed web clients do not keep loading the pre-fix parser');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v15/,'the updated DataBank parser must be cache-busted so installed web clients do not keep loading the pre-fix parser');
 assert.match(html,/statementEngine\?\.classifyMomo\?\.\(type,inc\?'in':'out',t,merchantName\)/,'the live MoMo preview classifier must use the shared user-confirmed category rules');
 assert.match(html,/const category=momoCategory\(m\[4\],isIncome,m\[2\]\+' '\+cp\+' '\+tail,cp\)/,'the MTN statement importer must retain recognised counterparty categories even when the payment rail is TransFlow');
 assert.doesNotMatch(html,/const category=isTransFlow\?'Unclassified — review':momoCategory/,'TransFlow must not override a recognised counterparty category with Unclassified');
@@ -394,7 +394,7 @@ assert.equal(engine.extractNamedCounterparty('Kwame owes GH₵25','coconut'),'Kw
 assert.equal(engine.extractNamedCounterparty('Customer: Akosua Boateng paid GH₵20','palm'),'Akosua Boateng','explicit customer labels must be recognised in business records');
 assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH₵55','coconut'),'Maa Zalia','existing honorific-based names must remain supported');
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v14'),'updated importer logic must bypass previously cached script assets');
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v15'),'updated importer logic must bypass previously cached script assets');
 assert.match(html,/palmCustomerPayment:'Palm customer repayment'/,'palm customer repayments must have a readable staged-preview label rather than exposing an internal kind name');
 const incomingCounterparties=[
  ['47941167','QWIKLOAN-PERSONAL'],['65077476','TradeLive'],['91326085','The Blue Penguin Company Limited'],
@@ -431,7 +431,7 @@ assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions 1 02/11/2026 Transf
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY 24-Nov-2026 06:21:07 PM TRANSFER',mockItems),false,'a selectable MoMo transaction row should not force OCR');
 assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD Transaction Details: MFUND II 21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25',mockItems),true,'a single-row MFUND table must be OCR cross-checked because PDF.js can silently drop blank debit cells');
 assert.equal(engine.shouldOcrPdfPage('DATABANK BROKERAGE LTD Date Transaction Type 01-Oct-2026 Deposit 22-Oct-2026 REG GHC 23-Oct-2026 REG GHC',mockItems),false,'two or more dated DataBank brokerage rows are sufficient to retain selectable text');
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v14'),'recovery changes must bypass the cached importer');
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v15'),'recovery changes must bypass the cached importer');
 
 
 const actualICWealthFixture = `
@@ -934,6 +934,60 @@ const dataBankBrokerage=[
   'MTN GHANA 2.00 2.00 6.57 13.14',
   'Total: 17.61'
 ].join('\n');
+// Regression: PDF.js can put the custody heading before transaction rows in reading order.
+const brokeragePdfJsReadingOrder=`Custody Position
+Legend / Key — what the columns mean
+DATABANK BROKERAGE LTD
+ACCOUNT NAME
+STEPHEN KWABENA SAAH
+ACCOUNT NUMBER
+011117-131130
+STATEMENT OF ACCOUNT
+01 Jan 2026 - 01 Jan 2027
+Date Trade/Vouch# Type Cur Purchase Sale Rate Symbol Description Debit Credit Levies Comm. Conv Txn Amt Base Balance
+01/01/2026 99-9999999 Opening Balance 0.00
+01/10/2026 GBR002-3074 GHC Deposit For Investment 20.00 1.00 -20.00 20.00 CR
+22/10/2026 REG GHC 2.00 6.50 MTNGH Mtn Ghana 13.23 0.10 0.23 1.00 13.33 6.67 CR
+23/10/2026 REG GHC 3.00 1.55 ETI Ecobank Transnational Inc. 4.73 0.04 0.08 1.00 4.77 1.90 CR
+Security Name Custody Balance Registered Un registered Net Close Rate Market Value
+ECOBANK TRANSNATIONAL INC. 3.00 3.00 1.49 4.47
+MTN GHANA 2.00 2.00 6.57 13.14
+Total: 17.61`;
+const brokeragePdfJsResult=engine.normalizeDataBankStatementText(brokeragePdfJsReadingOrder);
+assert.equal(brokeragePdfJsResult.matched,true,'PDF.js reading-order brokerage statement must parse');
+assert.equal(brokeragePdfJsResult.diagnostics.brokerageTrades,2,'both brokerage trades must be retained');
+assert.equal(brokeragePdfJsResult.diagnostics.depositRows,1,'investment deposit must be retained');
+assert.equal(brokeragePdfJsResult.diagnostics.custodyRows,2,'both custody holdings must be recovered');
+assert.match(brokeragePdfJsResult.text,/ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
+assert.match(brokeragePdfJsResult.text,/MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
+
+// PDF.js may emit every transaction and custody cell on a separate line.
+const brokerageSplitCells=`Custody Position
+DATABANK BROKERAGE LTD
+22/10/2026
+REG
+GHC
+2.00
+6.50
+MTNGH
+Mtn Ghana
+13.23
+0.10
+0.23
+1.00
+13.33
+6.67 CR
+Security Name Custody Balance Registered Un registered Net Close Rate Market Value
+ECOBANK TRANSNATIONAL INC.
+3.00
+3.00
+1.49
+4.47
+Total: 4.47`;
+const brokerageSplitResult=engine.normalizeDataBankStatementText(brokerageSplitCells);
+assert.equal(brokerageSplitResult.diagnostics.brokerageTrades,1,'split-cell brokerage trade must be reconstructed');
+assert.equal(brokerageSplitResult.diagnostics.custodyRows,1,'split-cell custody holding must be reconstructed');
+
 const brokerageResult=engine.normalizeDataBankStatementText(dataBankBrokerage);
 assert.equal(brokerageResult.detected,true);
 assert.equal(brokerageResult.matched,true);
@@ -1063,3 +1117,27 @@ assert.equal(completeIC.diagnostics.reconciliationWarnings.length,2,'the non-cas
 assert.match(completeIC.diagnostics.reconciliationWarnings.join(' '),/Deposited 200 of FID/);
 
 assert.match(html,/const symbolMatch=line\.match\(\/\\b\(MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH\|ACCESS\|CLYD\|KASA\|SIC\|SOGEGH\|FML\|TOTAL\|CAL\|BOPP\|UNIL\|CMLT\|GGBL\|FBG\)\\b\/i\)/,'IC Wealth FBG sales must be recognized as equity trades, not generic cash deposits');
+
+
+// PDF.js sometimes emits custody security names and numeric columns as
+// separate text items/lines. The parser must still recover both holdings.
+const splitCustodyPdf=[
+ 'DATABANK BROKERAGE LTD',
+ 'STEPHEN KWABENA SAAH 011117-131130 01 Jan 2026 - 01 Jan 2027',
+ '01/10/2026 Deposit For Investment 20.00',
+ '22/10/2026 REG GHC 2.00 6.50 MTNGH Mtn Ghana 13.23 0.10 0.23 1.00 13.33 6.67 CR',
+ '23/10/2026 REG GHC 3.00 1.55 ETI Ecobank Transnational Inc. 4.73 0.04 0.08 1.00 4.77 1.90 CR',
+ 'Custody Position',
+ 'Security Name',
+ 'Custody Balance Registered Un registered Net Close Rate Market Value',
+ 'ECOBANK TRANSNATIONAL INC.',
+ '3.00 3.00 1.49 4.47',
+ 'MTN GHANA',
+ '2.00 2.00 6.57 13.14',
+ 'Total: 17.61'
+].join('\n');
+const splitCustodyResult=engine.normalizeDataBankStatementText(splitCustodyPdf);
+assert.equal(splitCustodyResult.matched,true);
+assert.equal(splitCustodyResult.diagnostics.custodyRows,2,'split custody rows must recover both ETI and MTNGH holdings');
+assert.match(splitCustodyResult.text,/ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
+assert.match(splitCustodyResult.text,/MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);

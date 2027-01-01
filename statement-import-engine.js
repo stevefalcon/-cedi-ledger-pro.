@@ -714,7 +714,7 @@
     // dated transaction rows before applying the strict column parser.
     const lines=[];
     const datedRow=/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b/i;
-    const rowBoundary=/^(?:Transaction Details:|Legend\s*\/|Custody Position|Total:|61 Barnes Road|PMB,|DATABANK ASSET|DATABANK BROKERAGE|Fund\s+Total Investment|Date\s+Transaction Type)/i;
+    const rowBoundary=/^(?:Transaction Details:|Legend\s*\/|Custody Position|Security Name\b|Total:|61 Barnes Road|PMB,|DATABANK ASSET|DATABANK BROKERAGE|Fund\s+Total Investment|Date\s+Transaction Type)/i;
     for(let i=0;i<sourceLines.length;i++){
       let line=sourceLines[i];
       if(datedRow.test(line)||/^MFUND\s*II\b/i.test(line)){
@@ -724,6 +724,13 @@
           if(isDated&&/^MFUND\s*II\b/i.test(next))break;
           if(!isDated&&/^Transaction Details:/i.test(next))break;
           line+=' '+next;i++;
+        }
+      }
+      // Rebuild custody holding rows when PDF.js emits each cell on a separate line.
+      // Stop at the next security, section heading, or dated transaction.
+      if(/^(?:ECOBANK TRANSNATIONAL INC|MTN GHANA)/i.test(line)){
+        while(i+1<sourceLines.length&&!/^(?:ECOBANK TRANSNATIONAL INC|MTN GHANA)/i.test(sourceLines[i+1])&&!rowBoundary.test(sourceLines[i+1])&&!datedRow.test(sourceLines[i+1])){
+          line+=' '+sourceLines[i+1];i++;
         }
       }
       lines.push(clean(line));
@@ -784,18 +791,33 @@
         const amount=nums.find(v=>v>0);
         if(date&&amount>0){out.push(date+' DataBank Brokerage Cash Deposit GH₵'+amount.toFixed(2));depositRows++;}
       }
-      const custodyIndex=lines.findIndex(line=>/^Custody Position$/i.test(line));
+      // PDF.js can split custody columns across separate text lines. Parse
+      // bounded security blocks instead of assuming a fixed row offset.
+      const custodyIndex=sourceLines.findIndex(line=>/Custody Position/i.test(line));
       if(custodyIndex>=0){
-        for(const line of lines.slice(custodyIndex+2)){
-          if(/^Total:/i.test(line))break;
-          const name=line.match(/^(ECOBANK TRANSNATIONAL INC\.|MTN GHANA)(?:\s|$)/i);
-          if(!name)continue;
-          const nums=[...line.matchAll(/\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        const custodyLines=sourceLines.slice(custodyIndex+1);
+        // The custody heading may be emitted before the transaction table.
+        // Start only after the actual custody column header, not at the first
+        // security name encountered in the transaction history.
+        const securityHeaderIndex=custodyLines.findIndex(line=>/^Security Name\b/i.test(line));
+        const custodyDataLines=securityHeaderIndex>=0?custodyLines.slice(securityHeaderIndex+1):custodyLines;
+        const totalIndex=custodyDataLines.findIndex(line=>/^Total:/i.test(line));
+        const custodyText=(totalIndex>=0?custodyDataLines.slice(0,totalIndex):custodyDataLines).join(' ');
+        const securityNames=[{name:'ECOBANK TRANSNATIONAL INC.',symbol:'ETI'},{name:'MTN GHANA',symbol:'MTNGH'}];
+        for(let i=0;i<securityNames.length;i++){
+          const entry=securityNames[i];
+          const start=custodyText.toUpperCase().indexOf(entry.name);
+          if(start<0)continue;
+          const afterName=custodyText.slice(start+entry.name.length);
+          const nextStarts=securityNames.slice(i+1).map(n=>afterName.toUpperCase().indexOf(n.name)).filter(n=>n>=0);
+          const totalAt=afterName.search(/\bTotal:/i);
+          const ends=[...nextStarts,totalAt].filter(n=>n>=0);
+          const block=ends.length?afterName.slice(0,Math.min(...ends)):afterName;
+          const nums=[...block.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
           if(nums.length<4)continue;
-          const symbol=/ECOBANK/i.test(name[1])?'ETI':'MTNGH';
-          const quantity=nums[0],net=nums[1],marketPrice=nums[2],marketValue=nums[3];
+          const [quantity,net,marketPrice,marketValue]=nums;
           if(quantity>0&&marketPrice>0&&marketValue>=0){
-            out.push((reportDate||'')+' '+symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
+            out.push((reportDate||'')+' '+entry.symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
             custodyRows++;
           }
         }
