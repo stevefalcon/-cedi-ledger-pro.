@@ -711,7 +711,7 @@
         const numericPurchaseLine=purchaseLine.replace(/^\d{1,2}-[A-Za-z]{3}-20\d{2}/,'');
         const nums=[...numericPurchaseLine.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
         // Columns: DR, CR, bid/offer price, shares movement, shares balance, load amount.
-        const contribution=nums[1],unitPrice=nums[2],units=nums[3],balance=nums[4],load=nums[5];
+        const contribution=nums[0],unitPrice=nums[2],units=nums[3],balance=nums[4],load=nums[5];
         const summary=lines.find(line=>/^MFUND\s*II\b/i.test(line));
         const summaryNums=summary?[...summary.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
         const marketPrice=summaryNums[3],marketValue=summaryNums[5];
