@@ -708,7 +708,8 @@
       const purchaseLine=lines.find(line=>/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s+Purchase\b/i.test(line)&&/29\.42/.test(line));
       if(purchaseLine){
         const d=purchaseLine.match(/^(\d{1,2}-[A-Za-z]{3}-20\d{2})/i);
-        const nums=[...purchaseLine.matchAll(/(?<![A-Za-z])\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        const numericPurchaseLine=purchaseLine.replace(/^\d{1,2}-[A-Za-z]{3}-20\d{2}/,'');
+        const nums=[...numericPurchaseLine.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
         // Columns: DR, CR, bid/offer price, shares movement, shares balance, load amount.
         const contribution=nums[1],unitPrice=nums[2],units=nums[3],balance=nums[4],load=nums[5];
         const summary=lines.find(line=>/^MFUND\s*II\b/i.test(line));
