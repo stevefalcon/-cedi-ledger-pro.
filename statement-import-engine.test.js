@@ -1081,9 +1081,9 @@ const splitCustodyPdf=[
  'MTN GHANA',
  '2.00 2.00 6.57 13.14',
  'Total: 17.61'
-].join('\\n');
+].join('\n');
 const splitCustodyResult=engine.normalizeDataBankStatementText(splitCustodyPdf);
 assert.equal(splitCustodyResult.matched,true);
 assert.equal(splitCustodyResult.diagnostics.custodyRows,2,'split custody rows must recover both ETI and MTNGH holdings');
-assert.match(splitCustodyResult.text,/ETI quantity 3\\.00 market price 1\\.49 market value 4\\.47/);
-assert.match(splitCustodyResult.text,/MTNGH quantity 2\\.00 market price 6\\.57 market value 13\\.14/);
+assert.match(splitCustodyResult.text,/ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
+assert.match(splitCustodyResult.text,/MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
