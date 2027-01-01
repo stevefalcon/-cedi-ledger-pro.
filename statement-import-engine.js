@@ -683,6 +683,98 @@
     const matched=holdings>0||transactionRows>0||summaryClasses>0||fundValue>0||cashValue>0;
     return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{reportDate,holdings,equityHoldings,fixedIncomeHoldings,contributions,withdrawals,tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,transactionRows,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots}};
   }
+  function normalizeDataBankStatementText(source){
+    const raw=String(source||'').replace(/\u00a0/g,' ');
+    const lower=raw.toLowerCase();
+    const mfund=/mfund\s*ii/.test(lower)&&/databank/.test(lower);
+    const brokerage=/databank brokerage/.test(lower);
+    if(!mfund&&!brokerage)return {detected:false,matched:false,text:raw};
+    const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+    const monthMap={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
+    const dateFrom=s=>{
+      const v=String(s||'');
+      let m=v.match(/\b(\d{1,2})[-/]([A-Za-z]{3})[-/](20\d{2})\b/);
+      if(m&&monthMap[m[2].slice(0,3).toLowerCase()])return m[3]+'-'+monthMap[m[2].slice(0,3).toLowerCase()]+'-'+m[1].padStart(2,'0');
+      m=v.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b/);
+      return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
+    };
+    const lines=raw.split(/\r?\n/).map(clean).filter(Boolean);
+    const out=[],warnings=[];
+    const periodMatch=raw.match(/(\d{1,2}\s+[A-Za-z]{3,9}\s+20\d{2})\s*[-–]\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+20\d{2})/i);
+    const reportDate=periodMatch?dateFrom(periodMatch[2].replace(/\s+/g,'-')):'';
+    let mfundRows=0,brokerageTrades=0,custodyRows=0,depositRows=0;
+    if(mfund){
+      out.push('DataBank MFUND II');
+      const purchaseLine=lines.find(line=>/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+Purchase\b/i.test(line));
+      if(purchaseLine){
+        const d=purchaseLine.match(/^((?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}))/i);
+        const numericPurchaseLine=purchaseLine.replace(/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})/,'');
+        const nums=[...numericPurchaseLine.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        // Columns: DR, CR, bid/offer price, shares movement, shares balance, load amount.
+        const contribution=nums[0],unitPrice=nums[2],units=nums[3],balance=nums[4],load=nums[5];
+        const summary=lines.find(line=>/^MFUND\s*II\b/i.test(line));
+        const summaryNums=summary?[...summary.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
+        const marketPrice=summaryNums[3],marketValue=summaryNums[5];
+        const date=dateFrom(d?.[1]||'');
+        if(date&&[contribution,unitPrice,units,balance,load,marketPrice,marketValue].every(v=>Number.isFinite(v))){
+          out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
+          out.push(date+' DataBank MFUND II Load Fee GH₵'+load.toFixed(2));
+          out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
+          mfundRows++;
+        }else warnings.push('DataBank MFUND II purchase row was found but one or more numeric columns could not be read safely. No purchase was staged.');
+      }else warnings.push('DataBank MFUND II was detected, but its purchase row could not be extracted safely. No purchase was staged.');
+    }
+    if(brokerage){
+      out.push('DataBank Brokerage Equities');
+      const tradeRows=lines.filter(line=>/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+.*\bREG\s+GHC\b/i.test(line));
+      for(const line of tradeRows){
+        const date=dateFrom(line);
+        const symbolMatch=line.match(/\b(MTNGH|ETI|GCB|GOIL|ADB|SIC|CAL|ACCESS|IIL|EGH|CLYD|KASA|SOGEGH|FML|TOTAL|BOPP|UNIL|CMLT|GGBL)\b/i);
+        if(!date||!symbolMatch)continue;
+        const tail=line.slice(symbolMatch.index+symbolMatch[0].length);
+        const nums=[...tail.matchAll(/-?\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        if(nums.length<6){warnings.push('DataBank '+symbolMatch[1]+' trade row has incomplete numeric columns and was not staged: '+line);continue;}
+        const [purchaseValue,levy,commission,conversion,transactionAmount]=nums;
+        const beforeBalance=nums[5];
+        const qtyMatch=line.match(/\bREG\s+GHC\s+([\d,]+\.\d{2})/i);
+        const qty=qtyMatch?Number(qtyMatch[1].replace(/,/g,'')):0;
+        const rateMatch=line.match(/\bGHC\s+[\d,]+\.\d{2}\s+([\d,]+\.\d{2})\s+(?:MTNGH|ETI|GCB|GOIL|ADB|SIC|CAL|ACCESS|IIL|EGH|CLYD|KASA|SOGEGH|FML|TOTAL|BOPP|UNIL|CMLT|GGBL)\b/i);
+        const rate=rateMatch?Number(rateMatch[1].replace(/,/g,'')):0;
+        if(!(qty>0&&rate>0&&purchaseValue>0&&levy>=0&&commission>=0&&transactionAmount>0)){
+          warnings.push('DataBank '+symbolMatch[1]+' trade row has invalid values and was not staged: '+line);continue;
+        }
+        const symbol=symbolMatch[1].toUpperCase(),fees=round(levy+commission);
+        out.push(date+' Bought '+qty+' shares '+symbol+' at '+rate.toFixed(2)+'; purchase value GH₵'+purchaseValue.toFixed(2)+'; total fees GH₵'+fees.toFixed(2)+'; cash debited GH₵'+transactionAmount.toFixed(2)+'; levy GH₵'+levy.toFixed(2)+'; commission GH₵'+commission.toFixed(2)+'; conversion rate '+conversion.toFixed(2)+'; statement balance GH₵'+beforeBalance.toFixed(2));
+        brokerageTrades++;
+        if(Math.abs(transactionAmount-(purchaseValue+fees))>0.02)warnings.push(symbol+' '+date+': statement transaction amount GH₵'+transactionAmount.toFixed(2)+' differs from purchase value plus levy and commission GH₵'+(purchaseValue+fees).toFixed(2)+'. Source figures are preserved; verify settlement.');
+      }
+      const depositLine=lines.find(line=>/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+.*Deposit For Investment/i.test(line));
+      if(depositLine){
+        const date=dateFrom(depositLine),tail=depositLine.replace(/^.*Deposit For Investment/i,'');
+        const nums=[...tail.matchAll(/-?\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        const amount=nums.find(v=>v>0);
+        if(date&&amount>0){out.push(date+' DataBank Brokerage Cash Deposit GH₵'+amount.toFixed(2));depositRows++;}
+      }
+      const custodyIndex=lines.findIndex(line=>/^Custody Position$/i.test(line));
+      if(custodyIndex>=0){
+        for(const line of lines.slice(custodyIndex+2)){
+          if(/^Total:/i.test(line))break;
+          const name=line.match(/^(ECOBANK TRANSNATIONAL INC\.|MTN GHANA)(?:\s|$)/i);
+          if(!name)continue;
+          const nums=[...line.matchAll(/\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+          if(nums.length<4)continue;
+          const symbol=/ECOBANK/i.test(name[1])?'ETI':'MTNGH';
+          const quantity=nums[0],net=nums[1],marketPrice=nums[2],marketValue=nums[3];
+          if(quantity>0&&marketPrice>0&&marketValue>=0){
+            out.push((reportDate||'')+' '+symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
+            custodyRows++;
+          }
+        }
+      }
+    }
+    const matched=mfundRows>0||brokerageTrades>0||depositRows>0||custodyRows>0;
+    return {detected:true,matched,text:matched?out.join('\n'):raw,diagnostics:{reportDate,mfundRows,brokerageTrades,custodyRows,depositRows,partialExtraction:!matched,warnings}};
+  }
   function normalizeICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
     const csvIC=normalizeICWealthCsvStatementText(raw);
@@ -727,11 +819,12 @@
     const holdingRx=/^([A-Z][A-Z0-9]{1,9})\s*\(\s*TradeLive\s*Portfolio\s*\)\s*([A-Z0-9]{6,20})\s+([\d,]+)\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)$/i;
     let holdings=0,contributions=0,withdrawals=0,contributionTotal=0,withdrawalTotal=0;
     let tradeLiveDeposits=0,tradeLiveWithdrawals=0,tradeLiveTrades=0,tradeLiveDepositTotal=0,tradeLiveWithdrawalTotal=0;
-    let summaryClasses=0,activeSection='',sourceTransactionRows=0,recognizedTransactionRows=0;
+    let summaryClasses=0,activeSection='',sourceTransactionRows=0,recognizedTransactionRows=0,unclassifiedNonCashRows=[];
     let holdingsMarketValueTotal=0;
     const summaryMarketValues={};
     for(let index=0;index<lines.length;index++){
-      const line=clean(lines[index]);
+      let line=clean(lines[index]);
+      if(/^Fidelity Bank Ghana\s*\(\s*TradeLive$/i.test(line)&&/^Portfolio\)\s+GHEFBLI00020\b/i.test(clean(lines[index+1]||''))){line='FBG (TradeLive Portfolio) '+clean(lines[index+1]).replace(/^Portfolio\)\s*/i,'');index++;}
       if(/^Portfolio\s*Summary$/i.test(line)){activeSection='summary';continue;}
       if(/^ICLF\s*Transactions$/i.test(line)){activeSection='iclf';out.push('IC Wealth Liquidity Fund');continue;}
       if(/^TradeLive\s*Transactions$/i.test(line)){activeSection='tradelive';out.push('IC TradeLive Cash');continue;}
@@ -794,6 +887,7 @@
         }
         if(credit>0&&debit===0){out.push(date+' IC TradeLive Cash Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);tradeLiveDeposits++;tradeLiveDepositTotal+=credit;}
         else if(debit>0&&credit===0){out.push(date+' IC TradeLive Cash Withdrawal GH₵'+debit+' - '+description+' Ref: '+rowRef);tradeLiveWithdrawals++;tradeLiveWithdrawalTotal+=debit;}
+        else if(credit===0&&debit===0&&/^Deposited\s+[\d,]+\s+of\s+[A-Z0-9]+/i.test(description)){unclassifiedNonCashRows.push(date+' '+description);}
       }
     }
     const totalMatch=raw.match(/Total portfolio value[\s\S]{0,160}?GHS\s*([\d,]+\.\d{2})/i);
@@ -809,10 +903,11 @@
     const equityHoldingsDifference=equitySummaryValue===null?null:roundMoney(holdingsValueTotal-equitySummaryValue);
     const portfolioComponentsDifference=componentSummaryTotal===null||!aggregatePortfolioValue?null:roundMoney(componentSummaryTotal-aggregatePortfolioValue);
     const reconciliationWarnings=[];
+    unclassifiedNonCashRows.forEach(row=>reconciliationWarnings.push('Non-cash TradeLive share movement requires manual review and was not posted automatically: '+row+'.'));
     if(equitySummaryValue!==null&&Math.abs(equityHoldingsDifference)>0.02)reconciliationWarnings.push('Equity holdings total does not match the Equities portfolio summary.');
     if(portfolioComponentsDifference!==null&&Math.abs(portfolioComponentsDifference)>0.02)reconciliationWarnings.push('Portfolio component summaries do not add up to the stated total portfolio value.');
     return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,holdingsValueTotal,equitySummaryValue,equityHoldingsDifference,summaryMarketValues,componentSummaryTotal,portfolioComponentsDifference,reconciliationWarnings,sourceTransactionRows,recognizedTransactionRows,partialExtraction,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
   }
-  root.PocketFinanceStatementEngine={parsePalmCostBreakdown,reconcileICWealthHolding,reconcileInvestmentTradeSettlement,momoMovementIdentity,momoBalanceAccountNumber,classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,extractBareNotebookAmount,parseItemizedNotebookExpenses,allocatePalmCostPayments,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
+  root.PocketFinanceStatementEngine={parsePalmCostBreakdown,reconcileICWealthHolding,reconcileInvestmentTradeSettlement,momoMovementIdentity,momoBalanceAccountNumber,classifyMomo,parseMomoStatementAmount,reconcileMomoBalanceRow,reconcileMomoBalanceSequence,extractMomoFid,extractMomoCounterparty,extractNamedCounterparty,findMatchingWalletMovement,findMatchingInvestmentMovement,reconstructPdfText,findRepeatedStatementHeaders,shouldOcrPdfPage,normalizeICWealthStatementText,normalizeDataBankStatementText,extractBareNotebookAmount,parseItemizedNotebookExpenses,allocatePalmCostPayments,extractPaidNotebookAmount,parseCoconutCashAmount,isCoconutRepayment};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.PocketFinanceStatementEngine;
 })(typeof window!=='undefined'?window:globalThis);

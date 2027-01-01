@@ -823,7 +823,7 @@ assert.match(html,/valuationMismatch:!!x\.valuationMismatch/,'IC Wealth valuatio
 // TradeLive cash movements can mention ICLF as their destination/purpose.
 // The source account/section must win over a liquidity-fund memo so that
 // cash transfers are not misfiled in the ICLF portfolio.
-const platformLine=html.match(/const platform=(\/databank\/i\.test\(lower\)[^;]+);/);
+const platformLine=html.match(/const platform=(\/\^DataBank\/\.test\(investmentSection\|\|''\)[^;]+);/);
 assert.ok(platformLine,'the IC Wealth movement platform resolver must remain present');
 const resolveICPlatform=new Function('lower','investmentSection','return '+platformLine[1].replace(/^const platform=/,'')+';');
 assert.equal(resolveICPlatform('ic tradelive cash withdrawal - transfer of funds to iclf','IC TradeLive Cash'),'IC TradeLive Cash');
@@ -859,3 +859,113 @@ console.log('Coconut repayment classification tests passed: customer repayments,
 
 assert.equal(engine.reconcileInvestmentTradeSettlement(38,241.20,'Sold 38 MTNGH at 6.51; cash credited GH₵241.20',241.20).status,'Partially Settled','cash proceeds alone must not prove share delivery');
 assert.equal(engine.reconcileInvestmentTradeSettlement(2,11.74,'2 shares credited; cash debited GH₵11.74',11.74).status,'Fully Settled','full share and cash confirmation should settle the trade');
+
+
+// DataBank fixtures use the exact column layout extracted from the two supplied PDFs.
+const dataBankMFUND=[
+  'DATABANK ASSET MANAGEMENT SERVICES LTD',
+  'STEPHEN SAAH 5000197182274 01 Jan 2026 - 01 Jan 2027',
+  'MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45',
+  'Transaction Details: MFUND II',
+  '21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25'
+].join('\n');
+const mfundResult=engine.normalizeDataBankStatementText(dataBankMFUND);
+assert.equal(mfundResult.detected,true);
+assert.equal(mfundResult.matched,true);
+assert.equal(mfundResult.diagnostics.mfundRows,1);
+assert.match(mfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
+assert.match(mfundResult.text,/load amount GH₵0\.25/);
+assert.match(mfundResult.text,/DataBank MFUND II Load Fee GH₵0\.25/);
+assert.match(mfundResult.text,/purchase unit price GH₵1\.6993/);
+assert.match(mfundResult.text,/units acquired 29\.42/);
+assert.match(mfundResult.text,/MFUNDII quantity 29\.42 average cost 1\.6993 market price 1\.7144 market value 50\.45/);
+
+const dataBankBrokerage=[
+  'DATABANK BROKERAGE LTD',
+  'STEPHEN KWABENA SAAH 011117-131130 01 Jan 2026 - 01 Jan 2027',
+  '01-Oct-2026 GBR002-3074 GHC Deposit For Investment 20.00 1.00 -20.00 20.00 CR',
+  '22-Oct-2026 REG GHC 2.00 6.50 MTNGH Mtn Ghana 13.23 0.10 0.23 1.00 13.33 6.67 CR',
+  '23-Oct-2026 REG GHC 3.00 1.55 ETI Ecobank Transnational Inc. 4.73 0.04 0.08 1.00 4.77 1.90 CR',
+  'Custody Position',
+  'Security Name Custody Balance Registered Un registered Net Close Rate Market Value',
+  'ECOBANK TRANSNATIONAL INC. 3.00 3.00 1.49 4.47',
+  'MTN GHANA 2.00 2.00 6.57 13.14',
+  'Total: 17.61'
+].join('\n');
+const brokerageResult=engine.normalizeDataBankStatementText(dataBankBrokerage);
+assert.equal(brokerageResult.detected,true);
+assert.equal(brokerageResult.matched,true);
+assert.equal(brokerageResult.diagnostics.depositRows,1);
+assert.equal(brokerageResult.diagnostics.brokerageTrades,2);
+assert.equal(brokerageResult.diagnostics.custodyRows,2);
+assert.match(brokerageResult.text,/2026-10-01 DataBank Brokerage Cash Deposit GH₵20\.00/);
+assert.match(brokerageResult.text,/2026-10-22 Bought 2 shares MTNGH at 6\.50; purchase value GH₵13\.23/);
+assert.match(brokerageResult.text,/total fees GH₵0\.33; cash debited GH₵13\.33; levy GH₵0\.10; commission GH₵0\.23/);
+assert.match(brokerageResult.text,/2026-10-23 Bought 3 shares ETI at 1\.55; purchase value GH₵4\.73/);
+assert.match(brokerageResult.text,/2027-01-01 ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
+assert.match(brokerageResult.text,/2027-01-01 MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
+assert.equal(brokerageResult.diagnostics.warnings.length,2,'both commission-exclusion discrepancies must be flagged');
+assert.match(brokerageResult.diagnostics.warnings.join(' '),/MTNGH/);
+assert.match(brokerageResult.diagnostics.warnings.join(' '),/ETI/);
+assert.equal(engine.normalizeDataBankStatementText('Ordinary bank statement with a deposit').detected,false);
+
+
+// Actual DataBank PDF date format uses DD/MM/YYYY, not only DD-Mon-YYYY.
+// Keep these fixtures aligned with the extracted statement text.
+const actualBrokeragePdf=[
+  'DATABANK BROKERAGE LTD',
+  'STEPHEN KWABENA SAAH 011117-131130 01 Jan 2026 - 01 Jan 2027',
+  '01/10/2026 GBR002-3074 GHC Deposit For Investment 20.00 1.00 -20.00 20.00 CR',
+  '22/10/2026 REG GHC 2.00 6.50 MTNGH Mtn Ghana 13.23 0.10 0.23 1.00 13.33 6.67 CR',
+  '23/10/2026 REG GHC 3.00 1.55 ETI Ecobank Transnational Inc. 4.73 0.04 0.08 1.00 4.77 1.90 CR',
+  'Custody Position',
+  'Security Name Custody Balance Registered Un registered Net Close Rate Market Value',
+  'ECOBANK TRANSNATIONAL INC. 3.00 3.00 1.49 4.47',
+  'MTN GHANA 2.00 2.00 6.57 13.14',
+  'Total: 17.61'
+].join('\n');
+const actualBrokerageResult=engine.normalizeDataBankStatementText(actualBrokeragePdf);
+assert.equal(actualBrokerageResult.matched,true);
+assert.equal(actualBrokerageResult.diagnostics.depositRows,1);
+assert.equal(actualBrokerageResult.diagnostics.brokerageTrades,2,'DD/MM/YYYY trade rows from the actual PDF must be parsed');
+assert.equal(actualBrokerageResult.diagnostics.custodyRows,2);
+assert.match(actualBrokerageResult.text,/2026-10-22 Bought 2 shares MTNGH/);
+assert.match(actualBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
+assert.match(actualBrokerageResult.text,/2027-01-01 MTNGH quantity 2.00/);
+
+const variableMfund=engine.normalizeDataBankStatementText(dataBankMFUND.replace('21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25','21-Oct-2026 Purchase 50.00 0.00 1.6993 12.34 12.34 0.25'));
+assert.equal(variableMfund.diagnostics.mfundRows,1,'MFUND parser must not depend on a hard-coded 29.42 unit count');
+assert.match(variableMfund.text,/units acquired 12.34/);
+
+const actualJanuary2027IC=[
+ 'IC Securities (Ghana) LTD','Account Portfolio',
+ 'Report Date: 01st January 2027','ICLF','IC Liquidity 6,263.75 5,908.25 6.81 2.2816 362.31',
+ 'Equities',
+ 'MTNGH (TradeLive Portfolio) GHEMTN051541 120 6.63 6.57 788.40',
+ 'CAL (TradeLive Portfolio) GH0000000649 158 0.81 0.78 123.24',
+ 'GCB (TradeLive Portfolio) GH0000000094 2 39.42 44.99 89.98',
+ 'ETI (TradeLive Portfolio) TG0000000132 100 1.79 1.49 149.00',
+ 'GOIL (TradeLive Portfolio) GH0000000722 20 7.74 5.17 103.40',
+ 'ADB (TradeLive Portfolio) GHEADB043726 4 5.05 5.30 21.20',
+ 'SIC (TradeLive Portfolio) GH0000000730 39 5.33 4.21 164.19',
+ 'IIL (TradeLive Portfolio) GH0000001258 144 0.65 0.68 97.92',
+ 'KASA (TradeLive Portfolio) GHEKCPI00011 203 1.34 1.72 349.16',
+ 'EGH (TradeLive Portfolio) GH0000000680 1 33.67 35.00 35.00',
+ 'CLYD (TradeLive Portfolio) GH0000000573 4 3.47 2.90 11.60',
+ 'ACCESS (TradeLive Portfolio) GHEABG043772 1 31.90 15.30 15.30',
+ 'Fidelity Bank Ghana (TradeLive',
+ 'Portfolio) GHEFBLI00020 100 10.00 9.54 954.00',
+ 'Portfolio Summary','ICLF 362.31 10.51%','Equities 2,902.39 84.16%','Cash 184.04 5.34%',
+ 'ICLF Transactions','1 05/01/2026 Contribution Monday, 5 January, 2026(MTN Mobile Money) 20.00 0.00',
+ 'TradeLive Transactions','1 22/12/2026 Sold 100 FBG at 10.11 for a consideration of 1,011.00 and total charges of 22.76 988.24 0.00','274 23/12/2026 Deposited 200 of FID 0.00 0.00'
+].join('\n');
+const januaryIC=engine.normalizeICWealthStatementText(actualJanuary2027IC);
+assert.equal(januaryIC.matched,true);
+assert.equal(januaryIC.diagnostics.holdings,13,'all thirteen equity holdings including wrapped Fidelity Bank Ghana must be extracted');
+assert.equal(januaryIC.diagnostics.holdingsValueTotal,2902.39);
+assert.equal(januaryIC.diagnostics.equitySummaryValue,2902.39);
+assert.equal(januaryIC.diagnostics.equityHoldingsDifference,0);
+assert.equal(januaryIC.diagnostics.reconciliationWarnings.length,1,'non-cash FID share deposit must be surfaced for manual review');
+assert.match(januaryIC.diagnostics.reconciliationWarnings[0],/Deposited 200 of FID/);
+assert.match(januaryIC.text,/FBG ISIN GHEFBLI00020 qty 100 average cost GH₵10 market price GH₵9.54 market value GH₵954/);
+assert.equal(januaryIC.diagnostics.reportDate,'2027-01-01');
