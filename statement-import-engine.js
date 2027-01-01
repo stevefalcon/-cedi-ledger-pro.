@@ -734,7 +734,7 @@
         const tail=line.slice(symbolMatch.index+symbolMatch[0].length);
         const nums=[...tail.matchAll(/-?\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
         if(nums.length<6){warnings.push('DataBank '+symbolMatch[1]+' trade row has incomplete numeric columns and was not staged: '+line);continue;}
-        const [purchaseValue,levy,commission,conversion,transactionAmount]=nums;
+        const [debitBeforeLevies,levy,commission,conversion,transactionAmount]=nums;
         const beforeBalance=nums[5];
         const qtyMatch=line.match(/\bREG\s+GHC\s+([\d,]+\.\d{2})/i);
         const qty=qtyMatch?Number(qtyMatch[1].replace(/,/g,'')):0;
@@ -743,10 +743,10 @@
         if(!(qty>0&&rate>0&&purchaseValue>0&&levy>=0&&commission>=0&&transactionAmount>0)){
           warnings.push('DataBank '+symbolMatch[1]+' trade row has invalid values and was not staged: '+line);continue;
         }
-        const symbol=symbolMatch[1].toUpperCase(),fees=round(levy+commission);
-        out.push(date+' Bought '+qty+' shares '+symbol+' at '+rate.toFixed(2)+'; purchase value GH₵'+purchaseValue.toFixed(2)+'; total fees GH₵'+fees.toFixed(2)+'; cash debited GH₵'+transactionAmount.toFixed(2)+'; levy GH₵'+levy.toFixed(2)+'; commission GH₵'+commission.toFixed(2)+'; conversion rate '+conversion.toFixed(2)+'; statement balance GH₵'+beforeBalance.toFixed(2));
+        const symbol=symbolMatch[1].toUpperCase(),fees=round(levy+commission),purchaseValue=round(qty*rate);
+        out.push(date+' Bought '+qty+' shares '+symbol+' at '+rate.toFixed(2)+'; purchase value GH₵'+purchaseValue.toFixed(2)+'; debit before levies GH₵'+debitBeforeLevies.toFixed(2)+'; total fees GH₵'+fees.toFixed(2)+'; cash debited GH₵'+transactionAmount.toFixed(2)+'; levy GH₵'+levy.toFixed(2)+'; commission GH₵'+commission.toFixed(2)+'; conversion rate '+conversion.toFixed(2)+'; statement balance GH₵'+beforeBalance.toFixed(2));
         brokerageTrades++;
-        if(Math.abs(transactionAmount-(purchaseValue+fees))>0.02)warnings.push(symbol+' '+date+': statement transaction amount GH₵'+transactionAmount.toFixed(2)+' differs from purchase value plus levy and commission GH₵'+(purchaseValue+fees).toFixed(2)+'. Source figures are preserved; verify settlement.');
+        if(Math.abs(transactionAmount-(purchaseValue+fees))>0.02)warnings.push(symbol+' '+date+': statement transaction amount GH₵'+transactionAmount.toFixed(2)+' differs from share consideration plus levy and commission GH₵'+(purchaseValue+fees).toFixed(2)+'. Source figures are preserved; verify settlement.');
       }
       const depositLine=lines.find(line=>/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+.*Deposit For Investment/i.test(line));
       if(depositLine){
