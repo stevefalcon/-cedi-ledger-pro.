@@ -946,7 +946,7 @@ assert.match(pipeMfundResult.text,/2026-10-21 DataBank MFUND II Contribution GHâ
 
 const pipeDelimitedBrokerage=actualBrokeragePdf.split(/\r?\n/).map(line=>{
   if(/^01\/10\/2026\s+.*Deposit For Investment/i.test(line))return line.replace(/\s{2,}/g,' | ');
-  if(/^22\/10\/2026\s+.*\bREG\s+GHC\b/i.test(line)||/^23\/10\/2026\s+.*\bREG\s+GHC\b/i.test(line))return line.replace(/\s{2,}/g,' | ');
+  if((line.startsWith('22/10/2026')||line.startsWith('23/10/2026'))&&line.includes('REG GHC'))return line.replace(/\s{2,}/g,' | ');
   return line;
 }).join('\n');
 assert.match(pipeDelimitedBrokerage,/22\/10\/2026 \|/,'brokerage fixture must reproduce PDF table separators');
