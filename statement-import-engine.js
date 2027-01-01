@@ -773,9 +773,19 @@
         const d=purchaseLine.match(/^((?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}))/i);
         const numericPurchaseLine=purchaseLine.replace(/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})/,'');
         const nums=[...numericPurchaseLine.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
-        // Columns: DR, CR, bid/offer price, shares movement, shares balance, load amount.
-        const contribution=nums[0],unitPrice=nums[2],units=nums[3],balance=nums[4],load=nums[5];
-        const summary=lines.find(line=>/^MFUND\s*II\b/i.test(line));
+        // MFUND II has six numeric values when PDF.js omits the blank DR cell
+        // (CR, bid/offer, movement, balance, load), and seven when it preserves
+        // both DR and CR. Resolve the amount from the populated debit/credit
+        // column instead of assuming the first numeric cell is always DR.
+        const hasBothCashColumns=nums.length===7;
+        const debit=hasBothCashColumns?nums[0]:0;
+        const credit=hasBothCashColumns?nums[1]:nums[0];
+        const contribution=debit>0?debit:credit;
+        const unitPrice=nums[hasBothCashColumns?3:2];
+        const units=nums[hasBothCashColumns?4:3];
+        const balance=nums[hasBothCashColumns?5:4];
+        const load=nums[hasBothCashColumns?6:5];
+        const summary=lines.find(line=>/^MFUND\\s*II\\b/i.test(line));
         const summaryNums=summary?[...summary.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
         const marketPrice=summaryNums[3],marketValue=summaryNums[5];
         const date=dateFrom(d?.[1]||'');
