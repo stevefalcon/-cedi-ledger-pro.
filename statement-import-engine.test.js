@@ -967,3 +967,4 @@ assert.equal(januaryIC.diagnostics.reconciliationWarnings.length,1,'non-cash FID
 assert.match(januaryIC.diagnostics.reconciliationWarnings[0],/Deposited 200 of FID/);
 assert.match(januaryIC.text,/FBG ISIN GHEFBLI00020 qty 100 average cost GH₵10 market price GH₵9.54 market value GH₵954/);
 assert.equal(januaryIC.diagnostics.reportDate,'2027-01-01');
+assert.match(html,/const symbolMatch=line\.match\(\/\\b\(MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH\|ACCESS\|CLYD\|KASA\|SIC\|SOGEGH\|FML\|TOTAL\|CAL\|BOPP\|UNIL\|CMLT\|GGBL\|FBG\)\\b\/i\)/,'IC Wealth FBG sales must be recognized as equity trades, not generic cash deposits');
