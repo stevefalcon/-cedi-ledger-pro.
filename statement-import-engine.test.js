@@ -988,7 +988,7 @@ assert.equal(completeIC.diagnostics.sourceTransactionRows,362,'the complete IC W
 assert.equal(completeIC.diagnostics.recognizedTransactionRows,362,'every numbered IC Wealth statement row must be recognized');
 assert.equal(completeIC.diagnostics.partialExtraction,false,'the full statement must not be staged when any transaction row is missing');
 assert.equal(completeIC.diagnostics.tradeLiveTrades,2,'both FBG sale and purchase rows must remain equity trades');
-assert.equal(completeIC.diagnostics.reconciliationWarnings.length,1,'the non-cash FID movement must be flagged for review');
+assert.equal(completeIC.diagnostics.reconciliationWarnings.length,2,'the non-cash FID movement and intentionally omitted holdings must be surfaced as reconciliation warnings');
 assert.match(completeIC.diagnostics.reconciliationWarnings.join(' '),/Deposited 200 of FID/);
 
 assert.match(html,/const symbolMatch=line\.match\(\/\\b\(MTNGH\|GCB\|GOIL\|ETI\|ADB\|IIL\|EGH\|ACCESS\|CLYD\|KASA\|SIC\|SOGEGH\|FML\|TOTAL\|CAL\|BOPP\|UNIL\|CMLT\|GGBL\|FBG\)\\b\/i\)/,'IC Wealth FBG sales must be recognized as equity trades, not generic cash deposits');
