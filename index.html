@@ -6253,8 +6253,16 @@ async function handleUniversalFile(e){
     }
     text=String(text||'').replace(/\u0000/g,'').trim();
     let icWealthReconciliationDiagnostics=null;
-    const statementEngine=window.PocketFinanceStatementEngine;
-    if(!statementEngine||typeof statementEngine.normalizeDataBankStatementText!=='function'||typeof statementEngine.normalizeICWealthStatementText!=='function')throw new Error('The statement-import engine did not load correctly. Refresh the app and retry. If this continues, clear this site\'s cached files and reopen Cedi Ledger Pro.');
+    let statementEngine=window.PocketFinanceStatementEngine;
+    if(!statementEngine||typeof statementEngine.normalizeDataBankStatementText!=='function'||typeof statementEngine.normalizeICWealthStatementText!=='function'){
+      // Recover from a missing/stale deferred parser script instead of failing the upload.
+      await loadScriptOnce('/statement-import-engine.js?v=2.26.7&rev=runtime-recovery-v12','__cediStatementEngineRuntimeRecovery');
+      statementEngine=window.PocketFinanceStatementEngine;
+    }
+    if(!statementEngine||typeof statementEngine.normalizeDataBankStatementText!=='function'||typeof statementEngine.normalizeICWealthStatementText!=='function'){
+      const loaded=[...document.scripts].some(script=>/statement-import-engine\.js/i.test(script.src));
+      throw new Error('Statement parser unavailable after recovery attempt (script tag present: '+loaded+'). Check network access to /statement-import-engine.js; no records were imported.');
+    }
     const dataBankStatement=statementEngine.normalizeDataBankStatementText(text);
     if(dataBankStatement?.detected){
       if(!dataBankStatement.matched)throw new Error('A DataBank statement was detected, but its transaction or holding rows could not be extracted safely. No records were imported. Export the statement as CSV or provide a clearer PDF.');
@@ -7807,7 +7815,7 @@ function exportCSV(){
 <script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.7"></script>
 <script src="personal-dashboard.js?v=2.26.7"></script>
-<script src="statement-import-engine.js?v=2.26.7&rev=statement-parser-cachefix-20270101-v11"></script>
+<script src="statement-import-engine.js?v=2.26.7&rev=runtime-recovery-v12"></script>
 <script src="business-intelligence.js?v=2.26.7"></script>
 <script src="global-navigation.js?v=2.26.7"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
