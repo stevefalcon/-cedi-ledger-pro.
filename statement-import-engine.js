@@ -784,18 +784,28 @@
         const amount=nums.find(v=>v>0);
         if(date&&amount>0){out.push(date+' DataBank Brokerage Cash Deposit GH₵'+amount.toFixed(2));depositRows++;}
       }
-      const custodyIndex=lines.findIndex(line=>/^Custody Position$/i.test(line));
+      // PDF.js can split custody columns across separate text lines. Parse
+      // bounded security blocks instead of assuming a fixed row offset.
+      const custodyIndex=sourceLines.findIndex(line=>/Custody Position/i.test(line));
       if(custodyIndex>=0){
-        for(const line of lines.slice(custodyIndex+2)){
-          if(/^Total:/i.test(line))break;
-          const name=line.match(/^(ECOBANK TRANSNATIONAL INC\.|MTN GHANA)(?:\s|$)/i);
-          if(!name)continue;
-          const nums=[...line.matchAll(/\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        const custodyLines=sourceLines.slice(custodyIndex+1);
+        const totalIndex=custodyLines.findIndex(line=>/^Total:/i.test(line));
+        const custodyText=(totalIndex>=0?custodyLines.slice(0,totalIndex):custodyLines).join(' ');
+        const securityNames=[{name:'ECOBANK TRANSNATIONAL INC.',symbol:'ETI'},{name:'MTN GHANA',symbol:'MTNGH'}];
+        for(let i=0;i<securityNames.length;i++){
+          const entry=securityNames[i];
+          const start=custodyText.toUpperCase().indexOf(entry.name);
+          if(start<0)continue;
+          const afterName=custodyText.slice(start+entry.name.length);
+          const nextStarts=securityNames.slice(i+1).map(n=>afterName.toUpperCase().indexOf(n.name)).filter(n=>n>=0);
+          const totalAt=afterName.search(/\bTotal:/i);
+          const ends=[...nextStarts,totalAt].filter(n=>n>=0);
+          const block=ends.length?afterName.slice(0,Math.min(...ends)):afterName;
+          const nums=[...block.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
           if(nums.length<4)continue;
-          const symbol=/ECOBANK/i.test(name[1])?'ETI':'MTNGH';
-          const quantity=nums[0],net=nums[1],marketPrice=nums[2],marketValue=nums[3];
+          const [quantity,net,marketPrice,marketValue]=nums;
           if(quantity>0&&marketPrice>0&&marketValue>=0){
-            out.push((reportDate||'')+' '+symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
+            out.push((reportDate||'')+' '+entry.symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
             custodyRows++;
           }
         }
