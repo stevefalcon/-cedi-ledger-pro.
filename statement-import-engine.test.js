@@ -869,6 +869,45 @@ const dataBankMFUND=[
   'Transaction Details: MFUND II',
   '21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25'
 ].join('\n');
+// Exact extracted text from the supplied downloadfile(2).PDF, including its
+// blank DR cell and the PDF reader's wide column spacing.
+const suppliedMfundPdfText=`DATABANK ASSET MANAGEMENT SERVICES LTD
+ACCOUNT NAME ACCOUNT NUMBER INVESTMENT SUMMARY
+STEPHEN SAAH 5000197182274 01 Jan 2026 - 01 Jan 2027
+Fund Total Investment Total Withdrawal Total Number of Shares Current Price Total Gain/Loss Current Value
+MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45
+Transaction Details: MFUND II (From 01 Jan 2026 to 01 Jan 2027)
+Date Transaction Type DR CR Bid/Offer Price Shares Movement Shares Balance Load Amount
+21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25
+Legend / Key — what the columns mean`;
+const suppliedMfundResult=engine.normalizeDataBankStatementText(suppliedMfundPdfText);
+assert.equal(suppliedMfundResult.matched,true,'the supplied MFUND PDF text must parse');
+assert.equal(suppliedMfundResult.diagnostics.mfundRows,1);
+assert.match(suppliedMfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
+
+// PDF.js can split the date, transaction type, and numeric cells over separate
+// lines. Reassemble this visual row before applying the strict column parser.
+const splitCellMfundPdfText=`DATABANK ASSET MANAGEMENT SERVICES LTD
+MFUND II
+50.00
+0.00
+29.42
+1.7144
+0.45
+50.45
+Transaction Details: MFUND II (From 01 Jan 2026 to 01 Jan 2027)
+21-Oct-2026
+Purchase
+50.00
+0.00
+1.6993
+29.42
+29.42
+0.25
+Legend / Key — what the columns mean`;
+const splitCellMfundResult=engine.normalizeDataBankStatementText(splitCellMfundPdfText);
+assert.equal(splitCellMfundResult.matched,true,'split-cell MFUND PDF extraction must be reassembled before parsing');
+assert.equal(splitCellMfundResult.diagnostics.mfundRows,1);
 const mfundResult=engine.normalizeDataBankStatementText(dataBankMFUND);
 assert.equal(mfundResult.detected,true);
 assert.equal(mfundResult.matched,true);
