@@ -16,7 +16,7 @@ assert.match(handler,/stagedTextRecords\.splice\(index,1\)/,'Handler must remove
 assert.doesNotMatch(handler,/db\.|persist\(|localStorage/,'Removing a preview row must not modify saved ledger data');
 assert.match(preview,/confirmBulkText\(\)/,'Import confirmation must remain available after review');
 assert.match(html,/async function handleUniversalFile\(e\)/,'Statement file reader must support asynchronous extraction');
-assert.match(html,/await loadScriptOnce\('\/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v18'/,'File import must retry loading the statement parser at runtime when its global is missing');
+assert.match(html,/await loadScriptOnce\('\/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v19'/,'File import must retry loading the statement parser at runtime when its global is missing');
 assert.match(html,/Statement parser unavailable after recovery attempt/,'A failed parser recovery must report a diagnostic without changing saved records');
 const icWealthImportStart=html.indexOf('const icStatement=statementEngine.normalizeICWealthStatementText(text);');
 const icWealthImportEnd=html.indexOf("else if(icStatement?.detected)",icWealthImportStart);
