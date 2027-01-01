@@ -704,7 +704,7 @@
     // dated transaction rows before applying the strict column parser.
     const lines=[];
     const datedRow=/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b/i;
-    const rowBoundary=/^(?:Transaction Details:|Legend\s*\/|Custody Position|Total:|61 Barnes Road|PMB,|DATABANK ASSET|DATABANK BROKERAGE|Fund\s+Total Investment|Date\s+Transaction Type)/i;
+    const rowBoundary=/^(?:Transaction Details:|Legend\s*\/|Custody Position|Security Name\b|Total:|61 Barnes Road|PMB,|DATABANK ASSET|DATABANK BROKERAGE|Fund\s+Total Investment|Date\s+Transaction Type)/i;
     for(let i=0;i<sourceLines.length;i++){
       let line=sourceLines[i];
       if(datedRow.test(line)||/^MFUND\s*II\b/i.test(line)){
@@ -714,6 +714,14 @@
           if(isDated&&/^MFUND\s*II\b/i.test(next))break;
           if(!isDated&&/^Transaction Details:/i.test(next))break;
           line+=' '+next;i++;
+        }
+      }
+      // Custody tables can also be emitted as one PDF.js text item per cell.
+      // Rebuild only known security-name rows and stop at the next holding or
+      // section boundary; do not absorb totals or legend text.
+      if(/^(?:ECOBANK TRANSNATIONAL INC|MTN GHANA)/i.test(line)){
+        while(i+1<sourceLines.length&&!/^(?:ECOBANK TRANSNATIONAL INC|MTN GHANA)/i.test(sourceLines[i+1])&&!rowBoundary.test(sourceLines[i+1])&&!datedRow.test(sourceLines[i+1])){
+          line+=' '+sourceLines[i+1];i++;
         }
       }
       lines.push(clean(line));
@@ -778,7 +786,7 @@
       if(custodyIndex>=0){
         for(const line of lines.slice(custodyIndex+2)){
           if(/^Total:/i.test(line))break;
-          const name=line.match(/^(ECOBANK TRANSNATIONAL INC\.|MTN GHANA)(?:\s|$)/i);
+          const name=line.match(/^(ECOBANK TRANSNATIONAL INC|MTN GHANA)/i);
           if(!name)continue;
           const nums=[...line.matchAll(/\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
           if(nums.length<4)continue;
