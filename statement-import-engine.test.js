@@ -934,7 +934,7 @@ const dataBankBrokerage=[
   'MTN GHANA 2.00 2.00 6.57 13.14',
   'Total: 17.61'
 ].join('\n');
-// PDF.js can put the custody heading before transaction rows in reading order.
+// Regression: PDF.js can put the custody heading before transaction rows in reading order.
 const brokeragePdfJsReadingOrder=`Custody Position
 Legend / Key — what the columns mean
 DATABANK BROKERAGE LTD
