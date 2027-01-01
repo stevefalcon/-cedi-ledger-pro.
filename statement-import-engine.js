@@ -714,7 +714,7 @@
     // dated transaction rows before applying the strict column parser.
     const lines=[];
     const datedRow=/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b/i;
-    const rowBoundary=/^(?:Transaction Details:|Legend\s*\/|Custody Position|Security Name\\b|Total:|61 Barnes Road|PMB,|DATABANK ASSET|DATABANK BROKERAGE|Fund\s+Total Investment|Date\s+Transaction Type)/i;
+    const rowBoundary=/^(?:Transaction Details:|Legend\s*\/|Custody Position|Security Name\b|Total:|61 Barnes Road|PMB,|DATABANK ASSET|DATABANK BROKERAGE|Fund\s+Total Investment|Date\s+Transaction Type)/i;
     for(let i=0;i<sourceLines.length;i++){
       let line=sourceLines[i];
       if(datedRow.test(line)||/^MFUND\s*II\b/i.test(line)){
