@@ -819,7 +819,7 @@
     const holdingRx=/^([A-Z][A-Z0-9]{1,9})\s*\(\s*TradeLive\s*Portfolio\s*\)\s*([A-Z0-9]{6,20})\s+([\d,]+)\s+([\d,.]+)\s+([\d,.]+)\s+([\d,.]+)$/i;
     let holdings=0,contributions=0,withdrawals=0,contributionTotal=0,withdrawalTotal=0;
     let tradeLiveDeposits=0,tradeLiveWithdrawals=0,tradeLiveTrades=0,tradeLiveDepositTotal=0,tradeLiveWithdrawalTotal=0;
-    let summaryClasses=0,activeSection='',sourceTransactionRows=0,recognizedTransactionRows=0;
+    let summaryClasses=0,activeSection='',sourceTransactionRows=0,recognizedTransactionRows=0,unclassifiedNonCashRows=[];
     let holdingsMarketValueTotal=0;
     const summaryMarketValues={};
     for(let index=0;index<lines.length;index++){
@@ -887,6 +887,7 @@
         }
         if(credit>0&&debit===0){out.push(date+' IC TradeLive Cash Deposit GH₵'+credit+' - '+description+' Ref: '+rowRef);tradeLiveDeposits++;tradeLiveDepositTotal+=credit;}
         else if(debit>0&&credit===0){out.push(date+' IC TradeLive Cash Withdrawal GH₵'+debit+' - '+description+' Ref: '+rowRef);tradeLiveWithdrawals++;tradeLiveWithdrawalTotal+=debit;}
+        else if(credit===0&&debit===0&&/^Deposited\\s+[\\d,]+\\s+of\\s+[A-Z0-9]+/i.test(description)){unclassifiedNonCashRows.push(date+' '+description);}
       }
     }
     const totalMatch=raw.match(/Total portfolio value[\s\S]{0,160}?GHS\s*([\d,]+\.\d{2})/i);
@@ -902,6 +903,7 @@
     const equityHoldingsDifference=equitySummaryValue===null?null:roundMoney(holdingsValueTotal-equitySummaryValue);
     const portfolioComponentsDifference=componentSummaryTotal===null||!aggregatePortfolioValue?null:roundMoney(componentSummaryTotal-aggregatePortfolioValue);
     const reconciliationWarnings=[];
+    unclassifiedNonCashRows.forEach(row=>reconciliationWarnings.push('Non-cash TradeLive share movement requires manual review and was not posted automatically: '+row+'.'));
     if(equitySummaryValue!==null&&Math.abs(equityHoldingsDifference)>0.02)reconciliationWarnings.push('Equity holdings total does not match the Equities portfolio summary.');
     if(portfolioComponentsDifference!==null&&Math.abs(portfolioComponentsDifference)>0.02)reconciliationWarnings.push('Portfolio component summaries do not add up to the stated total portfolio value.');
     return {matched,detected:true,text:matched?out.join('\n'):raw,diagnostics:{holdings,holdingsValueTotal,equitySummaryValue,equityHoldingsDifference,summaryMarketValues,componentSummaryTotal,portfolioComponentsDifference,reconciliationWarnings,sourceTransactionRows,recognizedTransactionRows,partialExtraction,contributions,withdrawals,contributionTotal:Number(contributionTotal.toFixed(2)),withdrawalTotal:Number(withdrawalTotal.toFixed(2)),tradeLiveDeposits,tradeLiveWithdrawals,tradeLiveTrades,tradeLiveDepositTotal:Number(tradeLiveDepositTotal.toFixed(2)),tradeLiveWithdrawalTotal:Number(tradeLiveWithdrawalTotal.toFixed(2)),summaryClasses,aggregatePortfolioValue,aggregateIgnored:aggregatePortfolioValue>0&&hasComponentSnapshots,reportDate}};
