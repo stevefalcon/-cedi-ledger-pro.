@@ -512,7 +512,7 @@
       // Long selectable text can still omit the image-backed investment table.
       // MFUND II normally has one purchase row, so require that actual row.
       if(/DATABANK\\s+ASSET MANAGEMENT/i.test(clean)||/MFUND\\s*II/i.test(clean)){
-        const hasMfundPurchase=/\\b\\d{1,2}[-/]([A-Za-z]{3})[-/]20\\d{2}\\s+Purchase\\b|\\b\\d{1,2}\\/\\d{1,2}\\/20\\d{2}\\s+Purchase\\b/i.test(clean);
+        const hasMfundPurchase=/\b\d{1,2}[-/]([A-Za-z]{3})[-/]20\d{2}\s+Purchase\b|\b\d{1,2}\/\d{1,2}\/20\d{2}\s+Purchase\b/i.test(clean);
         if(!hasMfundPurchase)return true;
         return false;
       }
