@@ -592,7 +592,26 @@
   function normalizeLegacyICWealthStatementText(source){
     const raw=String(source||'').replace(/\u00a0/g,' ');
     const clean=value=>String(value||'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ').trim();
-    const lines=raw.split(/\r?\n/).map(clean).filter(Boolean);
+    const sourceLines=raw.split(/\r?\n/).map(clean).filter(Boolean);
+    // PDF.js may emit each cell in a table row as a separate text line instead
+    // of preserving the visual row. Reassemble only bounded MFUND summary and
+    // dated transaction rows before applying the strict column parser.
+    const lines=[];
+    const datedRow=/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b/i;
+    const rowBoundary=/^(?:Transaction Details:|Legend\s*\/|61 Barnes Road|PMB,|DATABANK ASSET|DATABANK BROKERAGE|Fund\s+Total Investment|Date\s+Transaction Type)/i;
+    for(let i=0;i<sourceLines.length;i++){
+      let line=sourceLines[i];
+      if(datedRow.test(line)||/^MFUND\s*II\b/i.test(line)){
+        const isDated=datedRow.test(line);
+        while(i+1<sourceLines.length&&!datedRow.test(sourceLines[i+1])&&!rowBoundary.test(sourceLines[i+1])){
+          const next=sourceLines[i+1];
+          if(isDated&&/^MFUND\s*II\b/i.test(next))break;
+          if(!isDated&&/^Transaction Details:/i.test(next))break;
+          line+=' '+next;i++;
+        }
+      }
+      lines.push(clean(line));
+    }
     const months={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
     let reportDate='';
     const report=raw.match(/Report Date:\s*(?:Report Currency:\s*)?(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3})[A-Za-z]*\s+(20\d{2})/i);
