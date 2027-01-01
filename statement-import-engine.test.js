@@ -936,3 +936,35 @@ assert.match(actualBrokerageResult.text,/2027-01-01 MTNGH quantity 2.00/);
 const variableMfund=engine.normalizeDataBankStatementText(dataBankMFUND.replace('21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25','21-Oct-2026 Purchase 50.00 0.00 1.6993 12.34 12.34 0.25'));
 assert.equal(variableMfund.diagnostics.mfundRows,1,'MFUND parser must not depend on a hard-coded 29.42 unit count');
 assert.match(variableMfund.text,/units acquired 12.34/);
+
+const actualJanuary2027IC=[
+ 'IC Securities (Ghana) LTD','Account Portfolio',
+ 'Report Date: 01st January 2027','ICLF','IC Liquidity 6,263.75 5,908.25 6.81 2.2816 362.31',
+ 'Equities',
+ 'MTNGH (TradeLive Portfolio) GHEMTN051541 120 6.63 6.57 788.40',
+ 'CAL (TradeLive Portfolio) GH0000000649 158 0.81 0.78 123.24',
+ 'GCB (TradeLive Portfolio) GH0000000094 2 39.42 44.99 89.98',
+ 'ETI (TradeLive Portfolio) TG0000000132 100 1.79 1.49 149.00',
+ 'GOIL (TradeLive Portfolio) GH0000000722 20 7.74 5.17 103.40',
+ 'ADB (TradeLive Portfolio) GHEADB043726 4 5.05 5.30 21.20',
+ 'SIC (TradeLive Portfolio) GH0000000730 39 5.33 4.21 164.19',
+ 'IIL (TradeLive Portfolio) GH0000001258 144 0.65 0.68 97.92',
+ 'KASA (TradeLive Portfolio) GHEKCPI00011 203 1.34 1.72 349.16',
+ 'EGH (TradeLive Portfolio) GH0000000680 1 33.67 35.00 35.00',
+ 'CLYD (TradeLive Portfolio) GH0000000573 4 3.47 2.90 11.60',
+ 'ACCESS (TradeLive Portfolio) GHEABG043772 1 31.90 15.30 15.30',
+ 'Fidelity Bank Ghana (TradeLive',
+ 'Portfolio) GHEFBLI00020 100 10.00 9.54 954.00',
+ 'Portfolio Summary','ICLF 362.31 10.51%','Equities 2,902.39 84.16%','Cash 184.04 5.34%',
+ 'ICLF Transactions','1 05/01/2026 Contribution Monday, 5 January, 2026(MTN Mobile Money) 20.00 0.00',
+ 'TradeLive Transactions','1 22/12/2026 Sold 100 FBG at 10.11 for a consideration of 1,011.00 and total charges of 22.76',
+ '22.76','988.24 0.00'
+].join('\n');
+const januaryIC=engine.normalizeICWealthStatementText(actualJanuary2027IC);
+assert.equal(januaryIC.matched,true);
+assert.equal(januaryIC.diagnostics.holdings,13,'all thirteen equity holdings including wrapped Fidelity Bank Ghana must be extracted');
+assert.equal(januaryIC.diagnostics.holdingsValueTotal,2902.39);
+assert.equal(januaryIC.diagnostics.equitySummaryValue,2902.39);
+assert.equal(januaryIC.diagnostics.equityHoldingsDifference,0);
+assert.match(januaryIC.text,/FBG ISIN GHEFBLI00020 qty 100 average cost GH₵10 market price GH₵9.54 market value GH₵954/);
+assert.equal(januaryIC.diagnostics.reportDate,'2027-01-01');
