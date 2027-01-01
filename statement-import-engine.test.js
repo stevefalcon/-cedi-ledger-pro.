@@ -958,8 +958,8 @@ assert.equal(brokeragePdfJsResult.matched,true,'PDF.js reading-order brokerage s
 assert.equal(brokeragePdfJsResult.diagnostics.brokerageTrades,2,'both brokerage trades must be retained');
 assert.equal(brokeragePdfJsResult.diagnostics.depositRows,1,'investment deposit must be retained');
 assert.equal(brokeragePdfJsResult.diagnostics.custodyRows,2,'both custody holdings must be recovered');
-assert.match(brokeragePdfJsResult.text,/ETI quantity 3\\.00 market price 1\\.49 market value 4\\.47/);
-assert.match(brokeragePdfJsResult.text,/MTNGH quantity 2\\.00 market price 6\\.57 market value 13\\.14/);
+assert.match(brokeragePdfJsResult.text,/ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
+assert.match(brokeragePdfJsResult.text,/MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
 
 // PDF.js may emit every transaction and custody cell on a separate line.
 const brokerageSplitCells=`Custody Position
