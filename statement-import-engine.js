@@ -719,8 +719,8 @@
       // Custody tables can also be emitted as one PDF.js text item per cell.
       // Rebuild only known security-name rows and stop at the next holding or
       // section boundary; do not absorb totals or legend text.
-      if(/^(?:ECOBANK TRANSNATIONAL INC\\.?|MTN GHANA)(?:\\s|$)/i.test(line)){
-        while(i+1<sourceLines.length&&!/^(?:ECOBANK TRANSNATIONAL INC\\.?|MTN GHANA)(?:\\s|$)/i.test(sourceLines[i+1])&&!rowBoundary.test(sourceLines[i+1])&&!datedRow.test(sourceLines[i+1])){
+      if(/^(?:ECOBANK TRANSNATIONAL INC|MTN GHANA)/i.test(line)){
+        while(i+1<sourceLines.length&&!/^(?:ECOBANK TRANSNATIONAL INC|MTN GHANA)/i.test(sourceLines[i+1])&&!rowBoundary.test(sourceLines[i+1])&&!datedRow.test(sourceLines[i+1])){
           line+=' '+sourceLines[i+1];i++;
         }
       }
@@ -786,7 +786,7 @@
       if(custodyIndex>=0){
         for(const line of lines.slice(custodyIndex+2)){
           if(/^Total:/i.test(line))break;
-          const name=line.match(/^(ECOBANK TRANSNATIONAL INC\.|MTN GHANA)(?:\s|$)/i);
+          const name=line.match(/^(ECOBANK TRANSNATIONAL INC|MTN GHANA)/i);
           if(!name)continue;
           const nums=[...line.matchAll(/\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
           if(nums.length<4)continue;
