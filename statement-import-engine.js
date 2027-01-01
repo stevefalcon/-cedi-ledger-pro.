@@ -856,7 +856,7 @@
     // never infer a transaction from unrelated numbers elsewhere on the page.
     if(mfund&&mfundRows===0){
       const summaryHeader=raw.match(/Fund\s+Total\s+Investment[\s\S]{0,900}?MFUND\s*II\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)/i);
-      const purchase=raw.match(/(\d{1,2}[-/]([A-Za-z]{3})[-/](20\d{2})|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+Purchase\b[\s\S]{0,500}?(?:CR\s*)?([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)(?=\s*(?:Total\s+Investment\s+Total\s+Withdrawal|Legend|61\s+Barnes|PMB,|$))/i);
+      const purchase=raw.match(/(\d{1,2}[-/]([A-Za-z]{3})[-/](20\d{2})|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+Purchase\b[\s\S]{0,500}?(?:CR\s*)?([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)\s+([\d,]+(?:\.\d{2,4})?)(?=\s*(?:Total\s+Investment\b|Legend|61\s+Barnes|PMB,|$))/i);
       if(summaryHeader&&purchase){
         const summaryNums=summaryHeader.slice(1).map(v=>Number(v.replace(/,/g,'')));
         const [contribution,credit,unitPrice,units,balance,load]=purchase.slice(4).map(v=>Number(v.replace(/,/g,'')));
