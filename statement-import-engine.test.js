@@ -899,14 +899,12 @@ assert.equal(brokerageResult.diagnostics.depositRows,1);
 assert.equal(brokerageResult.diagnostics.brokerageTrades,2);
 assert.equal(brokerageResult.diagnostics.custodyRows,2);
 assert.match(brokerageResult.text,/2026-10-01 DataBank Brokerage Cash Deposit GH₵20\.00/);
-assert.match(brokerageResult.text,/2026-10-22 Bought 2 shares MTNGH at 6\.50; purchase value GH₵13\.23/);
+assert.match(brokerageResult.text,/2026-10-22 Bought 2 shares MTNGH at 6.50; purchase value GH₵13.00; debit before levies GH₵13.23/);
 assert.match(brokerageResult.text,/total fees GH₵0\.33; cash debited GH₵13\.33; levy GH₵0\.10; commission GH₵0\.23/);
-assert.match(brokerageResult.text,/2026-10-23 Bought 3 shares ETI at 1\.55; purchase value GH₵4\.73/);
+assert.match(brokerageResult.text,/2026-10-23 Bought 3 shares ETI at 1.55; purchase value GH₵4.65; debit before levies GH₵4.73/);
 assert.match(brokerageResult.text,/2027-01-01 ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
 assert.match(brokerageResult.text,/2027-01-01 MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
-assert.equal(brokerageResult.diagnostics.warnings.length,2,'both commission-exclusion discrepancies must be flagged');
-assert.match(brokerageResult.diagnostics.warnings.join(' '),/MTNGH/);
-assert.match(brokerageResult.diagnostics.warnings.join(' '),/ETI/);
+assert.equal(brokerageResult.diagnostics.warnings.length,0,'transaction amounts must reconcile when commission is already included in debit and levies are added to transaction amount');
 assert.equal(engine.normalizeDataBankStatementText('Ordinary bank statement with a deposit').detected,false);
 
 
