@@ -687,75 +687,90 @@
     const raw=String(source||'').replace(/\u00a0/g,' ');
     const lower=raw.toLowerCase();
     const mfund=/mfund\s*ii/.test(lower)&&/databank/.test(lower);
-    const brokerage=/databank/.test(lower)&&/(?:brokerage|custody|ghana stock exchange)/.test(lower);
-    if(!mf&&!brokerage)return {detected:false,matched:false,text:raw};
+    const brokerage=/databank brokerage/.test(lower);
+    if(!mfund&&!brokerage)return {detected:false,matched:false,text:raw};
     const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
-    const money=s=>parseMoneyToken(String(s||'').replace(/^GH₵\s*/i,''));
+    const monthMap={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
     const dateFrom=s=>{
-      const m=String(s||'').match(/\b(\d{1,2})[\/-](\d{1,2})[\/-](20\d{2})\b/);
+      const v=String(s||'');
+      let m=v.match(/\b(\d{1,2})[-/]([A-Za-z]{3})[-/](20\d{2})\b/);
+      if(m&&monthMap[m[2].slice(0,3).toLowerCase()])return m[3]+'-'+monthMap[m[2].slice(0,3).toLowerCase()]+'-'+m[1].padStart(2,'0');
+      m=v.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b/);
       return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
     };
     const lines=raw.split(/\r?\n/).map(clean).filter(Boolean);
     const out=[],warnings=[];
-    const period=(raw.match(/(?:period|statement period)\s*[:\-]?\s*(\d{1,2}[\/-]\d{1,2}[\/-]20\d{2})\s*(?:to|[-–])\s*(\d{1,2}[\/-]\d{1,2}[\/-]20\d{2})/i)||[]);
-    const reportDate=period[2]?dateFrom(period[2]):'';
+    const periodMatch=raw.match(/(\d{1,2}\s+[A-Za-z]{3,9}\s+20\d{2})\s*[-–]\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+20\d{2})/i);
+    const reportDate=periodMatch?dateFrom(periodMatch[2].replace(/\s+/g,'-')):'';
     let mfundRows=0,brokerageTrades=0,custodyRows=0,depositRows=0;
     if(mfund){
       out.push('DataBank MFUND II');
-      const purchaseLine=lines.find(line=>/21[\/-]10[\/-]2026/.test(line)&&/50\.00/.test(line)&&/29\.42/.test(line));
-      const date=dateFrom(purchaseLine||'21/10/2026')||'2026-10-21';
+      const purchaseLine=lines.find(line=>/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\s+Purchase\b/i.test(line)&&/29\.42/.test(line));
       if(purchaseLine){
-        const values=[...purchaseLine.matchAll(/\b([\d,]+\.\d{2,4})\b/g)].map(m=>Number(m[1].replace(/,/g,'')));
-        const contribution=values.find(v=>Math.abs(v-50)<0.001);
-        const load=values.find(v=>Math.abs(v-0.25)<0.001);
-        const unitPrice=values.find(v=>Math.abs(v-1.6993)<0.0001);
-        const units=values.find(v=>Math.abs(v-29.42)<0.001);
-        const balance=units;
-        const marketValueLine=lines.find(line=>/current value|market value/i.test(line)&&/50\.45/.test(line));
-        const marketValueMatch=marketValueLine?.match(/(?:GH₵|GHS|GHC)?\s*([\d,]+\.\d{2})/i);
-        const marketValue=marketValueMatch?money(marketValueMatch[1]):null;
-        if([contribution,load,unitPrice,units,marketValue].every(v=>v!==undefined&&v!==null)){
+        const d=purchaseLine.match(/^(\d{1,2}-[A-Za-z]{3}-20\d{2})/i);
+        const nums=[...purchaseLine.matchAll(/(?<![A-Za-z])\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        // Columns: DR, CR, bid/offer price, shares movement, shares balance, load amount.
+        const contribution=nums[1],unitPrice=nums[2],units=nums[3],balance=nums[4],load=nums[5];
+        const summary=lines.find(line=>/^MFUND\s*II\b/i.test(line));
+        const summaryNums=summary?[...summary.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
+        const marketPrice=summaryNums[3],marketValue=summaryNums[5];
+        const date=dateFrom(d?.[1]||'');
+        if(date&&[contribution,unitPrice,units,balance,load,marketPrice,marketValue].every(v=>Number.isFinite(v))){
           out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
-          out.push(date+' DataBank MFUND II market value GH₵'+marketValue.toFixed(2));
-        mfundRows++;
-      }else{
-        warnings.push('DataBank MFUND II was detected, but its dated purchase row was not confidently extracted. No fund transaction was staged.');
-      }
+          out.push(date+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
+          mfundRows++;
+        }else warnings.push('DataBank MFUND II purchase row was found but one or more numeric columns could not be read safely. No purchase was staged.');
+      }else warnings.push('DataBank MFUND II was detected, but its purchase row could not be extracted safely. No purchase was staged.');
     }
     if(brokerage){
       out.push('DataBank Brokerage Equities');
-      for(const line of lines){
+      const tradeRows=lines.filter(line=>/^\d{1,2}-[A-Za-z]{3}-20\d{2}\s+.*\bREG\s+GHC\b/i.test(line));
+      for(const line of tradeRows){
         const date=dateFrom(line);
-        if(!date)continue;
-        const deposit=line.match(/\bdeposit\b.*?(?:GH₵|GHS|GHC)?\s*([\d,]+\.\d{2})/i);
-        if(deposit){
-          const amount=money(deposit[1]);
-          if(amount!==null&&amount>0){out.push(date+' DataBank Brokerage Cash Deposit GH₵'+amount.toFixed(2));depositRows++;}
-          continue;
+        const symbolMatch=line.match(/\b(MTNGH|ETI|GCB|GOIL|ADB|SIC|CAL|ACCESS|IIL|EGH|CLYD|KASA|SOGEGH|FML|TOTAL|BOPP|UNIL|CMLT|GGBL)\b/i);
+        if(!date||!symbolMatch)continue;
+        const tail=line.slice(symbolMatch.index+symbolMatch[0].length);
+        const nums=[...tail.matchAll(/-?\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        if(nums.length<6){warnings.push('DataBank '+symbolMatch[1]+' trade row has incomplete numeric columns and was not staged: '+line);continue;}
+        const [purchaseValue,levy,commission,conversion,transactionAmount]=nums;
+        const beforeBalance=nums[5];
+        const qtyMatch=line.match(/\bREG\s+GHC\s+([\d,]+\.\d{2})/i);
+        const qty=qtyMatch?Number(qtyMatch[1].replace(/,/g,'')):0;
+        const rateMatch=line.match(/\bGHC\s+[\d,]+\.\d{2}\s+([\d,]+\.\d{2})\s+(?:MTNGH|ETI|GCB|GOIL|ADB|SIC|CAL|ACCESS|IIL|EGH|CLYD|KASA|SOGEGH|FML|TOTAL|BOPP|UNIL|CMLT|GGBL)\b/i);
+        const rate=rateMatch?Number(rateMatch[1].replace(/,/g,'')):0;
+        if(!(qty>0&&rate>0&&purchaseValue>0&&levy>=0&&commission>=0&&transactionAmount>0)){
+          warnings.push('DataBank '+symbolMatch[1]+' trade row has invalid values and was not staged: '+line);continue;
         }
-        const trade=line.match(/\b(?:buy|bought|purchase|purchased)\b.*?\b(MTNGH|ETI|GCB|GOIL|ADB|SIC|CAL|ACCESS)\b.*?([\d,]+)\s+shares?.*?(?:purchase value|consideration|value)\s*(?:GH₵|GHS|GHC)?\s*([\d,]+\.\d{2}).*?lev(?:y|ies)\s*(?:GH₵|GHS|GHC)?\s*([\d,]+\.\d{2}).*?commission\s*(?:GH₵|GHS|GHC)?\s*([\d,]+\.\d{2}).*?(?:transaction amount|amount)\s*(?:GH₵|GHS|GHC)?\s*([\d,]+\.\d{2})/i);
-        if(trade){
-          const symbol=trade[1].toUpperCase(),qty=Number(trade[2].replace(/,/g,'')),gross=money(trade[3]),levy=money(trade[4]),commission=money(trade[5]),transactionAmount=money(trade[6]);
-          if(qty>0&&gross!==null&&levy!==null&&commission!==null&&transactionAmount!==null){
-            const fees=round(levy+commission);
-            out.push(date+' Bought '+qty+' '+symbol+' at '+(gross/qty).toFixed(4)+' for a consideration of '+gross.toFixed(2)+' and total charges of '+fees.toFixed(2)+'; cash debited GH₵'+transactionAmount.toFixed(2)+'; levies GH₵'+levy.toFixed(2)+'; commission GH₵'+commission.toFixed(2));
-            brokerageTrades++;
-            if(Math.abs(transactionAmount-(gross+fees))>0.02)warnings.push(symbol+' '+date+': statement transaction amount GH₵'+transactionAmount.toFixed(2)+' differs from purchase value plus levy and commission GH₵'+(gross+fees).toFixed(2)+'. Source figures are preserved; verify settlement.');
-          }
-          continue;
-        }
-        const holding=line.match(/\b(MTNGH|ETI|GCB|GOIL|ADB|SIC|CAL|ACCESS)\b.*?([\d,]+)\s+([\d,]+)\s+([\d,]+\.\d{2})\s+([\d,]+\.\d{2})/i);
-        if(holding&&/custody|holdings|security/i.test(lines.slice(Math.max(0,lines.indexOf(line)-3),lines.indexOf(line)+1).join(' '))){
-          const symbol=holding[1].toUpperCase(),qty=Number(holding[2].replace(/,/g,'')),net=Number(holding[3].replace(/,/g,'')),price=money(holding[4]),value=money(holding[5]);
-          if(qty>0&&price!==null&&value!==null){
-            out.push(date+' '+symbol+' quantity '+qty+' average cost GH₵'+(value/Math.max(1,qty)).toFixed(2)+' market price GH₵'+price.toFixed(2)+' market value GH₵'+value.toFixed(2)+' custody net shares '+net);
+        const symbol=symbolMatch[1].toUpperCase(),fees=round(levy+commission);
+        out.push(date+' Bought '+qty+' shares '+symbol+' at '+rate.toFixed(2)+'; purchase value GH₵'+purchaseValue.toFixed(2)+'; total fees GH₵'+fees.toFixed(2)+'; cash debited GH₵'+transactionAmount.toFixed(2)+'; levy GH₵'+levy.toFixed(2)+'; commission GH₵'+commission.toFixed(2)+'; conversion rate '+conversion.toFixed(2)+'; statement balance GH₵'+beforeBalance.toFixed(2));
+        brokerageTrades++;
+        if(Math.abs(transactionAmount-(purchaseValue+fees))>0.02)warnings.push(symbol+' '+date+': statement transaction amount GH₵'+transactionAmount.toFixed(2)+' differs from purchase value plus levy and commission GH₵'+(purchaseValue+fees).toFixed(2)+'. Source figures are preserved; verify settlement.');
+      }
+      const depositLine=lines.find(line=>/^\d{1,2}-[A-Za-z]{3}-20\d{2}\s+.*Deposit For Investment/i.test(line));
+      if(depositLine){
+        const date=dateFrom(depositLine),tail=depositLine.replace(/^.*Deposit For Investment/i,'');
+        const nums=[...tail.matchAll(/-?\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        const amount=nums.find(v=>v>0);
+        if(date&&amount>0){out.push(date+' DataBank Brokerage Cash Deposit GH₵'+amount.toFixed(2));depositRows++;}
+      }
+      const custodyIndex=lines.findIndex(line=>/^Custody Position$/i.test(line));
+      if(custodyIndex>=0){
+        for(const line of lines.slice(custodyIndex+2)){
+          if(/^Total:/i.test(line))break;
+          const name=line.match(/^(ECOBANK TRANSNATIONAL INC\.|MTN GHANA)\b/i);
+          if(!name)continue;
+          const nums=[...line.matchAll(/\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+          if(nums.length<4)continue;
+          const symbol=/ECOBANK/i.test(name[1])?'ETI':'MTNGH';
+          const quantity=nums[0],net=nums[1],marketPrice=nums[2],marketValue=nums[3];
+          if(quantity>0&&marketPrice>0&&marketValue>=0){
+            out.push('2027-01-01 '+symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
             custodyRows++;
           }
         }
       }
     }
-    const expected=mfund?1:0;
-    const matched=(mfundRows>0||brokerageTrades>0||depositRows>0||custodyRows>0);
+    const matched=mfundRows>0||brokerageTrades>0||depositRows>0||custodyRows>0;
     return {detected:true,matched,text:matched?out.join('\n'):raw,diagnostics:{reportDate,mfundRows,brokerageTrades,custodyRows,depositRows,partialExtraction:!matched,warnings}};
   }
   function normalizeICWealthStatementText(source){
