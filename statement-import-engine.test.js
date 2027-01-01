@@ -3,8 +3,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
-assert.equal((html.match(/statement-import-engine\\.js\\?v=2\\.26\\.7&rev=databank-parser-cache-v13/g)||[]).length,2,'the parser script and runtime recovery URL must both bust stale cached parser versions');
-assert.doesNotMatch(html,/statement-import-engine\\.js\\?v=2\\.26\\.7&rev=runtime-recovery-v12/,'the previous cached parser URL must not remain');
+assert.equal(html.split('statement-import-engine.js?v=2.26.7&rev=databank-parser-cache-v13').length-1,2,'the parser script and runtime recovery URL must both bust stale cached parser versions');
+assert.ok(!html.includes('statement-import-engine.js?v=2.26.7&rev=runtime-recovery-v12'),'the previous cached parser URL must not remain');
 
 const engine=require('./statement-import-engine');
 assert.match(html,/statementEngine\?\.classifyMomo\?\.\(type,inc\?'in':'out',t,merchantName\)/,'the live MoMo preview classifier must use the shared user-confirmed category rules');
