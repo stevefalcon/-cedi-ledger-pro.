@@ -772,12 +772,12 @@
       // Portfolio/holdings statements are a separate DataBank document type.
       // Parse the summary independently of transaction history so a holdings-
       // only PDF is still recognized and staged without inventing transactions.
-      const summary=lines.find(line=>/^MFUND\\s*II\\b/i.test(line));
-      const summaryNums=summary?[...summary.matchAll(/\\d+(?:,\\d{3})*(?:\\.\\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
+      const summary=lines.find(line=>/^MFUND\s*II\b/i.test(line));
+      const summaryNums=summary?[...summary.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,''))):[];
       if(summaryNums.length>=6){
         const [totalInvestment,totalWithdrawal,totalUnits,marketPrice,totalGainLoss,currentValue]=summaryNums;
         if([totalInvestment,totalWithdrawal,totalUnits,marketPrice,totalGainLoss,currentValue].every(Number.isFinite)&&totalInvestment>=0&&totalWithdrawal>=0&&totalUnits>=0&&marketPrice>=0&&currentValue>=0){
-          const holdingDate=reportDate||dateFrom((raw.match(/Report Date:?\\s*(\\d{1,2})\\s+([A-Za-z]{3,9})\\s+(20\\d{2})/i)||[]).slice(1).join('-'))||'';
+          const holdingDate=reportDate||dateFrom((raw.match(/Report Date:?\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(20\d{2})/i)||[]).slice(1).join('-'))||'';
           mfundPortfolioText=(holdingDate?holdingDate+' ':'')+'DataBank MFUND II Portfolio Total Investment GH₵'+totalInvestment.toFixed(2)+'; total withdrawals GH₵'+totalWithdrawal.toFixed(2)+'; units '+totalUnits.toFixed(2)+'; current unit price GH₵'+marketPrice.toFixed(4)+'; total gain/loss GH₵'+totalGainLoss.toFixed(2)+'; current value GH₵'+currentValue.toFixed(2);
           out.push(mfundPortfolioText);
           mfundHoldings++;
