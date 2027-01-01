@@ -6253,14 +6253,16 @@ async function handleUniversalFile(e){
     }
     text=String(text||'').replace(/\u0000/g,'').trim();
     let icWealthReconciliationDiagnostics=null;
-    const dataBankStatement=window.PocketFinanceStatementEngine?.normalizeDataBankStatementText(text);
+    const statementEngine=window.PocketFinanceStatementEngine;
+    if(!statementEngine||typeof statementEngine.normalizeDataBankStatementText!=='function'||typeof statementEngine.normalizeICWealthStatementText!=='function')throw new Error('The statement-import engine did not load correctly. Refresh the app and retry. If this continues, clear this site\'s cached files and reopen Cedi Ledger Pro.');
+    const dataBankStatement=statementEngine.normalizeDataBankStatementText(text);
     if(dataBankStatement?.detected){
       if(!dataBankStatement.matched)throw new Error('A DataBank statement was detected, but its transaction or holding rows could not be extracted safely. No records were imported. Export the statement as CSV or provide a clearer PDF.');
       text=dataBankStatement.text;
       (dataBankStatement.diagnostics?.warnings||[]).forEach(message=>stagedImportDiagnostics.warnings.push(message));
       stagedImportDiagnostics.dataBankDiagnostics=dataBankStatement.diagnostics||{};
     }
-    const icStatement=window.PocketFinanceStatementEngine?.normalizeICWealthStatementText(text);
+    const icStatement=statementEngine.normalizeICWealthStatementText(text);
     if(icStatement?.matched){
       text=icStatement.text;
       const reconciliation=icStatement.diagnostics||{};
@@ -7805,7 +7807,7 @@ function exportCSV(){
 <script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.7"></script>
 <script src="personal-dashboard.js?v=2.26.7"></script>
-<script src="statement-import-engine.js?v=2.26.7&rev=momo-only-classification-fid-identity-20261222-v10"></script>
+<script src="statement-import-engine.js?v=2.26.7&rev=statement-parser-cachefix-20270101-v11"></script>
 <script src="business-intelligence.js?v=2.26.7"></script>
 <script src="global-navigation.js?v=2.26.7"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
