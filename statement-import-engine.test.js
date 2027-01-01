@@ -859,3 +859,45 @@ console.log('Coconut repayment classification tests passed: customer repayments,
 
 assert.equal(engine.reconcileInvestmentTradeSettlement(38,241.20,'Sold 38 MTNGH at 6.51; cash credited GH₵241.20',241.20).status,'Partially Settled','cash proceeds alone must not prove share delivery');
 assert.equal(engine.reconcileInvestmentTradeSettlement(2,11.74,'2 shares credited; cash debited GH₵11.74',11.74).status,'Fully Settled','full share and cash confirmation should settle the trade');
+
+
+// DataBank statement layouts: MFUND II units/value and brokerage trades/custody.
+// The source transaction amount is retained even when commission arithmetic differs.
+const dataBankMFUND=[
+  'DataBank Asset Management',
+  'MFUND II Investment Statement',
+  'Period: 01/01/2026 - 01/01/2027',
+  'Purchase Date 21/10/2026 Contribution 50.00 Load Amount 0.25 Unit Price 1.6993 Units 29.42 Units Balance 29.42',
+  'Current Value GH₵50.45'
+].join('\\n');
+const mfundResult=engine.normalizeDataBankStatementText(dataBankMFUND);
+assert.equal(mfundResult.detected,true,'DataBank MFUND II statement must be detected');
+assert.equal(mfundResult.matched,true,'a complete MFUND II purchase must be recognized');
+assert.match(mfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\\.00/);
+assert.match(mfundResult.text,/load amount GH₵0\\.25/);
+assert.match(mfundResult.text,/purchase unit price GH₵1\\.6993/);
+assert.match(mfundResult.text,/units acquired 29\\.42/);
+assert.match(mfundResult.text,/market value GH₵50\\.45/);
+
+const dataBankBrokerage=[
+  'DataBank Brokerage Statement',
+  'Period: 01/01/2026 - 01/01/2027',
+  '01/10/2026 Deposit GH₵20.00',
+  '22/10/2026 Bought MTNGH 2 shares Purchase Value GH₵13.23 Levies GH₵0.10 Commission GH₵0.23 Transaction Amount GH₵13.33',
+  '23/10/2026 Bought ETI 3 shares Purchase Value GH₵4.73 Levies GH₵0.04 Commission GH₵0.08 Transaction Amount GH₵4.77',
+  'Custody Holdings',
+  'MTNGH 2 2 6.57 13.14',
+  'ETI 3 3 1.49 4.47'
+].join('\\n');
+const brokerageResult=engine.normalizeDataBankStatementText(dataBankBrokerage);
+assert.equal(brokerageResult.detected,true,'DataBank brokerage statement must be detected');
+assert.equal(brokerageResult.matched,true,'brokerage cash/trade rows must be recognized');
+assert.equal(brokerageResult.diagnostics.depositRows,1);
+assert.equal(brokerageResult.diagnostics.brokerageTrades,2);
+assert.match(brokerageResult.text,/Bought 2 MTNGH at 6\\.6150/);
+assert.match(brokerageResult.text,/levies GH₵0\\.10; commission GH₵0\\.23/);
+assert.match(brokerageResult.text,/Bought 3 ETI at 1\\.5767/);
+assert.equal(brokerageResult.diagnostics.warnings.length,2,'both source transaction amounts that exclude listed commission must be flagged');
+assert.match(brokerageResult.diagnostics.warnings.join(' '),/MTNGH/);
+assert.match(brokerageResult.diagnostics.warnings.join(' '),/ETI/);
+assert.equal(engine.normalizeDataBankStatementText('Ordinary bank statement with a deposit').detected,false,'ordinary bank statements must not be classified as DataBank');
