@@ -3,6 +3,9 @@ const fs=require('node:fs');
 const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
+assert.equal(html.split('statement-import-engine.js?v=2.26.7&rev=databank-parser-cache-v13').length-1,2,'the parser script and runtime recovery URL must both bust stale cached parser versions');
+assert.ok(!html.includes('statement-import-engine.js?v=2.26.7&rev=runtime-recovery-v12'),'the previous cached parser URL must not remain');
+
 const engine=require('./statement-import-engine');
 assert.match(html,/statementEngine\?\.classifyMomo\?\.\(type,inc\?'in':'out',t,merchantName\)/,'the live MoMo preview classifier must use the shared user-confirmed category rules');
 assert.match(html,/const category=momoCategory\(m\[4\],isIncome,m\[2\]\+' '\+cp\+' '\+tail,cp\)/,'the MTN statement importer must retain recognised counterparty categories even when the payment rail is TransFlow');
@@ -393,7 +396,7 @@ assert.equal(engine.extractNamedCounterparty('Kwame owes GH₵25','coconut'),'Kw
 assert.equal(engine.extractNamedCounterparty('Customer: Akosua Boateng paid GH₵20','palm'),'Akosua Boateng','explicit customer labels must be recognised in business records');
 assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH₵55','coconut'),'Maa Zalia','existing honorific-based names must remain supported');
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=runtime-recovery-v12'),'updated importer logic must bypass previously cached script assets');
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-parser-cache-v13'),'updated importer logic must bypass previously cached script assets');
 assert.match(html,/palmCustomerPayment:'Palm customer repayment'/,'palm customer repayments must have a readable staged-preview label rather than exposing an internal kind name');
 const incomingCounterparties=[
  ['47941167','QWIKLOAN-PERSONAL'],['65077476','TradeLive'],['91326085','The Blue Penguin Company Limited'],
@@ -428,7 +431,7 @@ assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions',mockItems),true,'T
 assert.equal(engine.shouldOcrPdfPage('ICLF Transactions 1 02/11/2026 Contribution GH₵352.95',mockItems),true,'a single extracted ICLF row must trigger OCR because the rest of the transaction table may have been lost');
 assert.equal(engine.shouldOcrPdfPage('TradeLive Transactions 1 02/11/2026 Transfer 0.00 352.95 2 12/11/2026 Funding 50.00 0.00',mockItems),false,'two or more extracted TradeLive rows are sufficient to retain selectable text');
 assert.equal(engine.shouldOcrPdfPage('MOBILE MONEY TRANSACTION HISTORY 24-Nov-2026 06:21:07 PM TRANSFER',mockItems),false,'a selectable MoMo transaction row should not force OCR');
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=runtime-recovery-v12'),'recovery changes must bypass the cached importer');
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-parser-cache-v13'),'recovery changes must bypass the cached importer');
 
 
 const actualICWealthFixture = `
