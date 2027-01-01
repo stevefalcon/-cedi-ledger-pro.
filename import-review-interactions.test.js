@@ -16,7 +16,7 @@ assert.match(handler,/stagedTextRecords\.splice\(index,1\)/,'Handler must remove
 assert.doesNotMatch(handler,/db\.|persist\(|localStorage/,'Removing a preview row must not modify saved ledger data');
 assert.match(preview,/confirmBulkText\(\)/,'Import confirmation must remain available after review');
 assert.match(html,/async function handleUniversalFile\(e\)/,'Statement file reader must support asynchronous extraction');
-const icWealthImportStart=html.indexOf('const icStatement=window.PocketFinanceStatementEngine?.normalizeICWealthStatementText(text);');
+const icWealthImportStart=html.indexOf('const icStatement=statementEngine.normalizeICWealthStatementText(text);');
 const icWealthImportEnd=html.indexOf("else if(icStatement?.detected)",icWealthImportStart);
 assert.ok(icWealthImportStart>=0&&icWealthImportEnd>icWealthImportStart,'IC Wealth parser result must be connected to file import');
 const icWealthImport=html.slice(icWealthImportStart,icWealthImportEnd);
