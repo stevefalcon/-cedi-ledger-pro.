@@ -957,8 +957,8 @@ assert.equal(brokeragePdfJsResult.matched,true,'PDF.js reading order brokerage s
 assert.equal(brokeragePdfJsResult.diagnostics.brokerageTrades,2);
 assert.equal(brokeragePdfJsResult.diagnostics.depositRows,1);
 assert.equal(brokeragePdfJsResult.diagnostics.custodyRows,2,'both custody holdings must survive when PDF text reading order places the section heading first');
-assert.match(brokeragePdfJsResult.text,/2027-01-01 ETI quantity 3\\.00 market price 1\\.49 market value 4\\.47/);
-assert.match(brokeragePdfJsResult.text,/2027-01-01 MTNGH quantity 2\\.00 market price 6\\.57 market value 13\\.14/);
+assert.match(brokeragePdfJsResult.text,/2027-01-01 ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
+assert.match(brokeragePdfJsResult.text,/2027-01-01 MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
 
 // PDF.js may also return each brokerage cell on a separate line. Reassemble
 // the dated row but stop at the custody column header.
