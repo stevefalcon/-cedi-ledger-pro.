@@ -875,6 +875,7 @@ assert.equal(mfundResult.matched,true);
 assert.equal(mfundResult.diagnostics.mfundRows,1);
 assert.match(mfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
 assert.match(mfundResult.text,/load amount GH₵0\.25/);
+assert.match(mfundResult.text,/DataBank MFUND II Load Fee GH₵0\.25/);
 assert.match(mfundResult.text,/purchase unit price GH₵1\.6993/);
 assert.match(mfundResult.text,/units acquired 29\.42/);
 assert.match(mfundResult.text,/MFUNDII quantity 29\.42 average cost 1\.6993 market price 1\.7144 market value 50\.45/);
