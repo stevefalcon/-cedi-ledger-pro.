@@ -5326,7 +5326,7 @@ function readBulkText(){
       // IC Wealth share trades: retain the execution as a trade, not income/expense.
       // Settlement is recorded only when the source explicitly confirms cash/shares credited.
       const tradeSideMatch=lower.match(/\b(buy|bought|purchase|purchased|sell|sold)\b/);
-      const symbolMatch=line.match(/\b(MTNGH|GCB|GOIL|ETI|ADB|IIL|EGH|ACCESS|CLYD|KASA|SIC|SOGEGH|FML|TOTAL|CAL|BOPP|UNIL|CMLT|GGBL)\b/i);
+      const symbolMatch=line.match(/\b(MTNGH|GCB|GOIL|ETI|ADB|IIL|EGH|ACCESS|CLYD|KASA|SIC|SOGEGH|FML|TOTAL|CAL|BOPP|UNIL|CMLT|GGBL|FBG)\b/i);
       const tradeQtyMatch=line.match(/(?:shares?|units?)\s*[:=]?\s*([\d,.]+)|\b(?:buy|bought|purchase|purchased|sell|sold)\b[^0-9]{0,24}([\d,.]+)/i);
       const tradePriceMatch=line.match(/(?:@|at|price(?:\s+per\s+share)?\s*(?:of|is|:)?|unit\s*price\s*(?:of|is|:)? )\s*(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)(?:\s*\/\s*share)?/i);
       const tradeFeeMatch=line.match(/(?:total\s*)?(?:fees|charges|commission|levy)[^0-9]{0,24}(?:GH₵|GHS|GH\s*₵?)?\s*([\d,.]+)/i);
