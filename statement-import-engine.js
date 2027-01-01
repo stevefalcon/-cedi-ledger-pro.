@@ -850,6 +850,28 @@
         }
       }
     }
+    // Fallback for rotated/scanned PDFs where PDF.js returns the table as one
+    // continuous text block (or interleaves columns) instead of line-oriented rows.
+    // Anchor the holding to the Fund summary header and the purchase to its date/type;
+    // never infer a transaction from unrelated numbers elsewhere on the page.
+    if(mfund&&mfundRows===0){
+      const summaryHeader=raw.match(/Fund\\s+Total\\s+Investment[\\s\\S]{0,900}?MFUND\\s*II\\s+([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)/i);
+      const purchase=raw.match(/(\\d{1,2}[-/]([A-Za-z]{3})[-/](20\\d{2})|\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2})\\s+Purchase\\b[\\s\\S]{0,500}?(?:CR\\s*)?([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)\\s+([\\d,]+(?:\\.\\d{2,4})?)(?=\\s*(?:Legend|61\\s+Barnes|PMB,|$))/i);
+      if(summaryHeader&&purchase){
+        const summaryNums=summaryHeader.slice(1).map(v=>Number(v.replace(/,/g,'')));
+        const [contribution,credit,unitPrice,units,balance,load]=purchase.slice(4).map(v=>Number(v.replace(/,/g,'')));
+        const date=dateFrom(purchase[1]);
+        const marketPrice=summaryNums[3],marketValue=summaryNums[5];
+        if(date&&contribution>0&&credit>=0&&unitPrice>0&&units>0&&balance>0&&load>=0&&marketPrice>0&&marketValue>=0){
+          out.push('DataBank MFUND II');
+          out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
+          out.push(date+' DataBank MFUND II Load Fee GH₵'+load.toFixed(2));
+          out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
+          mfundRows++;
+          warnings.push('MFUND II rows were recovered from continuous PDF text; verify the staged preview against the statement.');
+        }
+      }
+    }
     const matched=mfundRows>0||brokerageTrades>0||depositRows>0||custodyRows>0;
     return {detected:true,matched,text:matched?out.join('\n'):raw,diagnostics:{reportDate,mfundRows,brokerageTrades,custodyRows,depositRows,partialExtraction:!matched,warnings}};
   }
