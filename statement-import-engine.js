@@ -796,8 +796,13 @@
       const custodyIndex=sourceLines.findIndex(line=>/Custody Position/i.test(line));
       if(custodyIndex>=0){
         const custodyLines=sourceLines.slice(custodyIndex+1);
-        const totalIndex=custodyLines.findIndex(line=>/^Total:/i.test(line));
-        const custodyText=(totalIndex>=0?custodyLines.slice(0,totalIndex):custodyLines).join(' ');
+        // The custody heading may be emitted before the transaction table.
+        // Start only after the actual custody column header, not at the first
+        // security name encountered in the transaction history.
+        const securityHeaderIndex=custodyLines.findIndex(line=>/^Security Name\\b/i.test(line));
+        const custodyDataLines=securityHeaderIndex>=0?custodyLines.slice(securityHeaderIndex+1):custodyLines;
+        const totalIndex=custodyDataLines.findIndex(line=>/^Total:/i.test(line));
+        const custodyText=(totalIndex>=0?custodyDataLines.slice(0,totalIndex):custodyDataLines).join(' ');
         const securityNames=[{name:'ECOBANK TRANSNATIONAL INC.',symbol:'ETI'},{name:'MTN GHANA',symbol:'MTNGH'}];
         for(let i=0;i<securityNames.length;i++){
           const entry=securityNames[i];
