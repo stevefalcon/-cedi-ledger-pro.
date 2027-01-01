@@ -689,7 +689,7 @@
     const mfund=/mfund\s*ii/.test(lower)&&/databank/.test(lower);
     const brokerage=/databank brokerage/.test(lower);
     if(!mfund&&!brokerage)return {detected:false,matched:false,text:raw};
-    const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
+    const clean=s=>String(s||'').replace(/\s*\|\s*/g,' ').replace(/\s+/g,' ').trim();
     const monthMap={jan:'01',feb:'02',mar:'03',apr:'04',may:'05',jun:'06',jul:'07',aug:'08',sep:'09',oct:'10',nov:'11',dec:'12'};
     const dateFrom=s=>{
       const v=String(s||'');

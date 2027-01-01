@@ -906,6 +906,12 @@ assert.match(brokerageResult.text,/2027-01-01 ETI quantity 3\.00 market price 1\
 assert.match(brokerageResult.text,/2027-01-01 MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
 assert.equal(brokerageResult.diagnostics.warnings.length,0,'transaction amounts must reconcile when commission is already included in debit and levies are added to transaction amount');
 assert.equal(engine.normalizeDataBankStatementText('Ordinary bank statement with a deposit').detected,false);
+ 
+// PDF.js reconstructs table columns with vertical-bar separators. DataBank's
+// MFUND and brokerage parsers must normalize those separators before matching
+// dated rows; test the same visual column boundaries emitted by PDF extraction.
+
+
 
 
 // Actual DataBank PDF date format uses DD/MM/YYYY, not only DD-Mon-YYYY.
@@ -926,6 +932,29 @@ const actualBrokerageResult=engine.normalizeDataBankStatementText(actualBrokerag
 assert.equal(actualBrokerageResult.matched,true);
 assert.equal(actualBrokerageResult.diagnostics.depositRows,1);
 assert.equal(actualBrokerageResult.diagnostics.brokerageTrades,2,'DD/MM/YYYY trade rows from the actual PDF must be parsed');
+
+const pipeDelimitedMfund=dataBankMFUND.split(/\r?\n/).map(line=>{
+  if(/^21-Oct-2026\s+Purchase\b/.test(line))return line.replace(/^21-Oct-2026\s+Purchase/, '21-Oct-2026 | Purchase |');
+  if(/^MFUND II\b/.test(line))return line.replace(/\s{2,}/g,' | ');
+  return line;
+}).join('\n');
+assert.match(pipeDelimitedMfund,/21-Oct-2026 \| Purchase \|/,'fixture must reproduce PDF table separators');
+const pipeMfundResult=engine.normalizeDataBankStatementText(pipeDelimitedMfund);
+assert.equal(pipeMfundResult.matched,true,'MFUND II PDF rows separated into reconstructed columns must import');
+assert.equal(pipeMfundResult.diagnostics.mfundRows,1);
+assert.match(pipeMfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
+
+const pipeDelimitedBrokerage=actualBrokeragePdf.split(/\r?\n/).map(line=>{
+  if(/^01\/10\/2026\s+.*Deposit For Investment/i.test(line))return line.replace(/\s{2,}/g,' | ');
+  if((line.startsWith('22/10/2026')||line.startsWith('23/10/2026'))&&line.includes('REG GHC'))return line.replace(/^(\d{2}\/\d{2}\/\d{4})\s+/, '$1 | ').replace(/\s{2,}/g,' | ');
+  return line;
+}).join('\n');
+assert.match(pipeDelimitedBrokerage,/22\/10\/2026 \|/,'brokerage fixture must reproduce PDF table separators');
+const pipeBrokerageResult=engine.normalizeDataBankStatementText(pipeDelimitedBrokerage);
+assert.equal(pipeBrokerageResult.matched,true,'brokerage PDF rows separated into reconstructed columns must import');
+assert.equal(pipeBrokerageResult.diagnostics.depositRows,1);
+assert.equal(pipeBrokerageResult.diagnostics.brokerageTrades,2);
+assert.equal(pipeBrokerageResult.diagnostics.custodyRows,2);
 assert.equal(actualBrokerageResult.diagnostics.custodyRows,2);
 assert.match(actualBrokerageResult.text,/2026-10-22 Bought 2 shares MTNGH/);
 assert.match(actualBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
