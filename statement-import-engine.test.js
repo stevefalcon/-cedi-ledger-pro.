@@ -4,6 +4,7 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
 const engine=require('./statement-import-engine');
+assert.match(html,/statement-import-engine\\.js\\?v=2\\.26\\.8&rev=databank-parser-refresh-v13/,'the updated DataBank parser must be cache-busted so installed web clients do not keep loading the pre-fix parser');
 assert.match(html,/statementEngine\?\.classifyMomo\?\.\(type,inc\?'in':'out',t,merchantName\)/,'the live MoMo preview classifier must use the shared user-confirmed category rules');
 assert.match(html,/const category=momoCategory\(m\[4\],isIncome,m\[2\]\+' '\+cp\+' '\+tail,cp\)/,'the MTN statement importer must retain recognised counterparty categories even when the payment rail is TransFlow');
 assert.doesNotMatch(html,/const category=isTransFlow\?'Unclassified — review':momoCategory/,'TransFlow must not override a recognised counterparty category with Unclassified');
