@@ -758,7 +758,7 @@
       if(custodyIndex>=0){
         for(const line of lines.slice(custodyIndex+2)){
           if(/^Total:/i.test(line))break;
-          const name=line.match(/^(ECOBANK TRANSNATIONAL INC\.|MTN GHANA)\b/i);
+          const name=line.match(/^(ECOBANK TRANSNATIONAL INC\.|MTN GHANA)(?:\s|$)/i);
           if(!name)continue;
           const nums=[...line.matchAll(/\d+(?:,\d{3})*(?:\.\d{2})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
           if(nums.length<4)continue;
