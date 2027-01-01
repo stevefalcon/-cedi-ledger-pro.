@@ -823,7 +823,8 @@
     let holdingsMarketValueTotal=0;
     const summaryMarketValues={};
     for(let index=0;index<lines.length;index++){
-      const line=clean(lines[index]);
+      let line=clean(lines[index]);
+      if(/^Fidelity Bank Ghana\s*\(\s*TradeLive$/i.test(line)&&/^Portfolio\)\s+GHEFBLI00020\b/i.test(clean(lines[index+1]||''))){line='FBG (TradeLive Portfolio) '+clean(lines[index+1]).replace(/^Portfolio\)\s*/i,'');index++;}
       if(/^Portfolio\s*Summary$/i.test(line)){activeSection='summary';continue;}
       if(/^ICLF\s*Transactions$/i.test(line)){activeSection='iclf';out.push('IC Wealth Liquidity Fund');continue;}
       if(/^TradeLive\s*Transactions$/i.test(line)){activeSection='tradelive';out.push('IC TradeLive Cash');continue;}
