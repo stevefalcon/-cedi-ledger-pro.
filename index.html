@@ -6236,7 +6236,7 @@ async function handleUniversalFile(e){
             const workerPromise=window.__cediOCRWorkerPromise||(window.__cediOCRWorkerPromise=withImportTimeout(Tesseract.createWorker('eng'),45000,'OCR engine startup'));const worker=await workerPromise;const ocr=await withImportTimeout(worker.recognize(canvas),45000,'PDF page '+i+' OCR');
             ocrPages++;lowestOcrConfidence=Math.min(lowestOcrConfidence,Number(ocr.data.confidence??100));
             const ocrText=String(ocr.data.text||'').trim();
-            if(ocrText.length>pageText.trim().length||extractionError)pageText=ocrText;
+            pageText=window.PocketFinanceStatementEngine?.selectPdfOcrText?.(pageText,ocrText)||(ocrText.length>pageText.trim().length||extractionError?ocrText:pageText);
           }catch(ocrError){
             if(extractionError||!pageText.trim())throw new Error('Page '+i+' could not be extracted as text or recovered with OCR: '+(ocrError?.message||'OCR failed'));
           }
@@ -6256,7 +6256,7 @@ async function handleUniversalFile(e){
     let statementEngine=window.PocketFinanceStatementEngine;
     if(!statementEngine||typeof statementEngine.normalizeDataBankStatementText!=='function'||typeof statementEngine.normalizeICWealthStatementText!=='function'){
       // Recover from a missing/stale deferred parser script instead of failing the upload.
-      await loadScriptOnce('/statement-import-engine.js?v=2.26.7&rev=databank-pdf-recovery-v17','__cediStatementEngineRuntimeRecovery');
+      await loadScriptOnce('/statement-import-engine.js?v=2.26.7&rev=databank-pdf-recovery-v18','__cediStatementEngineRuntimeRecovery');
       statementEngine=window.PocketFinanceStatementEngine;
     }
     if(!statementEngine||typeof statementEngine.normalizeDataBankStatementText!=='function'||typeof statementEngine.normalizeICWealthStatementText!=='function'){
@@ -7815,7 +7815,7 @@ function exportCSV(){
 <script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.7"></script>
 <script src="personal-dashboard.js?v=2.26.7"></script>
-<script src="statement-import-engine.js?v=2.26.7&rev=databank-pdf-recovery-v17"></script>
+<script src="statement-import-engine.js?v=2.26.7&rev=databank-pdf-recovery-v18"></script>
 <script src="business-intelligence.js?v=2.26.7"></script>
 <script src="global-navigation.js?v=2.26.7"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
