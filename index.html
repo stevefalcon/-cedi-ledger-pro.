@@ -6256,7 +6256,7 @@ async function handleUniversalFile(e){
     let statementEngine=window.PocketFinanceStatementEngine;
     if(!statementEngine||typeof statementEngine.normalizeDataBankStatementText!=='function'||typeof statementEngine.normalizeICWealthStatementText!=='function'){
       // Recover from a missing/stale deferred parser script instead of failing the upload.
-      await loadScriptOnce('/statement-import-engine.js?v=2.26.7&rev=databank-pdf-recovery-v19','__cediStatementEngineRuntimeRecovery');
+      await loadScriptOnce('/statement-import-engine.js?v=2.26.7&rev=databank-pdf-recovery-v20','__cediStatementEngineRuntimeRecovery');
       statementEngine=window.PocketFinanceStatementEngine;
     }
     if(!statementEngine||typeof statementEngine.normalizeDataBankStatementText!=='function'||typeof statementEngine.normalizeICWealthStatementText!=='function'){
@@ -7815,7 +7815,7 @@ function exportCSV(){
 <script src="backup-validation.js"></script>
 <script src="business-dashboard.js?v=2.26.7"></script>
 <script src="personal-dashboard.js?v=2.26.7"></script>
-<script src="statement-import-engine.js?v=2.26.7&rev=databank-pdf-recovery-v19"></script>
+<script src="statement-import-engine.js?v=2.26.7&rev=databank-pdf-recovery-v20"></script>
 <script src="business-intelligence.js?v=2.26.7"></script>
 <script src="global-navigation.js?v=2.26.7"></script>
 <script src="global-interactions.js?v=1.0.0"></script>
