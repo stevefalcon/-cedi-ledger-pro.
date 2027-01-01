@@ -718,6 +718,7 @@
         const date=dateFrom(d?.[1]||'');
         if(date&&[contribution,unitPrice,units,balance,load,marketPrice,marketValue].every(v=>Number.isFinite(v))){
           out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
+          out.push(date+' DataBank MFUND II Load Fee GH₵'+load.toFixed(2));
           out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
           mfundRows++;
         }else warnings.push('DataBank MFUND II purchase row was found but one or more numeric columns could not be read safely. No purchase was staged.');
