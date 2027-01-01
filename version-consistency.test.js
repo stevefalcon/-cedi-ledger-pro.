@@ -35,3 +35,8 @@ const androidWorkflow=fs.readFileSync(path.join(__dirname,'.github/workflows/and
 assert.ok(androidWorkflow.includes("'versionCode ${{ github.run_number }}'"),'Android build number must be interpolated as a numeric Gradle value');
 assert.ok(!androidWorkflow.includes("'versionCode \\${{ github.run_number }}'"),'Android build number must not be escaped into a Python octal sequence');
 assert.ok(androidWorkflow.includes('maven-central.storage-download.googleapis.com/maven2/'),'Android build must retain the Maven Central mirror fallback');
+
+const aiNotice=html.slice(html.indexOf('<h3>Gemini AI Assistant</h3>'),html.indexOf('<h3>Security & display</h3>'));
+assert.ok(aiNotice.includes('Free-tier data may be used by Google'),'AI consent must disclose free-tier data use');
+assert.ok(aiNotice.includes('will not send PINs, passwords, full card numbers or identity documents'),'AI consent must retain sensitive-data warning');
+assert.ok(aiNotice.length<4500,'AI settings guidance should remain concise');
