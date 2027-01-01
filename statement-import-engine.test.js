@@ -1183,7 +1183,7 @@ assert.match(splitCustodyResult.text,/MTNGH quantity 2\.00 market price 6\.57 ma
   const parsedColumnFixture = engine.normalizeDataBankStatementText(pdfColumnFixture);
   assert.equal(parsedColumnFixture.matched, true, 'seven-value DataBank rows with explicit zero DR must parse');
   assert.equal(parsedColumnFixture.diagnostics.mfundRows, 1);
-  assert.match(parsedColumnFixture.text, /Contribution GH₵50\\.00/);
-  assert.match(parsedColumnFixture.text, /purchase unit price GH₵1\\.6993/);
-  assert.match(parsedColumnFixture.text, /units acquired 29\\.42/);
+  assert.match(parsedColumnFixture.text, /Contribution GH₵50\.00/);
+  assert.match(parsedColumnFixture.text, /purchase unit price GH₵1\.6993/);
+  assert.match(parsedColumnFixture.text, /units acquired 29\.42/);
 }
