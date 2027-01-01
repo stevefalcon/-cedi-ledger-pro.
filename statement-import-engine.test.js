@@ -1187,3 +1187,25 @@ assert.match(splitCustodyResult.text,/MTNGH quantity 2\.00 market price 6\.57 ma
   assert.match(parsedColumnFixture.text, /purchase unit price GH₵1\.6993/);
   assert.match(parsedColumnFixture.text, /units acquired 29\.42/);
 }
+
+
+// DataBank portfolio/holdings statement is a distinct document type and must
+// import even when it contains no transaction-history rows.
+const dataBankPortfolioOnly=[
+  'DATABANK ASSET MANAGEMENT SERVICES LTD',
+  'ACCOUNT NAME ACCOUNT NUMBER INVESTMENT SUMMARY',
+  'STEPHEN SAAH 5000197182274 01 Jan 2026 - 01 Jan 2027',
+  'Fund Total Investment Total Withdrawal Total Number of Shares Current Price Total Gain/Loss Current Value',
+  'MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45'
+].join('\\n');
+const portfolioOnlyResult=engine.normalizeDataBankStatementText(dataBankPortfolioOnly);
+assert.equal(portfolioOnlyResult.detected,true,'DataBank portfolio-only PDF must be detected');
+assert.equal(portfolioOnlyResult.matched,true,'DataBank holdings must import without transaction rows');
+assert.equal(portfolioOnlyResult.diagnostics.mfundRows,0,'holdings-only statement must not invent transactions');
+assert.equal(portfolioOnlyResult.diagnostics.mfundHoldings,1,'portfolio summary must be staged independently');
+assert.match(portfolioOnlyResult.text,/total investment GH₵50\\.00/);
+assert.match(portfolioOnlyResult.text,/total withdrawals GH₵0\\.00/);
+assert.match(portfolioOnlyResult.text,/units 29\\.42/);
+assert.match(portfolioOnlyResult.text,/current unit price GH₵1\\.7144/);
+assert.match(portfolioOnlyResult.text,/total gain\\/loss GH₵0\\.45/);
+assert.match(portfolioOnlyResult.text,/current value GH₵50\\.45/);
