@@ -508,10 +508,10 @@
     // transaction table unless at least two complete dated rows are visible.
     // MFUND statements often contain only one purchase; OCR is used as a recovery
     // cross-check, while the caller retains selectable text if OCR is poorer.
-    if(/DATABANK\\s+(?:ASSET MANAGEMENT|BROKERAGE)/i.test(clean)||/MFUND\\s*II/i.test(clean)){
+    if(/DATABANK\s+(?:ASSET MANAGEMENT|BROKERAGE)/i.test(clean)||/MFUND\s*II/i.test(clean)){
       // Long selectable text can still omit the image-backed investment table.
       // MFUND II normally has one purchase row, so require that actual row.
-      if(/DATABANK\\s+ASSET MANAGEMENT/i.test(clean)||/MFUND\\s*II/i.test(clean)){
+      if(/DATABANK\s+ASSET MANAGEMENT/i.test(clean)||/MFUND\s*II/i.test(clean)){
         const hasMfundPurchase=/\b\d{1,2}(?:-[A-Za-z]{3}-20\d{2}|\/\d{1,2}\/20\d{2})\s+Purchase\b/i.test(clean);
         // Always OCR-cross-check MFUND II, even when one dated row is present:
         // PDF.js can silently omit blank cells from a single-row purchase table.
@@ -519,7 +519,7 @@
         return true;
       }
       const datedRows=(clean.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\b|\b\d{1,2}\/\d{1,2}\/20\d{2}\b/gi)||[]).length;
-      const hasTransactionSection=/Transaction\\s+Details|Date\\s+Transaction\\s+Type|Custody\\s+Position|REG\\s+GHC/i.test(clean);
+      const hasTransactionSection=/Transaction\s+Details|Date\s+Transaction\s+Type|Custody\s+Position|REG\s+GHC/i.test(clean);
       if(hasTransactionSection)return datedRows<2;
     }
     // IC Wealth statements can contain several transactions on one page. A single
