@@ -516,7 +516,7 @@
         if(!hasMfundPurchase)return true;
         return false;
       }
-      const datedRows=(clean.match(/\\b\\d{1,2}[-/][A-Za-z]{3}[-/]20\\d{2}\\b|\\b\\d{1,2}\\/\\d{1,2}\\/20\\d{2}\\b/gi)||[]).length;
+      const datedRows=(clean.match(/\b\d{1,2}-[A-Za-z]{3}-20\d{2}\b|\b\d{1,2}\/\d{1,2}\/20\d{2}\b/gi)||[]).length;
       const hasTransactionSection=/Transaction\\s+Details|Date\\s+Transaction\\s+Type|Custody\\s+Position|REG\\s+GHC/i.test(clean);
       if(hasTransactionSection)return datedRows<2;
     }
