@@ -529,13 +529,13 @@
     const selectable=String(selectableText||'').trim(),ocr=String(ocrText||'').trim();
     if(!selectable)return ocr;
     if(!ocr)return selectable;
-    const isDataBank=/DATABANK\\s+(?:ASSET MANAGEMENT|BROKERAGE)/i.test(selectable+' '+ocr)||/MFUND\\s*II/i.test(selectable+' '+ocr);
+    const isDataBank=/DATABANK\s+(?:ASSET MANAGEMENT|BROKERAGE)/i.test(selectable+' '+ocr)||/MFUND\s*II/i.test(selectable+' '+ocr);
     if(!isDataBank)return ocr.length>selectable.length?ocr:selectable;
     const score=value=>{
       const text=String(value||'');
-      const dates=(text.match(/\\b(?:\\d{1,2}-[A-Za-z]{3}-20\\d{2}|\\d{1,2}\\/\\d{1,2}\\/20\\d{2})\\b/gi)||[]).length;
-      const markers=(text.match(/\\b(?:Purchase|Deposit For Investment|REG GHC|Custody Position|Security Name|Transaction Details|MFUND\\s*II)\\b/gi)||[]).length;
-      const amounts=(text.match(/\\b\\d+\\.\\d{2,4}\\b/g)||[]).length;
+      const dates=(text.match(/\b(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}\/\d{1,2}\/20\d{2})\b/gi)||[]).length;
+      const markers=(text.match(/\b(?:Purchase|Deposit For Investment|REG GHC|Custody Position|Security Name|Transaction Details|MFUND\s*II)\b/gi)||[]).length;
+      const amounts=(text.match(/\b\d+\.\d{2,4}\b/g)||[]).length;
       return dates*5+markers*3+Math.min(amounts,20);
     };
     return score(ocr)>score(selectable)?ocr:selectable;
