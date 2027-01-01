@@ -923,7 +923,7 @@ const actualBrokeragePdf=[
   'ECOBANK TRANSNATIONAL INC. 3.00 3.00 1.49 4.47',
   'MTN GHANA 2.00 2.00 6.57 13.14',
   'Total: 17.61'
-].join('\\n');
+].join('\n');
 const actualBrokerageResult=engine.normalizeDataBankStatementText(actualBrokeragePdf);
 assert.equal(actualBrokerageResult.matched,true);
 assert.equal(actualBrokerageResult.diagnostics.depositRows,1);
