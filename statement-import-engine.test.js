@@ -908,3 +908,31 @@ assert.equal(brokerageResult.diagnostics.warnings.length,2,'both commission-excl
 assert.match(brokerageResult.diagnostics.warnings.join(' '),/MTNGH/);
 assert.match(brokerageResult.diagnostics.warnings.join(' '),/ETI/);
 assert.equal(engine.normalizeDataBankStatementText('Ordinary bank statement with a deposit').detected,false);
+
+
+// Actual DataBank PDF date format uses DD/MM/YYYY, not only DD-Mon-YYYY.
+// Keep these fixtures aligned with the extracted statement text.
+const actualBrokeragePdf=[
+  'DATABANK BROKERAGE LTD',
+  'STEPHEN KWABENA SAAH 011117-131130 01 Jan 2026 - 01 Jan 2027',
+  '01/10/2026 GBR002-3074 GHC Deposit For Investment 20.00 1.00 -20.00 20.00 CR',
+  '22/10/2026 REG GHC 2.00 6.50 MTNGH Mtn Ghana 13.23 0.10 0.23 1.00 13.33 6.67 CR',
+  '23/10/2026 REG GHC 3.00 1.55 ETI Ecobank Transnational Inc. 4.73 0.04 0.08 1.00 4.77 1.90 CR',
+  'Custody Position',
+  'Security Name Custody Balance Registered Un registered Net Close Rate Market Value',
+  'ECOBANK TRANSNATIONAL INC. 3.00 3.00 1.49 4.47',
+  'MTN GHANA 2.00 2.00 6.57 13.14',
+  'Total: 17.61'
+].join('\\n');
+const actualBrokerageResult=engine.normalizeDataBankStatementText(actualBrokeragePdf);
+assert.equal(actualBrokerageResult.matched,true);
+assert.equal(actualBrokerageResult.diagnostics.depositRows,1);
+assert.equal(actualBrokerageResult.diagnostics.brokerageTrades,2,'DD/MM/YYYY trade rows from the actual PDF must be parsed');
+assert.equal(actualBrokerageResult.diagnostics.custodyRows,2);
+assert.match(actualBrokerageResult.text,/2026-10-22 Bought 2 shares MTNGH/);
+assert.match(actualBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
+assert.match(actualBrokerageResult.text,/2027-01-01 MTNGH quantity 2.00/);
+
+const variableMfund=engine.normalizeDataBankStatementText(dataBankMFUND.replace('21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25','21-Oct-2026 Purchase 50.00 0.00 1.6993 12.34 12.34 0.25'));
+assert.equal(variableMfund.diagnostics.mfundRows,1,'MFUND parser must not depend on a hard-coded 29.42 unit count');
+assert.match(variableMfund.text,/units acquired 12.34/);
