@@ -716,6 +716,14 @@
           line+=' '+next;i++;
         }
       }
+      // Custody tables can also be emitted as one PDF.js text item per cell.
+      // Rebuild only known security-name rows and stop at the next holding or
+      // section boundary; do not absorb totals or legend text.
+      if(/^(?:ECOBANK TRANSNATIONAL INC\\.?|MTN GHANA)\\b/i.test(line)){
+        while(i+1<sourceLines.length&&!/^(?:ECOBANK TRANSNATIONAL INC\\.?|MTN GHANA)\\b/i.test(sourceLines[i+1])&&!rowBoundary.test(sourceLines[i+1])&&!datedRow.test(sourceLines[i+1])){
+          line+=' '+sourceLines[i+1];i++;
+        }
+      }
       lines.push(clean(line));
     }
     const out=[],warnings=[];
