@@ -2,7 +2,7 @@ name: Cedi Ledger Pro checks
 # Dependency lockfile includes the patched plist parser override.
 on:
   push:
-    branches: [main]
+    branches: [main, feat/supabase-cloud-auth-sync]
   pull_request:
     branches: [main]
 jobs:
