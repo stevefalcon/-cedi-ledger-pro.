@@ -744,7 +744,14 @@
       m=v.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b/);
       return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
     };
-    const sourceLines=raw.split(/\r?\n/).map(clean).filter(Boolean);
+    // PDF.js and OCR can occasionally flatten a complete DataBank page into one
+    // continuous text run. Restore only strong statement row/section anchors before
+    // the normal bounded row parser; this preserves the existing strict numeric checks.
+    const segmentedRaw=raw
+      .replace(/(?<!\d)(?=(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\b)/g,'\n')
+      .replace(/(?=\b(?:Transaction Details:|Custody Position|Security Name\b|Total:|Legend\s*\/))/gi,'\n')
+      .replace(/(?=\b(?:ECOBANK TRANSNATIONAL INC\.|MTN GHANA)\b)/gi,'\n');
+    const sourceLines=segmentedRaw.split(/\r?\n/).map(clean).filter(Boolean);
     // PDF.js may emit each cell in a table row as a separate text line instead
     // of preserving the visual row. Reassemble only bounded MFUND summary and
     // dated transaction rows before applying the strict column parser.
@@ -883,6 +890,29 @@
             out.push((reportDate||'')+' '+entry.symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
             custodyRows++;
           }
+        }
+      }
+    }
+    // Raw-text fallback for custody tables flattened or reordered by PDF.js.
+    // Parse only the bounded Security Name ... Total section and only named securities.
+    if(brokerage&&custodyRows<2){
+      const rawUpper=raw.toUpperCase();
+      const rawCustodyStart=rawUpper.indexOf('SECURITY NAME');
+      const rawCustodyEnd=rawUpper.indexOf('TOTAL:',rawCustodyStart);
+      const rawCustody=rawCustodyStart>=0?raw.slice(rawCustodyStart+'SECURITY NAME'.length,rawCustodyEnd>=0?rawCustodyEnd:raw.length):'';
+      const entries=[{name:'ECOBANK TRANSNATIONAL INC.',symbol:'ETI'},{name:'MTN GHANA',symbol:'MTNGH'}];
+      for(const entry of entries){
+        if(out.some(row=>row.includes(' '+entry.symbol+' quantity ')))continue;
+        const escapedName=entry.name.replace(/\./g,'\\.');
+        const rowPattern=new RegExp(escapedName+'\\s+(\\d+(?:,\\d{3})*(?:\\.\\d{2,4})?)\\s+(\\d+(?:,\\d{3})*(?:\\.\\d{2,4})?)\\s+(\\d+(?:,\\d{3})*(?:\\.\\d{2,4})?)\\s+(\\d+(?:,\\d{3})*(?:\\.\\d{2,4})?)','i');
+        const rowMatch=rawCustody.match(rowPattern);
+        if(!rowMatch)continue;
+        const nums=rowMatch.slice(1).map(x=>Number(x.replace(/,/g,'')));
+        if(nums.length<4)continue;
+        const [quantity,net,marketPrice,marketValue]=nums;
+        if(quantity>0&&marketPrice>0&&marketValue>=0){
+          out.push((reportDate||'')+' '+entry.symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
+          custodyRows++;
         }
       }
     }

@@ -4,7 +4,7 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
 const engine=require('./statement-import-engine');
-assert.match(html,/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v21/,'the updated DataBank parser must be cache-busted so installed web clients do not keep loading the pre-fix parser');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v22/,'the updated DataBank parser must be cache-busted so installed web clients do not keep loading the pre-fix parser');
 assert.match(html,/statementEngine\?\.classifyMomo\?\.\(type,inc\?'in':'out',t,merchantName\)/,'the live MoMo preview classifier must use the shared user-confirmed category rules');
 assert.match(html,/const category=momoCategory\(m\[4\],isIncome,m\[2\]\+' '\+cp\+' '\+tail,cp\)/,'the MTN statement importer must retain recognised counterparty categories even when the payment rail is TransFlow');
 assert.doesNotMatch(html,/const category=isTransFlow\?'Unclassified — review':momoCategory/,'TransFlow must not override a recognised counterparty category with Unclassified');
@@ -394,7 +394,7 @@ assert.equal(engine.extractNamedCounterparty('Kwame owes GH₵25','coconut'),'Kw
 assert.equal(engine.extractNamedCounterparty('Customer: Akosua Boateng paid GH₵20','palm'),'Akosua Boateng','explicit customer labels must be recognised in business records');
 assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH₵55','coconut'),'Maa Zalia','existing honorific-based names must remain supported');
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v21'),'updated importer logic must bypass previously cached script assets');
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v22'),'updated importer logic must bypass previously cached script assets');
 assert.match(html,/palmCustomerPayment:'Palm customer repayment'/,'palm customer repayments must have a readable staged-preview label rather than exposing an internal kind name');
 const incomingCounterparties=[
  ['47941167','QWIKLOAN-PERSONAL'],['65077476','TradeLive'],['91326085','The Blue Penguin Company Limited'],
@@ -441,7 +441,7 @@ assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD MFU
 assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD MFUND II Transaction Details 21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25',mockItems),true,'a complete single-row MFUND II purchase table must still be OCR cross-checked for omitted blank cells');
 assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD MFUND II Transaction Details 21-Oct-2026',mockItems),true,'a DataBank statement date without a Purchase row is not sufficient extraction evidence');
 
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v21'),'recovery changes must bypass the cached importer');
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v22'),'recovery changes must bypass the cached importer');
 
 
 const actualICWealthFixture = `
@@ -1048,6 +1048,45 @@ const actualBrokeragePdf=[
   'MTN GHANA 2.00 2.00 6.57 13.14',
   'Total: 17.61'
 ].join('\n');
+// Regression for the exact failure mode: a PDF/OCR text layer that returns
+// the complete brokerage page as one continuous line rather than physical rows.
+const flattenedActualBrokeragePdf=actualBrokeragePdf.replace(/\r?\n/g,' ');
+const flattenedActualBrokerageResult=engine.normalizeDataBankStatementText(flattenedActualBrokeragePdf);
+assert.equal(flattenedActualBrokerageResult.matched,true,'flattened real DataBank brokerage PDF text must still parse');
+assert.equal(flattenedActualBrokerageResult.diagnostics.depositRows,1);
+assert.equal(flattenedActualBrokerageResult.diagnostics.brokerageTrades,2);
+assert.equal(flattenedActualBrokerageResult.diagnostics.custodyRows,2,JSON.stringify({diagnostics:flattenedActualBrokerageResult.diagnostics,text:flattenedActualBrokerageResult.text}));
+assert.match(flattenedActualBrokerageResult.text,/2026-10-22 Bought 2 shares MTNGH/);
+assert.match(flattenedActualBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
+assert.match(flattenedActualBrokerageResult.text,/2027-01-01 MTNGH quantity 2.00/);
+
+// Sanitized layout-preserving extraction of the supplied brokerage PDF.
+// Keep the original column spacing and page sections, but mask personal identifiers.
+const layoutPreservedBrokeragePdf=[
+  'DATABANK BROKERAGE LTD',
+  'ACCOUNT NAME                                                                   ACCOUNT NUMBER                                                                  STATEMENT OF ACCOUNT',
+  'TEST CLIENT                                                                      000000-000000                                                                   01 Jan 2026 - 01 Jan 2027',
+  'Date               Trade/Vouch#       Type         Cur        Purchase       Sale         Rate        Symbol        Description                    Debit           Credit            Levies          Comm.          Conv          Txn Amt            Base Balance',
+  '01/01/2026         99-9999999                                                                                       Opening Balance                                                                                                                            0.00',
+  '01/10/2026         GBR002-3074                     GHC                                                              Deposit For Investment                                   20.00                                        1.00              -20.00         20.00 CR',
+  '22/10/2026                            REG          GHC                2.00                       6.50 MTNGH         Mtn Ghana                              13.23                              0.10           0.23         1.00              13.33           6.67 CR',
+  '23/10/2026                            REG          GHC                3.00                       1.55 ETI           Ecobank Transnational Inc.              4.73                              0.04           0.08         1.00               4.77           1.90 CR',
+  'Custody Position',
+  'Security Name                                                              Custody Balance                  Registered                   Un registered             Net                               Close Rate                   Market Value',
+  'ECOBANK TRANSNATIONAL INC.                                                                          3.00                                                                                    3.00                           1.49                                4.47',
+  'MTN GHANA                                                                                           2.00                                                                                    2.00                           6.57                               13.14',
+  '                                                                                                                                                                                                                         Total:                               17.61',
+  'Legend / Key — what the columns mean'
+].join('\n');
+const layoutPreservedBrokerageResult=engine.normalizeDataBankStatementText(layoutPreservedBrokeragePdf);
+assert.equal(layoutPreservedBrokerageResult.matched,true,'layout-preserving text extracted from the original brokerage PDF must parse');
+assert.equal(layoutPreservedBrokerageResult.diagnostics.depositRows,1);
+assert.equal(layoutPreservedBrokerageResult.diagnostics.brokerageTrades,2);
+assert.equal(layoutPreservedBrokerageResult.diagnostics.custodyRows,2);
+assert.match(layoutPreservedBrokerageResult.text,/2026-10-22 Bought 2 shares MTNGH/);
+assert.match(layoutPreservedBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
+assert.match(layoutPreservedBrokerageResult.text,/2027-01-01 MTNGH quantity 2.00/);
+
 const actualBrokerageResult=engine.normalizeDataBankStatementText(actualBrokeragePdf);
 assert.equal(actualBrokerageResult.matched,true);
 assert.equal(actualBrokerageResult.diagnostics.depositRows,1);
