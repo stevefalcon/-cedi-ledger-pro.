@@ -7,6 +7,8 @@ const server=fs.readFileSync('server.js','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
 assert.match(ui,/cediCloudSignIn/);
 assert.match(ui,/cediCloudSignUp/);
+assert.match(ui,/create&&\/\^\(\?=\.\*\[a-z\]\)\(\?=\.\*\[A-Z\]\)\(\?=\.\*\\\\d\]\)\(\?=\.\*\[\^A-Za-z0-9\]\)\.\{12,\}\$\//,'new cloud accounts must use a 12-character mixed-case, numeric and symbol password');
+assert.match(ui,/!create&&password\.length<8/,'existing cloud sign-in must remain compatible with already-set passwords');
 assert.match(ui,/encryptLedger\(api\.getLedger\(\),phrase,cloudUser\.id\)/);
 assert.match(ui,/decryptLedger\(remote\.payload,phrase,cloudUser\.id\)/);
 assert.match(ui,/client\.push\(envelope,revision\)/);
