@@ -1048,6 +1048,18 @@ const actualBrokeragePdf=[
   'MTN GHANA 2.00 2.00 6.57 13.14',
   'Total: 17.61'
 ].join('\n');
+// Regression for the exact failure mode: a PDF/OCR text layer that returns
+// the complete brokerage page as one continuous line rather than physical rows.
+const flattenedActualBrokeragePdf=actualBrokeragePdf.replace(/\\r?\\n/g,' ');
+const flattenedActualBrokerageResult=engine.normalizeDataBankStatementText(flattenedActualBrokeragePdf);
+assert.equal(flattenedActualBrokerageResult.matched,true,'flattened real DataBank brokerage PDF text must still parse');
+assert.equal(flattenedActualBrokerageResult.diagnostics.depositRows,1);
+assert.equal(flattenedActualBrokerageResult.diagnostics.brokerageTrades,2);
+assert.equal(flattenedActualBrokerageResult.diagnostics.custodyRows,2);
+assert.match(flattenedActualBrokerageResult.text,/2026-10-22 Bought 2 shares MTNGH/);
+assert.match(flattenedActualBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
+assert.match(flattenedActualBrokerageResult.text,/2027-01-01 MTNGH quantity 2.00/);
+
 const actualBrokerageResult=engine.normalizeDataBankStatementText(actualBrokeragePdf);
 assert.equal(actualBrokerageResult.matched,true);
 assert.equal(actualBrokerageResult.diagnostics.depositRows,1);
