@@ -808,22 +808,22 @@
         const d=purchaseLine.match(/^((?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}))/i);
         const numericPurchaseLine=purchaseLine.replace(/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})/,'');
         const nums=[...numericPurchaseLine.matchAll(/\d+(?:,\d{3})*(?:\.\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
-        // MFUND II has six numeric values when PDF.js omits the blank DR cell
-        // (CR, bid/offer, movement, balance, load), and seven when it preserves
-        // both DR and CR. Resolve the amount from the populated debit/credit
-        // column instead of assuming the first numeric cell is always DR.
-        const hasBothCashColumns=nums.length===7;
-        const debit=hasBothCashColumns?nums[0]:0;
-        const credit=hasBothCashColumns?nums[1]:nums[0];
+        // MFUND II has six numeric columns: DR, CR, bid/offer,
+        // movement, balance and load. If PDF.js omits one blank cash cell,
+        // a Purchase has five values with DR first and CR zero. Do not shift
+        // the price/units indexes based on an assumed seven-value row.
+        const hasBothCashColumns=nums.length===6;
+        const debit=nums[0];
+        const credit=hasBothCashColumns?nums[1]:0;
         const contribution=debit>0?debit:credit;
-        const unitPrice=nums[hasBothCashColumns?3:2];
-        const units=nums[hasBothCashColumns?4:3];
-        const balance=nums[hasBothCashColumns?5:4];
-        const load=nums[hasBothCashColumns?6:5];
+        const unitPrice=nums[hasBothCashColumns?2:1];
+        const units=nums[hasBothCashColumns?3:2];
+        const balance=nums[hasBothCashColumns?4:3];
+        const load=nums[hasBothCashColumns?5:4];
         const marketPrice=summaryNums[3],marketValue=summaryNums[5];
         const date=dateFrom(d?.[1]||'');
-        if(date&&(nums.length===6||nums.length===7)&&contribution>0&&unitPrice>0&&units>0&&balance>0&&load>=0&&marketPrice>0&&marketValue>=0&&[contribution,unitPrice,units,balance,load,marketPrice,marketValue].every(v=>Number.isFinite(v))){
-          out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
+        if(date&&(nums.length===5||nums.length===6)&&contribution>0&&unitPrice>0&&units>0&&balance>0&&load>=0&&marketPrice>0&&marketValue>=0&&[contribution,unitPrice,units,balance,load,marketPrice,marketValue].every(v=>Number.isFinite(v))){
+          out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; DR GH₵'+debit.toFixed(2)+'; CR GH₵'+credit.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
           out.push(date+' DataBank MFUND II Load Fee GH₵'+load.toFixed(2));
           out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
           mfundRows++;
