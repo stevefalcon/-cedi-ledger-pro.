@@ -783,6 +783,9 @@
           mfundHoldings++;
         }else warnings.push('DataBank MFUND II portfolio summary contains invalid values and was not staged.');
       }else warnings.push('DataBank MFUND II portfolio/holdings summary was not extracted completely.');
+      if(mfundPortfolioText&&!/\\bPurchase\\b/i.test(lines.join(' '))){
+        out.push((reportDate||'')+' MFUNDII quantity '+summaryNums[2].toFixed(2)+' market price '+summaryNums[3].toFixed(4)+' market value '+summaryNums[5].toFixed(2));
+      }
 
       const purchaseLine=lines.find(line=>/^(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2})\s+Purchase\b/i.test(line));
       if(purchaseLine){
@@ -806,7 +809,7 @@
         if(date&&(nums.length===6||nums.length===7)&&contribution>0&&unitPrice>0&&units>0&&balance>0&&load>=0&&marketPrice>0&&marketValue>=0&&[contribution,unitPrice,units,balance,load,marketPrice,marketValue].every(v=>Number.isFinite(v))){
           out.push(date+' DataBank MFUND II Contribution GH₵'+contribution.toFixed(2)+'; load amount GH₵'+load.toFixed(2)+'; purchase unit price GH₵'+unitPrice.toFixed(4)+'; units acquired '+units.toFixed(2)+'; units balance '+balance.toFixed(2));
           out.push(date+' DataBank MFUND II Load Fee GH₵'+load.toFixed(2));
-          if(!mfundPortfolioText)out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
+          out.push((reportDate||date)+' MFUNDII quantity '+balance.toFixed(2)+' average cost '+unitPrice.toFixed(4)+' market price '+marketPrice.toFixed(4)+' market value '+marketValue.toFixed(2));
           mfundRows++;
         }else warnings.push('DataBank MFUND II purchase row was found but one or more numeric columns could not be read safely. No purchase was staged.');
       }else warnings.push('DataBank MFUND II was detected, but its purchase row could not be extracted safely. No purchase was staged.');
