@@ -22,7 +22,7 @@ assert.ok(sw.includes('cedi-ledger-pro-shell-v'+version.replace(/\./g,'-')),'Ser
 assert.ok(sw.includes('full-origin-cache-reset-v44'),'service-worker must use the full-origin cache reset revision');
 assert.ok(sw.includes('statement-import-recovery-v40'),'service-worker cache revision must advance when statement-import assets are repaired');
 assert.ok(sw.includes('clear-backup-android-v1'),'service-worker cache revision must advance when backup and Android-facing application assets change');
-assert.match(html,/statement-import-engine\.js\?v=\d+\.\d+\.\d+&rev=databank-pdf-recovery-v21/,'statement importer must carry the audited release cache revision to avoid stale browser assets');
+assert.match(html,/statement-import-engine\.js\?v=\d+\.\d+\.\d+&rev=databank-pdf-recovery-v22/,'statement importer must carry the audited release cache revision to avoid stale browser assets');
 assert.ok(readme.includes('Cedi Ledger Pro v'+version),'README must identify the current release');
 assert.ok(readme.includes('This repository contains the current Cedi Ledger Pro web and Android source (v'+version+').'),'README current-source statement must match the actual package release');
 assert.equal(manifest.name,'Cedi Ledger Pro','PWA display name must use the product identity');
