@@ -13,21 +13,26 @@ const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=b=>{const bytes=new Uint8Array(b);let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary);};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function assertCrypto(c){if(!c||!c.subtle||!c.getRandomValues)throw new Error('Secure browser cryptography is required. Open Cedi Ledger Pro over HTTPS.');}
-async function deriveKey(passphrase,userId,cryptoApi=root.crypto){
+async function deriveKey(passphrase,userId,salt,cryptoApi=root.crypto){
  assertCrypto(cryptoApi);
  if(typeof passphrase!=='string'||passphrase.length<10)throw new Error('Cloud encryption passphrase must contain at least 10 characters.');
+ if(!(salt instanceof Uint8Array)||salt.length!==16)throw new Error('Invalid cloud encryption salt.');
  const material=await cryptoApi.subtle.importKey('raw',enc.encode(passphrase),'PBKDF2',false,['deriveKey']);
- return cryptoApi.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('cedi-ledger-cloud-v1:'+userId),iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const binding=new Uint8Array(enc.encode('cedi-ledger-cloud-v2:'+userId+'|').length+salt.length);
+ const prefix=enc.encode('cedi-ledger-cloud-v2:'+userId+'|');binding.set(prefix);binding.set(salt,prefix.length);
+ return cryptoApi.subtle.deriveKey({name:'PBKDF2',salt:binding,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
 async function encryptLedger(ledger,passphrase,userId,cryptoApi=root.crypto){
- const key=await deriveKey(passphrase,userId,cryptoApi),iv=cryptoApi.getRandomValues(new Uint8Array(12));
+ assertCrypto(cryptoApi);
+ const salt=cryptoApi.getRandomValues(new Uint8Array(16));
+ const key=await deriveKey(passphrase,userId,salt,cryptoApi),iv=cryptoApi.getRandomValues(new Uint8Array(12));
  const plaintext=enc.encode(JSON.stringify(ledger));
  const ciphertext=await cryptoApi.subtle.encrypt({name:'AES-GCM',iv},key,plaintext);
- return {format:'cedi-ledger-cloud-v1',iv:b64(iv),ciphertext:b64(ciphertext),createdAt:new Date().toISOString()};
+ return {format:'cedi-ledger-cloud-v2',salt:b64(salt),iv:b64(iv),ciphertext:b64(ciphertext),createdAt:new Date().toISOString()};
 }
 async function decryptLedger(envelope,passphrase,userId,cryptoApi=root.crypto){
- if(!envelope||envelope.format!=='cedi-ledger-cloud-v1'||typeof envelope.iv!=='string'||typeof envelope.ciphertext!=='string')throw new Error('Unsupported or invalid encrypted cloud ledger.');
- const key=await deriveKey(passphrase,userId,cryptoApi);
+ if(!envelope||envelope.format!=='cedi-ledger-cloud-v2'||typeof envelope.salt!=='string'||typeof envelope.iv!=='string'||typeof envelope.ciphertext!=='string')throw new Error('Unsupported or invalid encrypted cloud ledger.');
+ const key=await deriveKey(passphrase,userId,unb64(envelope.salt),cryptoApi);
  let plain;
  try{plain=await cryptoApi.subtle.decrypt({name:'AES-GCM',iv:unb64(envelope.iv)},key,unb64(envelope.ciphertext));}
  catch(_){throw new Error('Cloud encryption passphrase is incorrect or the encrypted ledger is damaged.');}
@@ -76,7 +81,7 @@ function createClient({url=CONFIG.url,publishableKey=CONFIG.publishableKey,fetch
   },
   push:async(payload,expectedRevision)=>{
    if(!session)throw new Error('Sign in to Supabase first.');
-   if(!payload||payload.format!=='cedi-ledger-cloud-v1')throw new Error('Refusing to upload an unencrypted ledger payload.');
+   if(!payload||payload.format!=='cedi-ledger-cloud-v2')throw new Error('Refusing to upload an unencrypted ledger payload.');
    const rows=await request('/rest/v1/rpc/cedi_save_my_ledger',{method:'POST',token:session.access_token,body:{p_encrypted_payload:payload,p_expected_revision:Number(expectedRevision)}});
    if(!Array.isArray(rows)||!rows[0]||!Number.isFinite(Number(rows[0].revision)))throw new Error('Supabase did not confirm the saved revision.');
    return {revision:Number(rows[0].revision),updatedAt:rows[0].updated_at};
