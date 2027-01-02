@@ -38,7 +38,9 @@ async function authenticate(create){
  try{
   if(!client)client=window.CediCloudSync.createClient();
   const email=$('cediCloudEmail').value.trim(),password=$('cediCloudPassword').value;
-  if(!email||password.length<8)throw new Error('Enter your email and a cloud password of at least 8 characters.');
+  if(!email)throw new Error('Enter your email address.');
+  if(create&&!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{12,}$/.test(password))throw new Error('For a new cloud account, use at least 12 characters with uppercase and lowercase letters, a number and a symbol.');
+  if(!create&&password.length<8)throw new Error('Enter your existing cloud account password (at least 8 characters).');
   if(create){
    const result=await client.signUp(email,password);
    if(!result.user)throw new Error('Cloud account creation did not return a user.');
