@@ -21,24 +21,32 @@ async function main() {
       if (expectedCommit && String(data.commit || '').toLowerCase() !== expectedCommit.toLowerCase()) throw new Error('Live commit ' + (data.commit || 'unknown') + ' differs from source commit ' + expectedCommit);
       if (health.headers.get('cache-control') !== 'no-store') throw new Error('Health endpoint must return Cache-Control: no-store');
 
-      const [home, worker, importer] = await Promise.all([
+      const [home, worker, importer, cloudCore, cloudUi] = await Promise.all([
         request('/'),
         request('/sw.js'),
-        request('/statement-import-engine.js')
+        request('/statement-import-engine.js'),
+        request('/cloud-sync.js'),
+        request('/cloud-sync-ui.js')
       ]);
-      for (const [name, response] of [['home', home], ['service worker', worker], ['statement importer', importer]]) {
+      for (const [name, response] of [['home', home], ['service worker', worker], ['statement importer', importer], ['encrypted cloud transport', cloudCore], ['cloud recovery UI', cloudUi]]) {
         if (!response.ok) throw new Error(name + ' returned HTTP ' + response.status);
       }
-      const [html, sw, engine] = await Promise.all([home.text(), worker.text(), importer.text()]);
+      const [html, sw, engine, cloudSyncSource, cloudUiSource] = await Promise.all([home.text(), worker.text(), importer.text(), cloudCore.text(), cloudUi.text()]);
       if (!/<title[^>]*>[^<]*Cedi Ledger Pro/i.test(html)) throw new Error('Live page title is missing Cedi Ledger Pro');
       if (!sw.includes("url.pathname==='/api'||url.pathname.startsWith('/api/')")) throw new Error('Live service worker does not bypass API routes');
       if (!engine.includes('MTN MoMo')) throw new Error('Live statement importer does not include the MTN MoMo parser');
+      if (!html.includes('CEDI_DISABLE_CLOUD_SYNC_UI=false')) throw new Error('Live page does not enable the optional cloud recovery panel');
+      if (!html.includes('cloud-sync-ui.js?v=1.0.1')) throw new Error('Live page is not loading the cache-busted cloud recovery UI');
+      if (!cloudSyncSource.includes('cedi-ledger-cloud-v2') || !cloudSyncSource.includes('AES-GCM')) throw new Error('Live encrypted cloud transport is missing the expected AES-GCM envelope');
+      if (!cloudUiSource.includes('Backup & recovery') || !cloudUiSource.includes('No records will be uploaded unless you confirm') || !cloudUiSource.includes('decryptLedger')) throw new Error('Live cloud recovery UI is missing its opt-in, consent or restore controls');
+      if (!sw.includes('optional-encrypted-cloud-recovery-v46')) throw new Error('Live service worker cache does not include the cloud recovery update');
 
       console.log(JSON.stringify({
         result: 'PASS',
         version: data.version,
         commit: data.commit,
-        endpoints: { health: health.status, home: home.status, serviceWorker: worker.status, statementImporter: importer.status },
+        endpoints: { health: health.status, home: home.status, serviceWorker: worker.status, statementImporter: importer.status, encryptedCloudTransport: cloudCore.status, cloudRecoveryUi: cloudUi.status },
+        cloudRecovery: 'enabled, encrypted, explicit-confirmation required',
         healthCache: health.headers.get('cache-control'),
         apiCaching: 'excluded'
       }, null, 2));
