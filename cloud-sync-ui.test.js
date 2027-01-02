@@ -13,7 +13,7 @@ assert.match(ui,/client\.push\(envelope,revision\)/);
 assert.match(ui,/client\.pull\(\)/);
 assert.match(ui,/window\.confirm\(/,'cloud uploads and replacement operations must require explicit confirmation');
 assert.match(ui,/No records will be uploaded unless you confirm/,'first cloud upload must require explicit consent');
-assert.match(ui,/keep your separate encryption passphrase safe/,'cloud recovery must warn that the encryption passphrase is irreplaceable');
+assert.match(ui,/keep your separate encryption passphrase safe/i,'cloud recovery must warn that the encryption passphrase is irreplaceable');
 assert.match(ui,/Backup &amp; recovery|Backup & recovery/,'the cloud entry point must be presented as backup and recovery');
 assert.match(html,/CEDI_DISABLE_CLOUD_SYNC_UI=false/,'optional cloud backup must be available without replacing local sign-in');
 assert.match(html,/CediLedgerCloudBridge/);
