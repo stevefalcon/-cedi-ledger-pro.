@@ -62,7 +62,7 @@ begin
   else
     update public.cedi_user_ledgers
        set encrypted_payload = p_encrypted_payload,
-           revision = revision + 1,
+           revision = cedi_user_ledgers.revision + 1,
            updated_at = now()
      where user_id = v_user and cedi_user_ledgers.revision = p_expected_revision
      returning cedi_user_ledgers.revision, cedi_user_ledgers.updated_at
