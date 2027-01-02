@@ -1886,7 +1886,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   }
   navBackdrop.addEventListener('click',closeNavigation);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNavigation();});
-  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
   initAuth();
 });
 
