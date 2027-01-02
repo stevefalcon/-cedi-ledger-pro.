@@ -613,6 +613,13 @@ function payBizCost(k,i){
 }
 
 let db;
+window.CediLedgerCloudBridge=Object.freeze({
+  getLedger:()=>db,
+  replaceLedger:data=>{
+    if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.accounts)||!Array.isArray(data.transactions))throw new Error('Cloud ledger structure is invalid.');
+    db=data;normalize();persist();render();
+  }
+});
 let memoryFallbackStore={};
 
 /* ===== ACCOUNTS: device-local sign up / sign in. Each account's ledger is fully isolated;
@@ -7808,6 +7815,7 @@ function exportCSV(){
 }
 </script>
 <script src="cloud-sync.js?v=1.0.0"></script>
+<script src="cloud-sync-ui.js?v=1.0.0"></script>
 <script src="financial-planning.js?v=2.26.7"></script>
 <script src="enhancements.js"></script>
 <script src="ledger-core.js?v=2.26.7&rev=pesewa-integrity-v1"></script>
