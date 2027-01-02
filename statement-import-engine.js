@@ -893,6 +893,27 @@
         }
       }
     }
+    // Raw-text fallback for custody tables flattened or reordered by PDF.js.
+    // Parse only the bounded Security Name ... Total section and only named securities.
+    if(brokerage&&custodyRows<2){
+      const rawCustody=raw.match(/Security Name\\b([\\s\\S]*?)(?=\\bTotal:)/i)?.[1]||'';
+      const entries=[{name:'ECOBANK TRANSNATIONAL INC.',symbol:'ETI'},{name:'MTN GHANA',symbol:'MTNGH'}];
+      for(const entry of entries){
+        if(out.some(row=>row.includes(' '+entry.symbol+' quantity ')))continue;
+        const start=rawCustody.toUpperCase().indexOf(entry.name);
+        if(start<0)continue;
+        const tail=rawCustody.slice(start+entry.name.length);
+        const next=entries.map(x=>tail.toUpperCase().indexOf(x.name)).filter(n=>n>=0);
+        const block=next.length?tail.slice(0,Math.min(...next)):tail;
+        const nums=[...block.matchAll(/\\d+(?:,\\d{3})*(?:\\.\\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        if(nums.length<4)continue;
+        const [quantity,net,marketPrice,marketValue]=nums;
+        if(quantity>0&&marketPrice>0&&marketValue>=0){
+          out.push((reportDate||'')+' '+entry.symbol+' quantity '+quantity.toFixed(2)+' market price '+marketPrice.toFixed(2)+' market value '+marketValue.toFixed(2)+' custody net shares '+net.toFixed(2));
+          custodyRows++;
+        }
+      }
+    }
     // Fallback for rotated/scanned PDFs where PDF.js returns the table as one
     // continuous text block (or interleaves columns) instead of line-oriented rows.
     // Anchor the holding to the Fund summary header and the purchase to its date/type;
