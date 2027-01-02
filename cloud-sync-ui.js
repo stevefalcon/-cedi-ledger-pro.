@@ -76,6 +76,7 @@ async function pull(){
  }catch(e){status(e.message||'Cloud restore failed.',true);}
 }
 function boot(){
+ if(window.CEDI_DISABLE_CLOUD_SYNC_UI===true)return;
  if(!window.CediCloudSync)return;
  const start=()=>{if(document.body&&!$('cediCloudOpen'))panel();};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
