@@ -21,7 +21,7 @@ assert.doesNotMatch(html,/cloud-sync(?:-ui)?\.js/,'local-only app must not load 
 assert.doesNotMatch(sw,/cloud-sync(?:-ui)?\.js|optional-encrypted-cloud-recovery/i,'offline cache must not precache cloud account or recovery assets');
 assert.ok(sw.includes("'./business-intelligence.js'"),'Business intelligence module must be precached for offline use');
 assert.ok(sw.includes('cedi-ledger-pro-shell-v'+version.replace(/\./g,'-')),'Service-worker cache key must be versioned for this release');
-assert.ok(sw.includes('full-origin-cache-reset-v44'),'service-worker must use the full-origin cache reset revision');
+assert.ok(sw.includes('full-origin-cache-reset-v44-local-only-v1'),'service-worker cache must be bumped for local-only mode');
 assert.ok(sw.includes('statement-import-recovery-v40'),'service-worker cache revision must advance when statement-import assets are repaired');
 assert.ok(sw.includes('clear-backup-android-v1'),'service-worker cache revision must advance when backup and Android-facing application assets change');
 assert.match(html,/statement-import-engine\.js\?v=\d+\.\d+\.\d+&rev=databank-pdf-recovery-v22/,'statement importer must carry the audited release cache revision to avoid stale browser assets');
