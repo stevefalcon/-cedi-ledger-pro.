@@ -53,7 +53,7 @@ This repository contains the current Cedi Ledger Pro web and Android source (v2.
 
 The web application is served by `server.js` from an explicit allowlist of browser assets. Repository files, environment files, tests and configuration are not public. Spreadsheet and PDF parsers are installed from the audited lockfile and served locally. Keep API credentials on the server and never place them in browser code.
 
-See `README.txt` for the detailed application guide and `README-AI-SETUP.md` for Gemini backend setup. This is a local-first ledger; it does not provide cloud data synchronisation or direct bank/MoMo API connectivity. Ledger records are not application-encrypted by default: account sign-in and the app PIN protect access to the interface but do not encrypt local storage. Enable active database encryption in Settings and keep its separate passphrase plus encrypted recovery file safe.
+See `README.txt` for the detailed application guide and `README-AI-SETUP.md` for Gemini backend setup. This remains a local-first ledger. Optional encrypted cloud backup is available only after the user signs in to a separate cloud account and explicitly confirms an upload; it does not provide direct bank/MoMo API connectivity. The cloud encryption passphrase is separate from the cloud account password and cannot be reset by the app. Ledger records are not application-encrypted by default: account sign-in and the app PIN protect access to the interface but do not encrypt local storage. Enable active database encryption in Settings and keep its separate passphrase plus encrypted recovery file safe.
 
 ## v2.21 usability and notification improvements
 
@@ -128,3 +128,11 @@ The integrity review module is cached for offline use. Existing import workflows
 - Investment movements are matched conservatively. Ambiguous matches and repayments without confirmed principal details remain flagged for review rather than being guessed.
 - A public, non-sensitive `GET /api/health` endpoint reports service readiness and the deployed app version for production smoke checks. It exposes no credentials or financial records.
 - The Node and Android workflows run the same automated ledger regression suite before building the APK.
+
+
+## Optional encrypted cloud backup and recovery
+- The app remains local-first; cloud backup is an explicit user action and never uploads automatically.
+- Users can create/sign in to a separate cloud account, then choose to encrypt and upload a device ledger or download and restore an existing encrypted cloud revision.
+- The cloud account password and ledger-encryption passphrase are separate. The encryption passphrase is required to decrypt the backup and cannot be reset by the app; keep it in a separate safe place.
+- Every first upload and every replacement upload requires an explicit confirmation. Restoring an existing cloud ledger also requires confirmation.
+- Cloud payloads are encrypted in the browser before upload; database row-level security restricts each account to its own ledger.
