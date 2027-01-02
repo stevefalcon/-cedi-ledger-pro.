@@ -783,7 +783,7 @@
           mfundHoldings++;
         }else warnings.push('DataBank MFUND II portfolio summary contains invalid values and was not staged.');
       }else warnings.push('DataBank MFUND II portfolio/holdings summary was not extracted completely.');
-      if(mfundPortfolioText&&!/\\bPurchase\\b/i.test(lines.join(' '))){
+      if(mfundPortfolioText&&!/\bPurchase\b/i.test(lines.join(' '))){
         out.push((reportDate||'')+' MFUNDII quantity '+summaryNums[2].toFixed(2)+' market price '+summaryNums[3].toFixed(4)+' market value '+summaryNums[5].toFixed(2));
       }
 
