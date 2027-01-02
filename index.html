@@ -613,6 +613,24 @@ function payBizCost(k,i){
 }
 
 let db;
+window.CediLedgerCloudBridge=Object.freeze({
+  getLedger:()=>{
+    if(!db||typeof db!=='object'||!Array.isArray(db.accounts)||!Array.isArray(db.transactions))throw new Error('Open or unlock a local ledger before cloud upload.');
+    return JSON.parse(JSON.stringify(db));
+  },
+  replaceLedger:async data=>{
+    if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.accounts)||!Array.isArray(data.transactions))throw new Error('Cloud ledger structure is invalid.');
+    if(!KEY)throw new Error('Open or unlock a local ledger before cloud restore.');
+    const previous=db;
+    try{
+      db=data;normalize();persist();
+      await vaultWriteQueue;
+      if(vaultEncryptionEnabled&&db.storageMeta?.vaultStatus!=='available')throw new Error('The restored ledger could not be confirmed in encrypted local storage.');
+      if(!vaultEncryptionEnabled&&db.storageMeta?.primaryStorageStatus==='failed')throw new Error('The restored ledger could not be saved to device storage.');
+      render();
+    }catch(error){db=previous;render();throw error;}
+  }
+});
 let memoryFallbackStore={};
 
 /* ===== ACCOUNTS: device-local sign up / sign in. Each account's ledger is fully isolated;
@@ -7807,6 +7825,8 @@ function exportCSV(){
   notify('CSV exported!');
 }
 </script>
+<script src="cloud-sync.js?v=1.0.0"></script>
+<script src="cloud-sync-ui.js?v=1.0.0"></script>
 <script src="financial-planning.js?v=2.26.7"></script>
 <script src="enhancements.js"></script>
 <script src="ledger-core.js?v=2.26.7&rev=pesewa-integrity-v1"></script>
