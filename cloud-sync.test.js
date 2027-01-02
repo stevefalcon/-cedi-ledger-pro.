@@ -1,9 +1,5 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {webcrypto}=require('node:crypto');
-global.crypto=webcrypto;
-global.btoa=s=>Buffer.from(s,'binary').toString('base64');
-global.atob=s=>Buffer.from(s,'base64').toString('binary');
 const cloud=require('./cloud-sync.js');
 const sample={accounts:[{id:'momo',name:'MTN MoMo'}],transactions:[{id:'t1',amount:12.5}],business:{palm:{sales:[]}}};
 (async()=>{
