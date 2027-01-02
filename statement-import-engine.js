@@ -540,6 +540,15 @@
     if(!ocr)return selectable;
     const isDataBank=/DATABANK\s+(?:ASSET MANAGEMENT|BROKERAGE)/i.test(selectable+' '+ocr)||/MFUND\s*II/i.test(selectable+' '+ocr);
     if(!isDataBank)return ocr.length>selectable.length?ocr:selectable;
+    // OCR can contain more numeric tokens than the PDF text layer while still
+    // corrupting a debit/credit row. Prefer the candidate that the strict
+    // DataBank parser can actually reconcile into at least one safe record.
+    // This prevents a higher raw OCR score from replacing valid selectable text
+    // with a candidate that the importer subsequently rejects.
+    const selectableResult=normalizeDataBankStatementText(selectable);
+    if(selectableResult?.matched)return selectable;
+    const ocrResult=normalizeDataBankStatementText(ocr);
+    if(ocrResult?.matched)return ocr;
     const score=value=>{
       const text=String(value||'');
       const dates=(text.match(/\b(?:\d{1,2}-[A-Za-z]{3}-20\d{2}|\d{1,2}\/\d{1,2}\/20\d{2})\b/gi)||[]).length;
