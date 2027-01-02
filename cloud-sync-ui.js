@@ -71,7 +71,7 @@ async function pull(){
   const api=bridge();if(!api)throw new Error('Local ledger bridge is unavailable.');
   if(!window.confirm('Restore cloud revision '+remote.revision+' over the currently open device ledger? This replaces the in-memory and locally saved ledger after decryption succeeds.'))return;
   const data=await window.CediCloudSync.decryptLedger(remote.payload,phrase,cloudUser.id);
-  api.replaceLedger(data);revision=remote.revision;remoteExists=true;
+  await api.replaceLedger(data);revision=remote.revision;remoteExists=true;
   status('Cloud ledger decrypted and restored. Revision '+revision+'.');
  }catch(e){status(e.message||'Cloud restore failed.',true);}
 }
