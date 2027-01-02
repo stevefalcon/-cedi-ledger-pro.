@@ -4,7 +4,7 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const assert=require('node:assert/strict');
 const engine=require('./statement-import-engine');
-assert.match(html,/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v20/,'the updated DataBank parser must be cache-busted so installed web clients do not keep loading the pre-fix parser');
+assert.match(html,/statement-import-engine\.js\?v=2\.26\.7&rev=databank-pdf-recovery-v21/,'the updated DataBank parser must be cache-busted so installed web clients do not keep loading the pre-fix parser');
 assert.match(html,/statementEngine\?\.classifyMomo\?\.\(type,inc\?'in':'out',t,merchantName\)/,'the live MoMo preview classifier must use the shared user-confirmed category rules');
 assert.match(html,/const category=momoCategory\(m\[4\],isIncome,m\[2\]\+' '\+cp\+' '\+tail,cp\)/,'the MTN statement importer must retain recognised counterparty categories even when the payment rail is TransFlow');
 assert.doesNotMatch(html,/const category=isTransFlow\?'Unclassified — review':momoCategory/,'TransFlow must not override a recognised counterparty category with Unclassified');
@@ -394,7 +394,7 @@ assert.equal(engine.extractNamedCounterparty('Kwame owes GH₵25','coconut'),'Kw
 assert.equal(engine.extractNamedCounterparty('Customer: Akosua Boateng paid GH₵20','palm'),'Akosua Boateng','explicit customer labels must be recognised in business records');
 assert.equal(engine.extractNamedCounterparty('Maa Zalia — Current Balance: GH₵55','coconut'),'Maa Zalia','existing honorific-based names must remain supported');
 assert.equal(engine.extractNamedCounterparty('Ama Mensah paid GH₵20','personal'),'','generic counterparty extraction must not affect personal transaction descriptions');
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v20'),'updated importer logic must bypass previously cached script assets');
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v21'),'updated importer logic must bypass previously cached script assets');
 assert.match(html,/palmCustomerPayment:'Palm customer repayment'/,'palm customer repayments must have a readable staged-preview label rather than exposing an internal kind name');
 const incomingCounterparties=[
  ['47941167','QWIKLOAN-PERSONAL'],['65077476','TradeLive'],['91326085','The Blue Penguin Company Limited'],
@@ -441,7 +441,7 @@ assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD MFU
 assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD MFUND II Transaction Details 21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25',mockItems),true,'a complete single-row MFUND II purchase table must still be OCR cross-checked for omitted blank cells');
 assert.equal(engine.shouldOcrPdfPage('DATABANK ASSET MANAGEMENT SERVICES LTD MFUND II Transaction Details 21-Oct-2026',mockItems),true,'a DataBank statement date without a Purchase row is not sufficient extraction evidence');
 
-assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v20'),'recovery changes must bypass the cached importer');
+assert.ok(html.includes('statement-import-engine.js?v='+require('./package.json').version+'&rev=databank-pdf-recovery-v21'),'recovery changes must bypass the cached importer');
 
 
 const actualICWealthFixture = `
@@ -893,10 +893,10 @@ Transaction Details: MFUND II (From 01 Jan 2026 to 01 Jan 2027)
 Date Transaction Type DR CR Bid/Offer Price Shares Movement Shares Balance Load Amount
 21-Oct-2026 Purchase 50.00 0.00 1.6993 29.42 29.42 0.25
 Legend / Key — what the columns mean`;
-const suppliedMfundResult=engine.normalizeDataBankStatementText(suppliedMfundPdfText);
-assert.equal(suppliedMfundResult.matched,true,'the supplied MFUND PDF text must parse');
-assert.equal(suppliedMfundResult.diagnostics.mfundRows,1);
-assert.match(suppliedMfundResult.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
+const columnShapeAcceptanceResult_newfix=engine.normalizeDataBankStatementText(suppliedMfundPdfText);
+assert.equal(columnShapeAcceptanceResult_newfix.matched,true,'the supplied MFUND PDF text must parse');
+assert.equal(columnShapeAcceptanceResult_newfix.diagnostics.mfundRows,1);
+assert.match(columnShapeAcceptanceResult_newfix.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
 
  // Real PDF.js may flatten a rotated page into one continuous text run. In the
  // supplied PDF, the transaction table is followed by the repeated "Total
@@ -1165,3 +1165,47 @@ assert.equal(splitCustodyResult.matched,true);
 assert.equal(splitCustodyResult.diagnostics.custodyRows,2,'split custody rows must recover both ETI and MTNGH holdings');
 assert.match(splitCustodyResult.text,/ETI quantity 3\.00 market price 1\.49 market value 4\.47/);
 assert.match(splitCustodyResult.text,/MTNGH quantity 2\.00 market price 6\.57 market value 13\.14/);
+
+
+
+{
+  const pdfColumnFixture = [
+    'DATABANK ASSET MANAGEMENT SERVICES LTD',
+    'ACCOUNT NAME ACCOUNT NUMBER INVESTMENT SUMMARY',
+    'STEPHEN SAAH 5000197182274 01 Jan 2026 - 01 Jan 2027',
+    'Fund Total Investment Total Withdrawal Total Number of Shares Current Price Total Gain/Loss Current Value',
+    'MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45',
+    'Transaction Details: MFUND II (From 01 Jan 2026 to 01 Jan 2027)',
+    'Date Transaction Type DR CR Bid/Offer Price Shares Movement Shares Balance Load Amount',
+    '21-Oct-2026 Purchase 0.00 50.00 0.00 1.6993 29.42 29.42 0.25',
+    'Legend / Key — what the columns mean'
+  ].join('\n');
+  const parsedColumnFixture = engine.normalizeDataBankStatementText(pdfColumnFixture);
+  assert.equal(parsedColumnFixture.matched, true, 'seven-value DataBank rows with explicit zero DR must parse');
+  assert.equal(parsedColumnFixture.diagnostics.mfundRows, 1);
+  assert.match(parsedColumnFixture.text, /Contribution GH₵50\.00/);
+  assert.match(parsedColumnFixture.text, /purchase unit price GH₵1\.6993/);
+  assert.match(parsedColumnFixture.text, /units acquired 29\.42/);
+}
+
+
+// DataBank portfolio/holdings statement is a distinct document type and must
+// import even when it contains no transaction-history rows.
+const dataBankPortfolioOnly=[
+  'DATABANK ASSET MANAGEMENT SERVICES LTD',
+  'ACCOUNT NAME ACCOUNT NUMBER INVESTMENT SUMMARY',
+  'STEPHEN SAAH 5000197182274 01 Jan 2026 - 01 Jan 2027',
+  'Fund Total Investment Total Withdrawal Total Number of Shares Current Price Total Gain/Loss Current Value',
+  'MFUND II 50.00 0.00 29.42 1.7144 0.45 50.45'
+].join('\n');
+const portfolioOnlyResult=engine.normalizeDataBankStatementText(dataBankPortfolioOnly);
+assert.equal(portfolioOnlyResult.detected,true,'DataBank portfolio-only PDF must be detected');
+assert.equal(portfolioOnlyResult.matched,true,'DataBank holdings must import without transaction rows');
+assert.equal(portfolioOnlyResult.diagnostics.mfundRows,0,'holdings-only statement must not invent transactions');
+assert.equal(portfolioOnlyResult.diagnostics.mfundHoldings,1,'portfolio summary must be staged independently');
+assert.match(portfolioOnlyResult.text,/total investment GH₵50\.00/);
+assert.match(portfolioOnlyResult.text,/total withdrawals GH₵0\.00/);
+assert.match(portfolioOnlyResult.text,/units 29\.42/);
+assert.match(portfolioOnlyResult.text,/current unit price GH₵1\.7144/);
+assert.match(portfolioOnlyResult.text,/total gain\/loss GH₵0\.45/);
+assert.match(portfolioOnlyResult.text,/current value GH₵50\.45/);
