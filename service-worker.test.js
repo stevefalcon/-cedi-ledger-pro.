@@ -83,7 +83,7 @@ const run=async()=>{
   assert.ok(source.includes('full-origin-cache-reset-v42'),'the offline cache must be bumped so clients receive the corrected statement parser');
   assert.ok(source.includes('full-origin-cache-reset-v42'),'offline cache must refresh the runtime parser recovery change');
   const indexHtml=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
-  assert.ok(indexHtml.includes('databank-pdf-recovery-v20'),'the app shell must request the refreshed DataBank parser URL');
+  assert.ok(indexHtml.includes('databank-pdf-recovery-v21'),'the app shell must request the refreshed DataBank parser URL');
   assert.ok(source.includes('susu-removal-google-auth-cleanup-v1'),'the offline cache must be versioned so clients receive the removed-feature and authentication cleanup');
   assert.ok(source.includes('motor-pay-data-bundles-v6-dashboard-month-select-v5-learning-academy-26-lessons-v1'),'the offline cache must be bumped for Motor Pay and dashboard month-selector fixes');
   console.log('Service worker tests passed: offline shell, API isolation, same-origin policy, cache cleanup and static asset caching.');
