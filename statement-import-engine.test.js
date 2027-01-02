@@ -1050,7 +1050,7 @@ const actualBrokeragePdf=[
 ].join('\n');
 // Regression for the exact failure mode: a PDF/OCR text layer that returns
 // the complete brokerage page as one continuous line rather than physical rows.
-const flattenedActualBrokeragePdf=actualBrokeragePdf.replace(/\\r?\\n/g,' ');
+const flattenedActualBrokeragePdf=actualBrokeragePdf.replace(/\r?\n/g,' ');
 const flattenedActualBrokerageResult=engine.normalizeDataBankStatementText(flattenedActualBrokeragePdf);
 assert.equal(flattenedActualBrokerageResult.matched,true,'flattened real DataBank brokerage PDF text must still parse');
 assert.equal(flattenedActualBrokerageResult.diagnostics.depositRows,1);
