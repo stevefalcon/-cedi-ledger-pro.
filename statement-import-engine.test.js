@@ -1060,6 +1060,33 @@ assert.match(flattenedActualBrokerageResult.text,/2026-10-22 Bought 2 shares MTN
 assert.match(flattenedActualBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
 assert.match(flattenedActualBrokerageResult.text,/2027-01-01 MTNGH quantity 2.00/);
 
+// Sanitized layout-preserving extraction of the supplied brokerage PDF.
+// Keep the original column spacing and page sections, but mask personal identifiers.
+const layoutPreservedBrokeragePdf=[
+  'DATABANK BROKERAGE LTD',
+  'ACCOUNT NAME                                                                   ACCOUNT NUMBER                                                                  STATEMENT OF ACCOUNT',
+  'TEST CLIENT                                                                      000000-000000                                                                   01 Jan 2026 - 01 Jan 2027',
+  'Date               Trade/Vouch#       Type         Cur        Purchase       Sale         Rate        Symbol        Description                    Debit           Credit            Levies          Comm.          Conv          Txn Amt            Base Balance',
+  '01/01/2026         99-9999999                                                                                       Opening Balance                                                                                                                            0.00',
+  '01/10/2026         GBR002-3074                     GHC                                                              Deposit For Investment                                   20.00                                        1.00              -20.00         20.00 CR',
+  '22/10/2026                            REG          GHC                2.00                       6.50 MTNGH         Mtn Ghana                              13.23                              0.10           0.23         1.00              13.33           6.67 CR',
+  '23/10/2026                            REG          GHC                3.00                       1.55 ETI           Ecobank Transnational Inc.              4.73                              0.04           0.08         1.00               4.77           1.90 CR',
+  'Custody Position',
+  'Security Name                                                              Custody Balance                  Registered                   Un registered             Net                               Close Rate                   Market Value',
+  'ECOBANK TRANSNATIONAL INC.                                                                          3.00                                                                                    3.00                           1.49                                4.47',
+  'MTN GHANA                                                                                           2.00                                                                                    2.00                           6.57                               13.14',
+  '                                                                                                                                                                                                                         Total:                               17.61',
+  'Legend / Key — what the columns mean'
+].join('\n');
+const layoutPreservedBrokerageResult=engine.normalizeDataBankStatementText(layoutPreservedBrokeragePdf);
+assert.equal(layoutPreservedBrokerageResult.matched,true,'layout-preserving text extracted from the original brokerage PDF must parse');
+assert.equal(layoutPreservedBrokerageResult.diagnostics.depositRows,1);
+assert.equal(layoutPreservedBrokerageResult.diagnostics.brokerageTrades,2);
+assert.equal(layoutPreservedBrokerageResult.diagnostics.custodyRows,2);
+assert.match(layoutPreservedBrokerageResult.text,/2026-10-22 Bought 2 shares MTNGH/);
+assert.match(layoutPreservedBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
+assert.match(layoutPreservedBrokerageResult.text,/2027-01-01 MTNGH quantity 2.00/);
+
 const actualBrokerageResult=engine.normalizeDataBankStatementText(actualBrokeragePdf);
 assert.equal(actualBrokerageResult.matched,true);
 assert.equal(actualBrokerageResult.diagnostics.depositRows,1);
