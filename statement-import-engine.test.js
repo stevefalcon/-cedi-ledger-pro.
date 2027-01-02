@@ -1055,7 +1055,7 @@ const flattenedActualBrokerageResult=engine.normalizeDataBankStatementText(flatt
 assert.equal(flattenedActualBrokerageResult.matched,true,'flattened real DataBank brokerage PDF text must still parse');
 assert.equal(flattenedActualBrokerageResult.diagnostics.depositRows,1);
 assert.equal(flattenedActualBrokerageResult.diagnostics.brokerageTrades,2);
-assert.equal(flattenedActualBrokerageResult.diagnostics.custodyRows,2);
+assert.equal(flattenedActualBrokerageResult.diagnostics.custodyRows,2,JSON.stringify({diagnostics:flattenedActualBrokerageResult.diagnostics,text:flattenedActualBrokerageResult.text}));
 assert.match(flattenedActualBrokerageResult.text,/2026-10-22 Bought 2 shares MTNGH/);
 assert.match(flattenedActualBrokerageResult.text,/2026-10-23 Bought 3 shares ETI/);
 assert.match(flattenedActualBrokerageResult.text,/2027-01-01 MTNGH quantity 2.00/);
