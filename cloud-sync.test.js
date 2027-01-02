@@ -8,7 +8,7 @@ const cloud=require('./cloud-sync.js');
 const sample={accounts:[{id:'momo',name:'MTN MoMo'}],transactions:[{id:'t1',amount:12.5}],business:{palm:{sales:[]}}};
 (async()=>{
  const encrypted=await cloud.encryptLedger(sample,'a-long-private-cloud-passphrase','user-123');
- assert.equal(encrypted.format,'cedi-ledger-cloud-v1');
+ assert.equal(encrypted.format,'cedi-ledger-cloud-v2');\n assert.equal(typeof encrypted.salt,'string');
  assert.equal(JSON.stringify(encrypted).includes('12.5'),false,'plaintext amount must not be present in ciphertext envelope');
  assert.deepEqual(await cloud.decryptLedger(encrypted,'a-long-private-cloud-passphrase','user-123'),sample);
  await assert.rejects(()=>cloud.decryptLedger(encrypted,'wrong-passphrase-123','user-123'),/incorrect|damaged/i);
