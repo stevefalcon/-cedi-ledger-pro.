@@ -81,7 +81,7 @@ const run=async()=>{
   assert.ok(source.includes("policy.includes('no-store')"),'no-store responses must not be cached');
   assert.ok(source.includes("'./money-learning.js'"),'Money Learning Academy module must be part of the offline shell');
   assert.ok(source.includes('full-origin-cache-reset-v44-local-only-v1'),'offline cache must be bumped for local-only mode');
-  assert.doesNotMatch(source,/cloud-sync(?:-ui)?\\.js|optional-encrypted-cloud-recovery/i,'cloud account and recovery scripts must not be precached');
+  assert.doesNotMatch(source,/cloud-sync(?:-ui)?\.js|optional-encrypted-cloud-recovery/i,'cloud account and recovery scripts must not be precached');
   assert.ok(source.includes('full-origin-cache-reset-v44'),'offline cache must refresh the runtime parser recovery change');
   const indexHtml=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
   assert.ok(indexHtml.includes('databank-pdf-recovery-v22'),'the app shell must request the refreshed DataBank parser URL');
