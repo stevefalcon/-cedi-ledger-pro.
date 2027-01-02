@@ -744,7 +744,14 @@
       m=v.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b/);
       return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):'';
     };
-    const sourceLines=raw.split(/\r?\n/).map(clean).filter(Boolean);
+    // PDF.js and OCR can occasionally flatten a complete DataBank page into one
+    // continuous text run. Restore only strong statement row/section anchors before
+    // the normal bounded row parser; this preserves the existing strict numeric checks.
+    const segmentedRaw=raw
+      .replace(/(?<!\\d)(?=(?:\\d{1,2}-[A-Za-z]{3}-20\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2})\\b)/g,'\\n')
+      .replace(/(?=\\b(?:Transaction Details:|Custody Position|Security Name\\b|Total:|Legend\\s*\\/))/gi,'\\n')
+      .replace(/(?=\\b(?:ECOBANK TRANSNATIONAL INC\\.|MTN GHANA)\\b)/gi,'\\n');
+    const sourceLines=segmentedRaw.split(/\\r?\\n/).map(clean).filter(Boolean);
     // PDF.js may emit each cell in a table row as a separate text line instead
     // of preserving the visual row. Reassemble only bounded MFUND summary and
     // dated transaction rows before applying the strict column parser.
