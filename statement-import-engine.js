@@ -903,12 +903,16 @@
       const entries=[{name:'ECOBANK TRANSNATIONAL INC.',symbol:'ETI'},{name:'MTN GHANA',symbol:'MTNGH'}];
       for(const entry of entries){
         if(out.some(row=>row.includes(' '+entry.symbol+' quantity ')))continue;
-        const start=rawCustody.toUpperCase().indexOf(entry.name);
+        const escapedName=entry.name.replace(/[.*+?^()|[\\]\\\\]/g,'\\\\        const start=rawCustody.toUpperCase().indexOf(entry.name);
         if(start<0)continue;
         const tail=rawCustody.slice(start+entry.name.length);
         const next=entries.map(x=>tail.toUpperCase().indexOf(x.name)).filter(n=>n>=0);
         const block=next.length?tail.slice(0,Math.min(...next)):tail;
-        const nums=[...block.matchAll(/\\d+(?:,\\d{3})*(?:\\.\\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));
+        const nums=[...block.matchAll(/\\d+(?:,\\d{3})*(?:\\.\\d{2,4})?/g)].map(x=>Number(x[0].replace(/,/g,'')));');
+        const rowPattern=new RegExp(escapedName+'\\\\s+(\\\\d+(?:,\\\\d{3})*(?:\\\\.\\\\d{2,4})?)\\\\s+(\\\\d+(?:,\\\\d{3})*(?:\\\\.\\\\d{2,4})?)\\\\s+(\\\\d+(?:,\\\\d{3})*(?:\\\\.\\\\d{2,4})?)\\\\s+(\\\\d+(?:,\\\\d{3})*(?:\\\\.\\\\d{2,4})?)','i');
+        const rowMatch=rawCustody.match(rowPattern);
+        if(!rowMatch)continue;
+        const nums=rowMatch.slice(1).map(x=>Number(x.replace(/,/g,'')));
         if(nums.length<4)continue;
         const [quantity,net,marketPrice,marketValue]=nums;
         if(quantity>0&&marketPrice>0&&marketValue>=0){
