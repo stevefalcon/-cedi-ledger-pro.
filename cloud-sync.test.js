@@ -33,6 +33,28 @@ const sample={accounts:[{id:'momo',name:'MTN MoMo'}],transactions:[{id:'t1',amou
  await assert.rejects(()=>client.push(sample,2),/unencrypted/i);
  await client.signOut();assert.equal(client.getUser(),null);
  await assert.rejects(()=>client.pull(),/Sign in/);
+ let refreshCalls=0,protectedCalls=0;
+ const refreshFetch=async(url,options)=>{
+  if(url.includes('/auth/v1/token?grant_type=password'))return {ok:true,status:200,json:async()=>({access_token:'expired-access',refresh_token:'refresh-1',user:{id:'user-123'}})};
+  if(url.includes('/rest/v1/cedi_user_ledgers')){
+   protectedCalls++;
+   if(protectedCalls===1)return {ok:false,status:401,json:async()=>({message:'JWT expired'})};
+   assert.equal(options.headers.Authorization,'Bearer fresh-access');
+   return {ok:true,status:200,json:async()=>[]};
+  }
+  if(url.includes('/auth/v1/token?grant_type=refresh_token')){
+   refreshCalls++;assert.equal(JSON.parse(options.body).refresh_token,'refresh-1');
+   return {ok:true,status:200,json:async()=>({access_token:'fresh-access',refresh_token:'refresh-2',user:{id:'user-123'}})};
+  }
+  throw new Error('Unexpected refresh URL '+url);
+ };
+ const refreshClient=cloud.createClient({url:'https://example.supabase.co',publishableKey:'sb_publishable_test',fetchImpl:refreshFetch});
+ await refreshClient.signIn('owner@example.com','correct horse battery');
+ assert.equal(await refreshClient.pull(),null);
+ assert.equal(refreshCalls,1);assert.equal(protectedCalls,2);
+ let signupClient=cloud.createClient({url:'https://example.supabase.co',publishableKey:'sb_publishable_test',fetchImpl:async()=>({ok:true,status:200,json:async()=>({user:{id:'pending-user'},access_token:null})})});
+ const signup=await signupClient.signUp('new@example.com','correct horse battery');
+ assert.equal(signup.requiresEmailConfirmation,true);assert.equal(signupClient.getUser(),null);
  await assert.rejects(async()=>cloud.createClient({url:'http://example.supabase.co',publishableKey:'sb_publishable_test'}),/URL/);
- console.log('cloud-sync tests passed: encrypted round-trip, wrong-key rejection, user-bound key, auth, pull, optimistic push, plaintext upload rejection, sign-out.');
+ console.log('cloud-sync tests passed: encrypted round-trip, wrong-key rejection, user-bound key, auth, pull, optimistic push, plaintext upload rejection, sign-out, token refresh, email-confirmation signup.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
