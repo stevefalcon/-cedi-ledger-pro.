@@ -1,7 +1,7 @@
 // Cedi Ledger Pro offline shell cache. Bump CACHE for every release.
 // Activation clears every CacheStorage entry on this app origin before clients use the new shell.
 'use strict';
-const CACHE='cedi-ledger-pro-shell-v2-26-7-statement-import-recovery-v40-clear-backup-android-v1-momo-counterparty-parser-v2-20261222-offline-api-isolation-v1-momo-fid-event-identity-v1-momo-only-classification-v2-momo-category-repair-v2-20261222-wallet-source-provenance-v1-money-learning-academy-v1-susu-removal-google-auth-cleanup-v1-dashboard-charts-v1-ux-navigation-classified-summaries-dashboard-v3-motor-pay-data-bundles-v6-dashboard-month-select-v5-learning-academy-26-lessons-v1-full-origin-cache-reset-v44-cloud-sync-v1-cloud-sync-ui-v1-local-only-cache-refresh-v45';
+const CACHE='cedi-ledger-pro-shell-v2-26-7-statement-import-recovery-v40-clear-backup-android-v1-momo-counterparty-parser-v2-20261222-offline-api-isolation-v1-momo-fid-event-identity-v1-momo-only-classification-v2-momo-category-repair-v2-20261222-wallet-source-provenance-v1-money-learning-academy-v1-susu-removal-google-auth-cleanup-v1-dashboard-charts-v1-ux-navigation-classified-summaries-dashboard-v3-motor-pay-data-bundles-v6-dashboard-month-select-v5-learning-academy-26-lessons-v1-full-origin-cache-reset-v44-cloud-sync-v1-cloud-sync-ui-v1-optional-encrypted-cloud-recovery-v46';
 const FILES=[
   './','./index.html','./cloud-sync.js','./cloud-sync-ui.js','./manifest.webmanifest','./icon.svg','./enhancements.js',
   './integrity-controls.js','./momo-reconciliation.js','./statement-import-engine.js',

@@ -7,7 +7,7 @@ function bridge(){return window.CediLedgerCloudBridge;}
 function status(message,bad=false){const el=$('cediCloudStatus');if(el){el.textContent=message;el.style.color=bad?'#b42335':'#28734f';}}
 function panel(){
  if($('cediCloudPanel'))return;
- const b=document.createElement('button');b.type='button';b.id='cediCloudOpen';b.className='btn';b.textContent='☁ Cloud sync';
+ const b=document.createElement('button');b.type='button';b.id='cediCloudOpen';b.className='btn';b.textContent='☁ Backup & recovery';
  Object.assign(b.style,{position:'fixed',right:'16px',bottom:'76px',zIndex:25,boxShadow:'0 4px 18px #102a4322'});
  b.onclick=()=>{$('cediCloudPanel').hidden=false;};
  document.body.appendChild(b);
@@ -15,7 +15,7 @@ function panel(){
  Object.assign(p.style,{position:'fixed',inset:'0',zIndex:10020,background:'#07182799',display:'grid',placeItems:'center',padding:'16px'});
  p.innerHTML=`<div style="background:#fff;color:#172b4d;width:min(520px,100%);max-height:92vh;overflow:auto;border-radius:16px;padding:22px;box-shadow:0 20px 70px #07182755">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 style="margin:0;font-size:19px">Private cloud ledger</h2><button id="cediCloudClose" class="btn">Close</button></div>
- <p style="font-size:12px;color:#62748a">Sign in to your Cedi Ledger cloud account. Your financial ledger is encrypted in this browser before upload. The cloud password and encryption passphrase are separate.</p>
+ <p style="font-size:12px;color:#62748a">Optional off-device recovery. Nothing is uploaded until you choose Encrypt & upload and confirm. Your financial ledger is encrypted in this browser before upload. The cloud password and ledger-encryption passphrase are separate; keep the passphrase somewhere safe.</p>
  <div class="field"><label>Email address</label><input id="cediCloudEmail" type="email" autocomplete="username" placeholder="you@example.com"></div>
  <div class="field"><label>Cloud account password</label><input id="cediCloudPassword" type="password" autocomplete="current-password"></div>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="cediCloudSignIn" class="btn primary">Sign in</button><button id="cediCloudSignUp" class="btn">Create cloud account</button><button id="cediCloudSignOut" class="btn" disabled>Sign out</button></div>
@@ -55,7 +55,10 @@ async function push(){
   if(phrase.length<10)throw new Error('Enter a ledger encryption passphrase of at least 10 characters.');
   const api=bridge();if(!api)throw new Error('Local ledger bridge is unavailable.');
   if(remoteExists&&revision===0)throw new Error('Pull the existing cloud ledger before uploading.');
-  if(remoteExists&&!window.confirm('Upload the current device ledger as a new revision? The existing cloud copy will be replaced.'))return;
+  const approval=remoteExists
+   ?'Upload the current device ledger as a new encrypted revision? The existing cloud copy will be replaced.'
+   :'Upload an encrypted copy of this device ledger to your private cloud account? No records will be uploaded unless you confirm. Keep your separate encryption passphrase safe; it cannot be reset.';
+  if(!window.confirm(approval))return;
   const envelope=await window.CediCloudSync.encryptLedger(api.getLedger(),phrase,cloudUser.id);
   const saved=await client.push(envelope,revision);
   revision=saved.revision;remoteExists=true;status('Encrypted ledger uploaded successfully. Cloud revision '+revision+'.');
