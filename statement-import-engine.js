@@ -896,7 +896,10 @@
     // Raw-text fallback for custody tables flattened or reordered by PDF.js.
     // Parse only the bounded Security Name ... Total section and only named securities.
     if(brokerage&&custodyRows<2){
-      const rawCustody=raw.match(/Security Name\\b([\\s\\S]*?)(?=\\bTotal:)/i)?.[1]||'';
+      const rawUpper=raw.toUpperCase();
+      const rawCustodyStart=rawUpper.indexOf('SECURITY NAME');
+      const rawCustodyEnd=rawUpper.indexOf('TOTAL:',rawCustodyStart);
+      const rawCustody=rawCustodyStart>=0?raw.slice(rawCustodyStart+'SECURITY NAME'.length,rawCustodyEnd>=0?rawCustodyEnd:raw.length):'';
       const entries=[{name:'ECOBANK TRANSNATIONAL INC.',symbol:'ETI'},{name:'MTN GHANA',symbol:'MTNGH'}];
       for(const entry of entries){
         if(out.some(row=>row.includes(' '+entry.symbol+' quantity ')))continue;
