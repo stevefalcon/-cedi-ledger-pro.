@@ -896,8 +896,8 @@ Legend / Key — what the columns mean`;
 const columnShapeAcceptanceResult_newfix=engine.normalizeDataBankStatementText(suppliedMfundPdfText);
 assert.equal(columnShapeAcceptanceResult_newfix.matched,true,'the supplied MFUND PDF text must parse');
 assert.equal(columnShapeAcceptanceResult_newfix.diagnostics.mfundRows,1);
-assert.match(columnShapeAcceptanceResult_newfix.text,/DR GH₵50\\.00; CR GH₵0\\.00/,'the populated DR column must be retained as a debit and CR as zero');
-assert.match(columnShapeAcceptanceResult_newfix.text,/purchase unit price GH₵1\\.6993/,'both cash columns must not shift the unit price index');
+assert.match(columnShapeAcceptanceResult_newfix.text,/DR GH₵50\.00; CR GH₵0\.00/,'the populated DR column must be retained as a debit and CR as zero');
+assert.match(columnShapeAcceptanceResult_newfix.text,/purchase unit price GH₵1\.6993/,'both cash columns must not shift the unit price index');
 
 // PDF.js may omit a blank CR cell. A five-number purchase row still means
 // the amount is DR, followed by bid/offer, movement, balance and load.
@@ -909,8 +909,8 @@ Transaction Details: MFUND II
 Legend / Key — what the columns mean`;
 const blankCreditMfundResult=engine.normalizeDataBankStatementText(blankCreditMfundPdfText);
 assert.equal(blankCreditMfundResult.diagnostics.mfundRows,1,'a purchase with an omitted blank CR cell must parse');
-assert.match(blankCreditMfundResult.text,/DR GH₵50\\.00; CR GH₵0\\.00/);
-assert.match(blankCreditMfundResult.text,/purchase unit price GH₵1\\.6993/);
+assert.match(blankCreditMfundResult.text,/DR GH₵50\.00; CR GH₵0\.00/);
+assert.match(blankCreditMfundResult.text,/purchase unit price GH₵1\.6993/);
 assert.match(columnShapeAcceptanceResult_newfix.text,/2026-10-21 DataBank MFUND II Contribution GH₵50\.00/);
 
  // Real PDF.js may flatten a rotated page into one continuous text run. In the
