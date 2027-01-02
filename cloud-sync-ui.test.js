@@ -9,6 +9,6 @@ assert.match(ui,/if\(window\.CEDI_DISABLE_CLOUD_SYNC_UI===true\)return/,'cloud U
 assert.match(html,/CEDI_DISABLE_CLOUD_SYNC_UI=true/,'local-only mode must be enabled by default');
 assert.doesNotMatch(html,/<script[^>]+src=["']cloud-sync\.js/,'cloud transport must not be loaded by the app');
 assert.doesNotMatch(html,/<script[^>]+src=["']cloud-sync-ui\.js/,'cloud account and recovery UI must not be loaded by the app');
-assert.match(server,/cloud-sync-ui\.js/,'legacy asset route remains harmlessly available for compatibility');
-assert.match(sw,/\.\/cloud-sync-ui\.js/,'legacy cache manifest remains compatible; app does not execute the asset');
+assert.match(server,/cloud-sync-ui\.js/,'legacy server asset route remains harmlessly available for compatibility');
+assert.doesNotMatch(sw,/cloud-sync(?:-ui)?\.js|optional-encrypted-cloud-recovery/i,'cloud account and recovery assets must not be precached');
 console.log('local-only tests passed: cloud UI disabled, cloud transport and UI not loaded, local app startup preserved.');
