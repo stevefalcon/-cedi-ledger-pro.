@@ -40,18 +40,29 @@ function createClient({url=CONFIG.url,publishableKey=CONFIG.publishableKey,fetch
  if(typeof publishableKey!=='string'||!publishableKey.startsWith('sb_publishable_'))throw new Error('A Supabase publishable key is required.');
  if(typeof fetchImpl!=='function')throw new Error('Fetch is unavailable.');
  let session=null;
- async function request(path,{method='GET',body,token}={}){
+ async function requestOnce(path,{method='GET',body,token}={}){
   const response=await fetchImpl(url+path,{method,headers:{apikey:publishableKey,Authorization:'Bearer '+(token||publishableKey),'Content-Type':'application/json',...(method==='POST'?{Prefer:'return=representation'}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
   let payload=null;try{payload=await response.json();}catch(_){}
-  if(!response.ok){const msg=payload&&(payload.msg||payload.message||payload.error_description||payload.error);throw new Error(String(msg||('Supabase request failed ('+response.status+')')).slice(0,300));}
-  return payload;
+  return {response,payload};
+ }
+ async function request(path,options={}){
+  let result=await requestOnce(path,{...options,token:options.token||(session&&session.access_token)});
+  if(result.response.status===401&&session&&session.refresh_token&&!path.startsWith('/auth/v1/token?grant_type=refresh_token')){
+   const refreshed=await requestOnce('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}});
+   if(refreshed.response.ok&&refreshed.payload&&refreshed.payload.access_token){
+    session={access_token:refreshed.payload.access_token,refresh_token:refreshed.payload.refresh_token||session.refresh_token,user:refreshed.payload.user||session.user};
+    result=await requestOnce(path,{...options,token:session.access_token});
+   }else{session=null;throw new Error('Your cloud session expired. Sign in again to continue.');}
+  }
+  if(!result.response.ok){const p=result.payload,msg=p&&(p.msg||p.message||p.error_description||p.error);throw new Error(String(msg||('Supabase request failed ('+result.response.status+')')).slice(0,300));}
+  return result.payload;
  }
  async function auth(path,email,password){
   const result=await request('/auth/v1/'+path,{method:'POST',body:{email:String(email||'').trim().toLowerCase(),password}});
-  if(!result||!result.user)throw new Error('Supabase did not return an authenticated user.');
-  if(!result.access_token)throw new Error('Email confirmation may be required. Check your inbox, confirm the address, then sign in.');
+  if(!result||!result.user)throw new Error('Supabase did not return a user.');
+  if(!result.access_token)return {user:result.user,requiresEmailConfirmation:true};
   session={access_token:result.access_token,refresh_token:result.refresh_token,user:result.user};
-  return {user:result.user};
+  return {user:result.user,requiresEmailConfirmation:false};
  }
  return Object.freeze({
   signUp:(email,password)=>auth('signup',email,password),
