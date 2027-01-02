@@ -614,9 +614,13 @@ function payBizCost(k,i){
 
 let db;
 window.CediLedgerCloudBridge=Object.freeze({
-  getLedger:()=>db,
+  getLedger:()=>{
+    if(!db||typeof db!=='object'||!Array.isArray(db.accounts)||!Array.isArray(db.transactions))throw new Error('Open or unlock a local ledger before cloud upload.');
+    return JSON.parse(JSON.stringify(db));
+  },
   replaceLedger:data=>{
     if(!data||typeof data!=='object'||Array.isArray(data)||!Array.isArray(data.accounts)||!Array.isArray(data.transactions))throw new Error('Cloud ledger structure is invalid.');
+    if(!KEY)throw new Error('Open or unlock a local ledger before cloud restore.');
     db=data;normalize();persist();render();
   }
 });
