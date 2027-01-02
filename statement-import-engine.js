@@ -778,7 +778,7 @@
         const [totalInvestment,totalWithdrawal,totalUnits,marketPrice,totalGainLoss,currentValue]=summaryNums;
         if([totalInvestment,totalWithdrawal,totalUnits,marketPrice,totalGainLoss,currentValue].every(Number.isFinite)&&totalInvestment>=0&&totalWithdrawal>=0&&totalUnits>=0&&marketPrice>=0&&currentValue>=0){
           const holdingDate=reportDate||dateFrom((raw.match(/Report Date:?\s*(\d{1,2})\s+([A-Za-z]{3,9})\s+(20\d{2})/i)||[]).slice(1).join('-'))||'';
-          mfundPortfolioText=(holdingDate?holdingDate+' ':'')+'DataBank MFUND II Portfolio Total Investment GH₵'+totalInvestment.toFixed(2)+'; total withdrawals GH₵'+totalWithdrawal.toFixed(2)+'; units '+totalUnits.toFixed(2)+'; current unit price GH₵'+marketPrice.toFixed(4)+'; total gain/loss GH₵'+totalGainLoss.toFixed(2)+'; current value GH₵'+currentValue.toFixed(2);
+          mfundPortfolioText=(holdingDate?holdingDate+' ':'')+'DataBank MFUND II Portfolio total investment GH₵'+totalInvestment.toFixed(2)+'; total withdrawals GH₵'+totalWithdrawal.toFixed(2)+'; units '+totalUnits.toFixed(2)+'; current unit price GH₵'+marketPrice.toFixed(4)+'; total gain/loss GH₵'+totalGainLoss.toFixed(2)+'; current value GH₵'+currentValue.toFixed(2);
           out.push(mfundPortfolioText);
           mfundHoldings++;
         }else warnings.push('DataBank MFUND II portfolio summary contains invalid values and was not staged.');
