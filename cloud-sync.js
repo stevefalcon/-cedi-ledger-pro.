@@ -10,7 +10,7 @@ const CONFIG=Object.freeze({
 });
 const TABLE='cedi_user_ledgers';
 const enc=new TextEncoder(),dec=new TextDecoder();
-const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const b64=b=>{const bytes=new Uint8Array(b);let binary='';for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(binary);};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function assertCrypto(c){if(!c||!c.subtle||!c.getRandomValues)throw new Error('Secure browser cryptography is required. Open Cedi Ledger Pro over HTTPS.');}
 async function deriveKey(passphrase,userId,cryptoApi=root.crypto){
